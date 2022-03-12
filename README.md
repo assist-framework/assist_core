@@ -1,4 +1,4 @@
-# ros2_lib
+# ros2_qt
 
 
 
@@ -15,14 +15,14 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin https://icube-forge.unistra.fr/hcourtecuisse/ros2_lib.git
+git remote add origin https://icube-forge.unistra.fr/hcourtecuisse/ros2_qt.git
 git branch -M main
 git push -uf origin main
 ```
 
 ## Integrate with your tools
 
-- [ ] [Set up project integrations](https://icube-forge.unistra.fr/hcourtecuisse/ros2_lib/-/settings/integrations)
+- [ ] [Set up project integrations](https://icube-forge.unistra.fr/hcourtecuisse/ros2_qt/-/settings/integrations)
 
 ## Collaborate with your team
 
