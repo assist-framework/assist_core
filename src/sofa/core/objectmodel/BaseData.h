@@ -115,9 +115,9 @@ public:
 
     virtual std::string getValueTypeString() = 0;
 
-    virtual const char * getWidget() = 0;
+//    virtual const char * getWidget() = 0;
 
-    virtual void setWidget(const char * widgetName) = 0;
+//    virtual void setWidget(const char * widgetName) = 0;
 
     virtual bool validParent(BaseData * data_link) = 0;
 

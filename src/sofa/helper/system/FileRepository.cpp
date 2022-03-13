@@ -16,10 +16,9 @@ namespace helper {
 
 namespace system {
 
-static std::set<std::string> m_path;
-static std::vector<std::string> m_plugins;
-static std::string m_scenePath;
-static std::string m_applicationName;
+//static std::set<std::string> m_path;
+static std::vector<std::string> s_plugins;
+static std::string s_scenePath;
 
 std::string FileRepository::getApplicationDirPath() {
     /// Get the full path of the current process. The given filename should be the value of argv[0].
@@ -55,7 +54,7 @@ bool FileRepository::load_plugin_filename(std::string fileName) {
         return false;
     }
 
-    m_plugins.push_back(relative.c_str());
+    s_plugins.push_back(relative.c_str());
     return true;
 }
 
@@ -82,44 +81,44 @@ std::string FileRepository::getFullPath(const std::string & fn) {
     std::filesystem::path path(fn);
     if (path.is_absolute()) return path;
 
-    for (auto it = m_path.cbegin();it != m_path.cend();it++) {
-        std::filesystem::path path_search(getParentDirectory(*it) + "/" + fn);
-        if (path_search.is_absolute()) return path_search;
-    }
+//    for (auto it = m_path.cbegin();it != m_path.cend();it++) {
+//        std::filesystem::path path_search(getParentDirectory(*it) + "/" + fn);
+//        if (path_search.is_absolute()) return path_search;
+//    }
 
-    std::filesystem::path path_scene(m_scenePath + "/" + fn);
+    std::filesystem::path path_scene(s_scenePath + "/" + fn);
     if (path_scene.is_absolute()) return path_scene;
 
     return std::string("");
 }
 
 std::string FileRepository::getRelativePath(const std::string & fn) {
-    if (m_scenePath.empty()) return fn;
+    if (s_scenePath.empty()) return fn;
     if (fn.empty()) return fn;
 
     std::string fp = getFullPath(fn);
-    return std::filesystem::relative(fp, m_scenePath);
+    return std::filesystem::relative(fp, s_scenePath);
 }
 
 void FileRepository::setScenePath(const std::string path) {
-    m_path.insert(path);
-    m_scenePath = path;
+//    m_path.insert(path);
+    s_scenePath = path;
 }
 
 std::string FileRepository::getScenePath() {
-    return m_scenePath;
+    return s_scenePath;
 }
 
-void FileRepository::addLastPath(std::string fn) {
-    m_path.insert(fn);
-}
+//void FileRepository::addLastPath(std::string fn) {
+//    m_path.insert(fn);
+//}
 
-std::string FileRepository::getFile(const std::string & fn) {
-    return getFullPath(fn);
-}
+//std::string FileRepository::getFile(const std::string & fn) {
+//    return getFullPath(fn);
+//}
 
 const std::vector<std::string> & FileRepository::getLoadedPlugins() {
-    return m_plugins;
+    return s_plugins;
 }
 
 FileRepository DataRepository;

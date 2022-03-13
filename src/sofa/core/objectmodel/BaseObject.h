@@ -9,13 +9,10 @@
 #include <math.h>
 #include <iostream>
 
-
 #include <sofa/type/Vec.h>
-
 #include <sofa/core/objectmodel/Base.h>
 #include <sofa/core/objectmodel/Data.h>
 #include <sofa/core/visual/VisualParams.h>
-#include <sofa/core/objectmodel/Context.h>
 
 namespace sofa {
 
@@ -110,14 +107,6 @@ public:
     template<class T>
     inline typename Data<T>::InitData initData(Data<T> * /*data*/, const char * name, const char * help) {
         return typename Data<T>::InitData(T(),name,help,this);
-    }
-
-    BaseObjectState & getComponentState() {
-        return m_componentstate ;
-    }
-
-    bool isComponentStateValid() const {
-        return m_componentstate.isComponentStateValid();
     }
 
     virtual void setAttribute(const char * name, const char * value) {

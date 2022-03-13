@@ -28,10 +28,6 @@ public:
 
     std::string getScenePath();
 
-    void addLastPath(std::string fn);
-
-    std::string getFile(const std::string & fn);
-
     std::string getApplicationDirPath();
 
     bool load_plugin_filename(std::string fileName);

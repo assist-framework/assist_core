@@ -79,129 +79,15 @@ class Base : public BaseClass {
 public:
     template<class T> friend class New;
 
-    enum class ComponentState {
-        Undefined,
-        Valid,
-        Invalid
-    };
-
-    class InternalStreamOut {
-    public:
-        InternalStreamOut(std::stringstream & s) : stream(s) {}
-
-        template<class T>
-        InternalStreamOut & operator<<(const T & str) {
-            stream << str;
-            return *this;
-        }
-
-        std::stringstream & stream;
-    };
-
-    class InternalStreamErr {
-    public:
-        InternalStreamErr(std::stringstream & s) : stream(s) {}
-
-        template<class T>
-        InternalStreamErr & operator<<(const T & str) {
-            std::cerr << str;
-            stream << str;
-            return *this;
-        }
-
-        std::stringstream & stream;
-    };
-
-    class BaseObjectState {
-    public:
-        BaseObjectState(Base * owner) : m_object(owner) {
-            m_componentstate = ComponentState::Valid;
-        }
-
-        BaseObjectState & operator=(ComponentState s) {
-            m_componentstate = s;
-            m_object->notifyListeners();
-            return *this;
-        }
-
-        bool operator==(ComponentState s) {
-            return m_componentstate == s;
-        }
-
-        bool isComponentStateValid() const {
-            return m_componentstate == ComponentState::Valid;
-        }
-
-    private:
-        ComponentState m_componentstate;
-        Base * m_object;
-    };
-
-    class InternalStreamEndl {
-    public:
-        InternalStreamEndl(Base * owner) : m_object(owner) {}
-
-        friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
-            endl.writeEndline();
-        }
-
-        friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
-            endl.invalidateObject();
-            endl.writeEndline();
-            std::cerr << std::endl;
-        }
-
-        std::string getText() const {
-            return m_object->stream.str();
-        }
-
-        void writeEndline() const {
-            m_object->stream << std::endl;
-            m_object->notifyListeners();
-        }
-
-        void invalidateObject() const {
-            m_object->m_componentstate = ComponentState::Invalid;
-        }
-
-        Base * m_object;
-    };
-
-    Base()
-    : sout(stream)
-    , serr(stream)
-    , sendl(this)
-    , m_componentstate(this) {}
-
-    void addListener(Listener * l) {
-        m_listeners.insert(l);
-    }
-
-    void removeListener(Listener * l) {
-        m_listeners.erase(l);
-    }
-
-    void notifyListeners() {
-        for (auto it = m_listeners.begin();it != m_listeners.end();it++) (*it)->notify();
-    }
-
     std::string getClassName() {
         return m_className;
     }
-
-    mutable InternalStreamOut sout;
-    mutable InternalStreamErr serr;
-    mutable InternalStreamEndl sendl;
-
-    BaseObjectState m_componentstate;
 
 protected:
     std::string m_className;
     std::string m_templateName;
 
     std::stringstream stream;
-    std::set<Listener*> m_listeners;
-
 };
 
 }
