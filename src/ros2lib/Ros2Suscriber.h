@@ -18,7 +18,11 @@ public:
         DataSuscriber(const std::string & name, const std::string & help, Ros2Suscriber * o)
         : core::objectmodel::BaseData(name,help,o) {}
 
-        void setValue(const char *) override {}
+        void setValue(const char * val) override {
+            m_topic_name = std::string(val);
+            if (m_suscriber)
+                m_suscriber->setName(ros2lib::getRos2Node(),m_topic_name);
+        }
 
         bool setLink(DDGNode * /*in*/) override { return true; }
 
@@ -28,7 +32,7 @@ public:
 
         void endEdit() override { notifyEndEdit(); }
 
-        std::string getValueString() override { return std::string(); }
+        std::string getValueString() override { return m_topic_name; }
 
         std::string getValueTypeString() override { return std::string(); }
 
@@ -54,13 +58,13 @@ public:
 
         virtual void addOutput(DDGNode * out) {
             if (core::objectmodel::BaseData * dout = dynamic_cast<core::objectmodel::BaseData*>(out)) {
-                m_suscriber = ros2::FactoryRos2::createSuscription(ros2lib::getRos2Node(),dout,this->getName());
+                m_suscriber = ros2::FactoryRos2::createSuscription(ros2lib::getRos2Node(),dout,m_topic_name);
             }
         }
 
     private:
         std::unique_ptr<ros2::BaseSuscripter> m_suscriber;
-
+        std::string m_topic_name;
     };
 
     DataSuscriber d_data;

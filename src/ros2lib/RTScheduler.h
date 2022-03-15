@@ -32,7 +32,7 @@ public:
     , d_fps(initData(&d_fps, 25.0, "fps", "Number of update per second")) {
         c_fps.addInput(&d_fps);
         c_fps.addCallback(std::bind(&RTScheduler::chronoStart,this));
-	}
+    }
 
     void init() {
         chronoStart();

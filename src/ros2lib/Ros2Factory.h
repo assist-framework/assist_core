@@ -6,9 +6,15 @@
 
 namespace sofa::ros2 {
 
-class BaseSuscripter {};
+class BaseSuscripter {
+public:
+    virtual void setName(rclcpp::Node * node,std::string topic_name) = 0;
+};
 
-class BasePublisher {};
+class BasePublisher {
+public:
+    virtual void setName(rclcpp::Node * node,std::string topic_name) = 0;
+};
 
 template<class SOFA_T,class ROS2_MSG>
 static void toSofa(SOFA_T & /*d*/,const ROS2_MSG & /*msg*/) {
@@ -29,14 +35,25 @@ public:
 
         typedef std::function<void(SOFA_T & d,const ROS2_MSG & msg)> TO_SOFA_FUNC;
 
-        InternalSuscriber(rclcpp::Node * node,core::objectmodel::Data<SOFA_T> * data, std::string topic_name, TO_SOFA_FUNC toSofa) {
+        InternalSuscriber(rclcpp::Node * node, core::objectmodel::Data<SOFA_T> * data,std::string topic_name, TO_SOFA_FUNC toSofa)
+        : m_data(data)
+        , m_toSofa(toSofa) {
+            setName(node,topic_name);
+        }
+
+        void setName(rclcpp::Node * node,std::string topic_name) override {
+            if (m_suscriber != NULL) m_suscriber.reset();
+
             m_suscriber = node->create_subscription<ROS2_MSG>(topic_name.c_str(), 1,
             [=](const std::shared_ptr<ROS2_MSG> msg){
-                toSofa(*data->beginEdit(),*(msg.get()));
-                data->endEdit();
+                m_toSofa(*m_data->beginEdit(),*(msg.get()));
+                m_data->endEdit();
             });
         }
 
+    private:
+        core::objectmodel::Data<SOFA_T> * m_data;
+        TO_SOFA_FUNC m_toSofa;
         typename rclcpp::Subscription<ROS2_MSG>::SharedPtr m_suscriber;
     };
 
@@ -46,18 +63,30 @@ public:
 
         typedef std::function<void(const SOFA_T & d,ROS2_MSG & msg)> FROM_SOFA_FUNC;
 
-        InternalPublisher(rclcpp::Node * node,core::objectmodel::Data<SOFA_T> * data, std::string topic_name, FROM_SOFA_FUNC fromSofa) {
-            m_publisher = node->create_publisher<ROS2_MSG>(std::string(node->get_name()) + "/" + topic_name.c_str(), 1);
-            if (m_publisher == NULL) return;
-
+        InternalPublisher(rclcpp::Node * node, core::objectmodel::Data<SOFA_T> * data, std::string topic_name, FROM_SOFA_FUNC fromSofa)
+        : m_data(data)
+        , m_fromSofa(fromSofa) {
+            setName(node,topic_name);
             c_callback.addInput(data);
-            c_callback.addCallback([=](){
-                ROS2_MSG msg;
-                fromSofa(data->getValue(),msg);
-                m_publisher->publish(msg);
-            });
+            c_callback.addCallback(std::bind(&InternalPublisher::doCallback,this));
         }
 
+        void doCallback() {
+            if (m_publisher==NULL) return;
+
+            ROS2_MSG msg;
+            m_fromSofa(m_data->getValue(),msg);
+            m_publisher->publish(msg);
+        }
+
+        void setName(rclcpp::Node * node,std::string topic_name) override {
+            if (m_publisher != NULL) m_publisher.reset();
+            m_publisher = node->create_publisher<ROS2_MSG>(topic_name.c_str(), 1);
+        }
+
+    private:
+        core::objectmodel::Data<SOFA_T> * m_data;
+        FROM_SOFA_FUNC m_fromSofa;
         core::objectmodel::DataCallback c_callback;
         typename rclcpp::Publisher<ROS2_MSG>::SharedPtr m_publisher;
     };
