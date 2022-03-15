@@ -7,7 +7,7 @@ namespace sofa::ros2lib {
 //static std::mutex s_mutex;
 static rclcpp::Node * s_node;
 
-rclcpp::Node * getNode() {
+rclcpp::Node * getRos2Node() {
     return s_node;
 }
 

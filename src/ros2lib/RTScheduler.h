@@ -41,7 +41,7 @@ public:
     void chronoStart() {
         std::chrono::duration<double, std::milli> duration(d_fps.getValue());
         if (m_update_timer) m_update_timer.reset();
-        m_update_timer = ros2lib::getNode()->create_wall_timer(duration,[=]() {
+        m_update_timer = ros2lib::getRos2Node()->create_wall_timer(duration,[=]() {
             d_scheduler.beginEdit();
             d_scheduler.endEdit();
         });

@@ -6,7 +6,7 @@ namespace sofa::ros2lib {
 
 extern void setMainNode(rclcpp::Node * main);
 
-extern rclcpp::Node * getNode();
+extern rclcpp::Node * getRos2Node();
 
 
 }
