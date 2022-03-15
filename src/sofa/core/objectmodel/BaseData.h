@@ -41,13 +41,13 @@ class Base;
 class DDGNode {
 public :
 
-    void addOutput(DDGNode * out) {
+    virtual void addOutput(DDGNode * out) {
         if (out->setLink(this)) {
             m_output.insert(out);
         }
     }
 
-    void delOutput(DDGNode * out) {
+    virtual void delOutput(DDGNode * out) {
         m_output.erase(out);
         out->delLink();
     }
