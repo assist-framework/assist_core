@@ -1,0 +1,153 @@
+#pragma once
+
+#include <rclcpp/rclcpp.hpp>
+#include <sofa/core/objectmodel/DataCallback.h>
+#include <sofa/core/objectmodel/Data.h>
+
+namespace sofa::ros2 {
+
+class BaseSuscripter {};
+
+class BasePublisher {};
+
+template<class SOFA_T,class ROS2_MSG>
+static void toSofa(SOFA_T & /*d*/,const ROS2_MSG & /*msg*/) {
+    msg_error("ROS2Plugin") << "in function toSofa: Types informed at template are unknown:" << typeid(ROS2_MSG).name() << "<-" << typeid(SOFA_T).name();
+}
+
+
+template<class SOFA_T,class ROS2_MSG>
+static void fromSofa(const SOFA_T & /*d*/,ROS2_MSG & /*msg*/) {
+    msg_error("ROS2Plugin") << "in function fromSofa: Types informed at template are unknown:" << typeid(ROS2_MSG).name() << "->" << typeid(SOFA_T).name();
+}
+
+class FactoryRos2 {
+public:
+    template<class SOFA_T, class ROS2_MSG>
+    class InternalSuscriber : public BaseSuscripter {
+    public:
+
+        typedef std::function<void(SOFA_T & d,const ROS2_MSG & msg)> TO_SOFA_FUNC;
+
+        InternalSuscriber(rclcpp::Node * node,core::objectmodel::Data<SOFA_T> * data, std::string topic_name, TO_SOFA_FUNC toSofa) {
+            m_suscriber = node->create_subscription<ROS2_MSG>(topic_name.c_str(), 1,
+            [=](const std::shared_ptr<ROS2_MSG> msg){
+                toSofa(*data->beginEdit(),*(msg.get()));
+                data->endEdit();
+            });
+        }
+
+        typename rclcpp::Subscription<ROS2_MSG>::SharedPtr m_suscriber;
+    };
+
+    template<class SOFA_T, class ROS2_MSG>
+    class InternalPublisher : public BasePublisher {
+    public:
+
+        typedef std::function<void(const SOFA_T & d,ROS2_MSG & msg)> FROM_SOFA_FUNC;
+
+        InternalPublisher(rclcpp::Node * node,core::objectmodel::Data<SOFA_T> * data, std::string topic_name, FROM_SOFA_FUNC fromSofa) {
+            m_publisher = node->create_publisher<ROS2_MSG>(std::string(node->get_name()) + "/" + topic_name.c_str(), 1);
+            if (m_publisher == NULL) return;
+
+            c_callback.addInput(data);
+            c_callback.addCallback([=](){
+                ROS2_MSG msg;
+                fromSofa(data->getValue(),msg);
+                m_publisher->publish(msg);
+            });
+        }
+
+        core::objectmodel::DataCallback c_callback;
+        typename rclcpp::Publisher<ROS2_MSG>::SharedPtr m_publisher;
+    };
+
+
+    class BaseCreator {
+    public:
+        virtual bool canCreate(core::objectmodel::BaseData *) = 0;
+
+        virtual std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+
+        virtual std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+    };
+
+    template<class SOFA_T,class ROS2_MSG>
+    class Creator : public BaseCreator {
+    public:
+        typedef typename InternalSuscriber<SOFA_T,ROS2_MSG>::TO_SOFA_FUNC TO_SOFA_FUNC;
+        typedef typename InternalPublisher<SOFA_T,ROS2_MSG>::FROM_SOFA_FUNC FROM_SOFA_FUNC;
+
+        Creator(TO_SOFA_FUNC to,FROM_SOFA_FUNC from)
+        : m_to(to)
+        , m_from(from) {}
+
+        bool canCreate(core::objectmodel::BaseData * d) override {
+            return dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d) != NULL;
+        }
+
+        std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+            core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
+            return std::unique_ptr<BaseSuscripter>(new InternalSuscriber<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_to));
+        }
+
+        std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+            core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
+            return std::unique_ptr<BasePublisher>(new InternalPublisher<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_from));
+        }
+
+    private:
+        TO_SOFA_FUNC m_to;
+        FROM_SOFA_FUNC m_from;
+    };
+
+    static FactoryRos2 * getFactory() {
+        static FactoryRos2 * s_factory = NULL;
+        if (s_factory == NULL) s_factory = new FactoryRos2();
+        return s_factory;
+    }
+
+    class RegisterClass {
+    public:
+        template<class SOFA_T,class ROS2_MSG>
+        static RegisterClass add() {
+            getFactory()->m_creators.push_back(std::unique_ptr<BaseCreator>(new Creator<SOFA_T,ROS2_MSG>(
+                &toSofa<SOFA_T,ROS2_MSG>,
+                &fromSofa<SOFA_T,ROS2_MSG>)));
+
+            return RegisterClass();
+        }
+
+        operator int() { return 0; }
+    };
+
+    static std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+        for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
+
+            if (getFactory()->m_creators[i]->canCreate(d)) {
+                return getFactory()->m_creators[i]->createSuscription(node,d,topic_name);
+            }
+        }
+
+        std::cerr << "Cannot create suscription " << d->getValueTypeString() << " is not registered in the ros2 factory !!! " << std::endl;
+        return NULL;
+    }
+
+    static std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+        for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
+            if (getFactory()->m_creators[i]->canCreate(d)) {
+                return getFactory()->m_creators[i]->createPublisher(node,d,topic_name);
+            }
+        }
+
+        std::cerr << "Cannot create publisher " << d->getValueTypeString() << " is not registered in the ros2 factory !!! " << std::endl;
+        return NULL;
+    }
+
+private:
+    std::vector<std::unique_ptr<BaseCreator> > m_creators;
+
+    FactoryRos2() {}
+};
+
+}

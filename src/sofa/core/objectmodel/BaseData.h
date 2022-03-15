@@ -131,6 +131,10 @@ public:
 
     virtual bool hasParent() = 0;
 
+    virtual bool isChildValid(BaseData * child) {
+        return child->validParent(this);
+    }
+
 protected:
     const std::string m_name;
     const std::string m_help;

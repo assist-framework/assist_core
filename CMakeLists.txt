@@ -18,6 +18,8 @@ include_directories(src/)
 
 set(required_dependencies
         "rclcpp"
+        "std_msgs"
+        "geometry_msgs"
 )
 ament_auto_find_build_dependencies(REQUIRED ${required_dependencies})
 
