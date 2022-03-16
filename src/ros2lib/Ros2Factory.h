@@ -41,14 +41,23 @@ public:
             setName(node,topic_name);
         }
 
+        virtual ~InternalSuscriber() {
+            if (m_suscriber) m_suscriber.reset();
+            m_suscriber = NULL;
+        }
+
         void setName(rclcpp::Node * node,std::string topic_name) override {
             if (m_suscriber != NULL) m_suscriber.reset();
 
-            m_suscriber = node->create_subscription<ROS2_MSG>(topic_name.c_str(), 1,
-            [=](const std::shared_ptr<ROS2_MSG> msg){
-                m_toSofa(*m_data->beginEdit(),*(msg.get()));
-                m_data->endEdit();
-            });
+            try {
+                m_suscriber = node->create_subscription<ROS2_MSG>(topic_name.c_str(), 1,
+                [=](const std::shared_ptr<ROS2_MSG> msg){
+                    m_toSofa(*m_data->beginEdit(),*(msg.get()));
+                    m_data->endEdit();
+                });
+            } catch(const std::exception& ex) {
+                std::cerr << ex.what() << std::endl;
+            }
         }
 
     private:
@@ -71,6 +80,11 @@ public:
             c_callback.addCallback(std::bind(&InternalPublisher::doCallback,this));
         }
 
+        virtual ~InternalPublisher() {
+            if (m_publisher) m_publisher.reset();
+            m_publisher = NULL;
+        }
+
         void doCallback() {
             if (m_publisher==NULL) return;
 
@@ -81,7 +95,11 @@ public:
 
         void setName(rclcpp::Node * node,std::string topic_name) override {
             if (m_publisher != NULL) m_publisher.reset();
-            m_publisher = node->create_publisher<ROS2_MSG>(topic_name.c_str(), 1);
+            try {
+                m_publisher = node->create_publisher<ROS2_MSG>(topic_name.c_str(), 1);
+            } catch(const std::exception& ex) {
+                std::cerr << ex.what() << std::endl;
+            }
         }
 
     private:
@@ -96,9 +114,9 @@ public:
     public:
         virtual bool canCreate(core::objectmodel::BaseData *) = 0;
 
-        virtual std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+        virtual std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
 
-        virtual std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+        virtual std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
     };
 
     template<class SOFA_T,class ROS2_MSG>
@@ -115,14 +133,14 @@ public:
             return dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d) != NULL;
         }
 
-        std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+        std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
             core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
-            return std::unique_ptr<BaseSuscripter>(new InternalSuscriber<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_to));
+            return std::shared_ptr<BaseSuscripter>(new InternalSuscriber<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_to));
         }
 
-        std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+        std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
             core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
-            return std::unique_ptr<BasePublisher>(new InternalPublisher<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_from));
+            return std::shared_ptr<BasePublisher>(new InternalPublisher<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_from));
         }
 
     private:
@@ -140,7 +158,7 @@ public:
     public:
         template<class SOFA_T,class ROS2_MSG>
         static RegisterClass add() {
-            getFactory()->m_creators.push_back(std::unique_ptr<BaseCreator>(new Creator<SOFA_T,ROS2_MSG>(
+            getFactory()->m_creators.push_back(std::shared_ptr<BaseCreator>(new Creator<SOFA_T,ROS2_MSG>(
                 &toSofa<SOFA_T,ROS2_MSG>,
                 &fromSofa<SOFA_T,ROS2_MSG>)));
 
@@ -150,7 +168,7 @@ public:
         operator int() { return 0; }
     };
 
-    static std::unique_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+    static std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
 
             if (getFactory()->m_creators[i]->canCreate(d)) {
@@ -162,7 +180,7 @@ public:
         return NULL;
     }
 
-    static std::unique_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+    static std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
             if (getFactory()->m_creators[i]->canCreate(d)) {
                 return getFactory()->m_creators[i]->createPublisher(node,d,topic_name);
@@ -174,7 +192,7 @@ public:
     }
 
 private:
-    std::vector<std::unique_ptr<BaseCreator> > m_creators;
+    std::vector<std::shared_ptr<BaseCreator> > m_creators;
 
     FactoryRos2() {}
 };

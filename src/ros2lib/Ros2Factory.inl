@@ -2,6 +2,7 @@
 
 #include <ros2lib/Ros2Factory.h>
 #include <sofa/type/Vec.h>
+#include <sofa/type/vector.h>
 #include <std_msgs/msg/int32.hpp>
 #include <std_msgs/msg/float64.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
@@ -17,28 +18,26 @@
 
 namespace sofa::ros2 {
 
-//template<>
-//void toSofa(type::vector<type::Vec3d> & d,const geometry_msgs::msg::PoseArray & msg) {
-//    d.clear();
-//    for (unsigned i = 0; i < msg.poses.size(); i++) {
-//        d.push_back(type::Vec3d(msg.poses[i].position.x,
-//                                msg.poses[i].position.y,
-//                                msg.poses[i].position.z));
-//    }
-//}
+template<>
+void toSofa(type::vector<type::Vec3d> & d,const geometry_msgs::msg::PoseArray & msg) {
+    d.clear();
+    for (unsigned i = 0; i < msg.poses.size(); i++) {
+        d.push_back(type::Vec3d(msg.poses[i].position.x,
+                                msg.poses[i].position.y,
+                                msg.poses[i].position.z));
+    }
+}
 
-//template<>
-//void fromSofa(const type::vector<type::Vec3d> & d,geometry_msgs::msg::PoseArray & msg) {
-//    msg.poses.clear();
-//    for (unsigned i = 0; i < d.size(); i++) {
-//        geometry_msgs::msg::PoseArray::_poses_type::value_type P;
-//        P.position.set__x(d[i][0]).set__y(d[i][1]).set__z(d[i][2]);
+template<>
+void fromSofa(const type::vector<type::Vec3d> & d,geometry_msgs::msg::PoseArray & msg) {
+    msg.poses.clear();
+    for (unsigned i = 0; i < d.size(); i++) {
+        geometry_msgs::msg::PoseArray::_poses_type::value_type P;
+        P.position.set__x(d[i][0]).set__y(d[i][1]).set__z(d[i][2]);
 
-//        msg.poses.push_back(P);
-//    }
-//}
-
-
+        msg.poses.push_back(P);
+    }
+}
 
 
 template<>

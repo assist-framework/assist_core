@@ -36,7 +36,6 @@ public:
         }
 
         void delLink() override {
-            if (m_publisher) m_publisher.reset();
             m_publisher = NULL;
         }
 
@@ -63,14 +62,14 @@ public:
         virtual void addOutput(DDGNode * /*out*/) {}
 
     private:
-        std::unique_ptr<ros2::BasePublisher> m_publisher;
+        std::shared_ptr<ros2::BasePublisher> m_publisher;
         std::string m_topic_name;
     };
 
     DataPublisher d_data;
 
     Ros2Publisher()
-    : d_data(DataPublisher("out_topic", "Output to a data", this)) {}
+    : d_data(DataPublisher("publisher", "Output to a data", this)) {}
 
 };
 

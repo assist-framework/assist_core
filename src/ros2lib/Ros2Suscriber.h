@@ -52,7 +52,6 @@ public:
         }
 
         virtual void delOutput(DDGNode * /*out*/) {
-            if (m_suscriber) m_suscriber.reset();
             m_suscriber=NULL;
         }
 
@@ -63,14 +62,14 @@ public:
         }
 
     private:
-        std::unique_ptr<ros2::BaseSuscripter> m_suscriber;
+        std::shared_ptr<ros2::BaseSuscripter> m_suscriber;
         std::string m_topic_name;
     };
 
     DataSuscriber d_data;
 
     Ros2Suscriber()
-    : d_data(DataSuscriber("in", "Input to a data", this)) {}
+    : d_data(DataSuscriber("suscriber", "Input to a data", this)) {}
 };
 
 }
