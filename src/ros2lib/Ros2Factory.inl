@@ -66,4 +66,7 @@ template<>
 void fromSofa(const std::string & d,std_msgs::msg::String & msg) { msg.data = d; }
 
 
+
+
+
 }
