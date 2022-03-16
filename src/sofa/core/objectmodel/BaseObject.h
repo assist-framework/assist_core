@@ -13,6 +13,7 @@
 #include <sofa/core/objectmodel/Base.h>
 #include <sofa/core/objectmodel/Data.h>
 #include <sofa/core/visual/VisualParams.h>
+#include <sofa/type/BoundingBox.h>
 
 namespace sofa {
 
@@ -68,6 +69,8 @@ public:
     virtual void bwdInit() {}
 
     virtual void draw(const core::visual::VisualParams * /*flag*/) {}
+
+    virtual void computeBBox(type::BoundingBox & /*boox*/) {}
 
     BaseObject * getObject() {
         return this;
