@@ -14,9 +14,9 @@ public:
         m_data[1] = std::numeric_limits<double>::max();
         m_data[2] = std::numeric_limits<double>::max();
 
-        m_data[3] = std::numeric_limits<double>::min();
-        m_data[4] = std::numeric_limits<double>::min();
-        m_data[5] = std::numeric_limits<double>::min();
+        m_data[3] = -std::numeric_limits<double>::max();
+        m_data[4] = -std::numeric_limits<double>::max();
+        m_data[5] = -std::numeric_limits<double>::max();
     }
 
     BoundingBox(type::Vector3 min, type::Vector3 max) {
@@ -113,6 +113,12 @@ public:
             for( int i=0; i<5; ++i ) out<<v.m_data[i]<<" ";
             out<<v.m_data[5];
             return out;
+    }
+
+    bool isValid() {
+        return ((m_data[0] < m_data[3]) &&
+                (m_data[1] < m_data[4]) &&
+                (m_data[2] < m_data[5]));
     }
 
 private:
