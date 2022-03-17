@@ -82,6 +82,43 @@ public:
         m_orientation.fromMatrix(rot);
     }
 
+    void operator*=(const Rigid & R) {
+        sofa::type::Mat4x4d T1 = this->transform();
+        sofa::type::Mat4x4d T2 = R.transform();
+
+        sofa::type::Mat4x4d T3=T1*T2;
+
+        sofa::type::Mat3x3d M;
+        for (unsigned j=0;j<3;j++) {
+            m_position[j]=T3[j][3];
+            for (unsigned i=0;i<3;i++)
+                M[j][i] = T3[j][i];
+        }
+
+        m_orientation.fromMatrix(M);
+        m_orientation.normalize();
+    }
+
+    sofa::type::Mat4x4d transform() const {
+        sofa::type::Mat4x4d res;
+
+        sofa::type::Mat3x3d M ;
+        m_orientation.toMatrix(M);
+
+        for (unsigned j=0;j<3;j++)
+            for (unsigned i=0;i<3;i++)
+                res[j][i] = M[j][i];
+
+        for (unsigned j=0;j<3;j++) {
+            res[j][3]=m_position[j];
+            res[3][j]=0.0;
+        }
+
+        res[3][3]=1;
+
+        return res;
+    }
+
 private:
     Pos m_position;
     Rot m_orientation;
