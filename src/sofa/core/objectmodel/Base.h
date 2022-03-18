@@ -98,8 +98,8 @@ protected:
 
 #define SOFA_ABSTRACT_CLASS(A,B) \
     typedef std::shared_ptr<A> SPtr; \
-    template<class TDATA> inline typename Data<TDATA>::InitData initData(Data<TDATA> * data, const TDATA v, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,v,name,help); } \
-    template<class TDATA> inline typename Data<TDATA>::InitData initData(Data<TDATA> * data, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,name,help); } \
+    template<class TDATA> inline typename sofa::Data<TDATA>::InitData initData(sofa::Data<TDATA> * data, const TDATA v, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,v,name,help); } \
+    template<class TDATA> inline typename sofa::Data<TDATA>::InitData initData(sofa::Data<TDATA> * data, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,name,help); } \
     using Inherit=B
 
 #define SOFA_CLASS(A,B) \

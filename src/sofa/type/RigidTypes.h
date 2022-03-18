@@ -99,6 +99,27 @@ public:
         m_orientation.normalize();
     }
 
+    Rigid operator*(const Rigid & R) const {
+        sofa::type::Mat4x4d T1 = this->transform();
+        sofa::type::Mat4x4d T2 = R.transform();
+
+        sofa::type::Mat4x4d T3=T1*T2;
+
+        sofa::type::Mat3x3d M;
+        sofa::type::Vector3 p;
+        for (unsigned j=0;j<3;j++) {
+            p[j]=T3[j][3];
+            for (unsigned i=0;i<3;i++)
+                M[j][i] = T3[j][i];
+        }
+
+        Quat q;
+        q.fromMatrix(M);
+        q.normalize();
+
+        return Rigid(p,q);
+    }
+
     sofa::type::Mat4x4d transform() const {
         sofa::type::Mat4x4d res;
 
@@ -117,6 +138,26 @@ public:
         res[3][3]=1;
 
         return res;
+    }
+
+
+    void writeOpenGlMatrix(double * res) const {
+      type::Mat3x3d M;
+      m_orientation.toMatrix(M);
+
+      for (unsigned j=0;j<3;j++) {
+          for (unsigned i=0;i<3;i++)
+              res[i*4+j] = M(j,i);
+      }
+
+      res[3*4+0]=m_position[0];
+      res[3*4+1]=m_position[1];
+      res[3*4+2]=m_position[2];
+
+      res[0*4+3]=0;
+      res[1*4+3]=0;
+      res[2*4+3]=0;
+      res[3*4+3]=1;
     }
 
 private:

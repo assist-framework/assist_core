@@ -250,6 +250,7 @@ public:
     inline friend std::istream& operator >> ( std::istream& in, Quater& v )
     {
         in>>v.elems[0]>>v.elems[1]>>v.elems[2]>>v.elems[3];
+        v.normalize();
         return in;
     }
 
