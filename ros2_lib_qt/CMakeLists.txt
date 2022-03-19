@@ -28,8 +28,6 @@ file(GLOB_RECURSE SOURCE_FILES
 set(CMAKE_AUTOMOC ON)
 find_package(Qt5 COMPONENTS Core Widgets Gui OpenGL REQUIRED)
 
-find_package(ros2_lib REQUIRED )
-
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME} Qt5::Core Qt5::Widgets Qt5::Gui Qt5::OpenGL)
 
@@ -50,9 +48,9 @@ install(
 install(
   TARGETS ${PROJECT_NAME}
   EXPORT ${PROJECT_NAME}Targets
-  LIBRARY DESTINATION ${ros2_lib_DIR}/../../../lib
-  ARCHIVE DESTINATION ${ros2_lib_DIR}/../../../lib
-  RUNTIME DESTINATION ${ros2_lib_DIR}/../../../bin
+  LIBRARY DESTINATION lib
+  ARCHIVE DESTINATION lib
+  RUNTIME DESTINATION bin
   INCLUDES DESTINATION src
 )
 
