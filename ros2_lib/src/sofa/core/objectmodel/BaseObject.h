@@ -12,8 +12,6 @@
 #include <sofa/type/Vec.h>
 #include <sofa/core/objectmodel/Base.h>
 #include <sofa/core/objectmodel/Data.h>
-#include <sofa/core/visual/VisualParams.h>
-#include <sofa/type/BoundingBox.h>
 
 namespace sofa {
 
@@ -49,7 +47,7 @@ public:
 //    Data<bool> f_printLog;
 
     BaseObject()
-    : d_name(initData(&d_name, std::string("defaultname"), "name", "Name of the component"))
+    : d_name(initData(&d_name, std::to_string((long)this), "name", "Name of the component"))
 //    , f_listening(initData(&f_listening, false, "listening", "Listening key event"))
 //    , f_printLog(initData(&f_printLog, false, "printLog", "Listening key event"))
     {}
@@ -67,10 +65,6 @@ public:
     virtual void init() {}
 
     virtual void bwdInit() {}
-
-    virtual void draw(const core::visual::VisualParams * /*flag*/) {}
-
-    virtual void computeBBox(type::BoundingBox & /*boox*/) {}
 
     BaseObject * getObject() {
         return this;
