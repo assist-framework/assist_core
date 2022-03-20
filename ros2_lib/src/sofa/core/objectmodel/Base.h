@@ -58,23 +58,6 @@ public:
     }
 };
 
-class Listener {
-public :
-    virtual void notify() = 0;
-};
-
-template <class T, class Parents = void>
-class TClass : public BaseClass
-{
-public:
-
-    static const TClass<T, Parents>* get()
-    {
-        static TClass<T, Parents> *singleton = new TClass<T, Parents>;
-        return singleton;
-    }
-};
-
 class Base : public BaseClass {
 public:
     template<class T> friend class New;

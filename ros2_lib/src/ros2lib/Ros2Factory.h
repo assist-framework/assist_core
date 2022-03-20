@@ -148,11 +148,7 @@ public:
         FROM_SOFA_FUNC m_from;
     };
 
-    static FactoryRos2 * getFactory() {
-        static FactoryRos2 * s_factory = NULL;
-        if (s_factory == NULL) s_factory = new FactoryRos2();
-        return s_factory;
-    }
+    static FactoryRos2 * getFactory();
 
     class RegisterClass {
     public:

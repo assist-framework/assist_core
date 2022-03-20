@@ -12,28 +12,15 @@ public:
 
     typedef std::shared_ptr<VisualModel> SPtr;
 
-    struct CreatorArgument {
-        core::objectmodel::BaseObject * object;
-    };
-
     virtual void draw(const core::visual::VisualParams * /*flag*/) = 0;
 
     virtual void computeBBox(sofa::type::BoundingBox & /*boox*/) = 0;
-
-//    template<class T>
-//    static T* create(T*, const CreatorArgument& arg) {
-//        typename T::MyObject* object = dynamic_cast<typename T::MyObject*>(arg.object);
-//        if(!object) return NULL;
-//        return new T(object);
-//    }
-
-    static VisualModel* create(const CreatorArgument& arg);
 
 };
 
 
 template<class OBJECT>
-class TVisualModel {
+class TVisualModel : public VisualModel {
 public:
 
     TVisualModel(OBJECT * obj) : m_object(obj) {}
@@ -49,9 +36,6 @@ public:
 private:
     OBJECT * m_object;
 };
-
-
-typedef sofa::helper::Factory<std::string, VisualModel, VisualModel::CreatorArgument> VisualModelFactory;
 
 }
 
