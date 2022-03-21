@@ -14,6 +14,9 @@ public:
 class BasePublisher {
 public:
     virtual void setName(rclcpp::Node * node,std::string topic_name) = 0;
+
+    virtual std::string getLinkPath() const = 0;
+
 };
 
 template<class SOFA_T,class ROS2_MSG>
@@ -100,6 +103,10 @@ public:
             } catch(const std::exception& ex) {
                 std::cerr << ex.what() << std::endl;
             }
+        }
+
+        std::string getLinkPath() const override {
+            return std::string("@") + m_data->getOwner()->getName() + "." + m_data->getName();
         }
 
     private:

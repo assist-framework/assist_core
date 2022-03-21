@@ -47,10 +47,12 @@ public:
 //    Data<bool> f_printLog;
 
     BaseObject()
-    : d_name(initData(&d_name, std::to_string((long)this), "name", "Name of the component"))
+    : d_name(initData(&d_name, "name", "Name of the component"))
 //    , f_listening(initData(&f_listening, false, "listening", "Listening key event"))
 //    , f_printLog(initData(&f_printLog, false, "printLog", "Listening key event"))
-    {}
+    {
+        d_name.setValue(std::to_string((long)this));
+    }
 
     friend inline bool operator==(const BaseObject::SPtr & lhs, const BaseObject * rhs) {
         return lhs.get() == rhs;
@@ -66,22 +68,8 @@ public:
 
     virtual void bwdInit() {}
 
-    BaseObject * getObject() {
-        return this;
-    }
-
-    std::string getName() {
+    std::string getName() const override {
         return d_name.getValue();
-    }
-
-    template<class T>
-    inline friend std::ostream& operator << (std::ostream& out, const T*& /*a*/) {
-        return out;
-    }
-
-    template<class T>
-    inline friend std::istream& operator >> (std::istream& in, T*& /*a*/) {
-        return in;
     }
 
     virtual const std::set<BaseData *> & getDataFields() const {
@@ -119,11 +107,11 @@ public:
         std::cerr << "Error the data " << name << " does not exist in " << getClassName() << std::endl;
     }
 
-    BaseData * findData(const char *name) {
+    BaseData * findData(const std::string & name) {
         for (auto it = getDataFields().cbegin(); it != getDataFields().cend(); it++) {
             BaseData * data = *it;
 
-            if (data->getName() == std::string(name)) return data;
+            if (data->getName() == name) return data;
         }
 
         return NULL;

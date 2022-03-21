@@ -12,7 +12,6 @@ namespace core {
 
 namespace objectmodel {
 
-class Context;
 class BaseObject;
 
 class BaseObjectDescription {
@@ -65,6 +64,8 @@ public:
     std::string getClassName() {
         return m_className;
     }
+
+    virtual std::string getName() const = 0;
 
 protected:
     std::string m_className;

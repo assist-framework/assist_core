@@ -20,11 +20,7 @@ public:
         DataPublisher(const std::string & name, const std::string & help, Ros2Publisher * o)
         : core::objectmodel::BaseData(name,help,o) {}
 
-        void setValue(const char * val) override {
-            m_topic_name = std::string(val);
-            if (m_publisher)
-                m_publisher->setName(ros2lib::getRos2Node(),m_topic_name);
-        }
+        void setValue(const char * /*val*/) override {}
 
         bool setLink(DDGNode * in) override {
             if (core::objectmodel::BaseData* din = dynamic_cast<core::objectmodel::BaseData*>(in)) {
@@ -39,19 +35,28 @@ public:
             m_publisher = NULL;
         }
 
-        std::string toString() const override { return m_topic_name; }
+        std::string toString() const override { return ""; }
 
         void endEdit() override { notifyEndEdit(); }
 
-        std::string getValueString() override { return m_topic_name; }
+        std::string getValueString() const override { return ""; }
 
-        std::string getValueTypeString() override {  return std::string(); }
+        std::string getValueTypeString() const override {  return std::string(); }
 
         bool validParent(BaseData * /*data_link*/) override { return m_publisher == NULL; }
 
         const void * getValueVoidPtr() override { return NULL; }
 
-        bool isLinked() override { return false; }
+        bool isLinked() const override {
+            return m_publisher!=NULL;
+        }
+
+        std::string getLinkPath() const override {
+            if (m_publisher) return m_publisher->getLinkPath();
+            else return "";
+        }
+
+        bool isModified() const override { return m_publisher!=NULL; }
 
         bool hasParent() override { return false; }
 
@@ -61,15 +66,28 @@ public:
 
         virtual void addOutput(DDGNode * /*out*/) {}
 
+        void setTopicName(std::string topic_name) const {
+            m_topic_name = topic_name;
+            if (m_publisher)
+                m_publisher->setName(ros2lib::getRos2Node(),m_topic_name);
+        }
+
     private:
         std::shared_ptr<ros2::BasePublisher> m_publisher;
-        std::string m_topic_name;
+        mutable std::string m_topic_name;
     };
 
-    DataPublisher d_data;
+    DataPublisher d_publisher;
+    sofa::core::objectmodel::DataCallback c_publisher;
 
     Ros2Publisher()
-    : d_data(DataPublisher("publisher", "Output to a data", this)) {}
+    : d_publisher(DataPublisher("publisher", "Output to a data", this)) {
+        c_publisher.addInput(&d_name);
+        c_publisher.addCallback([=]() {
+            d_publisher.setTopicName(d_name.getValue());
+            d_publisher.endEdit();
+        });
+    }
 
 };
 

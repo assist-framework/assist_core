@@ -181,7 +181,7 @@ public:
         type::Vec<C,T> & val = *data.beginEdit();
 
         for (int j = 0; j < C; ++j)
-            m_model->item(0,j)->setText(QString::number(val[j]));
+            val[j] = m_model->item(0,j)->text().toDouble();
 
         data.endEdit();
     }

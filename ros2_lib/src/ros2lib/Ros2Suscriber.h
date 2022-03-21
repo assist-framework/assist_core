@@ -32,15 +32,17 @@ public:
 
         void endEdit() override { notifyEndEdit(); }
 
-        std::string getValueString() override { return m_topic_name; }
+        std::string getValueString() const override { return m_topic_name; }
 
-        std::string getValueTypeString() override { return std::string(); }
+        std::string getValueTypeString() const override { return std::string(); }
 
         bool validParent(BaseData * /*data_link*/) override { return false; }
 
         const void * getValueVoidPtr() override { return NULL; }
 
-        bool isLinked() override { return false; }
+        bool isLinked() const override { return false; }
+
+        std::string getLinkPath() const override { return ""; }
 
         bool hasParent() override {
             return false;

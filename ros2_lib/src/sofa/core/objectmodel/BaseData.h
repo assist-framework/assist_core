@@ -9,6 +9,7 @@
 #include <memory>
 #include <sstream>
 #include <vector>
+#include <sofa/core/objectmodel/Base.h>
 
 namespace std {
 
@@ -35,8 +36,6 @@ namespace sofa {
 namespace core {
 
 namespace objectmodel {
-
-class Base;
 
 class DDGNode {
 public :
@@ -111,9 +110,11 @@ public:
         endEdit();
     }
 
-    virtual std::string getValueString() = 0;
+    virtual std::string getValueString() const = 0;
 
-    virtual std::string getValueTypeString() = 0;
+    virtual std::string getValueTypeString() const = 0;
+
+    virtual std::string getLinkPath() const = 0;
 
 //    virtual const char * getWidget() = 0;
 
@@ -125,9 +126,11 @@ public:
         m_group = group;
     }
 
+    virtual bool isModified() const { return true; }
+
     virtual const void * getValueVoidPtr() = 0;
 
-    virtual bool isLinked() = 0;
+    virtual bool isLinked() const = 0;
 
     virtual bool hasParent() = 0;
 

@@ -51,17 +51,18 @@ public :
     : BaseData(init.m_name,init.m_help,init.m_object)
     , m_value(init.m_val)
     , m_link(NULL)
-    , m_linked(false) {}
+    , m_linked(false)
+    , m_edited(false) {}
 
     std::string getName() {
         return BaseData::m_name;
     }
 
-    std::string getValueString() {
+    std::string getValueString() const {
         return toString();
     }
 
-    std::string getValueTypeString() {
+    std::string getValueTypeString() const {
         return typeid(T).name();
     }
 
@@ -75,6 +76,7 @@ public :
         if (Data<T>* data = dynamic_cast<Data<T>*>(in)) {
             m_link = data;
             m_linked = true;
+            m_edited = true;
             setDirty();
             notifyEndEdit();
             return true;
@@ -106,6 +108,7 @@ public :
             m_value = m_link->getValue();
 
         m_linked = false; // unlink wait for another notification to relink
+        m_edited = true;
         setDirty();
 
         return &m_value;
@@ -126,7 +129,11 @@ public :
         return dynamic_cast<Data<T>*>(data_link);
     }
 
-    bool isLinked() {
+    std::string getLinkPath() const {
+        return std::string("@") + m_link->getOwner()->getName() + "." + m_link->getName();
+    }
+
+    bool isLinked() const override {
         return m_linked;
     }
 
@@ -145,10 +152,15 @@ public :
         m_linked = false;
     }
 
+    bool isModified() const override {
+        return m_edited;
+    }
+
 protected:
     T m_value;
     Data<T> * m_link;
     bool m_linked;
+    bool m_edited;
 };
 
 }
