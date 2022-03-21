@@ -14,6 +14,13 @@
 namespace std {
 
 /// Read from an input stream
+inline std::istream& operator >> ( std::istream& in, std::string & v )
+{
+    while (std::getline(in, v));
+    return in;
+}
+
+/// Read from an input stream
 template<class T>
 inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
 {
@@ -30,6 +37,7 @@ inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
 }
 
 }
+
 
 namespace sofa {
 
@@ -144,16 +152,6 @@ protected:
     std::string m_group;
     BaseObject * m_object;
 
-};
-
-template<class Type>
-class LinkTraitsPtrCasts
-{
-public:
-    static sofa::core::objectmodel::Base* getBase(sofa::core::objectmodel::Base* b) { return b; }
-    static sofa::core::objectmodel::Base* getBase(sofa::core::objectmodel::BaseData* d) { return d->getOwner(); }
-    static sofa::core::objectmodel::BaseData* getData(sofa::core::objectmodel::Base* /*b*/) { return nullptr; }
-    static sofa::core::objectmodel::BaseData* getData(sofa::core::objectmodel::BaseData* d) { return d; }
 };
 
 }

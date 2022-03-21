@@ -26,9 +26,10 @@ public:
 
 };
 
-class BaseClass {
+
+class Base {
 public:
-    static std::string decodeTypeName(const std::type_info& t);
+    template<class T> friend class New;
 
     static std::string decodeFullName(const std::type_info& t);
 
@@ -38,31 +39,12 @@ public:
 
     static std::string decodeTemplateName(const std::type_info& t);
 
-    template<class T>
-    static std::string defaultClassName(const T* = NULL)
-    {
-        return decodeClassName(typeid(T));
-    }
-
-    template<class T>
-    static std::string defaultNamespaceName(const T* = NULL)
-    {
-        return decodeNamespaceName(typeid(T));
-    }
-
-    template<class T>
-    static std::string defaultTemplateName(const T* = NULL)
-    {
-        return decodeTemplateName(typeid(T));
-    }
-};
-
-class Base : public BaseClass {
-public:
-    template<class T> friend class New;
-
-    std::string getClassName() {
+    std::string getClassName() const {
         return m_className;
+    }
+
+    virtual std::string getTemplateName() const {
+        return m_templateName;
     }
 
     virtual std::string getName() const = 0;
@@ -74,6 +56,18 @@ protected:
     std::stringstream stream;
 };
 
+template<class T>
+class New : public T::SPtr {
+    typedef typename T::SPtr SPtr;
+public:
+    template<class ... Args>
+    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
+        this->get()->m_className = T::decodeClassName(typeid(T));
+        this->get()->m_templateName = T::decodeTemplateName(typeid(T));
+    }
+};
+
+
 }
 
 }
@@ -81,10 +75,7 @@ protected:
 #define SOFA_DECL_CLASS(A)
 
 #define SOFA_ABSTRACT_CLASS(A,B) \
-    typedef std::shared_ptr<A> SPtr; \
-    template<class TDATA> inline typename sofa::Data<TDATA>::InitData initData(sofa::Data<TDATA> * data, const TDATA v, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,v,name,help); } \
-    template<class TDATA> inline typename sofa::Data<TDATA>::InitData initData(sofa::Data<TDATA> * data, const char * name, const char * help) { return sofa::core::objectmodel::BaseObject::initData(data,name,help); } \
-    using Inherit=B
+    typedef std::shared_ptr<A> SPtr
 
 #define SOFA_CLASS(A,B) \
     typedef A MyType; \

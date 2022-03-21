@@ -17,24 +17,10 @@ namespace sofa {
 
 namespace core {
 
-class ObjectFactory;
-
 namespace objectmodel {
-
-template<class T>
-class New : public T::SPtr {
-    typedef typename T::SPtr SPtr;
-public:
-    template<class ... Args>
-    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
-        this->get()->m_className = T::decodeClassName(typeid(T));
-        this->get()->m_templateName = T::decodeTemplateName(typeid(T));
-    }
-};
 
 class BaseObject : public Base {
     friend class BaseData;
-    friend class core::ObjectFactory;
 
 private:
     std::set<BaseData *> m_vecData;//must be declared first because it is used in the constructor of data
@@ -54,14 +40,6 @@ public:
         d_name.setValue(std::to_string((long)this));
     }
 
-    friend inline bool operator==(const BaseObject::SPtr & lhs, const BaseObject * rhs) {
-        return lhs.get() == rhs;
-    }
-
-    friend inline bool operator==(const BaseObject * lhs, const BaseObject::SPtr & rhs) {
-        return lhs == rhs.get();
-    }
-
     virtual ~BaseObject() {}
 
     virtual void init() {}
@@ -74,14 +52,6 @@ public:
 
     virtual const std::set<BaseData *> & getDataFields() const {
         return m_vecData;
-    }
-
-    std::string getClassName() const {
-        return m_className;
-    }
-
-    virtual std::string getTemplateName() const {
-        return m_templateName;
     }
 
     template<class T>

@@ -3,7 +3,6 @@
 #include <sofa/core/objectmodel/BaseObject.h>
 #include <sofa/core/visual/VisualParams.h>
 #include <sofa/type/BoundingBox.h>
-#include <sofa/helper/Factory.h>
 
 namespace sofa::core::visual {
 
