@@ -38,9 +38,6 @@ public:
 
         template<class SOFA_OBJECT,class VISUAL_OBJECT>
         static RegisterClass add() {
-            std::cout << "FACTORY ADDR = " << getFactory() << std::endl;
-            std::cout << "I REGISTER " << typeid(SOFA_OBJECT).name() << " with " << typeid(VISUAL_OBJECT).name() << std::endl;
-
             getFactory()->m_creators.push_back(Creator(std::bind(&RegisterClass::canCreate<SOFA_OBJECT>,std::placeholders::_1),
                                                        std::bind(&RegisterClass::create<SOFA_OBJECT,VISUAL_OBJECT>,std::placeholders::_1)));
             return RegisterClass();
@@ -50,13 +47,10 @@ public:
     };
 
     static core::visual::VisualModel::SPtr create(sofa::core::objectmodel::BaseObject * obj) {
-        std::cout << "FACTORY ADDR = " << getFactory() << std::endl;
-        std::cout << "CREATOR SIZE" << getFactory()->m_creators.size() << std::endl;
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
             if (getFactory()->m_creators[i].cast(obj))
                 return getFactory()->m_creators[i].create(obj);
         }
-        std::cout << "I CANNOT FIND A VISUAL MODEL FOR " << obj->getClassName() << std::endl;
         return NULL;
     }
 

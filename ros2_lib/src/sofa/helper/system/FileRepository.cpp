@@ -33,6 +33,13 @@ std::string FileRepository::getApplicationDirPath() {
     return "";
 }
 
+static bool alreadyLoaded(std::string plugin) {
+    for (unsigned i=0;i<s_plugins.size();i++) {
+        if (s_plugins[i] == plugin) return true;
+    }
+    return false;
+}
+
 bool FileRepository::load_plugin_filename(std::string fileName) {
     std::string absolute;
     std::string relative;
@@ -42,6 +49,11 @@ bool FileRepository::load_plugin_filename(std::string fileName) {
     } else {
         relative = fileName;
         absolute = getApplicationDirPath() + fileName;
+    }
+
+    if (alreadyLoaded(relative)) {
+        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
+        return false;
     }
 
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
