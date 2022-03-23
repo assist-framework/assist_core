@@ -6,7 +6,7 @@
 
 namespace sofa::core::visual {
 
-class VisualModel {
+class VisualModel : public sofa::core::objectmodel::BaseObject {
 public:
 
     typedef std::shared_ptr<VisualModel> SPtr;
