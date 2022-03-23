@@ -11,6 +11,8 @@ public:
 
     typedef std::shared_ptr<VisualModel> SPtr;
 
+    virtual sofa::core::objectmodel::BaseObject * getOwner() = 0;
+
     virtual void draw(const core::visual::VisualParams * /*flag*/) = 0;
 
     virtual void computeBBox(sofa::type::BoundingBox & /*boox*/) = 0;
@@ -30,7 +32,11 @@ public:
 
     void draw(const core::visual::VisualParams * flag) override { draw(m_object,flag); }
 
-    void computeBBox(sofa::type::BoundingBox & bbox) { computeBBox(m_object,bbox); }
+    void computeBBox(sofa::type::BoundingBox & bbox) override { computeBBox(m_object,bbox); }
+
+    sofa::core::objectmodel::BaseObject * getOwner() override {
+        return m_object;
+    }
 
 private:
     OBJECT * m_object;

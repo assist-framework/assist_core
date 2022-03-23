@@ -33,7 +33,7 @@ public:
 
         template<class SOFA_OBJECT,class VISUAL_OBJECT>
         static core::visual::VisualModel::SPtr create(sofa::core::objectmodel::BaseObject * obj) {
-            return core::visual::VisualModel::SPtr(new VISUAL_OBJECT((SOFA_OBJECT*) obj));
+            return core::objectmodel::New<VISUAL_OBJECT>((SOFA_OBJECT*) obj);
         }
 
         template<class SOFA_OBJECT,class VISUAL_OBJECT>
