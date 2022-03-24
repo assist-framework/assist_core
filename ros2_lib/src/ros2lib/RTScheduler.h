@@ -34,6 +34,10 @@ public:
         c_fps.addCallback(std::bind(&RTScheduler::chronoStart,this));
     }
 
+    virtual ~RTScheduler() {
+        m_update_timer.reset();
+    }
+
     void init() {
         chronoStart();
     }
