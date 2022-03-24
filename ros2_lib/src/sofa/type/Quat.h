@@ -708,10 +708,26 @@ public:
 
         Quater<Real> q = *this;
         q.normalize();
+
+        // Cancel numerical drifting by clamping on [-1 ; 1]
+
         Vec<3,Real> vEuler;
+        Real y = std::max(Real(-1.0), std::min(Real(1.0), Real(2.)*(q[3]*q[1] - q[2]*q[0])));
         vEuler[0] = atan2(2*(q[3]*q[0] + q[1]*q[2]) , (1-2*(q[0]*q[0] + q[1]*q[1])));   //roll
-        vEuler[1] = asin(2*(q[3]*q[1] - q[2]*q[0]));                                    //pitch
+        vEuler[1] = asin(y);                                    //pitch
         vEuler[2] = atan2(2*(q[3]*q[2] + q[0]*q[1]) , (1-2*(q[1]*q[1] + q[2]*q[2])));   //yaw
+
+//        //https://www.euclideanspace.com/maths/geometry/rotations/conversions/quaternionToEuler/
+//        double qx = q[1];
+//        double qy = q[2];
+//        double qz = q[3];
+//        double qw = q[0];
+
+//        vEuler[0] = atan2(2*qx*qw-2*qy*qz , 1 - 2*qx*qx - 2*qz*qz);  //bank
+//        vEuler[1] = atan2(2*qy*qw-2*qx*qz , 1 - 2*qy*qy - 2*qz*qz);  //heading
+//        vEuler[2] =  asin(2*qx*qy + 2*qz*qw);  //attitude
+
+
         return vEuler;
     }
 
