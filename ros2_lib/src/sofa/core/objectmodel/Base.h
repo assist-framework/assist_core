@@ -26,10 +26,14 @@ public:
 
 };
 
-
 class Base {
 public:
     template<class T> friend class New;
+
+    Base()
+    : sout(stream)
+    , serr(stream)
+    , sendl(this) {}
 
     static std::string decodeFullName(const std::type_info& t);
 
@@ -49,11 +53,86 @@ public:
 
     virtual std::string getName() const = 0;
 
+
+    class InternalStreamOut {
+    public:
+        InternalStreamOut(std::stringstream & s) : stream(s), m_empty(true) {}
+
+        template<class T>
+        InternalStreamOut & operator<<(const T & str) {
+            stream << str;
+            m_empty = false;
+            return *this;
+        }
+
+        bool empty() { return m_empty; }
+
+        void reset() { m_empty = true; }
+
+        std::stringstream & stream;
+        bool m_empty;
+    };
+
+    class InternalStreamErr {
+    public:
+        InternalStreamErr(std::stringstream & s) : stream(s), m_empty(true) {}
+
+        template<class T>
+        InternalStreamErr & operator<<(const T & str) {
+            std::cerr << str;
+            stream << str;
+            m_empty = false;
+            return *this;
+        }
+
+        bool empty() { return m_empty; }
+
+        void reset() { m_empty = true; }
+
+        std::stringstream & stream;
+        bool m_empty;
+    };
+
+    class InternalStreamEndl {
+    public:
+        InternalStreamEndl(Base * owner) : m_object(owner) {}
+
+        friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
+            endl.writeEndline();
+        }
+
+        friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
+            endl.invalidateObject();
+            endl.writeEndline();
+            std::cerr << std::endl;
+        }
+
+        const std::string & getLog() const {
+            return m_object->m_log;
+        }
+
+        void writeEndline() const {
+            m_object->stream << std::endl;
+            m_object->m_log = m_object->stream.str();
+        }
+
+        void invalidateObject() const {
+//            m_object->m_componentstate = ComponentState::Invalid;
+        }
+
+        Base * m_object;
+    };
+
+    mutable InternalStreamOut sout;
+    mutable InternalStreamErr serr;
+    mutable InternalStreamEndl sendl;
+
 protected:
     std::string m_className;
     std::string m_templateName;
 
     std::stringstream stream;
+    std::string m_log;
 };
 
 template<class T>

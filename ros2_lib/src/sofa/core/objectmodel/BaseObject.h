@@ -103,7 +103,6 @@ protected:
         m_vecData.erase(d);
     }
 
-
 };
 
 }
