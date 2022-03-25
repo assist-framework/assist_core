@@ -53,6 +53,9 @@ public:
 
     virtual std::string getName() const = 0;
 
+    static void redirectLogging(bool b);
+
+    static bool loggingRedirected();
 
     class InternalStreamOut {
     public:
@@ -60,6 +63,7 @@ public:
 
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
+            if (loggingRedirected()) std::cout << str;
             stream << str;
             m_empty = false;
             return *this;
@@ -99,25 +103,21 @@ public:
 
         friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
             endl.writeEndline();
+            if (loggingRedirected()) std::cout << std::endl;
         }
 
         friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
-            endl.invalidateObject();
             endl.writeEndline();
             std::cerr << std::endl;
         }
 
-        const std::string & getLog() const {
-            return m_object->m_log;
+        const std::string getLog() const {
+            return m_object->stream.str();
         }
 
         void writeEndline() const {
             m_object->stream << std::endl;
-            m_object->m_log = m_object->stream.str();
-        }
-
-        void invalidateObject() const {
-//            m_object->m_componentstate = ComponentState::Invalid;
+//            m_object->m_log = m_object->stream.str();
         }
 
         Base * m_object;
@@ -132,7 +132,7 @@ protected:
     std::string m_templateName;
 
     std::stringstream stream;
-    std::string m_log;
+//    std::string m_log;
 };
 
 template<class T>

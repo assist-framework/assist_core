@@ -6,12 +6,21 @@
 #include <cxxabi.h>
 #endif
 
+static bool s_redirectLogging = true;
 
 namespace sofa {
 
 namespace core {
 
 namespace objectmodel {
+
+void Base::redirectLogging(bool b) {
+    s_redirectLogging = b;
+}
+
+bool Base::loggingRedirected() {
+    return s_redirectLogging;
+}
 
 /// Helper method to BaseClass::decode the type name
 std::string Base::decodeFullName(const std::type_info& t) {
