@@ -138,10 +138,9 @@ public:
         return child->acceptInput(this);
     }
 
-    bool canAddOutputs(DDGNode * out) override {
-        if (! (m_option&OUT)) return false;
-        return DDGNode::canAddOutputs(out);
-    }
+//    bool canAddOutputs(DDGNode * out) override {
+//        return DDGNode::canAddOutputs(out);
+//    }
 
     DataOption getOption() {
         return m_option;

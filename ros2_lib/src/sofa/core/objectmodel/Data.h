@@ -56,7 +56,12 @@ public :
 
     bool acceptInput(DDGNode * in) override {
         if (! (m_option&IN)) return false;
-        return (dynamic_cast<Data<T>*>(in)) && (! m_linked);
+        if (m_link != NULL) return false;
+        if (Data<T>* d  = dynamic_cast<Data<T>*>(in)) {
+            if (! (d->m_option&OUT)) return false;
+            return true;
+        }
+        return false;
     }
 
     void addInput(DDGNode * in) override {
