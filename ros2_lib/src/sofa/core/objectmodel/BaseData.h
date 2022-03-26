@@ -50,7 +50,7 @@ public :
 
     virtual bool canAddOutputs(DDGNode * out) {
         if (m_output.find(out) != m_output.cend()) return false;
-        return true;
+        return out->acceptInput(this);
     }
 
     virtual void addOutput(DDGNode * out) {
