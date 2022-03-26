@@ -134,6 +134,8 @@ public:
         Base * m_object;
     };
 
+    virtual void setInitialName() = 0;
+
     mutable InternalStreamOut sout;
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
@@ -154,6 +156,7 @@ public:
     New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
         this->get()->m_className = T::decodeClassName(typeid(T));
         this->get()->m_templateName = T::decodeTemplateName(typeid(T));
+        this->get()->setInitialName();
     }
 };
 

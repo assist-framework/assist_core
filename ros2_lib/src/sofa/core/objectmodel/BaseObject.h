@@ -37,10 +37,13 @@ public:
 //    , f_listening(initData(&f_listening, false, "listening", "Listening key event"))
 //    , f_printLog(initData(&f_printLog, false, "printLog", "Listening key event"))
     {
-        d_name.setValue(m_className+std::to_string((long)this));
     }
 
     virtual ~BaseObject() {}
+
+    virtual void setInitialName() {
+        d_name.setValue(m_className+std::to_string((long)this));
+    }
 
     virtual void init() {}
 
