@@ -16,7 +16,7 @@ public:
     public:
 
         DataSuscriber(const std::string & name, const std::string & help, Ros2Suscriber * o)
-        : core::objectmodel::BaseData(name,help,o) {}
+        : core::objectmodel::BaseData(name,sofa::core::objectmodel::DataOption::OUT,help,o) {}
 
         void setValue(const char * /*val*/) override {}
 

@@ -82,20 +82,29 @@ protected:
 
 class BaseObject;
 
+typedef enum {
+    IN = 1<<0,
+    OUT = 1<<1,
+    INOUT = IN|OUT
+} DataOption;
+
 class BaseData : public DDGNode {
 public:
     class BaseInitData {
     public:
         const std::string m_name;
         const std::string m_help;
+        DataOption m_option;
         core::objectmodel::BaseObject * m_object;
 
-        BaseInitData(const std::string & name, const std::string & help, core::objectmodel::BaseObject * o) : m_name(name),  m_help(help), m_object(o) {}
+        BaseInitData(const std::string & name, const DataOption op, const std::string & help, core::objectmodel::BaseObject * o)
+        : m_name(name),  m_help(help), m_option(op), m_object(o) {}
     };
 
-    BaseData(const BaseInitData & init) : BaseData(init.m_name, init.m_help, init.m_object) {}
+    BaseData(const BaseInitData & init)
+    : BaseData(init.m_name, init.m_option, init.m_help, init.m_object) {}
 
-    BaseData(const std::string & name, const std::string & help, BaseObject * o);
+    BaseData(const std::string & name, DataOption op, const std::string & help, BaseObject * o);
 
     virtual ~BaseData();
 
@@ -129,12 +138,21 @@ public:
         return child->acceptInput(this);
     }
 
+    bool canAddOutputs(DDGNode * out) override {
+        if (! (m_option&OUT)) return false;
+        return DDGNode::canAddOutputs(out);
+    }
+
+    DataOption getOption() {
+        return m_option;
+    }
+
 protected:
     const std::string m_name;
     const std::string m_help;
     std::string m_group;
     BaseObject * m_object;
-
+    DataOption m_option;
 };
 
 }

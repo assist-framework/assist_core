@@ -20,18 +20,18 @@ public:
     SOFA_CLASS(RTScheduler,sofa::core::objectmodel::BaseObject);
 
     sofa::Data<unsigned> d_scheduler;
-    sofa::Data<double> d_fps;
-    sofa::core::objectmodel::DataCallback c_fps;
+    sofa::Data<double> d_ellapsed;
+    sofa::core::objectmodel::DataCallback c_ellapsed;
 
 	/*!
 	* \fn OpenCVScheduler()
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers"))
-    , d_fps(initData(&d_fps, 25.0, "fps", "Number of update per second")) {
-        c_fps.addInput(&d_fps);
-        c_fps.addCallback(std::bind(&RTScheduler::chronoStart,this));
+    : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers",sofa::core::objectmodel::OUT))
+    , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
+        c_ellapsed.addInput(&d_ellapsed);
+        c_ellapsed.addCallback(std::bind(&RTScheduler::chronoStart,this));
     }
 
     virtual ~RTScheduler() {
@@ -43,10 +43,10 @@ public:
     }
 
     void chronoStart() {
-        std::chrono::duration<double, std::milli> duration(d_fps.getValue());
+        std::chrono::duration<double, std::milli> duration(d_ellapsed.getValue());
         if (m_update_timer) m_update_timer.reset();
         m_update_timer = ros2lib::getRos2Node()->create_wall_timer(duration,[=]() {
-            d_scheduler.beginEdit();
+            (*d_scheduler.beginEdit())++;
             d_scheduler.endEdit();
         });
 	}

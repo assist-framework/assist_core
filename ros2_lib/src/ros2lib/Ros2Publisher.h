@@ -19,7 +19,7 @@ public:
     public:
 
         DataPublisher(const std::string & name, const std::string & help, Ros2Publisher * o)
-        : core::objectmodel::BaseData(name,help,o) {}
+        : core::objectmodel::BaseData(name,sofa::core::objectmodel::DataOption::IN,help,o) {}
 
         void setValue(const char * /*val*/) override {}
 

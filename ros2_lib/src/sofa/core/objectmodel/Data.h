@@ -18,21 +18,19 @@ public :
 
     class InitData : public BaseData::BaseInitData {
     public:
-        InitData(const T & v, const char * name, const char * help, core::objectmodel::BaseObject * o)
-        : BaseInitData(name, help, o)
-        , m_val(v)
-        , owner(o) {}
+        InitData(const T & v, const char * name, DataOption op, const char * help, core::objectmodel::BaseObject * o)
+        : BaseInitData(name, op, help, o)
+        , m_val(v) {}
 
-        InitData(const char * name, const char * help, core::objectmodel::BaseObject * o)
-        : BaseInitData(name, help, o)
-        {}
+        InitData(const char * name, DataOption op, const char * help, core::objectmodel::BaseObject * o)
+        : BaseInitData(name, op, help, o)
+        , m_val(T()) {}
 
         const T m_val;
-        const core::objectmodel::BaseObject * owner;
     };
 
     Data(const InitData & init)
-    : BaseData(init.m_name,init.m_help,init.m_object)
+    : BaseData(init.m_name, init.m_option, init.m_help,init.m_object)
     , m_value(init.m_val)
     , m_link(NULL)
     , m_linked(false)
@@ -57,6 +55,7 @@ public :
     }
 
     bool acceptInput(DDGNode * in) override {
+        if (! (m_option&IN)) return false;
         return (dynamic_cast<Data<T>*>(in)) && (! m_linked);
     }
 

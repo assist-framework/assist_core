@@ -37,7 +37,7 @@ public:
 //    , f_listening(initData(&f_listening, false, "listening", "Listening key event"))
 //    , f_printLog(initData(&f_printLog, false, "printLog", "Listening key event"))
     {
-        d_name.setValue(std::to_string((long)this));
+        d_name.setValue(m_className+std::to_string((long)this));
     }
 
     virtual ~BaseObject() {}
@@ -55,13 +55,13 @@ public:
     }
 
     template<class T>
-    inline typename Data<T>::InitData initData(Data<T> * /*data*/, const T v, const char * name, const char * help) {
-        return typename Data<T>::InitData(v,name,help,this);
+    inline typename Data<T>::InitData initData(Data<T> * /*data*/, const T v, const char * name, const char * help, DataOption op = INOUT) {
+        return typename Data<T>::InitData(v,name,op,help,this);
     }
 
     template<class T>
-    inline typename Data<T>::InitData initData(Data<T> * /*data*/, const char * name, const char * help) {
-        return typename Data<T>::InitData(T(),name,help,this);
+    inline typename Data<T>::InitData initData(Data<T> * /*data*/, const char * name, const char * help, DataOption op = INOUT) {
+        return typename Data<T>::InitData(name,op,help,this);
     }
 
     virtual void setAttribute(const char * name, const char * value) {

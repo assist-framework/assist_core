@@ -9,10 +9,11 @@ namespace core {
 
 namespace objectmodel {
 
-BaseData::BaseData(const std::string & name, const std::string & help, BaseObject * o)
+BaseData::BaseData(const std::string & name, DataOption op, const std::string & help, BaseObject * o)
 : m_name(name)
 , m_help(help)
-, m_object(o) {
+, m_object(o)
+, m_option(op) {
     o->registerData(this);
 }
 
