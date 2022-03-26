@@ -24,9 +24,11 @@ public:
                 m_suscriber->setName(ros2lib::getRos2Node(),m_topic_name);
         }
 
-        bool setLink(DDGNode * /*in*/) override { return true; }
+        bool acceptInput(DDGNode *) { return true; }
 
-        void delLink() override {}
+        void addInput(DDGNode * /*in*/) override { }
+
+        void delInput(DDGNode * /*in*/) override {}
 
         std::string toString() const override { return std::string(); }
 
@@ -36,17 +38,9 @@ public:
 
         std::string getValueTypeString() const override { return std::string(); }
 
-        bool validParent(BaseData * /*data_link*/) override { return false; }
-
-        const void * getValueVoidPtr() override { return NULL; }
-
         bool isLinked() const override { return false; }
 
         std::string getLinkPath() const override { return ""; }
-
-        bool hasParent() override {
-            return false;
-        }
 
         bool isChildValid(BaseData * /*child*/) override {
             if (m_suscriber == NULL) return true;

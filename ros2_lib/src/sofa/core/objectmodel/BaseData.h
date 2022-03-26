@@ -48,26 +48,21 @@ namespace objectmodel {
 class DDGNode {
 public :
 
+    virtual bool canAddOutputs(DDGNode * out) {
+        if (m_output.find(out) != m_output.cend()) return false;
+        return true;
+    }
+
     virtual void addOutput(DDGNode * out) {
-        if (out->setLink(this)) {
+        if (out->acceptInput(this)) {
+            out->addInput(this);
             m_output.insert(out);
         }
     }
 
     virtual void delOutput(DDGNode * out) {
         m_output.erase(out);
-        out->delLink();
-    }
-
-
-    std::set<DDGNode *> & getOutputs() {
-        return m_output;
-    }
-
-    virtual void setDirty() {
-        for(auto it=m_output.begin(); it!=m_output.end(); ++it) {
-            (*it)->setDirty();
-        }
+        out->delInput(this);
     }
 
     virtual void notifyEndEdit() {
@@ -78,9 +73,11 @@ public :
 protected:
     std::set<DDGNode *> m_output;
 
-    virtual bool setLink(DDGNode * /*in*/) = 0;
+    virtual bool acceptInput(DDGNode * /*in*/) = 0;
 
-    virtual void delLink() = 0;
+    virtual void addInput(DDGNode * /*in*/) = 0;
+
+    virtual void delInput(DDGNode * /*in*/) = 0;
 };
 
 class BaseObject;
@@ -114,21 +111,11 @@ public:
 
     virtual void endEdit() = 0;
 
-    virtual void virtualEndEdit() {
-        endEdit();
-    }
-
     virtual std::string getValueString() const = 0;
 
     virtual std::string getValueTypeString() const = 0;
 
     virtual std::string getLinkPath() const = 0;
-
-//    virtual const char * getWidget() = 0;
-
-//    virtual void setWidget(const char * widgetName) = 0;
-
-    virtual bool validParent(BaseData * data_link) = 0;
 
     void setGroup(const std::string & group) {
         m_group = group;
@@ -136,14 +123,10 @@ public:
 
     virtual bool isModified() const { return true; }
 
-    virtual const void * getValueVoidPtr() = 0;
-
     virtual bool isLinked() const = 0;
 
-    virtual bool hasParent() = 0;
-
     virtual bool isChildValid(BaseData * child) {
-        return child->validParent(this);
+        return child->acceptInput(this);
     }
 
 protected:

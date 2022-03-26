@@ -35,11 +35,8 @@ public:
     }
 
     void notifyEndEdit() override {
-        update();
-    }
-
-    void setDirty() override {
         m_dirty = true;
+        update();
     }
 
     template<class T>
@@ -74,9 +71,11 @@ public:
         QWidget::paintEvent(ev);
     }
 
-    bool setLink(DDGNode * /*in*/) override { return true; }
+    bool acceptInput(DDGNode *) { return true; }
 
-    void delLink() override { }
+    void addInput(DDGNode * /*in*/) override { }
+
+    void delInput(DDGNode * /*in*/) override { }
 
 protected:
     core::objectmodel::BaseData * m_data;

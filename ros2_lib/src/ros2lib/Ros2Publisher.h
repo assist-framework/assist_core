@@ -22,16 +22,17 @@ public:
 
         void setValue(const char * /*val*/) override {}
 
-        bool setLink(DDGNode * in) override {
-            if (core::objectmodel::BaseData* din = dynamic_cast<core::objectmodel::BaseData*>(in)) {
-                m_publisher = ros2::FactoryRos2::createPublisher(ros2lib::getRos2Node(),din,m_topic_name);
-                return true;
-            }
-
-            return false;
+        bool acceptInput(DDGNode * /*in*/) {
+            return m_publisher == NULL;
         }
 
-        void delLink() override {
+        void addInput(DDGNode * in) override {
+            if (core::objectmodel::BaseData* din = dynamic_cast<core::objectmodel::BaseData*>(in)) {
+                m_publisher = ros2::FactoryRos2::createPublisher(ros2lib::getRos2Node(),din,m_topic_name);
+            }
+        }
+
+        void delInput(DDGNode * /*in*/) override {
             m_publisher = NULL;
         }
 
@@ -43,10 +44,6 @@ public:
 
         std::string getValueTypeString() const override {  return std::string(); }
 
-        bool validParent(BaseData * /*data_link*/) override { return m_publisher == NULL; }
-
-        const void * getValueVoidPtr() override { return NULL; }
-
         bool isLinked() const override {
             return m_publisher!=NULL;
         }
@@ -57,8 +54,6 @@ public:
         }
 
         bool isModified() const override { return m_publisher!=NULL; }
-
-        bool hasParent() override { return false; }
 
         bool isChildValid(BaseData * /*child*/) override { return false; }
 
