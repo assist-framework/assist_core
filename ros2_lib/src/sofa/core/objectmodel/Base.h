@@ -117,7 +117,18 @@ public:
 
         void writeEndline() const {
             m_object->stream << std::endl;
-//            m_object->m_log = m_object->stream.str();
+        }
+
+        void clear() const {
+            m_object->stream = std::stringstream();
+        }
+
+        unsigned size() const {
+            return m_object->stream.str().length();
+//            m_object->stream.seekg(0, std::ios::end);
+//            int size = m_object->stream.tellg();
+//            m_object->stream.seekg(0, std::ios::beg);
+//            return size;
         }
 
         Base * m_object;
