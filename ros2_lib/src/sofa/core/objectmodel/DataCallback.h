@@ -54,10 +54,6 @@ public:
         }
     }
 
-//    void addInput(BaseData * d) {
-//        d->addOutput(this);
-//    }
-
     /// Register a new callback function to this DataCallback
     void addCallback(std::function<void(void)> f) {
         m_callbacks.push_back(f);
@@ -85,9 +81,14 @@ public:
 
     bool acceptInput(DDGNode * /*in*/) override { return true; }
 
-    void addInput(DDGNode * /*in*/) override {}
+    void addInput(DDGNode * in) override {
+        if (in->canAddOutputs(this))
+            in->addOutput(this);
+    }
 
-    void delInput(DDGNode * /*in*/) override {}
+    void delInput(DDGNode * in) override {
+        in->delOutput(this);
+    }
 
 private:
     bool m_updating {false};

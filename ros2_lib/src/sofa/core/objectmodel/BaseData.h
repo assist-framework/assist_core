@@ -55,8 +55,8 @@ public :
 
     virtual void addOutput(DDGNode * out) {
         if (out->acceptInput(this)) {
-            out->addInput(this);
             m_output.insert(out);
+            out->addInput(this);
         }
     }
 

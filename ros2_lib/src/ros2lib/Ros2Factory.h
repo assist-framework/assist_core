@@ -17,6 +17,8 @@ public:
 
     virtual std::string getLinkPath() const = 0;
 
+    virtual void update() = 0;
+
 };
 
 template<class SOFA_T,class ROS2_MSG>
@@ -79,8 +81,6 @@ public:
         : m_data(data)
         , m_fromSofa(fromSofa) {
             setName(node,topic_name);
-            c_callback.addInput(data);
-            c_callback.addCallback(std::bind(&InternalPublisher::doCallback,this));
         }
 
         virtual ~InternalPublisher() {
@@ -88,7 +88,7 @@ public:
             m_publisher = NULL;
         }
 
-        void doCallback() {
+        void update() override {
             if (m_publisher==NULL) return;
 
             ROS2_MSG msg;
@@ -112,18 +112,17 @@ public:
     private:
         core::objectmodel::Data<SOFA_T> * m_data;
         FROM_SOFA_FUNC m_fromSofa;
-        core::objectmodel::DataCallback c_callback;
         typename rclcpp::Publisher<ROS2_MSG>::SharedPtr m_publisher;
     };
 
 
     class BaseCreator {
     public:
-        virtual bool canCreate(core::objectmodel::BaseData *) = 0;
+        virtual bool canCreate(core::objectmodel::DDGNode *) = 0;
 
-        virtual std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+        virtual std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::DDGNode *, std::string) = 0;
 
-        virtual std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData *, std::string) = 0;
+        virtual std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::DDGNode *, std::string) = 0;
     };
 
     template<class SOFA_T,class ROS2_MSG>
@@ -136,16 +135,16 @@ public:
         : m_to(to)
         , m_from(from) {}
 
-        bool canCreate(core::objectmodel::BaseData * d) override {
+        bool canCreate(core::objectmodel::DDGNode * d) override {
             return dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d) != NULL;
         }
 
-        std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+        std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::DDGNode * d, std::string topic_name) override {
             core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
             return std::shared_ptr<BaseSuscripter>(new InternalSuscriber<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_to));
         }
 
-        std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) override {
+        std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::DDGNode * d, std::string topic_name) override {
             core::objectmodel::Data<SOFA_T>* cast_data = dynamic_cast<core::objectmodel::Data<SOFA_T>*>(d);
             return std::shared_ptr<BasePublisher>(new InternalPublisher<SOFA_T,ROS2_MSG>(node,cast_data,topic_name,m_from));
         }
@@ -171,7 +170,7 @@ public:
         operator int() { return 0; }
     };
 
-    static std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+    static std::shared_ptr<BaseSuscripter> createSuscription(rclcpp::Node * node,core::objectmodel::DDGNode * d, std::string topic_name) {
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
 
             if (getFactory()->m_creators[i]->canCreate(d)) {
@@ -179,18 +178,18 @@ public:
             }
         }
 
-        std::cerr << "Cannot create suscription " << d->getValueTypeString() << " is not registered in the ros2 factory !!! " << std::endl;
+        std::cerr << "Cannot create suscription " << sofa::core::objectmodel::Base::decodeFullName(typeid(d)) << " is not registered in the ros2 factory !!! " << std::endl;
         return NULL;
     }
 
-    static std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::BaseData * d, std::string topic_name) {
+    static std::shared_ptr<BasePublisher> createPublisher(rclcpp::Node * node,core::objectmodel::DDGNode * d, std::string topic_name) {
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
             if (getFactory()->m_creators[i]->canCreate(d)) {
                 return getFactory()->m_creators[i]->createPublisher(node,d,topic_name);
             }
         }
 
-        std::cerr << "Cannot create publisher " << d->getValueTypeString() << " is not registered in the ros2 factory !!! " << std::endl;
+        std::cerr << "Cannot create publisher " << sofa::core::objectmodel::Base::decodeFullName(typeid(d)) << " is not registered in the ros2 factory !!! " << std::endl;
         return NULL;
     }
 

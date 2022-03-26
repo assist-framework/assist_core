@@ -10,6 +10,7 @@ namespace sofa::ros2lib {
 
 
 
+
 class Ros2Publisher : public sofa::core::objectmodel::BaseObject {
 public:
     SOFA_CLASS(Ros2Publisher, sofa::core::objectmodel::BaseObject);
@@ -27,12 +28,11 @@ public:
         }
 
         void addInput(DDGNode * in) override {
-            if (core::objectmodel::BaseData* din = dynamic_cast<core::objectmodel::BaseData*>(in)) {
-                m_publisher = ros2::FactoryRos2::createPublisher(ros2lib::getRos2Node(),din,m_topic_name);
-            }
+            m_publisher = ros2::FactoryRos2::createPublisher(ros2lib::getRos2Node(),in,m_topic_name);
         }
 
         void delInput(DDGNode * /*in*/) override {
+            m_publisher.reset();
             m_publisher = NULL;
         }
 
@@ -51,6 +51,11 @@ public:
         std::string getLinkPath() const override {
             if (m_publisher) return m_publisher->getLinkPath();
             else return "";
+        }
+
+        virtual void notifyEndEdit() {
+            DDGNode::notifyEndEdit();
+            if (m_publisher) m_publisher->update();
         }
 
         bool isModified() const override { return m_publisher!=NULL; }

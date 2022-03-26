@@ -18,15 +18,11 @@ public:
         DataSuscriber(const std::string & name, const std::string & help, Ros2Suscriber * o)
         : core::objectmodel::BaseData(name,help,o) {}
 
-        void setValue(const char * val) override {
-            m_topic_name = std::string(val);
-            if (m_suscriber)
-                m_suscriber->setName(ros2lib::getRos2Node(),m_topic_name);
-        }
+        void setValue(const char * /*val*/) override {}
 
-        bool acceptInput(DDGNode *) { return true; }
+        bool acceptInput(DDGNode *) { return false; }
 
-        void addInput(DDGNode * /*in*/) override { }
+        void addInput(DDGNode * /*in*/) override {}
 
         void delInput(DDGNode * /*in*/) override {}
 
@@ -52,20 +48,31 @@ public:
         }
 
         virtual void addOutput(DDGNode * out) {
-            if (core::objectmodel::BaseData * dout = dynamic_cast<core::objectmodel::BaseData*>(out)) {
-                m_suscriber = ros2::FactoryRos2::createSuscription(ros2lib::getRos2Node(),dout,m_topic_name);
-            }
+            m_suscriber = ros2::FactoryRos2::createSuscription(ros2lib::getRos2Node(),out,m_topic_name);
+        }
+
+        void setTopicName(std::string topic_name) const {
+            m_topic_name = topic_name;
+            if (m_suscriber)
+                m_suscriber->setName(ros2lib::getRos2Node(),m_topic_name);
         }
 
     private:
         std::shared_ptr<ros2::BaseSuscripter> m_suscriber;
-        std::string m_topic_name;
+        mutable std::string m_topic_name;
     };
 
-    DataSuscriber d_data;
+    DataSuscriber d_suscriber;
+    sofa::core::objectmodel::DataCallback c_publisher;
 
     Ros2Suscriber()
-    : d_data(DataSuscriber("suscriber", "Input to a data", this)) {}
+    : d_suscriber(DataSuscriber("suscriber", "Input to a data", this))  {
+        c_publisher.addInput(&d_name);
+        c_publisher.addCallback([=]() {
+            d_suscriber.setTopicName(d_name.getValue());
+            d_suscriber.endEdit();
+        });
+    }
 };
 
 }

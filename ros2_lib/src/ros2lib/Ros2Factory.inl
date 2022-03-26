@@ -4,6 +4,7 @@
 #include <sofa/type/Vec.h>
 #include <sofa/type/vector.h>
 #include <std_msgs/msg/int32.hpp>
+#include <std_msgs/msg/u_int32.hpp>
 #include <std_msgs/msg/float64.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 #include <std_msgs/msg/string.hpp>
@@ -46,6 +47,12 @@ void toSofa(int & d,const std_msgs::msg::Int32 & msg) { d = msg.data; }
 template<>
 void fromSofa(const int & d,std_msgs::msg::Int32 & msg) { msg.data = d;}
 
+
+template<>
+void toSofa(unsigned int & d,const std_msgs::msg::UInt32 & msg) { d = msg.data; }
+
+template<>
+void fromSofa(const unsigned int & d,std_msgs::msg::UInt32 & msg) { msg.data = d;}
 
 
 

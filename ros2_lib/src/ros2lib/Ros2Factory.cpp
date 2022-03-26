@@ -12,6 +12,7 @@ FactoryRos2 * FactoryRos2::getFactory() {
 
 int regClassRos2 = FactoryRos2::RegisterClass()
 .add<int,std_msgs::msg::Int32>()
+.add<unsigned,std_msgs::msg::UInt32>()
 .add<double,std_msgs::msg::Float64>()
 .add<std::string, std_msgs::msg::String >()
 .add<type::Vec3d, geometry_msgs::msg::Point>()
