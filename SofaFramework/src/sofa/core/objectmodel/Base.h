@@ -5,6 +5,7 @@
 #include <set>
 #include <memory>
 #include <map>
+#include <sofa/helper/NameDecoder.h>
 
 namespace sofa {
 
@@ -34,14 +35,6 @@ public:
     : sout(stream)
     , serr(stream)
     , sendl(this) {}
-
-    static std::string decodeFullName(const std::type_info& t);
-
-    static std::string decodeClassName(const std::type_info& t);
-
-    static std::string decodeNamespaceName(const std::type_info& t);
-
-    static std::string decodeTemplateName(const std::type_info& t);
 
     std::string getClassName() const {
         return m_className;
@@ -154,8 +147,8 @@ class New : public T::SPtr {
 public:
     template<class ... Args>
     New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
-        this->get()->m_className = T::decodeClassName(typeid(T));
-        this->get()->m_templateName = T::decodeTemplateName(typeid(T));
+        this->get()->m_className = helper::NameDecoder::decodeClassName(typeid(T));
+        this->get()->m_templateName = helper::NameDecoder::decodeTemplateName(typeid(T));
         this->get()->setInitialName();
     }
 };

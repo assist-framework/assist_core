@@ -111,9 +111,9 @@ public:
 
     template<class RealObject>
     RegisterObject& add() {
-        std::string name = RealObject::decodeClassName(typeid(RealObject));
-        std::string name_space = RealObject::decodeNamespaceName(typeid(RealObject));
-        std::string templateName = RealObject::decodeTemplateName(typeid(RealObject));
+        std::string name = sofa::helper::NameDecoder::decodeClassName(typeid(RealObject));
+        std::string name_space = sofa::helper::NameDecoder::decodeNamespaceName(typeid(RealObject));
+        std::string templateName = sofa::helper::NameDecoder::decodeTemplateName(typeid(RealObject));
 
         m_alias.insert(name);
         m_namespace.insert(name_space);

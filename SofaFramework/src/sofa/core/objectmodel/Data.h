@@ -45,7 +45,7 @@ public :
     }
 
     std::string getValueTypeString() const {
-        return sofa::core::objectmodel::Base::decodeClassName(typeid(T));
+        return helper::NameDecoder::decodeClassName(typeid(T));
     }
 
     std::string toString() const {

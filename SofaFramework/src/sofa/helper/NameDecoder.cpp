@@ -1,29 +1,14 @@
 #include <iostream>
-#include <sofa/core/objectmodel/Base.h>
-#include <sofa/core/objectmodel/BaseObject.h>
+#include <sofa/helper/NameDecoder.h>
 
 #ifdef __GNUC__
 #include <cxxabi.h>
 #endif
 
-static bool s_redirectLogging = true;
-
-namespace sofa {
-
-namespace core {
-
-namespace objectmodel {
-
-void Base::redirectLogging(bool b) {
-    s_redirectLogging = b;
-}
-
-bool Base::loggingRedirected() {
-    return s_redirectLogging;
-}
+namespace sofa::helper {
 
 /// Helper method to BaseClass::decode the type name
-std::string Base::decodeFullName(const std::type_info& t) {
+std::string NameDecoder::decodeFullName(const std::type_info& t) {
     std::string name;
 #ifdef __GNUC__
     int status;
@@ -52,7 +37,7 @@ std::string Base::decodeFullName(const std::type_info& t) {
 }
 
 /// Extract the class name (removing namespaces and templates)
-std::string Base::decodeClassName(const std::type_info& t) {
+std::string NameDecoder::decodeClassName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
     size_t npos = realname.find_last_of(':');
     if (npos==std::string::npos) return realname;
@@ -65,7 +50,7 @@ std::string Base::decodeClassName(const std::type_info& t) {
 }
 
 /// Extract the namespace (removing class name and templates)
-std::string Base::decodeNamespaceName(const std::type_info& t) {
+std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
     size_t npos = realname.find_last_of(':');
     if (npos==std::string::npos) return realname;
@@ -73,7 +58,7 @@ std::string Base::decodeNamespaceName(const std::type_info& t) {
 }
 
 /// Decode the template name (removing namespaces and class name)
-std::string Base::decodeTemplateName(const std::type_info& t) {
+std::string NameDecoder::decodeTemplateName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
 
     size_t npos_begin = realname.find_last_of('<');
@@ -83,10 +68,6 @@ std::string Base::decodeTemplateName(const std::type_info& t) {
     if (npos_end==std::string::npos) return "";
 
     return realname.substr(npos_begin+1,npos_end-npos_begin-1);
-}
-
-}
-
 }
 
 }
