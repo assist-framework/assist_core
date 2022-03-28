@@ -17,7 +17,7 @@ namespace helper {
 namespace system {
 
 //static std::set<std::string> m_path;
-static std::vector<std::string> s_plugins;
+static std::set<std::string> s_plugins;
 static std::string s_scenePath;
 
 std::string FileRepository::getApplicationDirPath() {
@@ -33,28 +33,23 @@ std::string FileRepository::getApplicationDirPath() {
     return "";
 }
 
-static bool alreadyLoaded(std::string plugin) {
-    for (unsigned i=0;i<s_plugins.size();i++) {
-        if (s_plugins[i] == plugin) return true;
-    }
-    return false;
-}
-
 bool FileRepository::load_plugin_filename(std::string fileName) {
-    std::string absolute;
-    std::string relative;
-    if (std::filesystem::path(fileName).is_absolute()) {
-        relative = std::filesystem::relative(fileName,getApplicationDirPath());
-        absolute = fileName;
-    } else {
-        relative = fileName;
-        absolute = getApplicationDirPath() + fileName;
-    }
+//    std::string absolute;
+//    std::string relative;
+//    if (std::filesystem::path(fileName).is_absolute()) {
+//        relative = std::filesystem::relative(fileName,getApplicationDirPath());
+//        absolute = fileName;
+//    } else {
+//        relative = fileName;
+//        absolute = getApplicationDirPath() + fileName;
+//    }
 
-    if (alreadyLoaded(relative)) {
+    if (s_plugins.find(fileName) != s_plugins.cend()) {
         std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
         return false;
     }
+
+    std::string absolute = getApplicationDirPath() + "plugin/" + fileName;
 
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
     if (handle != NULL) return false;//library already loaded
@@ -66,7 +61,8 @@ bool FileRepository::load_plugin_filename(std::string fileName) {
         return false;
     }
 
-    s_plugins.push_back(relative.c_str());
+    s_plugins.insert(fileName);
+
     return true;
 }
 
@@ -129,7 +125,7 @@ std::string FileRepository::getScenePath() {
 //    return getFullPath(fn);
 //}
 
-const std::vector<std::string> & FileRepository::getLoadedPlugins() {
+const std::set<std::string> & FileRepository::getLoadedPlugins() {
     return s_plugins;
 }
 

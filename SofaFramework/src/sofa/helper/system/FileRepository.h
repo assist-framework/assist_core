@@ -32,7 +32,7 @@ public:
 
     bool load_plugin_filename(std::string fileName);
 
-    const std::vector<std::string> & getLoadedPlugins();
+    const std::set<std::string> & getLoadedPlugins();
 
 };
 
