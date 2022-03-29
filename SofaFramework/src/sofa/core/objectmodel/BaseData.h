@@ -134,10 +134,6 @@ public:
 
     virtual bool isLinked() const = 0;
 
-    virtual bool isChildValid(BaseData * child) {
-        return child->acceptInput(this);
-    }
-
 //    bool canAddOutputs(DDGNode * out) override {
 //        return DDGNode::canAddOutputs(out);
 //    }
