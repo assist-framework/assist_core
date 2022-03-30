@@ -37,7 +37,8 @@ public:
         /// Specific constructor for 1-element vectors.
         explicit Vec(real r1)
         {
-            this->elems[0]=r1;
+            for (unsigned i=0;i<N;i++)
+                this->elems[i]=r1;
         }
 
         /// Specific constructor for 1-element vectors.

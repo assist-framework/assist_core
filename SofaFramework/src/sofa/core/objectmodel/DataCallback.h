@@ -73,17 +73,24 @@ public:
         }
         else
         {
+//            for (unsigned i=0;i<m_data.size();i++) {
+//                std::cout << m_data[i]->getLinkPath() << std::endl;
+//            }
+
             msg_warning("DataCallback") << "A DataCallback seems to have a circular dependency, please fix it to remove this warning.";
+            m_updating = false;
         }
     }
-
-    void setDirty() {}
 
     bool acceptInput(DDGNode * /*in*/) override { return true; }
 
     void addInput(DDGNode * in) override {
-        if (in->canAddOutputs(this))
+        if (in->canAddOutputs(this)) {
             in->addOutput(this);
+//            if (core::objectmodel::BaseData * d = dynamic_cast<core::objectmodel::BaseData*>(in)) {
+//                m_data.push_back(d);
+//            }
+        }
     }
 
     void delInput(DDGNode * in) override {
@@ -91,6 +98,9 @@ public:
     }
 
 private:
+//    std::vector <core::objectmodel::BaseData*> m_data;
+
+
     bool m_updating {false};
     std::vector<std::function<void()>> m_callbacks;
 };
