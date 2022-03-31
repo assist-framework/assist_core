@@ -5,10 +5,10 @@
 
 namespace ros2::flow {
 
-class InternalFilename {
+class Filename {
 public:
 
-    friend std::istream& operator >> ( std::istream& in, InternalFilename & d) {
+    friend std::istream& operator >> ( std::istream& in, Filename & d) {
         std::string read;
         in >> read;
         d.setPath(read);
@@ -16,9 +16,15 @@ public:
     }
 
     /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const InternalFilename & d) {
+    friend std::ostream& operator << ( std::ostream& out, const Filename & d) {
         out << DataRepository.getRelativePath(d.m_path);
         return out;
+    }
+
+    Filename() {}
+
+    Filename(std::string str) {
+        m_path = DataRepository.getFullPath(str);
     }
 
     operator const std::string() const {
@@ -49,39 +55,39 @@ protected:
     std::string m_path;
 };
 
-class DataFileName : public Data<InternalFilename> {
-public:
+//class DataFileName : public Data<InternalFilename> {
+//public:
 
-    DataFileName(const InitData & init) : Data<InternalFilename>(init) {}
+//    DataFileName(const InitData & init) : Data<InternalFilename>(init) {}
 
-    friend std::istream& operator >> ( std::istream& in, DataFileName & d) {
-        std::string read;
-        in >> read;
-        d.setValue(read);
-        return in;
-    }
+//    friend std::istream& operator >> ( std::istream& in, DataFileName & d) {
+//        std::string read;
+//        in >> read;
+//        d.setValue(read);
+//        return in;
+//    }
 
-    /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const DataFileName & d) {
-        out << d.m_internal.getRelativePath();
-        return out;
-    }
+//    /// Write to an output stream
+//    friend std::ostream& operator << ( std::ostream& out, const DataFileName & d) {
+//        out << d.m_internal.getRelativePath();
+//        return out;
+//    }
 
-    void setValue(std::string v) {
-        m_internal.setPath(v);
-    }
+//    void setValue(std::string v) {
+//        m_internal.setPath(v);
+//    }
 
-    virtual const char * getWidget() {
-        return typeid(DataFileName).name();
-    }
+//    virtual const char * getWidget() {
+//        return typeid(DataFileName).name();
+//    }
 
-    std::string getFullPath() const {
-        return m_internal.getPath();
-    }
+//    std::string getFullPath() const {
+//        return m_internal.getPath();
+//    }
 
-protected:
-    InternalFilename m_internal;
+//protected:
+//    InternalFilename m_internal;
 
-};
+//};
 
 }

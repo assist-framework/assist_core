@@ -3,7 +3,6 @@
 #include <QWidget>
 #include <QVBoxLayout>
 #include <ros2/flow/BaseData.h>
-#include <ros2/flow/qt/Factory.h>
 #include <iostream>
 
 namespace ros2::flow::qt {
@@ -12,47 +11,15 @@ class DataWidget : public QWidget, public DDGNode {
     Q_OBJECT
 public:
 
-    struct CreatorArgument {
-        std::string name;
-        BaseData* data;
-        QWidget * parent;
-        bool readOnly;
-    };
-
-    DataWidget(QWidget * parent,const char* /*name*/,BaseData * d)
-    : QWidget(parent)
-    , m_data(d) {
+    DataWidget(QWidget * parent)
+    : QWidget(parent) {
         m_dirty = false;
-        m_data->addOutput(this);
-    }
-
-    virtual ~DataWidget() {
-        m_data->delOutput(this);
     }
 
     void notifyEndEdit() override {
         m_dirty = true;
         update();
     }
-
-    template<class T>
-    static T* create(T*, const CreatorArgument& arg) {
-        typename T::MyData* data = dynamic_cast<typename T::MyData*>(arg.data);
-        if(!data) return NULL;
-
-        T* instance = new T(arg.parent, arg.name.c_str(), data);
-
-        if ( !instance->createWidgets() ) {
-            delete instance;
-            instance = NULL;
-        }
-
-        if (instance) instance->setDataReadOnly(arg.readOnly);
-
-        return instance;
-    }
-
-    static DataWidget* create(const CreatorArgument& arg);
 
     virtual void readFromData() = 0;
 
@@ -73,8 +40,13 @@ public:
 
     void delInput(DDGNode * /*in*/) override { }
 
+    virtual bool acceptOutput(DDGNode * /*out*/) { return false; }
+
+    virtual void addOutput(DDGNode * /*out*/) {}
+
+    virtual void delOutput(DDGNode * /*out*/) {}
+
 protected:
-    BaseData * m_data;
     bool m_dirty;
 
 public slots:
@@ -83,7 +55,5 @@ public slots:
     }
 
 };
-
-typedef Factory<std::string, DataWidget, DataWidget::CreatorArgument> DataWidgetFactory;
 
 }

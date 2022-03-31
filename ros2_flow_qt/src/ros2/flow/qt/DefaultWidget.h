@@ -20,8 +20,6 @@
 #include <QPushButton>
 #include <QFileIconProvider>
 #include <QVector>
-#include <ros2/flow/ObjectFactory.h>
-#include <ros2/flow/qt/GenericWidget.h>
 #include <QStandardItemModel>
 #include <ros2/flow/DataFileName.h>
 #include <ros2/flow/type/vector.h>
@@ -51,7 +49,7 @@ public:
 class QDataFilename : public QWidget {
     Q_OBJECT
 public:
-    QDataFilename(DataWidget* parent, const DataFileName & /*data*/) : QWidget(parent) {
+    QDataFilename(DataWidget* parent, const Data<Filename> & /*data*/) : QWidget(parent) {
         QHBoxLayout * layout = new QHBoxLayout();
 
         m_edit = new QLineEdit();
@@ -72,11 +70,11 @@ public:
         setFixedHeight(30);
     }
 
-    void readFromData(const DataFileName& data) {
-        m_edit->setText(QString(data.getFullPath().c_str()));
+    void readFromData(const Data<Filename>& data) {
+        m_edit->setText(QString(data.getValue().getRelativePath().c_str()));
     }
 
-    void writeToData(DataFileName& data) {
+    void writeToData(Data<Filename>& data) {
         data.setValue(m_edit->text().toStdString());
     }
 
@@ -256,5 +254,8 @@ public:
 //    QLabel * m_quatLabel;
 
 };
+
+
+
 
 }

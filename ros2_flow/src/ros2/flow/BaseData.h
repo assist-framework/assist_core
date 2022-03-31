@@ -17,36 +17,19 @@ class BaseObject;
 class DDGNode {
 public :
 
-    virtual bool canAddOutputs(DDGNode * out) {
-        if (m_output.find(out) != m_output.cend()) return false;
-        return out->acceptInput(this);
-    }
+    virtual bool acceptOutput(DDGNode * /*out*/) = 0;
 
-    virtual void addOutput(DDGNode * out) {
-        if (out->acceptInput(this)) {
-            m_output.insert(out);
-            out->addInput(this);
-        }
-    }
+    virtual void addOutput(DDGNode * /*out*/) = 0;
 
-    virtual void delOutput(DDGNode * out) {
-        m_output.erase(out);
-        out->delInput(this);
-    }
-
-    virtual void notifyEndEdit() {
-        for(auto it=m_output.begin(); it!=m_output.end(); ++it)
-            (*it)->notifyEndEdit();
-    }
-
-protected:
-    std::set<DDGNode *> m_output;
+    virtual void delOutput(DDGNode * /*out*/) = 0;
 
     virtual bool acceptInput(DDGNode * /*in*/) = 0;
 
     virtual void addInput(DDGNode * /*in*/) = 0;
 
     virtual void delInput(DDGNode * /*in*/) = 0;
+
+    virtual void notifyEndEdit() = 0;
 };
 
 
@@ -114,12 +97,35 @@ public:
         m_option = op;
     }
 
+    bool acceptOutput(DDGNode * out) override {
+        if (m_output.find(out) != m_output.cend()) return false;
+        return out->acceptInput(this);
+    }
+
+    void addOutput(DDGNode * out) override {
+        if (out->acceptInput(this)) {
+            m_output.insert(out);
+            out->addInput(this);
+        }
+    }
+
+    void delOutput(DDGNode * out) override {
+        m_output.erase(out);
+        out->delInput(this);
+    }
+
+    virtual void notifyEndEdit() override {
+        for(auto it=m_output.begin(); it!=m_output.end(); ++it)
+            (*it)->notifyEndEdit();
+    }
+
 protected:
     const std::string m_name;
     const std::string m_help;
     std::string m_group;
     BaseObject * m_object;
     DataOption::DATA_OPTION m_option;
+    std::set<DDGNode *> m_output;
 
     static std::string baseLinkPath(BaseData * link);
 };

@@ -15,8 +15,9 @@ namespace ros2::flow::qt {
 class SimpleDataWidget : public DataWidget {
 public:
 
-    SimpleDataWidget(QWidget* parent,const char* name, BaseData * d)
-    : DataWidget(parent,name,d) {
+    SimpleDataWidget(QWidget* parent, BaseData * d)
+    : DataWidget(parent)
+    , m_data(d){
         setParent(parent);
         m_widget = new QLineEdit(this);
         setLayout(new QVBoxLayout(this));
@@ -26,8 +27,13 @@ public:
         connect(m_widget, &QLineEdit::editingFinished, [=]() {
             if (m_modified) DataWidget::setWidgetDirty();
         });
-        readFromData();
         m_modified = false;
+        m_data->addOutput(this);
+        readFromData();
+    }
+
+    virtual ~SimpleDataWidget() {
+        m_data->delOutput(this);
     }
 
     void readFromData() override {
@@ -41,6 +47,7 @@ public:
     }
 
 protected:
+    BaseData * m_data;
     QLineEdit * m_widget;
     bool m_modified;
 };
