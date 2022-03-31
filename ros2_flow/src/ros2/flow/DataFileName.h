@@ -17,14 +17,14 @@ public:
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const Filename & d) {
-        out << DataRepository.getRelativePath(d.m_path);
+        out << helper::FileRepository::getRelativePath(d.m_path);
         return out;
     }
 
     Filename() {}
 
     Filename(std::string str) {
-        m_path = DataRepository.getFullPath(str);
+        m_path = helper::FileRepository::getFullPath(str);
     }
 
     operator const std::string() const {
@@ -40,7 +40,7 @@ public:
     }
 
     void setPath(const std::string & p) {
-        m_path = DataRepository.getFullPath(p);
+        m_path = helper::FileRepository::getFullPath(p);
     }
 
     std::string getPath() const {
@@ -48,46 +48,11 @@ public:
     }
 
     std::string getRelativePath() const {
-        return DataRepository.getRelativePath(m_path);
+        return helper::FileRepository::getRelativePath(m_path);
     }
 
 protected:
     std::string m_path;
 };
-
-//class DataFileName : public Data<InternalFilename> {
-//public:
-
-//    DataFileName(const InitData & init) : Data<InternalFilename>(init) {}
-
-//    friend std::istream& operator >> ( std::istream& in, DataFileName & d) {
-//        std::string read;
-//        in >> read;
-//        d.setValue(read);
-//        return in;
-//    }
-
-//    /// Write to an output stream
-//    friend std::ostream& operator << ( std::ostream& out, const DataFileName & d) {
-//        out << d.m_internal.getRelativePath();
-//        return out;
-//    }
-
-//    void setValue(std::string v) {
-//        m_internal.setPath(v);
-//    }
-
-//    virtual const char * getWidget() {
-//        return typeid(DataFileName).name();
-//    }
-
-//    std::string getFullPath() const {
-//        return m_internal.getPath();
-//    }
-
-//protected:
-//    InternalFilename m_internal;
-
-//};
 
 }

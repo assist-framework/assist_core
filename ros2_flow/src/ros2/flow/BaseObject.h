@@ -117,8 +117,6 @@ public:
 
     virtual void init() {}
 
-    virtual void bwdInit() {}
-
     std::string getName() const {
         return d_name.getValue();
     }

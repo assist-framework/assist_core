@@ -5,37 +5,31 @@
 #include <set>
 #include <filesystem>
 
-namespace ros2 {
-
-namespace flow {
+namespace ros2::flow::helper {
 
 class FileRepository {
 public:
 
-    std::string getParentDirectory(const std::string & fn);
+    static std::string getParentDirectory(const std::string & fn);
 
-    bool isDirectory(const std::string & fn);
+    static bool isDirectory(const std::string & fn);
 
-    void listDirectory(const std::string & fn,std::vector<std::string> & list);
+    static void listDirectory(const std::string & fn,std::vector<std::string> & list);
 
-    std::string getFullPath(const std::string & fn);
+    static std::string getFullPath(const std::string & fn);
 
-    std::string getRelativePath(const std::string & fn);
+    static std::string getRelativePath(const std::string & fn);
 
-    void setScenePath(const std::string path);
+    static void setScenePath(const std::string path);
 
-    std::string getScenePath();
+    static std::string getScenePath();
 
-    std::string getApplicationDirPath();
+    static std::string getApplicationDirPath();
 
-    bool load_plugin_filename(std::string fileName);
+    static bool load_plugin_filename(std::string fileName);
 
-    const std::set<std::string> & getLoadedPlugins();
+    static const std::set<std::string> & getLoadedPlugins();
 
 };
-
-}
-
-extern flow::FileRepository DataRepository;
 
 }

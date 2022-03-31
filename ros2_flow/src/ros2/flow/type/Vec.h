@@ -559,25 +559,27 @@ Vec<N,real> cross(const Vec<N,real>& a,const Vec<N,real>& b)
 
 }
 
-typedef flow::Vec<2,unsigned> Vec2u;
-typedef flow::Vec<2,int> Vec2i;
-typedef flow::Vec<3,int> Vec3i;
-typedef flow::Vec<4,int> Vec4i;
-typedef flow::Vec<2,SReal> Vector2;
-typedef flow::Vec<3,SReal> Vector3;
-typedef flow::Vec<4,SReal> Vector4;
-typedef flow::Vec<5,SReal> Vector5;
-typedef flow::Vec<6,SReal> Vector6;
-typedef flow::Vec<9,SReal> Vector9;
-typedef flow::Vec<12,SReal> Vector12;
+template <int N, typename real=SReal>
+using Vec=flow::Vec<N,real>;
 
-typedef flow::Vec<2,float> Vec2f;
-typedef flow::Vec<3,float> Vec3f;
-typedef flow::Vec<4,float> Vec4f;
+typedef Vec<2,unsigned> Vec2u;
+typedef Vec<2,int> Vec2i;
+typedef Vec<3,int> Vec3i;
+typedef Vec<4,int> Vec4i;
+typedef Vec<2,SReal> Vector2;
+typedef Vec<3,SReal> Vector3;
+typedef Vec<4,SReal> Vector4;
+typedef Vec<5,SReal> Vector5;
+typedef Vec<6,SReal> Vector6;
+typedef Vec<9,SReal> Vector9;
+typedef Vec<12,SReal> Vector12;
 
-typedef flow::Vec<2,double> Vec2d;
-typedef flow::Vec<3,double> Vec3d;
-typedef flow::Vec<4,double> Vec4d;
+typedef Vec<2,float> Vec2f;
+typedef Vec<3,float> Vec3f;
+typedef Vec<4,float> Vec4f;
 
+typedef Vec<2,double> Vec2d;
+typedef Vec<3,double> Vec3d;
+typedef Vec<4,double> Vec4d;
 
 }

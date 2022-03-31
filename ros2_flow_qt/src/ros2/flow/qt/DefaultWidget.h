@@ -80,7 +80,7 @@ public:
 
 public slots:
     void open() {
-        std::string startdir = DataRepository.getParentDirectory(m_edit->text().toStdString());
+        std::string startdir = helper::FileRepository::getParentDirectory(m_edit->text().toStdString());
 
         QString fileName =
           QFileDialog::getOpenFileName(nullptr,

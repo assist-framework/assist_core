@@ -10,9 +10,7 @@
 #include <unistd.h>
 #include <dlfcn.h>
 
-namespace ros2 {
-
-namespace flow {
+namespace ros2::flow::helper {
 
 //static std::set<std::string> m_path;
 static std::set<std::string> s_plugins;
@@ -95,6 +93,9 @@ std::string FileRepository::getFullPath(const std::string & fn) {
     std::filesystem::path path_scene(s_scenePath + "/" + fn);
     if (path_scene.is_absolute()) return path_scene;
 
+    std::filesystem::path path_app(getApplicationDirPath() + "/" + fn);
+    if (path_app.is_absolute()) return path_app;
+
     return std::string("");
 }
 
@@ -129,6 +130,3 @@ const std::set<std::string> & FileRepository::getLoadedPlugins() {
 
 }
 
-flow::FileRepository DataRepository;
-
-}
