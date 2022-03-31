@@ -1,0 +1,46 @@
+#pragma once
+
+#include <ros2/flow/BaseObject.h>
+#include <ros2/flow/gl/VisualParams.h>
+#include <ros2/flow/type/BoundingBox.h>
+
+namespace ros2::flow::gl {
+
+class VisualModel : public BaseObject {
+public:
+
+    typedef std::shared_ptr<VisualModel> SPtr;
+
+    virtual BaseObject * getOwner() = 0;
+
+    virtual void draw(const VisualParams * /*flag*/) = 0;
+
+    virtual void computeBBox(BoundingBox & /*boox*/) = 0;
+
+};
+
+
+template<class OBJECT>
+class TVisualModel : public VisualModel {
+public:
+
+    TVisualModel(OBJECT * obj) : m_object(obj) {}
+
+    virtual void draw(OBJECT * obj, const VisualParams * /*flag*/) = 0;
+
+    virtual void computeBBox(OBJECT * obj, BoundingBox & /*boox*/) = 0;
+
+    void draw(const VisualParams * flag) override { draw(m_object,flag); }
+
+    void computeBBox(BoundingBox & bbox) override { computeBBox(m_object,bbox); }
+
+    BaseObject * getOwner() override {
+        return m_object;
+    }
+
+private:
+    OBJECT * m_object;
+};
+
+}
+
