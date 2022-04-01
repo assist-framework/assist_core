@@ -23,7 +23,7 @@ std::string FileRepository::getApplicationDirPath() {
     if (readlink("/proc/self/exe",path,sizeof(path)-1) == -1)
       std::cerr <<"Error: can't read the contents of the link." << std::endl;
     if (path[0])
-        return std::filesystem::weakly_canonical(std::string(path)+"/../../");
+        return std::filesystem::weakly_canonical(path).parent_path();
     else
         std::cout << "ERROR: can't get current process path..." << std::endl;
     return "";
@@ -45,7 +45,7 @@ bool FileRepository::load_plugin_filename(std::string fileName) {
         return false;
     }
 
-    std::string absolute = getApplicationDirPath() + "plugin/" + fileName;
+    std::string absolute = getApplicationDirPath() + "/../plugins/" + fileName;
 
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
     if (handle != NULL) return false;//library already loaded
