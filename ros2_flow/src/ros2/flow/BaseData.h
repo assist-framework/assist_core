@@ -119,6 +119,8 @@ public:
             (*it)->notifyEndEdit();
     }
 
+    static std::string baseLinkPath(BaseData * link);
+
 protected:
     const std::string m_name;
     const std::string m_help;
@@ -127,7 +129,6 @@ protected:
     DataOption::DATA_OPTION m_option;
     std::set<DDGNode *> m_output;
 
-    static std::string baseLinkPath(BaseData * link);
 };
 
 }

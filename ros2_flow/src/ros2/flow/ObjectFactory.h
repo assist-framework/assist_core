@@ -102,11 +102,7 @@ public:
         }
     }
 
-    static ObjectFactory* getInstance() {
-        static ObjectFactory* instance = NULL;
-        if (instance == NULL) instance = new ObjectFactory();
-        return instance;
-    }
+    static ObjectFactory* getInstance();
 
     void getAllEntries(std::vector<ObjectFactory::ClassEntry::SPtr> & vec) {
         for (auto it=m_entries.cbegin();it!=m_entries.cend();it++) {
