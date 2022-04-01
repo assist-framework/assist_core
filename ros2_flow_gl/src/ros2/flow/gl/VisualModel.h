@@ -6,10 +6,10 @@
 
 namespace ros2::flow::gl {
 
-class VisualModel : public BaseObject {
+class BaseVisualModel : public BaseObject {
 public:
 
-    typedef std::shared_ptr<VisualModel> SPtr;
+    typedef std::shared_ptr<BaseVisualModel> SPtr;
 
     virtual BaseObject * getOwner() = 0;
 
@@ -21,10 +21,10 @@ public:
 
 
 template<class OBJECT>
-class TVisualModel : public VisualModel {
+class VisualModel : public BaseVisualModel {
 public:
 
-    TVisualModel(OBJECT * obj) : m_object(obj) {}
+    VisualModel(OBJECT * obj) : m_object(obj) {}
 
     virtual void draw(OBJECT * obj, const VisualParams * /*flag*/) = 0;
 

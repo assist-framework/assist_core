@@ -13,7 +13,7 @@ public:
     public:
 
         typedef std::function<bool(BaseObject * )> CAST_FUNCT;
-        typedef std::function<VisualModel::SPtr(BaseObject * )> CREATE_FUNCT;
+        typedef std::function<BaseVisualModel::SPtr(BaseObject * )> CREATE_FUNCT;
 
         Creator(CAST_FUNCT ca,CREATE_FUNCT cr)
         : cast(ca)
@@ -33,7 +33,7 @@ public:
         }
 
         template<class OBJECT,class VISUAL_OBJECT>
-        static VisualModel::SPtr create(BaseObject * obj) {
+        static BaseVisualModel::SPtr create(BaseObject * obj) {
             return New<VISUAL_OBJECT>((OBJECT*) obj);
         }
 
@@ -47,7 +47,7 @@ public:
         operator int() { return 0; }
     };
 
-    static VisualModel::SPtr create(BaseObject * obj) {
+    static BaseVisualModel::SPtr create(BaseObject * obj) {
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
             if (getFactory()->m_creators[i].cast(obj))
                 return getFactory()->m_creators[i].create(obj);
