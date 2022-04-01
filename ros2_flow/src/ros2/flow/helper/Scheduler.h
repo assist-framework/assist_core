@@ -17,7 +17,7 @@ public:
 
     static int & argc();
 
-    static const char ** argv();
+    static char **&argv();
 
 };
 
