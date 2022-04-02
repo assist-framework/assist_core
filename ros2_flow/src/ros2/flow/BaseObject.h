@@ -125,6 +125,10 @@ public:
         return m_vecData;
     }
 
+    std::string getPathName() {
+        return getName();
+    }
+
     template<class T>
     inline typename Data<T>::InitData initData(Data<T> * /*data*/, const T v, const char * name, const char * help) {
         return typename Data<T>::InitData(v,name,help,this);

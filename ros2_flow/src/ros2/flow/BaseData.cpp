@@ -21,9 +21,8 @@ BaseObject * BaseData::getOwner() const {
     return m_object;
 }
 
-std::string BaseData::baseLinkPath(BaseData * link) {
-    if (link==NULL) return "";
-    return std::string("@") + link->getOwner()->getName() + "." + link->getName();
+std::string BaseData::ownerPathName(const BaseData * link) const {
+    return link->getOwner()->getPathName();
 }
 
 

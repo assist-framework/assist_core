@@ -33,7 +33,7 @@ public :
     , m_linked(false)
     , m_edited(false) {}
 
-    std::string getName() {
+    std::string getName() const {
         return BaseData::m_name;
     }
 
@@ -114,7 +114,12 @@ public :
     }
 
     inline std::string getLinkPath() const {
-        return baseLinkPath(m_link);
+        if (m_link == NULL) return "";
+        return std::string("@") + ownerPathName(m_link) + "." + m_link->getName();
+    }
+
+    inline std::string getPath() const {
+        return ownerPath(this) + "." + this->getName();
     }
 
     bool isLinked() const override {

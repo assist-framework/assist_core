@@ -119,7 +119,7 @@ public:
             (*it)->notifyEndEdit();
     }
 
-    static std::string baseLinkPath(BaseData * link);
+    std::string ownerPathName(const BaseData * link) const;
 
 protected:
     const std::string m_name;
