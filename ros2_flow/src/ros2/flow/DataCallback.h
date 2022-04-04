@@ -39,12 +39,16 @@ public:
         }
     }
 
-    bool acceptInput(DDGNode * /*in*/) override { return true; }
+    bool acceptInput(DDGNode * /*in*/) override { return true; }  // not calling twice from the data
 
     void addInput(DDGNode * in) override {
         if (in->acceptOutput(this)) {
             in->addOutput(this);
         }
+    }
+
+    std::string getValueTypeString() const {
+        return "DataCallback";
     }
 
     void delInput(DDGNode * in) override {

@@ -46,6 +46,10 @@ public:
 
     virtual void delOutput(DDGNode * /*out*/) {}
 
+    std::string getValueTypeString() const {
+        return "DataWidget";
+    }
+
 protected:
     bool m_dirty;
 

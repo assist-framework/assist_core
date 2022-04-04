@@ -9,7 +9,7 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 : m_name(name)
 , m_help(help)
 , m_object(o) {
-    m_option = DataOption::INOUT;
+
     o->registerData(this);
 }
 

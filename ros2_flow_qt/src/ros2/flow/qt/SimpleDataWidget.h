@@ -37,7 +37,7 @@ public:
     }
 
     void readFromData() override {
-        m_widget->setText(m_data->toString().c_str());
+        m_widget->setText(m_data->getValueString().c_str());
         m_modified = false;
     }
 

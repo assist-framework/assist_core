@@ -31,24 +31,21 @@ public :
     , m_value(init.m_val)
     , m_link(NULL)
     , m_linked(false)
-    , m_edited(false) {}
+    , m_edited(false)
+    , m_option(DataOption::INOUT) {}
 
     std::string getName() const {
         return BaseData::m_name;
     }
 
     std::string getValueString() const {
-        return toString();
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
     }
 
     std::string getValueTypeString() const {
         return helper::NameDecoder::decodeClassName(typeid(T));
-    }
-
-    std::string toString() const {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
     }
 
     bool acceptInput(DDGNode * in) override {
@@ -130,11 +127,43 @@ public :
         return m_edited;
     }
 
+    DataOption::DATA_OPTION getOption() {
+        return m_option;
+    }
+
+    void setOption(DataOption::DATA_OPTION op) {
+        m_option = op;
+    }
+
+    bool acceptOutput(DDGNode * out) override {
+        if (m_output.find(out) != m_output.cend()) return false;
+        return out->acceptInput(this);
+    }
+
+    void addOutput(DDGNode * out) override {
+        if (out->acceptInput(this)) {
+            m_output.insert(out);
+            out->addInput(this);
+        }
+    }
+
+    void delOutput(DDGNode * out) override {
+        m_output.erase(out);
+        out->delInput(this);
+    }
+
+    void notifyEndEdit() override {
+        for(auto it=m_output.begin(); it!=m_output.end(); ++it)
+            (*it)->notifyEndEdit();
+    }
+
 protected:
     T m_value;
     Data<T> * m_link;
     bool m_linked;
     bool m_edited;
+    DataOption::DATA_OPTION m_option;
+    std::set<DDGNode *> m_output;
 };
 
 }
