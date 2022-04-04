@@ -9,16 +9,11 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 : m_name(name)
 , m_help(help)
 , m_object(o) {
-
     o->registerData(this);
 }
 
 BaseData::~BaseData() {
     m_object->unregisterData(this);
-}
-
-BaseObject * BaseData::getOwner() const {
-    return m_object;
 }
 
 std::string BaseData::ownerPathName(const BaseData * link) const {

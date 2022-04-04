@@ -58,6 +58,9 @@ public:
         : m_name(name),  m_help(help), m_object(o) {}
     };
 
+    BaseData()
+    : m_object(NULL) {}
+
     BaseData(const BaseInitData & init)
     : BaseData(init.m_name, init.m_help, init.m_object) {}
 
@@ -71,7 +74,9 @@ public:
 
     virtual void setValue( const char *) = 0;
 
-    BaseObject * getOwner() const;
+    BaseObject * getOwner() const {
+        return m_object;
+    }
 
     virtual void endEdit() = 0;
 
@@ -88,8 +93,8 @@ public:
     virtual DataOption::DATA_OPTION getOption() = 0;
 
 protected:
-    const std::string m_name;
-    const std::string m_help;
+    std::string m_name;
+    std::string m_help;
     BaseObject * m_object;
 };
 

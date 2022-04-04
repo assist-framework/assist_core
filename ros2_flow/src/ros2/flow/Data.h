@@ -26,6 +26,12 @@ public :
         const T m_val;
     };
 
+    Data()
+    : m_link(NULL)
+    , m_linked(false)
+    , m_edited(false)
+    , m_option(DataOption::INOUT) {}
+
     Data(const InitData & init)
     : BaseData(init.m_name, init.m_help,init.m_object)
     , m_value(init.m_val)
@@ -36,6 +42,10 @@ public :
 
     std::string getName() const {
         return BaseData::m_name;
+    }
+
+    void setName(const char * name) {
+        m_name = name;
     }
 
     std::string getValueString() const {
