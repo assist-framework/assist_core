@@ -92,6 +92,15 @@ public:
 
     virtual DataOption::DATA_OPTION getOption() = 0;
 
+    void setOwner(BaseObject * owner) {
+        m_object = owner;
+    }
+
+    void setName(std::string name) {
+        m_name = name;
+    }
+
+
 protected:
     std::string m_name;
     std::string m_help;
