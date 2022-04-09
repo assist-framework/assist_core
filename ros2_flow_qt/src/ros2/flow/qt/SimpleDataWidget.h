@@ -28,6 +28,10 @@ public:
             if (m_modified) DataWidget::setWidgetDirty();
         });
         m_modified = false;
+
+        setMinimumHeight(m_widget->height());
+        setMinimumWidth(m_widget->width());
+
         m_data->addOutput(this);
         readFromData();
     }

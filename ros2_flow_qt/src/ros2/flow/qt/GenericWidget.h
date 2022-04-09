@@ -19,6 +19,9 @@ public:
         layout()->addWidget(m_widget);
         m_widget->setVisible(true);
 
+        setMinimumHeight(m_widget->height());
+        setMinimumWidth(m_widget->width());
+
         m_data->addOutput(this);
     }
 

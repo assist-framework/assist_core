@@ -33,7 +33,7 @@ public:
 
     QtDataBoxEdit(DataWidget* parent,const Data<bool> & /*data*/) : QCheckBox(parent) {
         setPalette(Qt::white);
-        setFixedHeight(30);
+//        setFixedHeight(30);
         QObject::connect(this, &QCheckBox::toggled, parent, &DataWidget::setWidgetDirty);
     }
 
@@ -67,7 +67,7 @@ public:
         QObject::connect(m_edit, &QLineEdit::textChanged, parent, &DataWidget::setWidgetDirty);
         QObject::connect(m_button, &QPushButton::clicked, this, &QDataFilename::open);
 
-        setFixedHeight(30);
+//        setFixedHeight(30);
     }
 
     void readFromData(const Data<Filename>& data) {
@@ -160,8 +160,8 @@ public:
 
         int sizeX = 0;
         for (int i = 0; i < C; ++i) sizeX += columnWidth(i);
-        parent->setMinimumWidth(sizeX+40);
-        parent->setMinimumHeight(60);
+//        parent->setMinimumWidth(sizeX+40);
+//        parent->setMinimumHeight(60);
     }
 
     void readFromData(const Data<Vec<C,T > > & data) {
@@ -211,8 +211,8 @@ public:
         int sizeY = 0;
         for (int i = 0; i < 4; ++i) sizeX += columnWidth(i);
         for (int i = 0; i < 2; ++i) sizeY += rowHeight(i);
-        parent->setMinimumWidth(sizeX+40);
-        parent->setMinimumHeight(sizeY+20);
+//        parent->setMinimumWidth(sizeX+40);
+//        parent->setMinimumHeight(sizeY+20);
     }
 
     void readFromData(const Data<Rigid3dTypes > & data) {
