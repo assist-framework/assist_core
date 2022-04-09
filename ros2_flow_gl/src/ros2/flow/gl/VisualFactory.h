@@ -47,11 +47,14 @@ public:
         operator int() { return 0; }
     };
 
-    static BaseVisualModel::SPtr create(BaseObject * obj) {
+    static BaseVisualModel::SPtr create(BaseObject::SPtr obj) {
+        if (BaseVisualModel::SPtr visual_sptr = std::dynamic_pointer_cast<BaseVisualModel>(obj)) return visual_sptr;
+
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
-            if (getFactory()->m_creators[i].cast(obj))
-                return getFactory()->m_creators[i].create(obj);
+            if (getFactory()->m_creators[i].cast(obj.get()))
+                return getFactory()->m_creators[i].create(obj.get());
         }
+
         return NULL;
     }
 

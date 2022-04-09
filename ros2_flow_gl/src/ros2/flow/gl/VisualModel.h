@@ -11,14 +11,13 @@ public:
 
     typedef std::shared_ptr<BaseVisualModel> SPtr;
 
-    virtual BaseObject * getOwner() = 0;
+    virtual BaseObject * getOwner() { return this; }
 
     virtual void draw(const VisualParams * /*flag*/) = 0;
 
     virtual void computeBBox(BoundingBox & /*boox*/) = 0;
 
 };
-
 
 template<class OBJECT>
 class VisualModel : public BaseVisualModel {
