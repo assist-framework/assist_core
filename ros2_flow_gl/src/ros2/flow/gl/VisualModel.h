@@ -3,6 +3,7 @@
 #include <ros2/flow/BaseObject.h>
 #include <ros2/flow/gl/VisualParams.h>
 #include <ros2/flow/type/BoundingBox.h>
+#include <ros2/flow/gl/GlEvent.h>
 
 namespace ros2::flow::gl {
 
@@ -15,7 +16,15 @@ public:
 
     virtual void draw(const VisualParams * /*flag*/) = 0;
 
-    virtual void computeBBox(BoundingBox & /*boox*/) = 0;
+    virtual void computeBBox(BoundingBox * /*boox*/) = 0;
+
+    virtual void mousePressEvent(MouseEvent /*e*/) {}
+
+    virtual void mouseReleaseEvent(MouseEvent /*e*/) {}
+
+    virtual void wheelEvent ( WheelEvent /*e*/) {}
+
+    virtual void mouseMoveEvent(MouseEvent /*e*/) {}
 
 };
 
@@ -27,11 +36,11 @@ public:
 
     virtual void draw(OBJECT * obj, const VisualParams * /*flag*/) = 0;
 
-    virtual void computeBBox(OBJECT * obj, BoundingBox & /*boox*/) = 0;
+    virtual void computeBBox(OBJECT * obj, BoundingBox * /*boox*/) = 0;
 
     void draw(const VisualParams * flag) override { draw(m_object,flag); }
 
-    void computeBBox(BoundingBox & bbox) override { computeBBox(m_object,bbox); }
+    void computeBBox(BoundingBox * bbox) override { computeBBox(m_object,bbox); }
 
     BaseObject * getOwner() override {
         return m_object;
