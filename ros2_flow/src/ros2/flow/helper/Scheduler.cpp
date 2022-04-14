@@ -4,8 +4,6 @@ namespace ros2::flow::helper {
 
 static std::vector<std::function<void()>> s_callbacks;
 static std::vector<std::function<void()>> s_cleanup;
-static int s_argc = 0;
-static char ** s_argv = NULL;
 
 void Scheduler::addCallback(std::function<void()> c) {
     s_callbacks.push_back(c);
@@ -23,10 +21,5 @@ void Scheduler::cleanup() {
 void Scheduler::addCleanup(std::function<void()> c) {
     s_cleanup.push_back(c);
 }
-
-int & Scheduler::argc() { return s_argc; }
-
-char ** & Scheduler::argv() { return s_argv; }
-
 
 }

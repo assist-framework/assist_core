@@ -15,10 +15,6 @@ public:
 
     static void cleanup();
 
-    static int & argc();
-
-    static char **&argv();
-
 };
 
 }
