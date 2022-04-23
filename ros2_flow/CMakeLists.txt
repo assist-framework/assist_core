@@ -17,6 +17,6 @@ file(GLOB_RECURSE SOURCE_FILES
 )
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} )
+target_link_libraries(${PROJECT_NAME} dl)
 
 create_package()
