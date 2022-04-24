@@ -9,6 +9,8 @@
 #include <ros2/flow/gl/VisualModel.h>
 #include <GL/glu.h>
 
+#include <ros2/flow/DataCallback.h>
+
 namespace ros2::flow::gl {
 
 class Camera : public BaseVisualModel {
@@ -43,14 +45,21 @@ public:
     Data<Vector3> d_lookAt;
     Data<Quat> d_orientation;
     Data<double> d_distance;
+    Data<bool> d_reset;
+
+    DataCallback c_camera;
 
     DefaultCamera()
     : d_lookAt(initData(&d_lookAt,"lookAt", "Look at position of the camera"))
     , d_orientation(initData(&d_orientation,"orientation", "Orientation of the camera"))
-    , d_distance(initData(&d_distance,0.0, "distance", "Distance of the camera")) {
+    , d_distance(initData(&d_distance,0.0, "distance", "Distance of the camera"))
+    , d_reset(initData(&d_reset,"reset", "Reset the camera")) {
         m_mouse_x = 0;
         m_mouse_y = 0;
         m_camera_mode = 0;
+
+        c_camera.addInput(&d_reset);
+        c_camera.addCallback(std::bind(&DefaultCamera::resetCamera,this));
     }
 
     void resetCamera() override {

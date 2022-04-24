@@ -37,7 +37,7 @@ public:
         return contains(ptr[0],ptr[1],ptr[2]);
     }
 
-    void addPoint(double x, double y, double z) {
+    void include(double x, double y, double z) {
         if (x < m_data[0]) m_data[0] = x;
         if (x > m_data[3]) m_data[3] = x;
 
@@ -56,12 +56,9 @@ public:
         return (Vector3(maxBBoxPtr()) - Vector3(minBBoxPtr())).norm();
     }
 
-    void addPoint(const double * ptr) {
-        addPoint(ptr[0],ptr[1],ptr[2]);
-    }
-
-    void include(const Vec<3,double> & p) {
-        addPoint(p[0],p[1],p[2]);
+    template<class T>
+    inline void include(const T & p) {
+        include(p[0],p[1],p[2]);
     }
 
     const double * minBBoxPtr() const {
