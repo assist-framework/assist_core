@@ -16,26 +16,12 @@ namespace ros2::flow::gl {
 class Camera : public BaseVisualModel {
 public:
 
-    Data<BoundingBox> d_bbox;
-
-    Camera()
-    : d_bbox(initData(&d_bbox, "bbox", "BoundingBox of the scene"))
-    , m_initialized(false) {}
-
     typedef std::shared_ptr<Camera> SPtr;
 
-    virtual void resetCamera() = 0;
+    virtual void resetCamera(const BoundingBox & bbox) = 0;
 
-    virtual void computeBBox(BoundingBox * bbox) override {
-        d_bbox.setValue(*bbox);
-        if (bbox->isValid() && !m_initialized) {
-            m_initialized = true;
-            resetCamera();
-        }
-    }
+    virtual void computeBBox(BoundingBox * ) override {}
 
-protected:
-    bool m_initialized;
 };
 
 
@@ -45,7 +31,7 @@ public:
     Data<Vector3> d_lookAt;
     Data<Quat> d_orientation;
     Data<double> d_distance;
-    Data<bool> d_reset;
+//    Data<bool> d_reset;
 
     DataCallback c_camera;
 
@@ -53,21 +39,25 @@ public:
     : d_lookAt(initData(&d_lookAt,"lookAt", "Look at position of the camera"))
     , d_orientation(initData(&d_orientation,"orientation", "Orientation of the camera"))
     , d_distance(initData(&d_distance,0.0, "distance", "Distance of the camera"))
-    , d_reset(initData(&d_reset,"reset", "Reset the camera")) {
+//    , d_reset(initData(&d_reset,"reset", "Reset the camera"))
+    {
         m_mouse_x = 0;
         m_mouse_y = 0;
         m_camera_mode = 0;
+        m_simulation_size = 0;
 
-        c_camera.addInput(&d_reset);
-        c_camera.addCallback(std::bind(&DefaultCamera::resetCamera,this));
+//        c_camera.addInput(&d_reset);
+//        c_camera.addCallback(std::bind(&DefaultCamera::resetCamera,this));
     }
 
-    void resetCamera() override {
-        d_lookAt.setValue(Vector3(d_bbox.getValue().minBBoxPtr()[0] + d_bbox.getValue().maxBBoxPtr()[0],
-                                  d_bbox.getValue().minBBoxPtr()[1] + d_bbox.getValue().maxBBoxPtr()[1],
-                                  d_bbox.getValue().minBBoxPtr()[2] + d_bbox.getValue().maxBBoxPtr()[2]) * 0.5f);
+    void resetCamera(const BoundingBox & bbox) override {
+        m_simulation_size = bbox.norm();
 
-        d_distance.setValue(d_bbox.getValue().norm()*1.2f);
+        d_lookAt.setValue(Vector3(bbox.minBBoxPtr()[0] + bbox.maxBBoxPtr()[0],
+                                  bbox.minBBoxPtr()[1] + bbox.maxBBoxPtr()[1],
+                                  bbox.minBBoxPtr()[2] + bbox.maxBBoxPtr()[2]) * 0.5f);
+
+        d_distance.setValue(m_simulation_size*1.2f);
         d_orientation.setValue(Quat::identity());
     }
 
@@ -126,10 +116,8 @@ public:
     }
 
     void translateCamera(int dx,int dy) {
-        double simulation_size = d_bbox.getValue().norm();
-
-        Vector3 X=d_orientation.getValue().rotate(Vector3(1,0,0))*0.001*simulation_size;
-        Vector3 Y=d_orientation.getValue().rotate(Vector3(0,1,0))*0.001*simulation_size;
+        Vector3 X=d_orientation.getValue().rotate(Vector3(1,0,0))*0.001*m_simulation_size;
+        Vector3 Y=d_orientation.getValue().rotate(Vector3(0,1,0))*0.001*m_simulation_size;
 
         d_lookAt.setValue(d_lookAt.getValue() + X*dx + Y*dy);
     }
@@ -143,10 +131,7 @@ private:
     int m_mouse_x;
     int m_mouse_y;
     int m_camera_mode;
-
-
-
-
+    double m_simulation_size;
 };
 
 }
