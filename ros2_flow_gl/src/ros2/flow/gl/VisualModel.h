@@ -16,6 +16,8 @@ public:
 
     virtual void draw(const VisualParams * /*flag*/) = 0;
 
+    virtual void initVisual() {}
+
     virtual void computeBBox(BoundingBox * /*boox*/) = 0;
 
     virtual void mousePressEvent(MouseEvent /*e*/) {}
@@ -37,6 +39,10 @@ public:
     virtual void draw(OBJECT * obj, const VisualParams * /*flag*/) = 0;
 
     virtual void computeBBox(OBJECT * obj, BoundingBox * /*boox*/) = 0;
+
+    virtual void initVisual(OBJECT * /*obj*/) {}
+
+    void initVisual() override { initVisual(m_object); }
 
     void draw(const VisualParams * flag) override { draw(m_object,flag); }
 
