@@ -20,7 +20,9 @@ public:
 
     static void cleanup();
 
-    static std::lock_guard<std::mutex> lock();
+    static void lock();
+
+    static void unlock();
 
 };
 
