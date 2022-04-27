@@ -13,7 +13,7 @@ public:
 
     DataWidget(QWidget * parent)
     : QWidget(parent) {
-        m_dirty = false;
+        m_dirty = true;
     }
 
     void notifyEndEdit() override {
