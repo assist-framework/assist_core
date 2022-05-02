@@ -111,7 +111,9 @@ public:
     , serr(stream)
     , sendl(this)
     , d_name(initData(&d_name, "name", "Name of the component"))
-    {}
+    {
+        d_name.setValue(std::to_string((long)this));
+    }
 
     virtual ~BaseObject() {}
 
@@ -163,17 +165,11 @@ public:
     }
 
     std::string getClassName() const {
-        return m_className;
+        return helper::NameDecoder::decodeClassName(typeid(*this));
     }
 
     virtual std::string getTemplateName() const {
-        return m_templateName;
-    }
-
-    void setClassName(std::string cn,std::string tn) {
-        m_className = cn;
-        m_templateName = tn;
-        d_name.setValue(m_className+std::to_string((long)this));
+        return helper::NameDecoder::decodeTemplateName(typeid(*this));
     }
 
 protected:
@@ -192,8 +188,6 @@ protected:
         m_vecData.erase(d);
     }
 
-    std::string m_className;
-    std::string m_templateName;
     std::stringstream stream;
 
 };

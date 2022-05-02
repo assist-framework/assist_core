@@ -12,7 +12,7 @@ std::string NameDecoder::decodeFullName(const std::type_info& t) {
     std::string name;
 #ifdef __GNUC__
     int status;
-    /* size_t length; */ // although it should, length would not be filled in by the following call
+//    /* size_t length; */ // although it should, length would not be filled in by the following call
     char* allocname = abi::__cxa_demangle(t.name(), 0, /*&length*/0, &status);
     if(allocname == 0)
     {

@@ -26,10 +26,7 @@ class New : public T::SPtr {
     typedef typename T::SPtr SPtr;
 public:
     template<class ... Args>
-    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
-        this->get()->setClassName(helper::NameDecoder::decodeClassName(typeid(T)),
-                                  helper::NameDecoder::decodeTemplateName(typeid(T)));
-    }
+    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {}
 };
 
 class ObjectFactory {
