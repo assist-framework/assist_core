@@ -565,6 +565,7 @@ using Vec=flow::Vec<N,real>;
 typedef Vec<2,unsigned> Vec2u;
 typedef Vec<2,int> Vec2i;
 typedef Vec<3,int> Vec3i;
+typedef Vec<3,unsigned> Vec3u;
 typedef Vec<4,int> Vec4i;
 typedef Vec<2,SReal> Vector2;
 typedef Vec<3,SReal> Vector3;
@@ -577,9 +578,11 @@ typedef Vec<12,SReal> Vector12;
 typedef Vec<2,float> Vec2f;
 typedef Vec<3,float> Vec3f;
 typedef Vec<4,float> Vec4f;
+typedef Vec<6,float> Vec6f;
 
 typedef Vec<2,double> Vec2d;
 typedef Vec<3,double> Vec3d;
 typedef Vec<4,double> Vec4d;
+typedef Vec<6,double> Vec6d;
 
 }
