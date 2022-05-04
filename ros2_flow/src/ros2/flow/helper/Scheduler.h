@@ -12,14 +12,6 @@ public:
 
     class SchedulingObject {
     public:
-        SchedulingObject() {
-            addSchedulingObject(this);
-        }
-
-        virtual ~SchedulingObject() {
-            removeSchedulingObject(this);
-        }
-
         virtual void update() = 0;
 
         virtual void cleanup() {}
@@ -39,7 +31,6 @@ public:
 
     static void unlock();
 
-protected:
     static void addSchedulingObject(SchedulingObject *obj);
 
     static void removeSchedulingObject(SchedulingObject * obj);

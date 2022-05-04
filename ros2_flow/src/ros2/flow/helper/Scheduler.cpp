@@ -1,6 +1,7 @@
 #include <ros2/flow/helper/Scheduler.h>
 #include <set>
 #include <atomic>
+#include <iostream>
 
 namespace ros2::flow::helper {
 
@@ -21,15 +22,15 @@ void Scheduler::unlock() {
 }
 
 void Scheduler::addSchedulingObject(SchedulingObject * obj) {
-    g_update_mutex.lock();
+    lock();
     s_callbacks.insert(obj);
-    g_update_mutex.unlock();
+    unlock();
 }
 
 void Scheduler::removeSchedulingObject(SchedulingObject * obj) {
-    g_update_mutex.lock();
+    lock();
     s_callbacks.erase(obj);
-    g_update_mutex.unlock();
+    unlock();
 }
 
 void Scheduler::start() {

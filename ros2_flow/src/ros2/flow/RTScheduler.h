@@ -31,8 +31,11 @@ public:
         d_scheduler.setOption(flow::DataOption::OUT);
         m_update_timer = clock();
 
-//        c_ellapsed.addInput(&d_ellapsed);
-//        c_ellapsed.addCallback(std::bind(&RTScheduler::chronoStart,this));
+        helper::Scheduler::Scheduler::addSchedulingObject(this);
+    }
+
+    virtual ~RTScheduler() {
+        helper::Scheduler::Scheduler::removeSchedulingObject(this);
     }
 
     void update() override {
