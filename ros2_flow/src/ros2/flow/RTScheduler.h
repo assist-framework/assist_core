@@ -14,7 +14,7 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : public flow::BaseObject {
+class RTScheduler : public flow::BaseObject, public helper::Scheduler::SchedulingObject {
 public:
 
     Data<unsigned> d_scheduler;
@@ -29,24 +29,13 @@ public:
     : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers"))
     , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
         d_scheduler.setOption(flow::DataOption::OUT);
+        m_update_timer = clock();
 
 //        c_ellapsed.addInput(&d_ellapsed);
 //        c_ellapsed.addCallback(std::bind(&RTScheduler::chronoStart,this));
     }
 
-    virtual ~RTScheduler() {
-        flow::helper::Scheduler::removeCallback(m_schedulerId);
-    }
-
-    void init() {
-        chronoStart();
-        m_update_timer = clock();
-        m_schedulerId = flow::helper::Scheduler::addCallback(std::bind(&RTScheduler::chronoStart,this));
-    }
-
-    void chronoStart() {
-//        std::chrono::duration<double, std::milli> duration(d_ellapsed.getValue());
-
+    void update() override {
         auto now = clock();
         auto diff = (now - m_update_timer) / 1000.0;
         auto ell = d_ellapsed.getValue();
@@ -62,11 +51,11 @@ public:
 
             m_update_timer = now;
         }
-	}
+    }
+
 
 protected:
     clock_t m_update_timer;
-    long m_schedulerId;
 };
 
 }

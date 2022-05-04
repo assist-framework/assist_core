@@ -1,66 +1,58 @@
 #include <ros2/flow/helper/Scheduler.h>
-#include <map>
+#include <set>
 #include <atomic>
 
 namespace ros2::flow::helper {
 
-static std::map<long, std::function<void()>> s_callbacks;
-static std::map<long, std::function<void()>> s_cleanup;
-static std::mutex g_pages_mutex;
+static std::set<Scheduler::SchedulingObject*> s_callbacks;
+static std::mutex g_update_mutex;
+static std::mutex g_running_mutex;
 std::atomic<int> s_lock;
+std::atomic<int> s_running;
 
 void Scheduler::lock() {
     s_lock = 1;
-    g_pages_mutex.lock();
+    g_update_mutex.lock();
 }
 
 void Scheduler::unlock() {
     s_lock = 0;
-    g_pages_mutex.unlock();
+    g_update_mutex.unlock();
 }
 
-long Scheduler::addCallback(const std::function<void()> & c) {
-    g_pages_mutex.lock();
-    long addr = reinterpret_cast<long>(&c);
-    s_callbacks[addr] = c;
-    g_pages_mutex.unlock();
-    return addr;
+void Scheduler::addSchedulingObject(SchedulingObject * obj) {
+    g_update_mutex.lock();
+    s_callbacks.insert(obj);
+    g_update_mutex.unlock();
 }
 
-void Scheduler::removeCallback(long key) {
-    g_pages_mutex.lock();
-    s_callbacks.erase(key);
-    g_pages_mutex.unlock();
+void Scheduler::removeSchedulingObject(SchedulingObject * obj) {
+    g_update_mutex.lock();
+    s_callbacks.erase(obj);
+    g_update_mutex.unlock();
 }
 
-void Scheduler::process_event() {
-    if (s_lock) return;
-    g_pages_mutex.lock();
-    for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++) it->second();
-    g_pages_mutex.unlock();
+void Scheduler::start() {
+    g_running_mutex.lock();
+    s_running = 1;
+    while (s_running) {
+        if (s_lock) continue;
+
+        g_update_mutex.lock();
+        for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++)
+            (*it)->update();
+        g_update_mutex.unlock();
+    }
+    g_running_mutex.unlock();
 }
 
-void Scheduler::cleanup() {
-    if (s_lock) return;
-    g_pages_mutex.lock();
-    for (auto it=s_cleanup.cbegin();it!=s_cleanup.cend();it++) it->second();
-    g_pages_mutex.unlock();
+void Scheduler::stop() {
+    s_running = false;
+    g_running_mutex.lock();
+    g_running_mutex.unlock();
+
+    for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++)
+        (*it)->cleanup();
 }
-
-
-long Scheduler::addCleanup(const std::function<void()> & c) {
-    g_pages_mutex.lock();
-    long addr = reinterpret_cast<long>(&c);
-    s_cleanup[addr] = c;
-    g_pages_mutex.unlock();
-    return addr;
-}
-
-void Scheduler::removeCleanup(long key) {
-    g_pages_mutex.lock();
-    s_cleanup.erase(key);
-    g_pages_mutex.unlock();
-}
-
 
 }

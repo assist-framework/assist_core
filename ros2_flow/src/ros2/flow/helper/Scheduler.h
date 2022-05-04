@@ -5,25 +5,44 @@
 
 namespace ros2::flow::helper {
 
+
+
 class Scheduler {
 public:
 
-    static long addCallback(const std::function<void()> & callback);
+    class SchedulingObject {
+    public:
+        SchedulingObject() {
+            addSchedulingObject(this);
+        }
 
-    static void removeCallback(long key);
+        virtual ~SchedulingObject() {
+            removeSchedulingObject(this);
+        }
 
-    static long addCleanup(const std::function<void()> & callback);
+        virtual void update() = 0;
 
-    static void removeCleanup(long key);
+        virtual void cleanup() {}
 
-    static void process_event();
+    protected:
+        void endScheduler() {
+            removeSchedulingObject(this);
+            cleanup();
+        }
+    };
 
-    static void cleanup();
+    static void start();
+
+    static void stop();
 
     static void lock();
 
     static void unlock();
 
+protected:
+    static void addSchedulingObject(SchedulingObject *obj);
+
+    static void removeSchedulingObject(SchedulingObject * obj);
 };
 
 }
