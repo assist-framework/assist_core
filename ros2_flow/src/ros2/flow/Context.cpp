@@ -2,13 +2,13 @@
 
 namespace ros2::flow {
 
-static Context * s_root = NULL;
+static BaseContext * s_root = NULL;
 
-Context * Context::getRootContext() {
+BaseContext * BaseContext::getRootContext() {
     return s_root;
 }
 
-void Context::setRootContext(Context *c) {
+void BaseContext::setRootContext(BaseContext *c) {
     s_root = c;
 }
 

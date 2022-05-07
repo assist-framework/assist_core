@@ -68,15 +68,11 @@ public:
 
     virtual ~BaseData();
 
-    inline const std::string & getName() const {
-        return m_name;
-    }
+    inline const std::string & getName() const { return m_name; }
 
     virtual void setValue( const char *) = 0;
 
-    BaseObject * getOwner() const {
-        return m_object;
-    }
+    BaseObject * getOwner() const { return m_object; }
 
     virtual void endEdit() = 0;
 
@@ -92,19 +88,18 @@ public:
 
     virtual DataOption::DATA_OPTION getOption() = 0;
 
-    void setOwner(BaseObject * owner) {
-        m_object = owner;
-    }
+    void setOwner(BaseObject * owner) { m_object = owner; }
 
-    void setName(std::string name) {
-        m_name = name;
-    }
-
+    void setName(std::string name) { m_name = name; }
 
 protected:
     std::string m_name;
     std::string m_help;
     BaseObject * m_object;
+
+    void notify_connect(ros2::flow::BaseData * d);
+
+    void notify_disconnect(ros2::flow::BaseData * d);
 };
 
 }

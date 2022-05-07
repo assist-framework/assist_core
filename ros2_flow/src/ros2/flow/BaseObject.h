@@ -11,9 +11,10 @@
 
 #include <ros2/flow/type/Vec.h>
 #include <ros2/flow/Data.h>
-#include <ros2/flow/helper/Messaging.h>
 
 namespace ros2::flow {
+
+class BaseContext;
 
 class BaseObject {
     friend class BaseData;
@@ -26,12 +27,12 @@ public:
 
     class InternalStreamOut {
     public:
-        InternalStreamOut(std::stringstream & s) : stream(s), m_empty(true) {}
+        InternalStreamOut(BaseObject * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
-            if (helper::Messaging::loggingRedirected()) std::cout << str;
-            stream << str;
+            if (m_object->d_printLog.getValue()) std::cout << str;
+            m_object->stream << str;
             m_empty = false;
             return *this;
         }
@@ -40,18 +41,19 @@ public:
 
         void reset() { m_empty = true; }
 
-        std::stringstream & stream;
+    private:
+        BaseObject * m_object;
         bool m_empty;
     };
 
     class InternalStreamErr {
     public:
-        InternalStreamErr(std::stringstream & s) : stream(s), m_empty(true) {}
+        InternalStreamErr(BaseObject * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
             std::cerr << str;
-            stream << str;
+            m_object->stream << str;
             m_empty = false;
             return *this;
         }
@@ -60,7 +62,8 @@ public:
 
         void reset() { m_empty = true; }
 
-        std::stringstream & stream;
+    private:
+        BaseObject * m_object;
         bool m_empty;
     };
 
@@ -70,7 +73,7 @@ public:
 
         friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
             endl.writeEndline();
-            if (helper::Messaging::loggingRedirected()) std::cout << std::endl;
+            if (endl.m_object->d_printLog.getValue()) std::cout << std::endl;
         }
 
         friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
@@ -97,20 +100,28 @@ public:
 //            m_object->stream.seekg(0, std::ios::beg);
 //            return size;
         }
-
+    private:
         BaseObject * m_object;
     };
 
+private:
+    BaseContext * m_context;
+
+public:
     mutable InternalStreamOut sout;
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
+
     Data<std::string> d_name;
+    Data<bool> d_printLog;
 
     BaseObject()
-    : sout(stream)
-    , serr(stream)
+    : m_context(NULL)
+    , sout(this)
+    , serr(this)
     , sendl(this)
     , d_name(initData(&d_name, "name", "Name of the component"))
+    , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
     {
         d_name.setValue(std::to_string((long)this));
     }
@@ -172,21 +183,15 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(*this));
     }
 
+    void setContext(BaseContext * c) { m_context = c; }
+
+    BaseContext * getContext() { return m_context; }
+
 protected:
 
-    void registerData(BaseData * d) {
-        for (auto it = m_vecData.cbegin(); it != m_vecData.cend(); it++) {
-            if ((*it)->getName() == d->getName()) {
-                std::cerr << "Error the data " << d->getName() << " is already registered " << this->getName()<< std::endl;
-                return;
-            }
-        }
-        m_vecData.insert(d);
-    }
+    void registerData(BaseData * d);
 
-    void unregisterData(BaseData * d) {
-        m_vecData.erase(d);
-    }
+    void unregisterData(BaseData * d);
 
     std::stringstream stream;
 

@@ -40,8 +40,12 @@ public :
     , m_edited(false)
     , m_option(DataOption::INOUT) {}
 
+    virtual ~Data() {
+        if (isLinked()) notify_disconnect(m_link);
+    }
+
     std::string getName() const {
-        return BaseData::m_name;
+        return m_name;
     }
 
     void setName(const char * name) {
@@ -73,6 +77,7 @@ public :
             m_link = data;
             m_linked = true;
             m_edited = true;
+            notify_connect(m_link);
             notifyEndEdit();
         }
     }
@@ -81,6 +86,8 @@ public :
         if (in!=m_link) return;
 
         if (m_link && m_linked) m_value = m_link->getValue();
+
+        notify_disconnect(m_link);
 
         m_link = NULL;
         m_linked = false;
@@ -110,6 +117,7 @@ public :
         if (m_linked && m_link)
             m_value = m_link->getValue();
 
+        notify_disconnect(m_link);
         m_linked = false; // unlink wait for another notification to relink
         m_edited = true;
 

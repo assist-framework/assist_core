@@ -1,5 +1,6 @@
 #include <ros2/flow/BaseData.h>
 #include <ros2/flow/BaseObject.h>
+#include <ros2/flow/Context.h>
 #include <string>
 #include <sstream>
 
@@ -18,6 +19,16 @@ BaseData::~BaseData() {
 
 std::string BaseData::ownerPathName(const BaseData * link) const {
     return link->getOwner()->getPathName();
+}
+
+void BaseData::notify_connect(ros2::flow::BaseData * d) {
+    if (m_object->getContext())
+        m_object->getContext()->notifyConnected(this,d);
+}
+
+void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
+    if (m_object->getContext())
+        m_object->getContext()->notifyDisconnected(this,d);
 }
 
 

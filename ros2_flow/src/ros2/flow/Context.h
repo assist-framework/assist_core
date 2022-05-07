@@ -2,18 +2,62 @@
 
 #include <memory>
 #include <ros2/flow/BaseObject.h>
+#include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::flow {
 
-class Context {
+class BaseContext {
 public:
 
-    static Context * getRootContext();
+    static BaseContext * getRootContext();
 
-    static void setRootContext(Context * c);
+    static void setRootContext(BaseContext * c);
 
-    virtual BaseObject::SPtr getObject(std::string name) = 0;
+    BaseObject::SPtr getObject(std::string name) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+            if ((*it)->getName() == name) return *it;
+        }
+        return NULL;
+    }
 
+    flow::BaseObject::SPtr createObject(flow::BaseObjectDescription * arg) {
+        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(arg);
+        if (obj == NULL) return NULL;
+
+        obj->setContext(this);
+        obj->init();
+
+        m_objects.insert(obj);
+
+        notifyObjectCreated(obj);
+
+        return obj;
+    }
+
+    void deleteObject(flow::BaseObject::SPtr o) {
+        m_objects.erase(o);
+        notifyObjectDeleted(o);
+    }
+
+    void clear() {
+        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) notifyObjectDeleted(*it);
+        m_objects.clear();
+    }
+
+    virtual void notifyObjectCreated(flow::BaseObject::SPtr ) = 0;
+
+    virtual void notifyObjectDeleted(flow::BaseObject::SPtr ) = 0;
+
+    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+private:
+    std::set<flow::BaseObject::SPtr> m_objects;
 };
 
 }
