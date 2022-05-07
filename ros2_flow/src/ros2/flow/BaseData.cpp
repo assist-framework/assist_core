@@ -22,13 +22,17 @@ std::string BaseData::ownerPathName(const BaseData * link) const {
 }
 
 void BaseData::notify_connect(ros2::flow::BaseData * d) {
-    if (m_object->getContext())
-        m_object->getContext()->notifyConnected(this,d);
+    if (m_object==NULL) return;
+    if (m_object->getContext()==NULL) return;
+
+    m_object->getContext()->notifyConnected(this,d);
 }
 
 void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
-    if (m_object->getContext())
-        m_object->getContext()->notifyDisconnected(this,d);
+    if (m_object==NULL) return;
+    if (m_object->getContext()==NULL) return;
+
+    m_object->getContext()->notifyDisconnected(this,d);
 }
 
 

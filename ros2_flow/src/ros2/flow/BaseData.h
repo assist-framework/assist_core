@@ -47,6 +47,9 @@ public:
 };
 
 class BaseData : public DDGNode {
+protected:
+    BaseObject * m_object;
+
 public:
     class BaseInitData {
     public:
@@ -95,7 +98,7 @@ public:
 protected:
     std::string m_name;
     std::string m_help;
-    BaseObject * m_object;
+
 
     void notify_connect(ros2::flow::BaseData * d);
 
