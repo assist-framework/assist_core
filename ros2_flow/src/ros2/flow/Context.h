@@ -29,7 +29,7 @@ public:
 
         m_objects.insert(obj);
 
-        notifyObjectCreated(obj.get());
+        notifyObjectCreated(obj);
 
         return obj.get();
     }
@@ -49,7 +49,7 @@ public:
         m_objects.clear();
     }
 
-    virtual void notifyObjectCreated(flow::BaseObject * ) = 0;
+    virtual void notifyObjectCreated(flow::BaseObject::SPtr ) = 0;
 
     virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
 

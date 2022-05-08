@@ -7,9 +7,9 @@
 namespace ros2::flow {
 
 BaseData::BaseData(const std::string & name, const std::string & help, BaseObject * o)
-: m_name(name)
-, m_help(help)
-, m_object(o) {
+: m_object(o)
+, m_name(name)
+, m_help(help) {
     o->registerData(this);
 }
 

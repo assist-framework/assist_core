@@ -41,15 +41,13 @@ public:
     typedef enum {
         IN = 1<<0,
         OUT = 1<<1,
-        INOUT = IN|OUT
+        INOUT = IN|OUT,
+        ADVANCED = 1<<2
     } DATA_OPTION;
 
 };
 
 class BaseData : public DDGNode {
-protected:
-    BaseObject * m_object;
-
 public:
     class BaseInitData {
     public:
@@ -96,6 +94,7 @@ public:
     void setName(std::string name) { m_name = name; }
 
 protected:
+    BaseObject * m_object;
     std::string m_name;
     std::string m_help;
 

@@ -40,10 +40,7 @@ public :
 
     virtual ~Data() {
         if (isLinked()) delInput(m_link);
-        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
-            std::cout << "DELOUTPUT" << std::endl;
-            delOutput(*it);
-        }
+        for (auto it=m_output.cbegin();it!=m_output.cend();it++) delOutput(*it);
     }
 
     std::string getName() const {
