@@ -14,7 +14,8 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 }
 
 BaseData::~BaseData() {
-    m_object->unregisterData(this);
+    if (m_object)
+        m_object->unregisterData(this);
 }
 
 std::string BaseData::ownerPathName(const BaseData * link) const {

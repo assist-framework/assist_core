@@ -35,8 +35,15 @@ public:
     }
 
     void deleteObject(flow::BaseObject * o) {
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
             if ((*it).get() == o) {
+                flow::BaseObject::SPtr obj = (*it);
+
+                for (auto dataIt=obj->getDataFields().begin();dataIt!=obj->getDataFields().end();dataIt++) {
+                    (*dataIt)->disconnect();
+                    obj->unregisterData(*dataIt);
+                }
+
                 notifyObjectDeleted(o);
                 m_objects.erase(it);
                 return;
@@ -45,8 +52,9 @@ public:
     }
 
     void clear() {
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) notifyObjectDeleted((*it).get());
-        m_objects.clear();
+        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+            deleteObject((*it).get());
+        }
     }
 
     virtual void notifyObjectCreated(flow::BaseObject::SPtr ) = 0;

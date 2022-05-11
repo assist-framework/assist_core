@@ -187,11 +187,11 @@ public:
 
     BaseContext * getContext() { return m_context; }
 
-protected:
-
     void registerData(BaseData * d);
 
     void unregisterData(BaseData * d);
+
+protected:
 
     std::stringstream stream;
 

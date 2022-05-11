@@ -93,11 +93,12 @@ public:
 
     void setName(std::string name) { m_name = name; }
 
+    virtual void disconnect() = 0;
+
 protected:
     BaseObject * m_object;
     std::string m_name;
     std::string m_help;
-
 
     void notify_connect(ros2::flow::BaseData * d);
 

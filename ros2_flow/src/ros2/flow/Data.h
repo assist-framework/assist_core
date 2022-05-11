@@ -39,8 +39,13 @@ public :
     , m_option(DataOption::INOUT) {}
 
     virtual ~Data() {
+        disconnect();
+    }
+
+    void disconnect() {
         if (isLinked()) delInput(m_link);
-        for (auto it=m_output.cbegin();it!=m_output.cend();it++) delOutput(*it);
+        std::set<DDGNode *> toDestroy = m_output;
+        for (auto it=toDestroy.cbegin();it!=toDestroy.cend();it++) delOutput(*it);
     }
 
     std::string getName() const {
@@ -83,9 +88,7 @@ public :
     void delInput(DDGNode * in) override {
         if (in!=m_link) return;
 
-        std::cout << "DEL INPUT" << std::endl;
         if (m_link) {
-            std::cout << "NOTIFY DISCONNECT" << std::endl;
             m_value = m_link->getValue();
             notify_disconnect(m_link);
             m_link = NULL;
@@ -163,6 +166,8 @@ public :
     }
 
     void delOutput(DDGNode * out) override {
+        if (m_output.find(out) == m_output.cend()) return;
+
         m_output.erase(out);
         out->delInput(this);
     }
