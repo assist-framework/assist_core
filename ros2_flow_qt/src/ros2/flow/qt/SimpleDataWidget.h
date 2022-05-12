@@ -37,7 +37,7 @@ public:
     }
 
     virtual ~SimpleDataWidget() {
-        m_data->delOutput(this);
+        delInput(m_data);
     }
 
     void readFromData() override {

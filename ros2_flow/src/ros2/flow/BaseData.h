@@ -41,7 +41,8 @@ public:
     typedef enum {
         IN = 1<<0,
         OUT = 1<<1,
-        INOUT = IN|OUT
+        INOUT = IN|OUT,
+        ADVANCED = 1<<2
     } DATA_OPTION;
 
 };
@@ -68,15 +69,11 @@ public:
 
     virtual ~BaseData();
 
-    inline const std::string & getName() const {
-        return m_name;
-    }
+    inline const std::string & getName() const { return m_name; }
 
     virtual void setValue( const char *) = 0;
 
-    BaseObject * getOwner() const {
-        return m_object;
-    }
+    BaseObject * getOwner() const { return m_object; }
 
     virtual void endEdit() = 0;
 
@@ -92,19 +89,20 @@ public:
 
     virtual DataOption::DATA_OPTION getOption() = 0;
 
-    void setOwner(BaseObject * owner) {
-        m_object = owner;
-    }
+    void setOwner(BaseObject * owner) { m_object = owner; }
 
-    void setName(std::string name) {
-        m_name = name;
-    }
+    void setName(std::string name) { m_name = name; }
 
+    virtual void disconnect() = 0;
 
 protected:
+    BaseObject * m_object;
     std::string m_name;
     std::string m_help;
-    BaseObject * m_object;
+
+    void notify_connect(ros2::flow::BaseData * d);
+
+    void notify_disconnect(ros2::flow::BaseData * d);
 };
 
 }

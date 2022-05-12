@@ -40,125 +40,13 @@ public :
 
 class VisualParams {
 public:
-    enum  DisplayMode {
-        VISUAL,
-        BEHAVIOR,
-        FORCEFIELD,
-        MAPPING,
-        COLLISION,
-        INTERACTION,
-        WIREFRAME,
-        NORMALS,
-        Nflag
-    };
 
-    enum Pass
-    {
-        Std,		///< Standard pass
-        Transparent,	///< Transparent pass
-        Shadow 		///< Shadow pass
-    };
-
-    class DisplayFlag {
-    public:
-        DisplayFlag() {
-            flag = 0;
-        }
-
-        DisplayFlag(int f) {
-            flag = f;
-        }
-
-        bool isActive(DisplayMode m) const {
-            return flag & (1<<m);
-        }
-
-        void switchMode(DisplayMode mode) {
-            if (isActive(mode)) flag &= ~(1<<mode);
-            else flag |= (1<<mode);
-        }
-
-        void setMode(DisplayMode mode,bool b) {
-            if (b) {
-                if (! isActive(mode)) switchMode(mode);
-            } else {
-                if (isActive(mode)) switchMode(mode);
-            }
-        }
-
-        bool getShowVisualModels() const {
-            return isActive(VISUAL);
-        }
-
-        bool getShowBehaviorModels() const {
-            return isActive(BEHAVIOR);
-        }
-
-        bool getShowForceFields() const {
-            return isActive(FORCEFIELD);
-        }
-
-        bool getShowCollisionModels() const {
-            return isActive(COLLISION);
-        }
-
-        bool getShowMappings() const {
-            return isActive(MAPPING);
-        }
-
-        bool getShowInteractionForceFields() const {
-            return isActive(INTERACTION);
-        }
-
-        bool getShowNormals() const {
-            return isActive(NORMALS);
-        }
-
-        bool getShowBoundingCollisionModels() {
-            return isActive(COLLISION);
-        }
-
-        bool getShowWireFrame() {
-            return isActive(WIREFRAME);
-        }
-
-        int flag;
-    };
-
-    VisualParams() : VisualParams(1<<VISUAL) {}
-
-    VisualParams(DisplayFlag flag) : m_displayFlag(flag), m_pass(Pass::Std) {}
-
-    DisplayFlag & displayFlags() const {
-        return m_displayFlag;
-    }
+    VisualParams() {}
 
     const DrawTool * drawTool() const {
         return DrawTool::drawTool();
     }
 
-//    static const VisualParams * defaultInstance() {
-//        static VisualParams m_visual(VisualParams::DisplayFlag::VISUAL);
-//        return &m_visual;
-//    }
-
-    inline friend std::ostream& operator << (std::ostream& out, const VisualParams& a) {
-        out<<a.m_displayFlag.flag;
-        return out;
-    }
-
-    inline friend std::istream& operator >> (std::istream& in, VisualParams& a) {
-        in>>a.m_displayFlag.flag;
-        return in;
-    }
-
-    Pass & pass() {
-        return m_pass;
-    }
-
-private :
-    mutable DisplayFlag m_displayFlag;
-    Pass m_pass;
 };
 
 }

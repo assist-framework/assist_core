@@ -8,36 +8,33 @@ namespace ros2::flow::helper {
 static std::set<Scheduler::SchedulingObject*> s_callbacks;
 static std::mutex g_update_mutex;
 static std::mutex g_running_mutex;
-std::atomic<int> s_lock;
+//std::atomic<int> s_lock;
 std::atomic<int> s_running;
 
 void Scheduler::lock() {
-    s_lock = 1;
+//    s_lock = 1;
     g_update_mutex.lock();
 }
 
 void Scheduler::unlock() {
-    s_lock = 0;
     g_update_mutex.unlock();
+//    s_lock = 0;
 }
 
 void Scheduler::addSchedulingObject(SchedulingObject * obj) {
-    lock();
     s_callbacks.insert(obj);
-    unlock();
 }
 
 void Scheduler::removeSchedulingObject(SchedulingObject * obj) {
-    lock();
     s_callbacks.erase(obj);
-    unlock();
 }
 
 void Scheduler::start() {
     g_running_mutex.lock();
     s_running = 1;
     while (s_running) {
-        if (s_lock) continue;
+//        while (s_lock.load(std::memory_order_seq_cst)) continue;
+//        std::cout << "LOCK:" << s_lock << std::endl;
 
         g_update_mutex.lock();
         for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++)

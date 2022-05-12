@@ -13,19 +13,7 @@
 
 namespace ros2::flow::gl {
 
-class Camera : public BaseVisualModel {
-public:
-
-    typedef std::shared_ptr<Camera> SPtr;
-
-    virtual void resetCamera(const BoundingBox & bbox) = 0;
-
-    virtual void computeBBox(BoundingBox * ) override {}
-
-};
-
-
-class DefaultCamera : public Camera {
+class DefaultCamera : public BaseVisualModel {
 public:
 
     Data<Vector3> d_lookAt;
@@ -50,16 +38,23 @@ public:
 //        c_camera.addCallback(std::bind(&DefaultCamera::resetCamera,this));
     }
 
-    void resetCamera(const BoundingBox & bbox) override {
-        m_simulation_size = bbox.norm();
+    virtual void computeBBox(BoundingBox * bbox) override { m_sceneBBox = bbox; }
 
-        d_lookAt.setValue(Vector3(bbox.minBBoxPtr()[0] + bbox.maxBBoxPtr()[0],
-                                  bbox.minBBoxPtr()[1] + bbox.maxBBoxPtr()[1],
-                                  bbox.minBBoxPtr()[2] + bbox.maxBBoxPtr()[2]) * 0.5f);
+
+    void initVisual() override {
+        if (!m_sceneBBox) return;
+
+        m_simulation_size = m_sceneBBox->norm();
+
+        d_lookAt.setValue(Vector3(m_sceneBBox->minBBoxPtr()[0] + m_sceneBBox->maxBBoxPtr()[0],
+                                  m_sceneBBox->minBBoxPtr()[1] + m_sceneBBox->maxBBoxPtr()[1],
+                                  m_sceneBBox->minBBoxPtr()[2] + m_sceneBBox->maxBBoxPtr()[2]) * 0.5f);
 
         d_distance.setValue(m_simulation_size*1.2f);
         d_orientation.setValue(Quat::identity());
     }
+
+
 
     void draw(const VisualParams * /*flag*/) override {
         Vector3 Y=d_orientation.getValue().rotate(Vector3(0,1,0));
@@ -132,6 +127,7 @@ private:
     int m_mouse_y;
     int m_camera_mode;
     double m_simulation_size;
+    BoundingBox * m_sceneBBox;
 };
 
 }

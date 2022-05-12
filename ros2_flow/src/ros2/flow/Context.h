@@ -2,18 +2,74 @@
 
 #include <memory>
 #include <ros2/flow/BaseObject.h>
+#include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::flow {
 
-class Context {
+class BaseContext {
 public:
 
-    static Context * getRootContext();
+    static BaseContext * getRootContext();
 
-    static void setRootContext(Context * c);
+    static void setRootContext(BaseContext * c);
 
-    virtual BaseObject::SPtr getObject(std::string name) = 0;
+    flow::BaseObject::SPtr getSPtr(flow::BaseObject * o) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+            if ((*it).get() == o) {
+                return (*it);
+            }
+        }
+        return NULL;
+    }
 
+    BaseObject * getObject(std::string name) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+            if ((*it)->getName() == name) return (*it).get();
+        }
+        return NULL;
+    }
+
+    flow::BaseObject * createObject(flow::BaseObjectDescription * arg) {
+        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(arg);
+        if (obj == NULL) return NULL;
+
+        m_objects.insert(obj);
+
+        obj->setContext(this);
+        obj->init();
+
+        return obj.get();
+    }
+
+    void deleteObject(flow::BaseObject * o) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+            if ((*it).get() == o) {
+                m_objects.erase(it);
+                return;
+            }
+        }
+    }
+
+    void clear() {
+        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+            deleteObject((*it).get());
+        }
+    }
+
+    virtual void notifyObjectCreated(flow::BaseObject * ) = 0;
+
+    virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
+
+    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+private:
+    std::set<flow::BaseObject::SPtr> m_objects;
 };
 
 }

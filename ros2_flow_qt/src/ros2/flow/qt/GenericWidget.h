@@ -26,7 +26,7 @@ public:
     }
 
     virtual ~GenericDataWidget() {
-        m_data->delOutput(this);
+        delInput(m_data);
     }
 
     virtual void readFromData() override {
