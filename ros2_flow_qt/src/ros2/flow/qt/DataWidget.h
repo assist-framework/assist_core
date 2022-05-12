@@ -14,6 +14,7 @@ public:
     DataWidget(QWidget * parent)
     : QWidget(parent) {
         m_dirty = true;
+        m_isInput = true;
     }
 
     void notifyEndEdit() override {
@@ -26,6 +27,8 @@ public:
     virtual void writeToData() = 0;
 
     void paintEvent(QPaintEvent * ev) override {
+        if (!m_isInput) return;
+
         if (m_dirty) {
             readFromData();
             m_dirty = false;
@@ -38,7 +41,10 @@ public:
 
     void addInput(DDGNode * /*in*/) override { }
 
-    void delInput(DDGNode * /*in*/) override { }
+    void delInput(DDGNode * in) override {
+        if (m_isInput) in->delOutput(this);
+        m_isInput = false;
+    }
 
     virtual bool acceptOutput(DDGNode * /*out*/) { return false; }
 
@@ -52,6 +58,7 @@ public:
 
 protected:
     bool m_dirty;
+    bool m_isInput;
 
 public slots:
     void setWidgetDirty() {

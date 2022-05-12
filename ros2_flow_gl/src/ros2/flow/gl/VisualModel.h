@@ -48,9 +48,7 @@ public:
 
     void computeBBox(BoundingBox * bbox) override { computeBBox(m_object,bbox); }
 
-    BaseObject * getOwner() override {
-        return m_object;
-    }
+    BaseObject * getOwner() override { return m_object; }
 
 private:
     OBJECT * m_object;

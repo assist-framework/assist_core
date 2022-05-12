@@ -126,7 +126,7 @@ public:
         d_name.setValue(std::to_string((long)this));
     }
 
-    virtual ~BaseObject() {}
+    virtual ~BaseObject();
 
     virtual void init() {}
 
@@ -183,13 +183,15 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(*this));
     }
 
-    void setContext(BaseContext * c) { m_context = c; }
+    void setContext(BaseContext * c);
 
     BaseContext * getContext() { return m_context; }
 
     void registerData(BaseData * d);
 
     void unregisterData(BaseData * d);
+
+    BaseObject::SPtr toSPtr();
 
 protected:
 

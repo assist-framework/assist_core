@@ -13,6 +13,15 @@ public:
 
     static void setRootContext(BaseContext * c);
 
+    flow::BaseObject::SPtr getSPtr(flow::BaseObject * o) {
+        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+            if ((*it).get() == o) {
+                return (*it);
+            }
+        }
+        return NULL;
+    }
+
     BaseObject * getObject(std::string name) {
         for (auto it=m_objects.begin();it!=m_objects.end();it++) {
             if ((*it)->getName() == name) return (*it).get();
@@ -24,12 +33,10 @@ public:
         flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(arg);
         if (obj == NULL) return NULL;
 
-        obj->setContext(this);
-        obj->init();
-
         m_objects.insert(obj);
 
-        notifyObjectCreated(obj);
+        obj->setContext(this);
+        obj->init();
 
         return obj.get();
     }
@@ -37,14 +44,6 @@ public:
     void deleteObject(flow::BaseObject * o) {
         for (auto it=m_objects.begin();it!=m_objects.end();it++) {
             if ((*it).get() == o) {
-                flow::BaseObject::SPtr obj = (*it);
-
-                for (auto dataIt=obj->getDataFields().begin();dataIt!=obj->getDataFields().end();dataIt++) {
-                    (*dataIt)->disconnect();
-                    obj->unregisterData(*dataIt);
-                }
-
-                notifyObjectDeleted(o);
                 m_objects.erase(it);
                 return;
             }
@@ -57,7 +56,7 @@ public:
         }
     }
 
-    virtual void notifyObjectCreated(flow::BaseObject::SPtr ) = 0;
+    virtual void notifyObjectCreated(flow::BaseObject * ) = 0;
 
     virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
 
