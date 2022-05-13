@@ -7,15 +7,15 @@
 namespace ros2::flow {
 
 BaseData::BaseData(const std::string & name, const std::string & help, BaseObject * o)
-: m_object(o)
+: m_owner(o)
 , m_name(name)
 , m_help(help) {
     o->registerData(this);
 }
 
 BaseData::~BaseData() {
-    if (m_object)
-        m_object->unregisterData(this);
+    if (m_owner)
+        m_owner->unregisterData(this);
 }
 
 std::string BaseData::ownerPathName(const BaseData * link) const {
@@ -23,18 +23,23 @@ std::string BaseData::ownerPathName(const BaseData * link) const {
 }
 
 void BaseData::notify_connect(ros2::flow::BaseData * d) {
-    if (m_object==NULL) return;
-    if (m_object->getContext()==NULL) return;
+    if (m_owner==NULL) return;
+    if (m_owner->getContext()==NULL) return;
 
-    m_object->getContext()->notifyConnected(this,d);
+    m_owner->getContext()->notifyConnected(this,d);
 }
 
 void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
-    if (m_object==NULL) return;
-    if (m_object->getContext()==NULL) return;
+    if (m_owner==NULL) return;
+    if (m_owner->getContext()==NULL) return;
 
-    m_object->getContext()->notifyDisconnected(this,d);
+    m_owner->getContext()->notifyDisconnected(this,d);
 }
 
+void BaseData::setOwner(BaseObject * owner) {
+    if (m_owner) m_owner->unregisterData(this);
+    m_owner=owner;
+    if (owner != NULL) owner->registerData(this);
+}
 
 }

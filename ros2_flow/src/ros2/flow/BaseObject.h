@@ -123,7 +123,7 @@ public:
     , d_name(initData(&d_name, "name", "Name of the component"))
     , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
     {
-        d_name.setValue(std::to_string((long)this));
+        d_name.setValue(getClassName() + std::to_string((long)this));
     }
 
     virtual ~BaseObject();
