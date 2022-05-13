@@ -21,12 +21,15 @@ void BaseObject::setContext(BaseContext * c) {
 }
 
 void BaseObject::registerData(BaseData * d) {
+    if (m_vecData.find(d) != m_vecData.end()) return;
+
     for (auto it = m_vecData.cbegin(); it != m_vecData.cend(); it++) {
         if ((*it)->getName() == d->getName()) {
             std::cerr << "Error the data " << d->getName() << " is already registered " << this->getName()<< std::endl;
             return;
         }
     }
+
     m_vecData.insert(d);
 
     if (m_context)

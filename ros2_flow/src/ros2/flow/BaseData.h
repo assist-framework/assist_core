@@ -87,7 +87,13 @@ public:
 
     std::string ownerPathName(const BaseData * link) const;
 
-    virtual DataOption::DATA_OPTION getOption() = 0;
+    DataOption::DATA_OPTION getOption() {
+        return m_option;
+    }
+
+    void setOption(DataOption::DATA_OPTION op) {
+        m_option = op;
+    }
 
     void setOwner(BaseObject * owner);
 
@@ -99,6 +105,7 @@ protected:
     BaseObject * m_owner;
     std::string m_name;
     std::string m_help;
+    DataOption::DATA_OPTION m_option;
 
     void notify_connect(ros2::flow::BaseData * d);
 
