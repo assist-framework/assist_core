@@ -7,7 +7,8 @@
 #include <cstring>
 #include <iostream>
 #include <unistd.h>
-
+#include <stdexcept>
+#include <limits>
 namespace ros2::flow::helper {
 
 static std::vector<std::string> getTrace(size_t maxEntries=std::numeric_limits<unsigned int>().max())
