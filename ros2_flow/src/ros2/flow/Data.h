@@ -40,6 +40,7 @@ public :
 
     virtual ~Data() {
         disconnect();
+        setOwner(NULL);
     }
 
     void disconnect() {

@@ -38,12 +38,20 @@ public:
         }
     }
 
-    bool acceptInput(DDGNode * /*in*/) override { return true; }  // not calling twice from the data
+    virtual ~DataCallback() {
+        for (auto it=m_inputs.begin();it!=m_inputs.end();it++)
+            (*it)->delOutput(this);
+    }
+
+    bool acceptInput(DDGNode * in) override {
+        if (m_inputs.find(in) != m_inputs.cend()) return false;
+        return true;
+    }
 
     void addInput(DDGNode * in) override {
-        if (in->acceptOutput(this)) {
-            in->addOutput(this);
-        }
+        if (! in->acceptOutput(this)) return;
+        m_inputs.insert(in);
+        in->addOutput(this);
     }
 
     std::string getValueTypeString() const {
@@ -51,7 +59,10 @@ public:
     }
 
     void delInput(DDGNode * in) override {
+        auto it = m_inputs.find(in);
+        if (it != m_inputs.cend()) return;
         in->delOutput(this);
+        m_inputs.erase(it);
     }
 
     virtual bool acceptOutput(DDGNode * /*out*/) { return false; }
@@ -63,6 +74,7 @@ public:
 private:
     bool m_updating {false};
     std::vector<std::function<void()>> m_callbacks;
+    std::set<DDGNode*> m_inputs;
 };
 
 }
