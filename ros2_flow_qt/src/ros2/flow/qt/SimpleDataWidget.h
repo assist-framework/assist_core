@@ -36,6 +36,7 @@ public:
         readFromData();
     }
 
+    //normally no need to do that it's done tin DGNode
     virtual ~SimpleDataWidget() {
         delInput(m_data);
     }

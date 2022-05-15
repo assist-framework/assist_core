@@ -37,24 +37,15 @@ public:
         QWidget::paintEvent(ev);
     }
 
-    bool acceptInput(DDGNode *) { return true; }
+    bool acceptInput(DDGNode * d) { return dynamic_cast<BaseData*>(d); }
 
-    void addInput(DDGNode * /*in*/) override { }
-
-    void delInput(DDGNode * in) override {
-        if (m_isInput) in->delOutput(this);
+    void notify_delInput(DDGNode * /*in*/) override {
         m_isInput = false;
     }
 
     virtual bool acceptOutput(DDGNode * /*out*/) { return false; }
 
-    virtual void addOutput(DDGNode * /*out*/) {}
-
-    virtual void delOutput(DDGNode * /*out*/) {}
-
-    std::string getValueTypeString() const {
-        return "DataWidget";
-    }
+    std::string getValueTypeString() const { return "DataWidget"; }
 
 protected:
     bool m_dirty;

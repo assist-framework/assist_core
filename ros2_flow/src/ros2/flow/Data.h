@@ -41,12 +41,12 @@ public :
         setOwner(NULL);
     }
 
-    void disconnect() {
-        if (isLinked()) delInput(m_link);
-        auto toDelete = m_output;
-        for (auto it=toDelete.begin();it!=toDelete.end();it++)
-            delOutput(*it);
-    }
+//    void disconnect() {
+//        if (isLinked()) delInput(m_link);
+//        auto toDelete = m_output;
+//        for (auto it=toDelete.begin();it!=toDelete.end();it++)
+//            delOutput(*it);
+//    }
 
     std::string getName() const {
         return m_name;
@@ -76,28 +76,20 @@ public :
         return false;
     }
 
-    void addInput(DDGNode * in) override {
-        if (!acceptInput(in)) return;
-
+    void notify_addInput(DDGNode * in) override {
         if (Data<T>* data = dynamic_cast<Data<T>*>(in)) {
             m_link = data;
             m_edited = true;
-            m_link->addOutput(this);
             notify_connect(m_link);
             notifyEndEdit();
         }
     }
 
-    void delInput(DDGNode * in) override {
+    void notify_delInput(DDGNode * in) override {
         if (m_link == in) {
             m_value = m_link->getValue();
             notify_disconnect(m_link);
-
-            // this is important for not calling back the method through virtual pure functions
-            auto link=m_link;
             m_link = NULL;
-
-            link->delOutput(this);
         }
     }
 
@@ -151,37 +143,18 @@ public :
         return m_edited;
     }
 
-    bool acceptOutput(DDGNode * out) override {
-        if (m_output.find(out) != m_output.cend()) return false;
-        return out->acceptInput(this);
+    bool acceptOutput(DDGNode * /*out*/) override {
+        //if (m_output.find(out) != m_output.cend()) return false;
+        //return out->acceptInput(this);
+        return true;
     }
 
-    void addOutput(DDGNode * out) override {
-        if (m_output.find(out) != m_output.cend()) return;
 
-        if (out->acceptInput(this)) {
-            m_output.insert(out);
-            out->addInput(this);
-        }
-    }
-
-    void delOutput(DDGNode * out) override {
-        if (m_output.find(out) == m_output.cend()) return;
-        m_output.erase(out);
-        out->delInput(this);
-    }
-
-    void notifyEndEdit() override {
-        for(auto it=m_output.begin(); it!=m_output.end(); ++it)
-            (*it)->notifyEndEdit();
-    }
 
 protected:
     T m_value;
     Data<T> * m_link;
     bool m_edited;
-    std::set<DDGNode *> m_output;
-
 };
 
 }
