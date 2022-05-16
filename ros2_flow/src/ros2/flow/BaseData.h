@@ -17,21 +17,73 @@ class BaseObject;
 class DDGNode {
 public :
 
-    virtual bool acceptOutput(DDGNode * /*out*/) = 0;
+    virtual ~DDGNode() { disconnect(); }
 
-    virtual void addOutput(DDGNode * /*out*/) = 0;
+    void addOutput(DDGNode * out) {
+        if (m_outputs.find(out) != m_outputs.cend()) return;
+        if (!acceptOutput(out)) return;
+        if (!out->acceptInput(this)) return;
 
-    virtual void delOutput(DDGNode * /*out*/) = 0;
+        m_outputs.insert(out);
+        out->addInput(this);
 
-    virtual bool acceptInput(DDGNode * /*in*/) = 0;
+        notify_addOutput(out);
+    }
 
-    virtual void addInput(DDGNode * /*in*/) = 0;
+    void delOutput(DDGNode * out)  {
+        if (m_outputs.find(out) == m_outputs.cend()) return;
+        m_outputs.erase(out);
+        out->delInput(this);
+        notify_delOutput(out);
+    }
 
-    virtual void delInput(DDGNode * /*in*/) = 0;
+    void addInput(DDGNode * in) {
+        if (m_inputs.find(in) != m_inputs.cend()) return;
+        if (!acceptInput(in)) return;
+        if (!in->acceptOutput(this)) return;
 
-    virtual void notifyEndEdit() = 0;
+        m_inputs.insert(in);
+        in->addOutput(this);
 
-    virtual std::string getValueTypeString() const = 0;
+        notify_addInput(in);
+    }
+
+    void delInput(DDGNode * in) {
+        if (m_inputs.find(in) == m_inputs.cend()) return;
+        m_inputs.erase(in);
+        in->delOutput(this);
+        notify_delInput(in);
+    }
+
+    virtual void notifyEndEdit() {
+        for(auto it=m_outputs.begin(); it!=m_outputs.end(); ++it)
+            (*it)->notifyEndEdit();
+    }
+
+
+    void disconnect() {
+        auto toDeleteOut = m_outputs;
+        for (auto it=toDeleteOut.begin();it!=toDeleteOut.end();it++) delOutput(*it);
+
+        auto toDeleteIn = m_inputs;
+        for (auto it=toDeleteIn.begin();it!=toDeleteIn.end();it++) delInput(*it);
+    }
+
+protected:
+    virtual bool acceptInput(DDGNode * ) = 0;
+
+    virtual bool acceptOutput(DDGNode * ) = 0;
+
+    virtual void notify_addOutput(DDGNode * ) {}
+
+    virtual void notify_addInput(DDGNode * ) {}
+
+    virtual void notify_delOutput(DDGNode * ) {}
+
+    virtual void notify_delInput(DDGNode * ) {}
+
+    std::set<DDGNode*> m_inputs;
+    std::set<DDGNode*> m_outputs;
 };
 
 
@@ -87,18 +139,27 @@ public:
 
     std::string ownerPathName(const BaseData * link) const;
 
-    virtual DataOption::DATA_OPTION getOption() = 0;
+    DataOption::DATA_OPTION getOption() {
+        return m_option;
+    }
+
+    void setOption(DataOption::DATA_OPTION op) {
+        m_option = op;
+    }
 
     void setOwner(BaseObject * owner);
 
     void setName(std::string name) { m_name = name; }
 
-    virtual void disconnect() = 0;
+//    virtual void disconnect() = 0;
+
+    virtual std::string getValueTypeString() const = 0;
 
 protected:
     BaseObject * m_owner;
     std::string m_name;
     std::string m_help;
+    DataOption::DATA_OPTION m_option;
 
     void notify_connect(ros2::flow::BaseData * d);
 

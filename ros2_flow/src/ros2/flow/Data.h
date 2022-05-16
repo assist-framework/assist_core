@@ -28,27 +28,25 @@ public :
 
     Data()
     : m_link(NULL)
-    , m_edited(false)
-    , m_option(DataOption::INOUT) {}
+    , m_edited(false) {}
 
     Data(const InitData & init)
     : BaseData(init.m_name, init.m_help,init.m_object)
     , m_value(init.m_val)
     , m_link(NULL)
-    , m_edited(false)
-    , m_option(DataOption::INOUT) {}
+    , m_edited(false) {}
 
     virtual ~Data() {
         disconnect();
         setOwner(NULL);
     }
 
-    void disconnect() {
-        if (isLinked()) delInput(m_link);
-        auto toDelete = m_output;
-        for (auto it=toDelete.begin();it!=toDelete.end();it++)
-            delOutput(*it);
-    }
+//    void disconnect() {
+//        if (isLinked()) delInput(m_link);
+//        auto toDelete = m_output;
+//        for (auto it=toDelete.begin();it!=toDelete.end();it++)
+//            delOutput(*it);
+//    }
 
     std::string getName() const {
         return m_name;
@@ -78,28 +76,20 @@ public :
         return false;
     }
 
-    void addInput(DDGNode * in) override {
-        if (!acceptInput(in)) return;
-
+    void notify_addInput(DDGNode * in) override {
         if (Data<T>* data = dynamic_cast<Data<T>*>(in)) {
             m_link = data;
             m_edited = true;
-            m_link->addOutput(this);
             notify_connect(m_link);
             notifyEndEdit();
         }
     }
 
-    void delInput(DDGNode * in) override {
+    void notify_delInput(DDGNode * in) override {
         if (m_link == in) {
             m_value = m_link->getValue();
             notify_disconnect(m_link);
-
-            // this is important for not calling back the method through virtual pure functions
-            auto link=m_link;
             m_link = NULL;
-
-            link->delOutput(this);
         }
     }
 
@@ -153,46 +143,18 @@ public :
         return m_edited;
     }
 
-    DataOption::DATA_OPTION getOption() {
-        return m_option;
+    bool acceptOutput(DDGNode * /*out*/) override {
+        //if (m_output.find(out) != m_output.cend()) return false;
+        //return out->acceptInput(this);
+        return true;
     }
 
-    void setOption(DataOption::DATA_OPTION op) {
-        m_option = op;
-    }
 
-    bool acceptOutput(DDGNode * out) override {
-        if (m_output.find(out) != m_output.cend()) return false;
-        return out->acceptInput(this);
-    }
-
-    void addOutput(DDGNode * out) override {
-        if (m_output.find(out) != m_output.cend()) return;
-
-        if (out->acceptInput(this)) {
-            m_output.insert(out);
-            out->addInput(this);
-        }
-    }
-
-    void delOutput(DDGNode * out) override {
-        if (m_output.find(out) == m_output.cend()) return;
-        m_output.erase(out);
-        out->delInput(this);
-    }
-
-    void notifyEndEdit() override {
-        for(auto it=m_output.begin(); it!=m_output.end(); ++it)
-            (*it)->notifyEndEdit();
-    }
 
 protected:
     T m_value;
     Data<T> * m_link;
     bool m_edited;
-    DataOption::DATA_OPTION m_option;
-    std::set<DDGNode *> m_output;
-
 };
 
 }
