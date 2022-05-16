@@ -60,7 +60,6 @@ public :
             (*it)->notifyEndEdit();
     }
 
-    virtual std::string getValueTypeString() const = 0;
 
     void disconnect() {
         auto toDeleteOut = m_outputs;
@@ -153,6 +152,8 @@ public:
     void setName(std::string name) { m_name = name; }
 
 //    virtual void disconnect() = 0;
+
+    virtual std::string getValueTypeString() const = 0;
 
 protected:
     BaseObject * m_owner;

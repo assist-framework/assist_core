@@ -42,7 +42,7 @@ public:
 
     bool acceptOutput(DDGNode * /*out*/) override { return false; }
 
-    std::string getValueTypeString() const override { return "DataCallback"; }
+//    std::string getValueTypeString() const { return "DataCallback"; }
 
 private:
     bool m_updating {false};
