@@ -25,7 +25,7 @@ void BaseObject::registerData(BaseData * d) {
 
     for (auto it = m_vecData.cbegin(); it != m_vecData.cend(); it++) {
         if ((*it)->getName() == d->getName()) {
-            std::cerr << "Error the data " << d->getName() << " is already registered " << this->getName()<< std::endl;
+            std::cerr << "Error the data " << d->getName() << " is already registered in " << this->getName()<< std::endl;
             return;
         }
     }
