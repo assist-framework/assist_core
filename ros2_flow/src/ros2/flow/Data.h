@@ -105,7 +105,7 @@ public :
         endEdit();
     }
 
-    const T & getValue() const {
+    virtual const T & getValue() const {
         if (m_link) return m_link->getValue();
         return m_value;
     }
