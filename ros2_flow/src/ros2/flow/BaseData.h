@@ -147,6 +147,10 @@ public:
         m_option = op;
     }
 
+    void addOption(DataOption::DATA_OPTION op) {
+        m_option = (DataOption::DATA_OPTION) ((int) m_option | (int) op);
+    }
+
     void setOwner(BaseObject * owner);
 
     void setName(std::string name) { m_name = name; }

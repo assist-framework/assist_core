@@ -124,6 +124,7 @@ public:
     , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
     {
         d_name.setValue(getClassName() + std::to_string((long)this));
+        d_printLog.setOption(flow::DataOption::ADVANCED);
     }
 
     virtual ~BaseObject();
