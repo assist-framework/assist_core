@@ -20,6 +20,7 @@ public :
     virtual ~DDGNode() { disconnect(); }
 
     void addOutput(DDGNode * out) {
+        if (out == NULL) return;
         if (m_outputs.find(out) != m_outputs.cend()) return;
         if (!acceptOutput(out)) return;
         if (!out->acceptInput(this)) return;
@@ -38,6 +39,7 @@ public :
     }
 
     void addInput(DDGNode * in) {
+        if (in == NULL) return;
         if (m_inputs.find(in) != m_inputs.cend()) return;
         if (!acceptInput(in)) return;
         if (!in->acceptOutput(this)) return;
