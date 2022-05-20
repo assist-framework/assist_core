@@ -31,6 +31,7 @@ void BaseObject::registerData(BaseData * d) {
     }
 
     m_vecData.insert(d);
+    d->setOwner(this);
 
     if (m_context)
         m_context->notifyDataRegistered(this,d);
