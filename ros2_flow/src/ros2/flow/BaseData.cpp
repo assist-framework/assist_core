@@ -38,6 +38,8 @@ void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
 }
 
 void BaseData::setOwner(BaseObject * owner) {
+    if (m_owner == owner) return;
+
     if (m_owner) m_owner->unregisterData(this);
     m_owner=owner;
     if (owner != NULL) owner->registerData(this);
