@@ -63,7 +63,7 @@ public :
     }
 
     std::string getValueTypeString() const {
-        return helper::NameDecoder::decodeClassName(typeid(T));
+        return helper::NameDecoder::decodeFullName(typeid(T));
     }
 
     bool acceptInput(DDGNode * in) override {
