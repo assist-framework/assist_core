@@ -2,7 +2,6 @@
 
 #include <ros2/flow/BaseObject.h>
 #include <ros2/flow/DataCallback.h>
-#include <thread>
 #include <chrono>
 #include <ros2/flow/helper/Scheduler.h>
 
@@ -19,7 +18,7 @@ public:
 
     Data<unsigned> d_scheduler;
     Data<double> d_ellapsed;
-//    DataCallback c_ellapsed;
+    DataCallback c_ellapsed;
 
 	/*!
 	* \fn OpenCVScheduler()
@@ -29,36 +28,28 @@ public:
     : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers"))
     , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
         d_scheduler.setOption(flow::DataOption::OUT);
-        m_update_timer = clock();
 
-        helper::Scheduler::Scheduler::addSchedulingObject(this);
+        c_ellapsed.addInput(&d_ellapsed);
+        c_ellapsed.addCallback([=]() {
+            this->setDesiredEllapsed(d_ellapsed.getValue());
+        });
+
+        this->d_printLog.setValue(false);
     }
 
-    virtual ~RTScheduler() {
-        helper::Scheduler::Scheduler::removeSchedulingObject(this);
-    }
 
-    void update() override {
-        auto now = clock();
-        auto diff = (now - m_update_timer) / 1000.0;
+    void update(double diff) override {
         auto ell = d_ellapsed.getValue();
 
-        if (diff > ell) {
-            (*d_scheduler.beginEdit())++;
-            d_scheduler.endEdit();
+        (*d_scheduler.beginEdit())++;
+        d_scheduler.endEdit();
 
-            auto percent = (diff - ell) * 100.0 / ell;
+        auto percent = (diff - ell) * 100.0 / ell;
 
-            if (percent > 10)
-                sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
-
-            m_update_timer = now;
-        }
+        if (percent > 10)
+            sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
     }
 
-
-protected:
-    clock_t m_update_timer;
 };
 
 }
