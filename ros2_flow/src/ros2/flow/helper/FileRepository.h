@@ -4,6 +4,7 @@
 #include <vector>
 #include <set>
 #include <filesystem>
+#include <map>
 
 namespace ros2::flow::helper {
 
@@ -26,9 +27,7 @@ public:
 
     static std::string getApplicationDirPath();
 
-    static bool load_plugin_filename(std::string fileName);
-
-    static const std::set<std::string> & getLoadedPlugins();
+    static bool exists(std::string fn);
 
 };
 

@@ -1,19 +1,12 @@
 #include <ros2/flow/helper/FileRepository.h>
-#include <stdarg.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <iostream>
 #include <unistd.h>
-#include <stdio.h>
 #include <string.h>
-#include <unistd.h>
-#include <dlfcn.h>
 
 namespace ros2::flow::helper {
 
-//static std::set<std::string> m_path;
-static std::set<std::string> s_plugins;
 static std::string s_scenePath;
 
 std::string FileRepository::getApplicationDirPath() {
@@ -28,40 +21,6 @@ std::string FileRepository::getApplicationDirPath() {
         std::cout << "ERROR: can't get current process path..." << std::endl;
     return "";
 }
-
-bool FileRepository::load_plugin_filename(std::string fileName) {
-//    std::string absolute;
-//    std::string relative;
-//    if (std::filesystem::path(fileName).is_absolute()) {
-//        relative = std::filesystem::relative(fileName,getApplicationDirPath());
-//        absolute = fileName;
-//    } else {
-//        relative = fileName;
-//        absolute = getApplicationDirPath() + fileName;
-//    }
-
-    if (s_plugins.find(fileName) != s_plugins.cend()) {
-        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
-        return false;
-    }
-
-    std::string absolute = getApplicationDirPath() + "/../plugins/" + fileName;
-
-    void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
-    if (handle != NULL) return false;//library already loaded
-
-    handle = dlopen(absolute.c_str(), RTLD_GLOBAL|RTLD_NOW);
-    if (handle == NULL) {
-        std::cerr << "ERROR loading " << absolute << std::endl;
-        std::cerr << dlerror() << std::endl;
-        return false;
-    }
-
-    s_plugins.insert(fileName);
-
-    return true;
-}
-
 
 std::string FileRepository::getParentDirectory(const std::string & fn) {
     if (fn.empty()) return std::string("");
@@ -116,16 +75,8 @@ std::string FileRepository::getScenePath() {
     return s_scenePath;
 }
 
-//void FileRepository::addLastPath(std::string fn) {
-//    m_path.insert(fn);
-//}
-
-//std::string FileRepository::getFile(const std::string & fn) {
-//    return getFullPath(fn);
-//}
-
-const std::set<std::string> & FileRepository::getLoadedPlugins() {
-    return s_plugins;
+bool FileRepository::exists(std::string fn) {
+    return std::filesystem::exists(fn);
 }
 
 }
