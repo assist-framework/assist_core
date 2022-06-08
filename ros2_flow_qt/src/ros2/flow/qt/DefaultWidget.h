@@ -86,7 +86,10 @@ public slots:
           QFileDialog::getOpenFileName(nullptr,
                                        tr("Open Lib Scene"),
                                        QString(startdir.c_str()),
-                                       tr("Files (*)"));
+                                       tr("Files (*)"),
+                                       0,
+                                       QFileDialog::DontUseNativeDialog
+                                       );
 
         if (!QFileInfo::exists(fileName))
             return;
