@@ -7,6 +7,7 @@
 
 namespace ros2::flow::helper {
 
+static std::vector<std::string> s_pathDirs;
 static std::string s_scenePath;
 
 std::string FileRepository::getApplicationDirPath() {
@@ -41,19 +42,18 @@ void FileRepository::listDirectory(const std::string & fn,std::vector<std::strin
 std::string FileRepository::getFullPath(const std::string & fn) {
     if (fn.empty()) return std::string("");
 
-    std::filesystem::path path(fn);
-    if (path.is_absolute()) return path;
+    if (exists(fn)) return fn;
 
-//    for (auto it = m_path.cbegin();it != m_path.cend();it++) {
-//        std::filesystem::path path_search(getParentDirectory(*it) + "/" + fn);
-//        if (path_search.is_absolute()) return path_search;
-//    }
+    for (auto it = s_pathDirs.cbegin();it != s_pathDirs.cend();it++) {
+        std::filesystem::path path_search(*it + "/" + fn);
+        if (exists(path_search)) return path_search;
+    }
 
-    std::filesystem::path path_scene(s_scenePath + "/" + fn);
-    if (path_scene.is_absolute()) return path_scene;
+    std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
+    if (exists(path_scene)) return path_scene;
 
     std::filesystem::path path_app(getApplicationDirPath() + "/" + fn);
-    if (path_app.is_absolute()) return path_app;
+    if (exists(path_app)) return path_app;
 
     return std::string("");
 }
@@ -62,13 +62,14 @@ std::string FileRepository::getRelativePath(const std::string & fn) {
     if (s_scenePath.empty()) return fn;
     if (fn.empty()) return fn;
 
+    std::filesystem::path scene_path(s_scenePath);
+
     std::string fp = getFullPath(fn);
-    return std::filesystem::relative(fp, s_scenePath);
+    return std::filesystem::relative(fp, scene_path.parent_path());
 }
 
-void FileRepository::setScenePath(const std::string path) {
-//    m_path.insert(path);
-    s_scenePath = path;
+void FileRepository::setScenePath(const std::string fn) {
+    s_scenePath = getFullPath(fn);
 }
 
 std::string FileRepository::getScenePath() {

@@ -28,7 +28,7 @@ public:
     }
 
     operator const std::string() const {
-        return m_path;
+        return helper::FileRepository::getFullPath(m_path);
     }
 
     const char * c_str() const {
