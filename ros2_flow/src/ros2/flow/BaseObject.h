@@ -14,7 +14,7 @@
 
 namespace ros2::flow {
 
-class BaseContext;
+class Context;
 
 class BaseObject {
     friend class BaseData;
@@ -105,7 +105,7 @@ public:
     };
 
 private:
-    BaseContext * m_context;
+    Context * m_context;
 
 public:
     mutable InternalStreamOut sout;
@@ -185,9 +185,9 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(*this));
     }
 
-    void setContext(BaseContext * c);
+    void setContext(Context * c);
 
-    BaseContext * getContext() { return m_context; }
+    Context * getContext() { return m_context; }
 
     void registerData(BaseData * d);
 

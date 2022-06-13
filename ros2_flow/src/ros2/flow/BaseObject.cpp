@@ -15,7 +15,7 @@ BaseObject::~BaseObject() {
         m_context->notifyObjectDeleted(this);
 }
 
-void BaseObject::setContext(BaseContext * c) {
+void BaseObject::setContext(Context * c) {
     m_context = c;
     m_context->notifyObjectCreated(this);
 }

@@ -6,24 +6,24 @@
 
 namespace ros2::flow {
 
-static BaseContext * s_root = NULL;
+static Context * s_root = NULL;
 
-BaseContext * BaseContext::getRootContext() {
+Context * Context::getRootContext() {
     return s_root;
 }
 
-void BaseContext::setRootContext(BaseContext *c) {
+void Context::setRootContext(Context *c) {
     s_root = c;
 }
 
-ros2::flow::BaseContext::SPtr BaseContext::loadXML(const std::string & filename) {
+ros2::flow::Context::SPtr Context::loadXML(const std::string & filename) {
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
         return NULL;
     }
 
-    ros2::flow::BaseContext::SPtr context(new ros2::flow::BaseContext());
+    ros2::flow::Context::SPtr context(new ros2::flow::Context());
 
     ros2::flow::helper::FileRepository::setScenePath(filename);
 

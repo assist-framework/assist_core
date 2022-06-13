@@ -6,13 +6,32 @@
 
 namespace ros2::flow {
 
-class BaseContext {
+class MutationListener {
 public:
-    typedef std::shared_ptr<BaseContext> SPtr;
 
-    static BaseContext * getRootContext();
+    virtual void notifyObjectCreated(flow::BaseObject * o) = 0;
 
-    static void setRootContext(BaseContext * c);
+    virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
+
+    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
+};
+
+class Context {
+public:
+    friend class BaseObject;
+    friend class BaseData;
+
+    typedef std::shared_ptr<Context> SPtr;
+
+    static Context * getRootContext();
+
+    static void setRootContext(Context * c);
 
     flow::BaseObject::SPtr getSPtr(flow::BaseObject * o) {
         for (auto it=m_objects.begin();it!=m_objects.end();it++) {
@@ -57,22 +76,49 @@ public:
         }
     }
 
-    static BaseContext::SPtr loadXML(const std::string & fn);
+    static Context::SPtr loadXML(const std::string & fn);
     
-    virtual void notifyObjectCreated(flow::BaseObject * ) {}
+    void addListener(MutationListener * l) {
+        m_listeners.insert(l);
+    }
 
-    virtual void notifyObjectDeleted(flow::BaseObject * ) {}
-
-    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) {}
-
-    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) {}
-
-    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) {}
-
-    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) {}
+    void removeListener(MutationListener * l) {
+        m_listeners.erase(l);
+    }
 
 private:
     std::set<flow::BaseObject::SPtr> m_objects;
+    std::set<MutationListener *> m_listeners;
+
+    void notifyObjectCreated(flow::BaseObject * o) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyObjectCreated(o);
+    }
+
+    void notifyObjectDeleted(flow::BaseObject * o) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyObjectDeleted(o);
+    }
+
+    void notifyDataRegistered(flow::BaseObject * o,flow::BaseData * d) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyDataRegistered(o,d);
+    }
+
+    void notifyDataUnRegistered(flow::BaseObject * o,flow::BaseData * d) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyDataUnRegistered(o,d);
+    }
+
+    void notifyConnected(flow::BaseData * d1,flow::BaseData * d2) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyConnected(d1,d2);
+    }
+
+    void notifyDisconnected(flow::BaseData * d1,flow::BaseData * d2) {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyDisconnected(d1,d2);
+    }
 };
 
 }
