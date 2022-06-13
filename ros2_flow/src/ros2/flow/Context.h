@@ -8,6 +8,7 @@ namespace ros2::flow {
 
 class BaseContext {
 public:
+    typedef std::shared_ptr<BaseContext> SPtr;
 
     static BaseContext * getRootContext();
 
@@ -56,17 +57,19 @@ public:
         }
     }
 
-    virtual void notifyObjectCreated(flow::BaseObject * ) = 0;
+    static BaseContext::SPtr loadXML(const std::string & fn);
+    
+    virtual void notifyObjectCreated(flow::BaseObject * ) {}
 
-    virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
+    virtual void notifyObjectDeleted(flow::BaseObject * ) {}
 
-    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) {}
 
-    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) {}
 
-    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
+    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) {}
 
-    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
+    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) {}
 
 private:
     std::set<flow::BaseObject::SPtr> m_objects;

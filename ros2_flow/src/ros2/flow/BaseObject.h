@@ -10,7 +10,7 @@
 #include <iostream>
 
 #include <ros2/flow/type/Vec.h>
-#include <ros2/flow/Data.h>
+#include <ros2/flow/data/Data.h>
 
 namespace ros2::flow {
 

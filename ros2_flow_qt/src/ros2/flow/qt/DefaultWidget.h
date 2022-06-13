@@ -3,7 +3,7 @@
 #include <QWidget>
 #include <QVBoxLayout>
 #include <QLabel>
-#include <ros2/flow/BaseData.h>
+#include <ros2/flow/data/BaseData.h>
 #include <ros2/flow/qt/DataWidget.h>
 #include <QtCore/QObject>
 #include <QtWidgets/QLineEdit>
@@ -21,7 +21,7 @@
 #include <QFileIconProvider>
 #include <QVector>
 #include <QStandardItemModel>
-#include <ros2/flow/DataFileName.h>
+#include <ros2/flow/data/DataFileName.h>
 #include <ros2/flow/type/vector.h>
 #include <ros2/flow/type/RigidTypes.h>
 

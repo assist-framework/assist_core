@@ -9,7 +9,7 @@
 #include <ros2/flow/gl/VisualModel.h>
 #include <GL/glu.h>
 
-#include <ros2/flow/DataCallback.h>
+#include <ros2/flow/data/DataCallback.h>
 
 namespace ros2::flow::gl {
 

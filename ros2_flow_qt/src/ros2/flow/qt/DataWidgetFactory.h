@@ -7,9 +7,9 @@
 #include <typeinfo>
 #include <map>
 #include <set>
-#include <ros2/flow/BaseData.h>
+#include <ros2/flow/data/BaseData.h>
 #include <ros2/flow/qt/DataWidget.h>
-#include <ros2/flow/Data.h>
+#include <ros2/flow/data/Data.h>
 #include <ros2/flow/qt/GenericWidget.h>
 #include <ros2/flow/qt/SimpleDataWidget.h>
 

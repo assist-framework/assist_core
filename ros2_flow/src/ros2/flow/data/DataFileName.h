@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ros2/flow/DataFileName.h>
+#include <ros2/flow/data/DataFileName.h>
 #include <ros2/flow/helper/FileRepository.h>
 
 namespace ros2::flow {

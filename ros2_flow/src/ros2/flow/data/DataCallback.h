@@ -1,7 +1,7 @@
 #pragma once
 
 #include <functional>
-#include <ros2/flow/BaseData.h>
+#include <ros2/flow/data/BaseData.h>
 
 namespace ros2 {
 

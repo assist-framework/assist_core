@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ros2/flow/BaseData.h>
+#include <ros2/flow/data/BaseData.h>
 #include <ros2/flow/helper/NameDecoder.h>
 
 namespace ros2 {
