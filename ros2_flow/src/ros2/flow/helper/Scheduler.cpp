@@ -41,7 +41,7 @@ void Scheduler::start() {
 
     while (s_running) {
 //        while (s_lock.load(std::memory_order_seq_cst)) continue;
-//        std::cout << "LOCK:" << s_lock << std::endl;
+//        std::cout << "LOCK:" << s_callbacks.size() << std::endl;
 
         if (s_lock == 1) continue;
 

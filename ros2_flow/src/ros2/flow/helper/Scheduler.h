@@ -15,6 +15,8 @@ public:
 
         SchedulingObject() : m_desiredEllapsedTime(0.0) {
             Scheduler::addSchedulingObject(this);
+            m_update_timer = clock();
+            m_desiredEllapsedTime = 0;
         }
 
         virtual ~SchedulingObject() {

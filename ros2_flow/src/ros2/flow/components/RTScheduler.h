@@ -37,9 +37,14 @@ public:
         this->d_printLog.setValue(false);
     }
 
+//    virtual ~RTScheduler() {
+//        std::cout << "DELETE" << std::endl;
+//    }
 
     void update(double diff) override {
         auto ell = d_ellapsed.getValue();
+
+//        std::cout << "SCHEDULER " << diff << std::endl;
 
         (*d_scheduler.beginEdit())++;
         d_scheduler.endEdit();
