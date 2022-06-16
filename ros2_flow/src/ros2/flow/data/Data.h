@@ -85,6 +85,17 @@ public :
         }
     }
 
+    void notify_addOutput(DDGNode * in) override {
+        if (BaseData* din = dynamic_cast<BaseData*>(in))
+            din->notify_connect(this);
+    }
+
+    void notify_delOutput(DDGNode * in) override {
+        if (BaseData* din = dynamic_cast<BaseData*>(in)) {
+            din->notify_disconnect(this);
+        }
+    }
+
     void notify_delInput(DDGNode * in) override {
         if (m_link == in) {
             m_value = m_link->getValue();
@@ -113,7 +124,8 @@ public :
     T * beginEdit() {
         if (m_link) {
             m_value = m_link->getValue();
-            notify_disconnect(m_link);
+            delInput(m_link);
+//            notify_disconnect(m_link);
             m_link = NULL;// unlink wait for another notification to relink
         }
 

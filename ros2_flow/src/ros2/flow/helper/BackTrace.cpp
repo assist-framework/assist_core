@@ -9,6 +9,8 @@
 #include <unistd.h>
 #include <stdexcept>
 #include <limits>
+#include <ros2/flow/helper/BackTrace.h>
+
 namespace ros2::flow::helper {
 
 static std::vector<std::string> getTrace(size_t maxEntries=std::numeric_limits<unsigned int>().max())
@@ -96,7 +98,7 @@ static std::vector<std::string> getTrace(size_t maxEntries=std::numeric_limits<u
     return result;
 }
 
-static std::string SigDescription(int sig) {
+std::string BackTrace::SigDescription(int sig) {
     switch (sig)
     {
     case SIGABRT:
@@ -125,7 +127,7 @@ static std::string SigDescription(int sig) {
 
 /// Dump current backtrace to stderr.
 /// Currently only works on Linux. NOOP on other architectures.
-static void dump() {
+void BackTrace::dump() {
     auto stacktrace = getTrace();
     if(stacktrace.empty())
         return;
@@ -137,7 +139,7 @@ static void dump() {
     }
 }
 
-static void sig(int sig) {
+void BackTrace::sig(int sig) {
     std::cerr << std::endl << "########## SIG " << sig << " - " << SigDescription(sig) << " ##########" << std::endl;
     dump();
     signal(sig,SIG_DFL);
@@ -145,10 +147,10 @@ static void sig(int sig) {
 }
 
 
-/// Enable dump of backtrace when a signal is received.
-/// Useful to have information about crashes without starting a debugger (as it is not always easy to do, i.e. for parallel/distributed applications).
-/// Currently only works on Linux. NOOP on other architectures
-static void autodump() {
+///// Enable dump of backtrace when a signal is received.
+///// Useful to have information about crashes without starting a debugger (as it is not always easy to do, i.e. for parallel/distributed applications).
+///// Currently only works on Linux. NOOP on other architectures
+void BackTrace::autodump() {
     signal(SIGABRT, sig);
     signal(SIGSEGV, sig);
     signal(SIGILL, sig);
@@ -157,12 +159,12 @@ static void autodump() {
     signal(SIGTERM, sig);
 }
 
-static int initBacktrace() {
-    autodump();
-    return 0;
-}
+//static int initBacktrace() {
+//    autodump();
+//    return 0;
+//}
 
-int backtrace = initBacktrace();
+//int backtrace = initBacktrace();
 
 }
 

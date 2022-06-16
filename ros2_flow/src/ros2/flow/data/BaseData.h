@@ -161,15 +161,15 @@ public:
 
     virtual std::string getValueTypeString() const = 0;
 
+    void notify_connect(ros2::flow::BaseData * d);
+
+    void notify_disconnect(ros2::flow::BaseData * d);
+
 protected:
     BaseObject * m_owner;
     std::string m_name;
     std::string m_help;
     DataOption::DATA_OPTION m_option;
-
-    void notify_connect(ros2::flow::BaseData * d);
-
-    void notify_disconnect(ros2::flow::BaseData * d);
 };
 
 }
