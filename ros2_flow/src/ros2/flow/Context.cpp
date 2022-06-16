@@ -16,14 +16,14 @@ void Context::setRootContext(Context *c) {
     s_root = c;
 }
 
-ros2::flow::Context::SPtr Context::loadXML(const std::string & filename) {
+bool Context::loadXML(const std::string & filename,ros2::flow::Context::SPtr & ctx) {
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
-        return NULL;
+        return false;
     }
 
-    ros2::flow::Context::SPtr context(new ros2::flow::Context());
+    ctx->clear();
 
     ros2::flow::helper::FileRepository::setScenePath(filename);
 
@@ -61,7 +61,7 @@ ros2::flow::Context::SPtr Context::loadXML(const std::string & filename) {
 //            std::cout << it->first << "->" << it->second << std::endl;
 //        }
 
-        auto obj = context->createObject(&arg);
+        auto obj = ctx->createObject(&arg);
         if (obj == NULL) {
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
@@ -91,7 +91,7 @@ ros2::flow::Context::SPtr Context::loadXML(const std::string & filename) {
             continue;
         }
 
-        auto object = context->getObject(objdata[0]);
+        auto object = ctx->getObject(objdata[0]);
         if (object == NULL) {
             std::cerr << "Destination object in link does not exists " << objdata[0] << std::endl;
             continue;
@@ -108,7 +108,64 @@ ros2::flow::Context::SPtr Context::loadXML(const std::string & filename) {
         dsrc->addOutput(ddst);
     }
 
-    return context;
+    return true;
+}
+
+
+bool Context::saveXML(const std::string & filename,ros2::flow::Context::SPtr & ctx) {
+    TiXmlDocument xmlDoc;
+    //    QFile fileScene(filename.c_str());
+//    if (! fileScene.open(QIODevice::WriteOnly)) {
+//        std::cerr << "Cannot open file" << filename << std::endl;
+//        return false;
+//    }
+
+//    QFileInfo info(fileScene);
+////        setScenePath(info.absoluteFilePath().toStdString());
+
+//    QXmlStreamWriter xmlWriter(&fileScene);
+//    xmlWriter.setAutoFormatting(true);
+//    xmlWriter.writeStartDocument();
+
+//    xmlWriter.writeStartElement("Node");
+    TiXmlElement node("Node");
+
+    //plugins
+    std::vector<std::string> plugins;
+    ros2::flow::helper::PluginRepository::getLoadedPlugins(plugins);
+
+    for (auto it=plugins.cbegin();it!=plugins.cend();it++) {
+        TiXmlElement plugin("RequiredPlugin");
+        plugin.SetAttribute("plugin",it->c_str());
+        node.InsertEndChild(plugin);
+    }
+
+    //First we export component in order to generate uid for connections
+    for (auto it=ctx->m_objects.cbegin();it!=ctx->m_objects.cend();it++) {
+        BaseObject * object = (*it).get();
+        TiXmlElement component(object->getClassName());
+
+        if (! object->getTemplateName().empty())
+            component.SetAttribute("template", object->getTemplateName().c_str());
+
+        for (auto itd=object->getDataFields().cbegin();itd!=object->getDataFields().cend();itd++) {
+            BaseData * d = (*itd);
+            if (! d->isModified()) continue;
+//            if (! d->needSave()) continue;
+
+            if (d->isLinked())
+                component.SetAttribute(d->getName(), d->getLinkPath());
+            else
+                component.SetAttribute(d->getName(), d->getValueString());
+        }
+
+        node.InsertEndChild(component);
+    }
+
+    xmlDoc.InsertEndChild(node);
+    xmlDoc.SaveFile(filename);
+
+    return true;
 }
 
 }

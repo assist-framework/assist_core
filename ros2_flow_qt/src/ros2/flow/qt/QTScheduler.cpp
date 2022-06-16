@@ -18,16 +18,17 @@ static std::thread * s_QtThread;
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock;
 
-class QTSchedulingObject : public helper::Scheduler::SchedulingObject {
-public:
-    void cleanup() {
-        QtScheduler::qt_stop();
-    }
+//class QTSchedulingObject : public helper::Scheduler::SchedulingObject {
+//public:
+//    void cleanup() {
+//        std::cout << "STOP QT" << std::endl;
+//        QtScheduler::qt_stop();
+//    }
 
-    void update(double ) {}
-};
+//    void update(double ) {}
+//};
 
-static QTSchedulingObject * s_cleanUP;
+//static QTSchedulingObject * s_cleanUP;
 
 void sighandler(int signum) {
     if (std::this_thread::get_id() == s_QtThread->get_id()) {
@@ -55,6 +56,8 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
 
     signal(SIGSEGV, sighandler);
 
+    g_update_mutex.lock();
+
     s_QtThread = new std::thread([&argc,&argv]() {
         s_app = new QApplication(argc,argv);
 
@@ -63,10 +66,9 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
             s_functions.clear();
         }
 
+        g_update_mutex.unlock();
         s_running = true;
         while (s_running) {
-
-
             s_app->processEvents();
             s_app->sendPostedEvents();
 //            QCoreApplication::processEvents();
@@ -90,8 +92,9 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
         delete s_app;
     });
 
-//    while (s_running == false) ;
-    s_cleanUP = new QTSchedulingObject();
+    g_update_mutex.lock();
+    g_update_mutex.unlock();
+//    s_cleanUP = new QTSchedulingObject();
 }
 
 void QtScheduler::qt_execute_async(std::function<void()> f) {
@@ -111,8 +114,11 @@ void QtScheduler::qt_execute_async(std::function<void()> f) {
 
 void QtScheduler::qt_stop() {
     s_running = false;
-    s_QtThread->join();
-    delete s_QtThread;
+    if (s_QtThread) {
+        s_QtThread->join();
+        delete s_QtThread;
+    }
+    s_QtThread = NULL;
 }
 
 

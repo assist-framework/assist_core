@@ -76,8 +76,10 @@ public:
         }
     }
 
-    static Context::SPtr loadXML(const std::string & fn);
+    static bool loadXML(const std::string & fn,Context::SPtr & ctx);
     
+    static bool saveXML(const std::string & fn,Context::SPtr & ctx);
+
     void addListener(MutationListener * l) {
         m_listeners.insert(l);
     }
