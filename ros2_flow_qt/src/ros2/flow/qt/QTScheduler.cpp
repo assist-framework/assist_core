@@ -36,8 +36,6 @@ void sighandler(int signum) {
         std::cerr << std::endl << "########## SIG " << signum << " - " << ros2::flow::helper::BackTrace::SigDescription(signum) << " ##########" << std::endl;
         ros2::flow::helper::BackTrace::dump();
 
-        std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
-
         //tell the signal is handeled
         sigset_t ss;
         sigemptyset(&ss);
@@ -61,12 +59,14 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
     s_QtThread = new std::thread([&argc,&argv]() {
         s_app = new QApplication(argc,argv);
 
+        g_update_mutex.unlock();
+
         if (sigsetjmp(safe_mark, 0) == -1) {
+            std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
             s_app->closeAllWindows();
             s_functions.clear();
         }
 
-        g_update_mutex.unlock();
         s_running = true;
         while (s_running) {
             s_app->processEvents();
