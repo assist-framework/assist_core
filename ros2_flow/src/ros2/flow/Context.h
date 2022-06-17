@@ -88,11 +88,7 @@ public:
         m_listeners.erase(l);
     }
 
-    void getObjects(std::vector<flow::BaseObject*> & obj) {
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            obj.push_back((*it).get());
-        }
-    }
+    std::set<flow::BaseObject::SPtr> & getObjects() { return m_objects; }
 
 private:
     std::set<flow::BaseObject::SPtr> m_objects;

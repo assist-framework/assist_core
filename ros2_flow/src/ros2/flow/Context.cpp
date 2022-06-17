@@ -114,20 +114,7 @@ bool Context::loadXML(const std::string & filename,ros2::flow::Context::SPtr & c
 
 bool Context::saveXML(const std::string & filename,ros2::flow::Context::SPtr & ctx) {
     TiXmlDocument xmlDoc;
-    //    QFile fileScene(filename.c_str());
-//    if (! fileScene.open(QIODevice::WriteOnly)) {
-//        std::cerr << "Cannot open file" << filename << std::endl;
-//        return false;
-//    }
 
-//    QFileInfo info(fileScene);
-////        setScenePath(info.absoluteFilePath().toStdString());
-
-//    QXmlStreamWriter xmlWriter(&fileScene);
-//    xmlWriter.setAutoFormatting(true);
-//    xmlWriter.writeStartDocument();
-
-//    xmlWriter.writeStartElement("Node");
     TiXmlElement node("Node");
 
     //plugins
@@ -150,18 +137,23 @@ bool Context::saveXML(const std::string & filename,ros2::flow::Context::SPtr & c
 
         for (auto itd=object->getDataFields().cbegin();itd!=object->getDataFields().cend();itd++) {
             BaseData * d = (*itd);
-            if (! d->isModified()) continue;
-//            if (! d->needSave()) continue;
 
             if (d->isLinked())
                 component.SetAttribute(d->getName(), d->getLinkPath());
-            else
+            else {
+                if (! d->isModified()) continue;
+                if (! d->hasOption(DataOption::NO_SAVE)) continue;
                 component.SetAttribute(d->getName(), d->getValueString());
+            }
         }
 
         node.InsertEndChild(component);
     }
 
+    ros2::flow::helper::FileRepository::setScenePath(filename);
+
+    TiXmlDeclaration decl( "1.0", "", "" );
+    xmlDoc.InsertEndChild(decl);
     xmlDoc.InsertEndChild(node);
     xmlDoc.SaveFile(filename);
 

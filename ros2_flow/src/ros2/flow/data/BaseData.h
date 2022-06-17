@@ -96,7 +96,8 @@ public:
         IN = 1<<0,
         OUT = 1<<1,
         INOUT = IN|OUT,
-        ADVANCED = 1<<2
+        ADVANCED = 1<<2,
+        NO_SAVE = 1<<3,
     } DATA_OPTION;
 
 };
@@ -153,11 +154,13 @@ public:
         m_option = (DataOption::DATA_OPTION) ((int) m_option | (int) op);
     }
 
+    bool hasOption(DataOption::DATA_OPTION op) {
+        return m_option & op;
+    }
+
     void setOwner(BaseObject * owner);
 
     void setName(std::string name) { m_name = name; }
-
-//    virtual void disconnect() = 0;
 
     virtual std::string getValueTypeString() const = 0;
 

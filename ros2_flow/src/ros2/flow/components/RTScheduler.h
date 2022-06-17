@@ -28,6 +28,7 @@ public:
     : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers"))
     , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
         d_scheduler.setOption(flow::DataOption::OUT);
+        d_scheduler.setOption(flow::DataOption::NO_SAVE);
 
         c_ellapsed.addInput(&d_ellapsed);
         c_ellapsed.addCallback([=]() {
