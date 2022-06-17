@@ -88,7 +88,7 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
 
         s_app->closeAllWindows();
         s_app->quit();
-        s_app->exit();
+//        s_app->exit();
         delete s_app;
     });
 
