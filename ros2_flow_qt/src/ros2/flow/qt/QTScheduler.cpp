@@ -52,7 +52,7 @@ void sighandler(int signum) {
 void QtScheduler::qt_start(int &argc, char **&argv) {
     if (s_app != NULL) return;
 
-    signal(SIGSEGV, sighandler);
+//    signal(SIGSEGV, sighandler);
 
     g_update_mutex.lock();
 
@@ -73,8 +73,9 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
             s_app->sendPostedEvents();
 //            QCoreApplication::processEvents();
 
-
+            if (s_functions.empty()) continue;
             if (s_lock == 1) continue;
+
             g_update_mutex.lock();
 
             //execute user function

@@ -157,6 +157,8 @@ bool Context::saveXML(const std::string & filename,ros2::flow::Context::SPtr & c
     xmlDoc.InsertEndChild(node);
     xmlDoc.SaveFile(filename);
 
+    ros2::flow::helper::FileRepository::setScenePath(filename);
+
     return true;
 }
 
