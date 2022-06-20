@@ -146,8 +146,8 @@ public:
         return m_option;
     }
 
-    void setOption(DataOption::DATA_OPTION op) {
-        m_option = op;
+    void setOption(int op) {
+        m_option = (DataOption::DATA_OPTION) op;
     }
 
     void addOption(DataOption::DATA_OPTION op) {
