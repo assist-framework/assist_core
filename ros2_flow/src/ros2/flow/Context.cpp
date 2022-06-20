@@ -142,7 +142,7 @@ bool Context::saveXML(const std::string & filename,ros2::flow::Context::SPtr & c
                 component.SetAttribute(d->getName(), d->getLinkPath());
             else {
                 if (! d->isModified()) continue;
-                if (! d->hasOption(DataOption::NO_SAVE)) continue;
+                if (d->hasOption(DataOption::NO_SAVE)) continue;
                 component.SetAttribute(d->getName(), d->getValueString());
             }
         }
