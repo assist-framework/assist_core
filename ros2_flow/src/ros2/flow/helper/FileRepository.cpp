@@ -42,18 +42,18 @@ void FileRepository::listDirectory(const std::string & fn,std::vector<std::strin
 std::string FileRepository::getFullPath(const std::string & fn) {
     if (fn.empty()) return std::string("");
 
-    if (exists(fn)) return fn;
+    if (exists(fn)) return std::filesystem::absolute(fn);
 
     for (auto it = s_pathDirs.cbegin();it != s_pathDirs.cend();it++) {
         std::filesystem::path path_search(*it + "/" + fn);
-        if (exists(path_search)) return path_search;
+        if (exists(path_search)) return std::filesystem::absolute(path_search);
     }
 
     std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
-    if (exists(path_scene)) return path_scene;
+    if (exists(path_scene)) return std::filesystem::absolute(path_scene);
 
     std::filesystem::path path_app(getApplicationDirPath() + "/" + fn);
-    if (exists(path_app)) return path_app;
+    if (exists(path_app)) return std::filesystem::absolute(path_app);
 
     return std::string("");
 }
