@@ -14,6 +14,8 @@ public:
 
     static void qt_stop();
 
+    static void synchronize();
+
 };
 
 }

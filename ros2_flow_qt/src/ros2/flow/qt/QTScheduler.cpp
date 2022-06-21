@@ -106,11 +106,15 @@ void QtScheduler::qt_execute_async(std::function<void()> f) {
         qt_start(s_argc,ptr_addr);
     }
 
-    s_lock = 1;
-    g_update_mutex.lock();
-    s_functions.push_back(f);
-    g_update_mutex.unlock();
-    s_lock = 0;
+    if (std::this_thread::get_id() == s_QtThread->get_id()) {
+        f();
+    } else {
+        s_lock = 1;
+        g_update_mutex.lock();
+        s_functions.push_back(f);
+        g_update_mutex.unlock();
+        s_lock = 0;
+    }
 }
 
 void QtScheduler::qt_stop() {
@@ -120,6 +124,10 @@ void QtScheduler::qt_stop() {
         delete s_QtThread;
     }
     s_QtThread = NULL;
+}
+
+void QtScheduler::synchronize() {
+    while (! s_functions.empty()) usleep(10);
 }
 
 
