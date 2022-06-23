@@ -6,7 +6,11 @@
 
 namespace ros2::flow::helper {
 
-static std::set<Scheduler::SchedulingObject*> s_callbacks;
+
+
+static std::map<void*,Scheduler::SchedulingData> s_callbacks;
+static std::map<void*,std::function<void()> > s_cleanup;
+
 static std::mutex g_update_mutex;
 static std::mutex g_running_mutex;
 std::atomic<int> s_lock;
@@ -22,12 +26,34 @@ void Scheduler::unlock() {
     s_lock = 0;
 }
 
-void Scheduler::addSchedulingObject(SchedulingObject * obj) {
-    s_callbacks.insert(obj);
+Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
+    auto it = s_callbacks.find(key);
+    if (it == s_callbacks.cend()) {
+        std::cerr << "Cannot fund scheduling key" << std::endl;
+        static SchedulingData d;
+        return d;
+    }
+
+    return it->second;
 }
 
-void Scheduler::removeSchedulingObject(SchedulingObject * obj) {
-    s_callbacks.erase(obj);
+void Scheduler::addSchedulingFunction(void * key, SchedulingFunction f, double ell) {
+    lock();
+
+    SchedulingData & d = s_callbacks[key];
+    d.m_update_timer = clock();
+    d.m_desiredEllapsedTime = ell;
+    d.m_function = f;
+
+    unlock();
+}
+
+void Scheduler::removeSchedulingFunction(void *key) {
+    lock();
+
+    s_callbacks.erase(key);
+
+    unlock();
 }
 
 void Scheduler::start() {
@@ -35,8 +61,8 @@ void Scheduler::start() {
     s_running = 1;
     s_lock = 0;
 
-    for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++) {
-        (*it)->m_update_timer = clock();
+    for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
+        it->second.m_update_timer = clock();
     }
 
     while (s_running) {
@@ -46,13 +72,13 @@ void Scheduler::start() {
         if (s_lock == 1) continue;
 
         g_update_mutex.lock();
-        for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++) {
+        for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
             auto now = clock();
-            auto diff = (now - (*it)->m_update_timer) / 1000.0;
+            auto diff = (now - it->second.m_update_timer) / 1000.0;
 
-            if (diff > (*it)->m_desiredEllapsedTime) {
-                (*it)->update(diff);
-                (*it)->m_update_timer = now;
+            if (diff > it->second.m_desiredEllapsedTime) {
+                it->second.m_function(diff);
+                it->second.m_update_timer = now;
             }
         }
         g_update_mutex.unlock();
@@ -65,8 +91,25 @@ void Scheduler::stop() {
     g_running_mutex.lock();
     g_running_mutex.unlock();
 
-    for (auto it=s_callbacks.cbegin();it!=s_callbacks.cend();it++)
-        (*it)->cleanup();
+    for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
+        it->second();
+}
+
+
+void Scheduler::addCleanup(void * key, std::function<void()> f) {
+    lock();
+
+    s_cleanup[key] = f;
+
+    unlock();
+}
+
+void Scheduler::removeCleanup(void *key) {
+    lock();
+
+    s_cleanup.erase(key);
+
+    unlock();
 }
 
 }

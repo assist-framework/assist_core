@@ -13,7 +13,7 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : public flow::BaseObject, public helper::Scheduler::SchedulingObject {
+class RTScheduler : public flow::BaseObject {
 public:
 
     Data<unsigned> d_scheduler;
@@ -29,19 +29,23 @@ public:
     , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
         d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
 
+
+        helper::Scheduler::addSchedulingFunction(this,std::bind(&RTScheduler::update,this,std::placeholders::_1),d_ellapsed.getValue());
+
         c_ellapsed.addInput(&d_ellapsed);
         c_ellapsed.addCallback([=]() {
-            this->setDesiredEllapsed(d_ellapsed.getValue());
+            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
         });
 
         this->d_printLog.setValue(false);
     }
 
-//    virtual ~RTScheduler() {
-////        std::cout << "DELETE" << std::endl;
-//    }
+    virtual ~RTScheduler() {
+//        std::cout << "DELETE" << std::endl;
+        helper::Scheduler::removeSchedulingFunction(this);
+    }
 
-    void update(double diff) override {
+    void update(double diff) {
         auto ell = d_ellapsed.getValue();
 
         (*d_scheduler.beginEdit())++;
