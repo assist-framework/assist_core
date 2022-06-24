@@ -30,7 +30,7 @@ public:
         d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
 
 
-        helper::Scheduler::addSchedulingFunction(this,std::bind(&RTScheduler::update,this,std::placeholders::_1),d_ellapsed.getValue());
+        helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::update,this),d_ellapsed.getValue());
 
         c_ellapsed.addInput(&d_ellapsed);
         c_ellapsed.addCallback([=]() {
@@ -42,10 +42,11 @@ public:
 
     virtual ~RTScheduler() {
 //        std::cout << "DELETE" << std::endl;
-        helper::Scheduler::removeSchedulingFunction(this);
+        helper::Scheduler::removeScheduler(this);
     }
 
-    void update(double diff) {
+    void update() {
+        double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
         (*d_scheduler.beginEdit())++;

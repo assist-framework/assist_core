@@ -13,17 +13,17 @@ static std::map<void*,std::function<void()> > s_cleanup;
 
 static std::mutex g_update_mutex;
 static std::mutex g_running_mutex;
-std::atomic<int> s_lock;
+std::atomic<int> s_lock=0;
 std::atomic<int> s_running;
 
 void Scheduler::lock() {
-    s_lock = 1;
+    s_lock++;
     g_update_mutex.lock();
 }
 
 void Scheduler::unlock() {
     g_update_mutex.unlock();
-    s_lock = 0;
+    s_lock--;
 }
 
 Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
@@ -37,23 +37,23 @@ Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
     return it->second;
 }
 
-void Scheduler::addSchedulingFunction(void * key, SchedulingFunction f, double ell) {
-    lock();
+void Scheduler::addScheduler(void * key, SchedulingFunction f, double ell) {
+//    lock();
 
     SchedulingData & d = s_callbacks[key];
     d.m_update_timer = clock();
     d.m_desiredEllapsedTime = ell;
     d.m_function = f;
 
-    unlock();
+//    unlock();
 }
 
-void Scheduler::removeSchedulingFunction(void *key) {
-    lock();
+void Scheduler::removeScheduler(void *key) {
+//    lock();
 
     s_callbacks.erase(key);
 
-    unlock();
+//    unlock();
 }
 
 void Scheduler::start() {
@@ -69,7 +69,7 @@ void Scheduler::start() {
 //        while (s_lock.load(std::memory_order_seq_cst)) continue;
 //        std::cout << "LOCK:" << s_callbacks.size() << std::endl;
 
-        if (s_lock == 1) continue;
+        if (s_lock>0) continue;
 
         g_update_mutex.lock();
         for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
@@ -77,7 +77,8 @@ void Scheduler::start() {
             auto diff = (now - it->second.m_update_timer) / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
-                it->second.m_function(diff);
+                it->second.m_ellapsed = diff;
+                it->second.m_function();
                 it->second.m_update_timer = now;
             }
         }

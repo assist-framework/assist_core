@@ -6,24 +6,24 @@
 
 namespace ros2::flow {
 
-class MutationListener {
-public:
-
-    virtual void notifyObjectCreated(flow::BaseObject * o) = 0;
-
-    virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
-
-    virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
-
-    virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
-
-    virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
-
-    virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
-};
-
 class Context {
 public:
+    class MutationListener {
+    public:
+
+        virtual void notifyObjectCreated(flow::BaseObject * o) = 0;
+
+        virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
+
+        virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+        virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+
+        virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
+
+        virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
+    };
+
     friend class BaseObject;
     friend class BaseData;
 

@@ -9,40 +9,10 @@ namespace ros2::flow::helper {
 class Scheduler {
 public:
 
-//    class SchedulingObject {
-//    public:
-//        friend class Scheduler;
-
-//        SchedulingObject() : m_desiredEllapsedTime(0.0) {
-//            Scheduler::addSchedulingObject(this);
-
-//        }
-
-//        virtual ~SchedulingObject() {
-//            helper::Scheduler::Scheduler::removeSchedulingObject(this);
-//        }
-
-//        virtual void update(double ell) = 0;
-
-//        virtual void cleanup() {}
-
-//        void setDesiredEllapsed(double e) {
-//            m_update_timer = clock();
-//            m_desiredEllapsedTime = e;
-//        }
-
-//    protected:
-//        void endScheduler() {
-//            removeSchedulingObject(this);
-//            cleanup();
-//        }
-
-
-//    };
-
-    typedef std::function<void(double)> SchedulingFunction;
+    typedef std::function<void()> SchedulingFunction;
 
     typedef struct {
+        double m_ellapsed;
         double m_desiredEllapsedTime;
         clock_t m_update_timer;
         SchedulingFunction m_function;
@@ -56,9 +26,9 @@ public:
 
     static void unlock();
 
-    static void addSchedulingFunction(void * key, SchedulingFunction f, double ell = 0);
+    static void addScheduler(void * key, SchedulingFunction f, double ell = 0);
 
-    static void removeSchedulingFunction(void * key);
+    static void removeScheduler(void * key);
 
     static SchedulingData & getSchedulingData(void * key);
 

@@ -185,7 +185,7 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(*this));
     }
 
-    void setContext(Context * c);
+    virtual void setContext(Context * c);
 
     Context * getContext() { return m_context; }
 
