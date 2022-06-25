@@ -17,26 +17,67 @@
 namespace ros2::flow::gl {
 
 
-static GuiGLUT * s_glutGui;
+static std::vector<GuiGLUT *> s_glutGui;
 
+template<int WINDOW>
 static void _mouse(int button, int state, int x, int y) {
-    if (s_glutGui)
-        s_glutGui->mouse(button,state,x,y);
+    if (s_glutGui[WINDOW])
+        s_glutGui[WINDOW]->mouse(button,state,x,y);
 }
 
+template<int WINDOW>
 static void _display() {
-    if (s_glutGui)
-        s_glutGui->display();
+    if (s_glutGui[WINDOW])
+        s_glutGui[WINDOW]->display();
 }
 
+template<int WINDOW>
 static void _reshape(int w, int h) {
-    if (s_glutGui)
-        s_glutGui->reshape(w,h);
+    if (s_glutGui[WINDOW])
+        s_glutGui[WINDOW]->reshape(w,h);
 }
 
+template<int WINDOW>
 static void _motion(int x, int y) {
-    if (s_glutGui)
-        s_glutGui->motion(x,y);
+    if (s_glutGui[WINDOW])
+        s_glutGui[WINDOW]->motion(x,y);
+}
+
+
+static void (* _reshapeFunc(int wid))(int,int) {
+    if (wid==0) return _reshape<0>;
+    else if (wid==1) return _reshape<1>;
+    else if (wid==2) return _reshape<2>;
+    else if (wid==3) return _reshape<3>;
+    else if (wid==4) return _reshape<4>;
+    return NULL;
+}
+
+static void (* _motionFunc(int wid))(int,int) {
+    if (wid==0) return _motion<0>;
+    else if (wid==1) return _motion<1>;
+    else if (wid==2) return _motion<2>;
+    else if (wid==3) return _motion<3>;
+    else if (wid==4) return _motion<4>;
+    return NULL;
+}
+
+static void (* _mouseFunc(int wid))(int,int,int,int) {
+    if (wid==0) return _mouse<0>;
+    else if (wid==1) return _mouse<1>;
+    else if (wid==2) return _mouse<2>;
+    else if (wid==3) return _mouse<3>;
+    else if (wid==4) return _mouse<4>;
+    return NULL;
+}
+
+static void (* _displayFunc(int wid))() {
+    if (wid==0) return _display<0>;
+    else if (wid==1) return _display<1>;
+    else if (wid==2) return _display<2>;
+    else if (wid==3) return _display<3>;
+    else if (wid==4) return _display<4>;
+    return NULL;
 }
 
 #if !defined(GLUT_WHEEL_UP)
@@ -258,83 +299,15 @@ void GuiGLUT::initVisual() {
 
 
 void GuiGLUT::display() {
-    double first_time = glutGet(GLUT_ELAPSED_TIME);
-
     glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
     glLoadIdentity ( );               // Reset The Model View Matrix
 
-//    m_camera_position = m_camera_lookat + m_camera_direction * m_camera_distance;
-//    gluLookAt(m_camera_position[0], m_camera_position[1], m_camera_position[2],
-//              m_camera_lookat[0], m_camera_lookat[1], m_camera_lookat[2],
-//              0, 1, 0);
-
-//    GLfloat    light0_position_ptr[4] = {(GLfloat) m_light0_position[0],(GLfloat)  m_light0_position[1],(GLfloat)  m_light0_position[2],(GLfloat) 1.0};
-//    GLfloat    light1_position_ptr[4] = {(GLfloat) m_light1_position[0],(GLfloat)  m_light1_position[1],(GLfloat)  m_light1_position[2],(GLfloat) 1.0};
-
-
-//    glLightfv(GL_LIGHT0, GL_POSITION, light0_position_ptr);
-//    glLightfv(GL_LIGHT1, GL_POSITION, light1_position_ptr);
-
     glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 
-//    for (unsigned i=0;i<m_robots.size();i++) m_robots[i]->draw();
-
-//    glColor3f(1.0,0.0,1.0);
-//    glBegin(GL_LINES);
-//    glLineWidth(5);
-
-//    Eigen::Vector3d min = m_BBox.minBBox;// = box.getMinBBox();
-//    Eigen::Vector3d max = m_BBox.maxBBox;// = box.getMaxBBox();
-
-//    glVertex3d(min[0],min[1],min[2]);
-//    glVertex3d(min[0],min[1],max[2]);
-
-//    glVertex3d(min[0],min[1],max[2]);
-//    glVertex3d(max[0],min[1],max[2]);
-
-//    glVertex3d(max[0],min[1],max[2]);
-//    glVertex3d(max[0],min[1],min[2]);
-
-//    glVertex3d(max[0],min[1],min[2]);
-//    glVertex3d(min[0],min[1],min[2]);
-
-
-//    glVertex3d(min[0],max[1],min[2]);
-//    glVertex3d(min[0],max[1],max[2]);
-
-//    glVertex3d(min[0],max[1],max[2]);
-//    glVertex3d(max[0],max[1],max[2]);
-
-//    glVertex3d(max[0],max[1],max[2]);
-//    glVertex3d(max[0],max[1],min[2]);
-
-//    glVertex3d(max[0],max[1],min[2]);
-//    glVertex3d(min[0],max[1],min[2]);
-
-
-//    glVertex3d(min[0],min[1],min[2]);
-//    glVertex3d(min[0],max[1],min[2]);
-
-//    glVertex3d(min[0],min[1],max[2]);
-//    glVertex3d(min[0],max[1],max[2]);
-
-//    glVertex3d(max[0],min[1],max[2]);
-//    glVertex3d(max[0],max[1],max[2]);
-
-//    glVertex3d(max[0],min[1],min[2]);
-//    glVertex3d(max[0],max[1],min[2]);
-
-
-//    glEnd();
-
+    for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
+        it->second->draw(&m_params);
 
     glutSwapBuffers();
-
-//    double ellapsed = glutGet(GLUT_ELAPSED_TIME) - first_time;
-
-//    const double FPS = 30;
-//    if (ellapsed < 1000000.0/FPS)
-//        usleep((1000000 - ellapsed)/FPS);
 
     glutPostRedisplay();
 }
@@ -354,21 +327,27 @@ void GuiGLUT::closeWindow() {
 }
 
 void GuiGLUT::openWindow() {
-    char *myargv [1];
-    int myargc=1;
-    myargv [0]=strdup ("robot_gui");
+    if (s_glutGui.empty()) {
+        char *myargv [1];
+        int myargc=1;
+        myargv [0]=strdup ("robot_gui");
 
-    glutInit(&myargc, myargv);
+        glutInit(&myargc, myargv);
+        glutInitWindowSize(640, 480);
+        glutInitDisplayString("rgba depth>=16 double samples");
+    }
 
-    glutInitWindowSize(640, 480);
-    glutInitDisplayString("rgba depth>=16 double samples");
 
-    glutCreateWindow("robot_gui");
-    glutReshapeFunc ( _reshape );
-    glutDisplayFunc ( _display );
+    int wid = glutCreateWindow("robot_gui");
+
+    s_glutGui.resize(wid+1);
+    s_glutGui[wid] = this;
+
+    glutReshapeFunc ( _reshapeFunc(wid) );
+    glutDisplayFunc ( _displayFunc(wid) );
 //        glutIdleFunc ( _idle );
-    glutMouseFunc ( _mouse );
-    glutMotionFunc ( _motion );
+    glutMouseFunc ( _mouseFunc(wid) );
+    glutMotionFunc ( _motionFunc(wid) );
     glewInit();
 
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
@@ -383,8 +362,7 @@ void GuiGLUT::openWindow() {
 
     initVisual();
 
-    s_glutGui = this;
-    std::cout << "OPEN WINDOW" << std::endl;
+
 }
 
 int GuiGLUTClass = RegisterObject("GuiGLUT")

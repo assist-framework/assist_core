@@ -81,6 +81,7 @@ public:
 
 private:
     std::map<ros2::flow::BaseObject*, flow::gl::BaseVisualModel::SPtr> m_visuals;
+    VisualParams m_params;
 };
 
 }
