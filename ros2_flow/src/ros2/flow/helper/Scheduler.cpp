@@ -15,6 +15,8 @@ static std::mutex g_running_mutex;
 std::atomic<int> s_lock=0;
 std::atomic<int> s_running;
 
+static std::vector<Scheduler::SchedulingFunction> m_functions_async;
+
 void Scheduler::lock() {
     s_lock++;
 
@@ -85,9 +87,21 @@ void Scheduler::start() {
                 it->second.m_update_timer = now;
             }
         }
+
+        for (unsigned i=0;i<m_functions_async.size();i++)
+            m_functions_async[i]();
+
+        m_functions_async.clear();
+
         g_update_mutex.unlock();
     }
     g_running_mutex.unlock();
+}
+
+void Scheduler::executeAsync(SchedulingFunction f) {
+    lock();
+    m_functions_async.push_back(f);
+    unlock();
 }
 
 void Scheduler::stop() {

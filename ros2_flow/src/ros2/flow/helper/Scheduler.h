@@ -35,6 +35,8 @@ public:
     static void addCleanup(void * key, std::function<void()> f);
 
     static void removeCleanup(void *key);
+
+    static void executeAsync(SchedulingFunction f);
 };
 
 }

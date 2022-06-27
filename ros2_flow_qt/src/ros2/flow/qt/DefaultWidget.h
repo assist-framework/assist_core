@@ -24,7 +24,7 @@
 #include <ros2/flow/data/DataFileName.h>
 #include <ros2/flow/type/vector.h>
 #include <ros2/flow/type/RigidTypes.h>
-#include <ros2/flow/gl/data/DisplayFlags.h>
+#include <ros2/flow/gl/DisplayFlags.h>
 #include <QListWidget>
 
 namespace ros2::flow::qt {

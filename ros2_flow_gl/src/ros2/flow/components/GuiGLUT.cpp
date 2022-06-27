@@ -92,28 +92,132 @@ static void (* _displayFunc(int wid))() {
 //    }
 
 void GuiGLUT::initVisual() {
-//    Vector3 min = m_BBox.minBBox;// = box.getMinBBox();
-//    Vector3 max = m_BBox.maxBBox;// = box.getMaxBBox();
+////    Vector3 min = m_BBox.minBBox;// = box.getMinBBox();
+////    Vector3 max = m_BBox.maxBBox;// = box.getMaxBBox();
 
-//    double simulation_size = (max-min).norm();
-//    Eigen::Vector3d simulation_center = (min + max) * 0.5f;
+////    double simulation_size = (max-min).norm();
+////    Eigen::Vector3d simulation_center = (min + max) * 0.5f;
 
-//    Vector3 light0_position = simulation_center + Eigen::Vector3d(0.0f,2.0f,0.0f)*simulation_size;
-//    Vector3 light1_position = simulation_center + Eigen::Vector3d(3.0f,-0.5f,-1.0f)*simulation_size;
+////    Vector3 light0_position = simulation_center + Eigen::Vector3d(0.0f,2.0f,0.0f)*simulation_size;
+////    Vector3 light1_position = simulation_center + Eigen::Vector3d(3.0f,-0.5f,-1.0f)*simulation_size;
 
-    Vector4 light_ambient(0.2f, 0.2f, 0.2f, 1.0f);
-    Vector4 light0_color(0.75f, 0.75f, 0.9f, 1.0f);
-    Vector4 light1_color(0.4f, 0.4f ,0.4f ,1.0f);
+//    Vector4 light_ambient(0.2f, 0.2f, 0.2f, 1.0f);
+//    Vector4 light0_color(0.75f, 0.75f, 0.9f, 1.0f);
+//    Vector4 light1_color(0.4f, 0.4f ,0.4f ,1.0f);
+
+//    GLfloat    vzero[4] = {0, 0, 0, 0};
+//    GLfloat    vone[4] = {1, 1, 1, 1};
+
+//    GLfloat    light_ambient_ptr[4] = {(GLfloat) light_ambient[0],(GLfloat)  light_ambient[1],(GLfloat)  light_ambient[2],(GLfloat) light_ambient[3]};
+//    GLfloat    light0_color_ptr[4] = {(GLfloat) light0_color[0],(GLfloat)  light0_color[1],(GLfloat)  light0_color[2],(GLfloat) light0_color[3]};
+////    GLfloat    light0_position_ptr[4] = {(GLfloat) m_light0_position[0],(GLfloat)  m_light0_position[1],(GLfloat)  m_light0_position[2],(GLfloat) 1.0};
+
+//    GLfloat    light1_color_ptr[4] = {(GLfloat) light1_color[0],(GLfloat)  light1_color[1],(GLfloat)  light1_color[2],(GLfloat) light1_color[3]};
+////    GLfloat    light1_position_ptr[4] = {(GLfloat) m_light1_position[0],(GLfloat)  m_light1_position[1],(GLfloat)  m_light1_position[2],(GLfloat) 1.0};
+
+//    // Set light model
+//    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_FALSE);
+//    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
+//    glLightModelfv(GL_LIGHT_MODEL_AMBIENT, light_ambient_ptr);
+
+//    // Setup 'light 0'
+//    glEnable(GL_LIGHT0);
+//    glLightfv(GL_LIGHT0, GL_AMBIENT, vzero);
+//    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_color_ptr);
+//    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_color_ptr);
+////    glLightfv(GL_LIGHT0, GL_POSITION, light0_position_ptr);
+
+//    // Setup 'light 1'
+//    glEnable(GL_LIGHT1);
+//    glLightfv(GL_LIGHT1, GL_AMBIENT, vzero);
+//    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_color_ptr);
+//    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_color_ptr);
+////    glLightfv(GL_LIGHT1, GL_POSITION, light1_position_ptr);
+
+//    // Enable color tracking
+//    glMaterialfv(GL_FRONT, GL_AMBIENT, vone);
+//    glMaterialfv(GL_FRONT, GL_DIFFUSE, vone);
+//    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+//    glEnable(GL_COLOR_MATERIAL);
+//    glShadeModel(GL_SMOOTH);
+
+//    // disable specular
+//    //glMaterialfv(GL_FRONT, GL_SPECULAR, vzero);
+//    glMaterialfv(GL_FRONT, GL_SPECULAR, vone);
+//    glMateriali(GL_FRONT, GL_SHININESS, 100);
+
+//    glEnableClientState(GL_VERTEX_ARRAY);
+//    //glDisableClientState(GL_NORMAL_ARRAY);
+
+////    m_camera_lookat = simulation_center;
+////    m_camera_lookat[2] += simulation_size*0.1f;
+////    m_camera_distance = simulation_size*1.2f;
+////    m_camera_direction = Eigen::Vector3d(1.0f,0.25f,1.0f);
+////    m_camera_direction.normalize();
+////    m_camera_position = simulation_center + m_camera_direction * m_camera_distance;
+
+//    glDepthFunc(GL_LEQUAL);
+//    glClearDepth(1);
+//    glEnable(GL_DEPTH_TEST);
+//    //glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+//    glEnable(GL_LINE_SMOOTH);
+//    glEnable(GL_POINT_SMOOTH);
+
+//    // Enable color tracking
+//    glMaterialfv(GL_FRONT, GL_AMBIENT, vone);
+//    glMaterialfv(GL_FRONT, GL_DIFFUSE, vone);
+//    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+//    glEnable(GL_COLOR_MATERIAL);
+//    glShadeModel(GL_SMOOTH);
+
+//    // disable specular
+//    //glMaterialfv(GL_FRONT, GL_SPECULAR, vzero);
+//    glMaterialfv(GL_FRONT, GL_SPECULAR, vone);
+//    glMateriali(GL_FRONT, GL_SHININESS, 100);
+
+//    glEnableClientState(GL_VERTEX_ARRAY);
+
+
+
+
+
+
+
+
+
+
+
+
+    glewInit();
+
+    glEnableClientState(GL_VERTEX_ARRAY);
+
+    glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
+    glLoadIdentity ( );    // Reset The Model View Matrix
+
+    glClearColor (0,0,0,0);
+
+    Vector4 light_ambient(0.2, 0.2, 0.2, 1.0);
+    Vector4 light0_color(0.75, 0.75, 0.9, 1.0);
+    Vector4 light1_color(0.4, 0.4 ,0.4 ,1.0);
+
+    glDepthFunc(GL_LEQUAL);
+    glClearDepth(1);
+    glEnable(GL_DEPTH_TEST);
+    //glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+    glEnable(GL_LINE_SMOOTH);
+    glEnable(GL_POINT_SMOOTH);
+
 
     GLfloat    vzero[4] = {0, 0, 0, 0};
     GLfloat    vone[4] = {1, 1, 1, 1};
 
     GLfloat    light_ambient_ptr[4] = {(GLfloat) light_ambient[0],(GLfloat)  light_ambient[1],(GLfloat)  light_ambient[2],(GLfloat) light_ambient[3]};
     GLfloat    light0_color_ptr[4] = {(GLfloat) light0_color[0],(GLfloat)  light0_color[1],(GLfloat)  light0_color[2],(GLfloat) light0_color[3]};
-//    GLfloat    light0_position_ptr[4] = {(GLfloat) m_light0_position[0],(GLfloat)  m_light0_position[1],(GLfloat)  m_light0_position[2],(GLfloat) 1.0};
+//    GLfloat    light0_position_ptr[4] = {(GLfloat) light0_position[0],(GLfloat)  light0_position[1],(GLfloat)  light0_position[2],(GLfloat) 1.0};
 
     GLfloat    light1_color_ptr[4] = {(GLfloat) light1_color[0],(GLfloat)  light1_color[1],(GLfloat)  light1_color[2],(GLfloat) light1_color[3]};
-//    GLfloat    light1_position_ptr[4] = {(GLfloat) m_light1_position[0],(GLfloat)  m_light1_position[1],(GLfloat)  m_light1_position[2],(GLfloat) 1.0};
+//    GLfloat    light1_position_ptr[4] = {(GLfloat) light1_position[0],(GLfloat)  light1_position[1],(GLfloat)  light1_position[2],(GLfloat) 1.0};
 
     // Set light model
     glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_FALSE);
@@ -148,34 +252,6 @@ void GuiGLUT::initVisual() {
 
     glEnableClientState(GL_VERTEX_ARRAY);
     //glDisableClientState(GL_NORMAL_ARRAY);
-
-//    m_camera_lookat = simulation_center;
-//    m_camera_lookat[2] += simulation_size*0.1f;
-//    m_camera_distance = simulation_size*1.2f;
-//    m_camera_direction = Eigen::Vector3d(1.0f,0.25f,1.0f);
-//    m_camera_direction.normalize();
-//    m_camera_position = simulation_center + m_camera_direction * m_camera_distance;
-
-    glDepthFunc(GL_LEQUAL);
-    glClearDepth(1);
-    glEnable(GL_DEPTH_TEST);
-    //glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
-    glEnable(GL_LINE_SMOOTH);
-    glEnable(GL_POINT_SMOOTH);
-
-    // Enable color tracking
-    glMaterialfv(GL_FRONT, GL_AMBIENT, vone);
-    glMaterialfv(GL_FRONT, GL_DIFFUSE, vone);
-    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
-    glEnable(GL_COLOR_MATERIAL);
-    glShadeModel(GL_SMOOTH);
-
-    // disable specular
-    //glMaterialfv(GL_FRONT, GL_SPECULAR, vzero);
-    glMaterialfv(GL_FRONT, GL_SPECULAR, vone);
-    glMateriali(GL_FRONT, GL_SHININESS, 100);
-
-    glEnableClientState(GL_VERTEX_ARRAY);
 }
 
 //    unsigned getWidth() {
@@ -269,11 +345,6 @@ void GuiGLUT::initVisual() {
 
 
 void GuiGLUT::display() {
-    glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
-    glLoadIdentity ( );               // Reset The Model View Matrix
-
-    glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-
     flow::gl::BoundingBox bbox;
     for (auto it = m_visuals.begin();it != m_visuals.end();it++) {
         it->second->computeBBox(&bbox);
@@ -283,6 +354,13 @@ void GuiGLUT::display() {
         d_camera.beginEdit()->resetCamera(bbox);
         reshape(m_window_width,m_window_height);
     }
+
+    glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+
+    glViewport(0, 0, m_window_width, m_window_height);
+    glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
+    glLoadIdentity ( );                // Reset The Projection Matrix
+    gluPerspective ( 40, (GLdouble)m_window_width / (GLdouble)m_window_height, 0.001*d_camera.getValue().getSimulationSize(), 100.0*d_camera.getValue().getSimulationSize() );
 
     d_camera.getValue().draw(&d_params.getValue());
     for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
@@ -329,22 +407,20 @@ void GuiGLUT::reshape(int w, int h) {
     m_window_width = w;
     m_window_height = h;
 
-    glViewport(0, 0, w, h);
-    glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
-    glLoadIdentity ( );                // Reset The Projection Matrix
-    gluPerspective ( 40, (GLdouble)w / (GLdouble)h, 0.001*simulation_size, 100.0*simulation_size );
-    glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
+
 }
 
 void GuiGLUT::update() {
     glutMainLoopEvent();
 }
 
-void GuiGLUT::closeWindow() {
 
-}
+GuiGLUT::GuiGLUT()
+: d_show(initData(&d_show, true, "show", "Show"))
+, d_camera(initData(&d_camera, "camera", "Camera"))
+, d_params(initData(&d_params, "vparams", "DisplayFlags"))
+, d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
 
-void GuiGLUT::openWindow() {
     if (s_glutGui.empty()) {
         char *myargv [1];
         int myargc=1;
@@ -366,20 +442,26 @@ void GuiGLUT::openWindow() {
 //        glutIdleFunc ( _idle );
     glutMouseFunc ( _mouseFunc(wid) );
     glutMotionFunc ( _motionFunc(wid) );
-    glewInit();
 
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
 
 
 //    glutMainLoopEvent();
-//    if (s_glutThread==NULL) {
-//        s_glutThread = new std::thread([=](){
-//            glutMainLoop();
-//        });
-//    }
+/*    if (s_glutThread==NULL) {
+        s_glutThread = */
+//    new std::thread([=](){
+//        glutMainLoop();
+//    });
+
 
     initVisual();
 
+    for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
+        it->second->initVisual();
+
+    ros2::flow::helper::Scheduler::addScheduler(this,
+                                                std::bind(&GuiGLUT::update,this),
+                                                100);
 
 }
 

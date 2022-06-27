@@ -26,7 +26,10 @@ public:
     friend std::istream& operator >> ( std::istream& in, Camera & ) { return in; }
 
     /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const Camera & ) { return out; }
+    friend std::ostream& operator << ( std::ostream& out, const Camera & c) {
+        out << "Camera : " << c.m_simulation_size << " D=" << c.m_distance << " q=" << c.m_orientation << " l=" << c.m_lookAt << std::endl;
+        return out;
+    }
 
 //    void updateBBox(BoundingBox & sceneBBox) {
 //        if (sceneBBox.norm()>m_simulation_size*1.2) resetCamera(sceneBBox);
@@ -48,7 +51,7 @@ public:
     }
 
     void draw(const VisualParams * /*flag*/) const {
-        std::cout << "DRAW : " << m_simulation_size << std::endl;
+
 
         Vector3 Y=m_orientation.rotate(Vector3(0,1,0));
         Vector3 Z=m_orientation.rotate(Vector3(0,0,-1));
@@ -113,6 +116,18 @@ public:
     void zoomCamera(int dy) {
         m_distance = m_distance * pow(0.99,dy*0.1);
     }
+
+//    double getDistance() {
+//        return m_distance;
+//    }
+
+//    Quat getOrientation() {
+//        return m_orientation;
+//    }
+
+//    Vector3 getLookAt() {
+//        return m_lookAt;
+//    }
 
 
 private:

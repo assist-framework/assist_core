@@ -6,8 +6,8 @@
 #include <ros2/flow/gl/VisualFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/gl/data/DisplayFlags.h>
-#include <ros2/flow/gl/data/Camera.h>
+#include <ros2/flow/gl/DisplayFlags.h>
+#include <ros2/flow/gl/Camera.h>
 #include <ros2/flow/type/vector.h>
 
 namespace std {
@@ -33,28 +33,7 @@ public:
     Data<VisualParams> d_params;
     Data<std::vector<ros2::flow::BaseObject *>> d_visuals;
 
-    DataCallback c_callback;
-
-    GuiGLUT()
-    : d_show(initData(&d_show, true, "show", "Show"))
-    , d_camera(initData(&d_camera, "camera", "Camera"))
-    , d_params(initData(&d_params, "vparams", "DisplayFlags"))
-    , d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
-        c_callback.addInput(&d_show);
-        c_callback.addCallback([=]() {
-            if (d_show.getValue()) openWindow();
-            else closeWindow();
-        });
-
-        ros2::flow::helper::Scheduler::addScheduler(this,
-                                                    std::bind(&GuiGLUT::update,this),
-                                                    100);
-
-    }
-
-    void init() {
-        openWindow();
-    }
+    GuiGLUT();
 
     virtual ~GuiGLUT() {
         ros2::flow::helper::Scheduler::removeScheduler(this);
@@ -87,7 +66,7 @@ public:
         if (v!=NULL) {
             m_visuals[o] = v;
             v->init();
-            v->initVisual();
+//            v->initVisual();
 
             d_visuals.beginEdit()->push_back(o);
             d_visuals.endEdit();
