@@ -414,23 +414,23 @@ void GuiGLUT::update() {
     glutMainLoopEvent();
 }
 
+extern "C" void initPlugin() {
+    char *myargv [1];
+    int myargc=1;
+    myargv [0]=strdup ("robot_gui");
+
+    glutInit(&myargc, myargv);
+    glutInitWindowSize(640, 480);
+    glutInitDisplayString("rgba depth>=16 double samples");
+
+    std::cout << "INIR PLUGIN" << std::endl;
+}
 
 GuiGLUT::GuiGLUT()
 : d_show(initData(&d_show, true, "show", "Show"))
 , d_camera(initData(&d_camera, "camera", "Camera"))
 , d_params(initData(&d_params, "vparams", "DisplayFlags"))
 , d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
-
-    if (s_glutGui.empty()) {
-        char *myargv [1];
-        int myargc=1;
-        myargv [0]=strdup ("robot_gui");
-
-        glutInit(&myargc, myargv);
-        glutInitWindowSize(640, 480);
-        glutInitDisplayString("rgba depth>=16 double samples");
-    }
-
 
     int wid = glutCreateWindow("robot_gui");
 
@@ -465,7 +465,7 @@ GuiGLUT::GuiGLUT()
 
 }
 
-int GuiGLUTClass = RegisterObject("GuiGLUT")
-.add<GuiGLUT>();
+//int GuiGLUTClass = RegisterObject("GuiGLUT")
+//.add<GuiGLUT>();
 
 }
