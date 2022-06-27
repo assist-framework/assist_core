@@ -33,9 +33,9 @@ bool Context::loadXML(const std::string & filename,ros2::flow::Context::SPtr & c
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
         // get the name attribute of student
         if (std::string(e->Value()) == std::string("RequiredPlugin")) {
+            if(e->Attribute("plugin")==NULL) continue;
             ros2::flow::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
         }
-
     }
 
     std::map<ros2::flow::BaseData *,std::string> linkToCreate;

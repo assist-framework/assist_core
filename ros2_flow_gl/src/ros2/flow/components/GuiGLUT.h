@@ -6,6 +6,8 @@
 #include <ros2/flow/gl/VisualFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/helper/Scheduler.h>
+#include <ros2/flow/gl/data/DisplayFlags.h>
+#include <ros2/flow/gl/data/Camera.h>
 
 namespace ros2::flow::gl {
 
@@ -13,10 +15,14 @@ class GuiGLUT : public ros2::flow::BaseObject, public ros2::flow::Context::Mutat
 public:
 
     Data<bool> d_show;
+    Data<Camera> d_camera;
+    Data<DisplayFlags> d_displayFlags;
     DataCallback c_callback;
 
     GuiGLUT()
-    : d_show(initData(&d_show, true, "show", "Show")) {
+    : d_show(initData(&d_show, true, "show", "Show"))
+    , d_camera(initData(&d_camera, "camera", "Camera"))
+    , d_displayFlags(initData(&d_displayFlags, "displayFlags", "DisplayFlags")) {
         c_callback.addInput(&d_show);
         c_callback.addCallback([=]() {
             if (d_show.getValue()) openWindow();
@@ -55,9 +61,8 @@ public:
 
     void setContext(Context * c) override {
         ros2::flow::BaseObject::setContext(c);
+        c->addListener(this);
 
-        for (auto it=c->getObjects().cbegin();it!=c->getObjects().cend();it++)
-            notifyObjectCreated((*it).get());
     }
 
     void notifyObjectCreated(flow::BaseObject * o) {

@@ -82,6 +82,9 @@ public:
 
     void addListener(MutationListener * l) {
         m_listeners.insert(l);
+
+        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++)
+            l->notifyObjectCreated((*it).get());
     }
 
     void removeListener(MutationListener * l) {
