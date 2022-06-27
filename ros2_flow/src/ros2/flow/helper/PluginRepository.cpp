@@ -14,9 +14,10 @@
 
 namespace ros2::flow::helper {
 
-static std::map<std::string,void *> s_plugins; //<filename,handle>
+static std::set<std::string> s_plugins; //<filename,handle>
 static bool s_load_gl_plugins = false;
 static bool s_load_qt_plugins = false;
+static std::set<PluginListener*> s_pluginListeners;
 
 void * load_plugin_filename(std::string absolute) {
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
@@ -29,32 +30,32 @@ void * load_plugin_filename(std::string absolute) {
         return NULL;
     }
 
-    char * error;
-    dlerror();    /* Clear any existing error */
-    void (*initPlugin)(void);
-    *(void **) (&initPlugin) = dlsym(handle, "initPlugin");
-    if ((error = dlerror()) != NULL)  {
-        fprintf(stderr, "%s\n", error);
-    } else {
-        initPlugin();
-    }
+//    char * error;
+//    dlerror();    /* Clear any existing error */
+//    void (*initPlugin)(void);
+//    *(void **) (&initPlugin) = dlsym(handle, "initPlugin");
+//    if ((error = dlerror()) != NULL)  {
+//        fprintf(stderr, "%s\n", error);
+//    } else {
+//        initPlugin();
+//    }
 
     return handle;
 }
 
-bool PluginRepository::load_plugin(std::string fileName) {
+void PluginRepository::load_plugin(std::string fileName) {
     if (s_plugins.find(fileName) != s_plugins.cend()) {
         std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
-        return false;
+        return;
     }
 
     std::string absolute_no_ext = FileRepository::getApplicationDirPath() + "/../plugins/" + fileName;
 
     void * handle = load_plugin_filename(absolute_no_ext + ".so");
 
-    if (! handle) return false;
+    if (! handle) return;
 
-    s_plugins[fileName] = handle;
+//    s_plugins[fileName] = handle;
 
     if (s_load_gl_plugins) {
         if (FileRepository::exists(absolute_no_ext + "_gl.so"))
@@ -66,17 +67,32 @@ bool PluginRepository::load_plugin(std::string fileName) {
             load_plugin_filename(absolute_no_ext + "_qt.so");
     }
 
-    return true;
+    return ;
+}
+
+void PluginRepository::registerPlugin(std::string plugin) {
+    s_plugins.insert(plugin);
+    for (auto it=s_pluginListeners.cbegin();it!=s_pluginListeners.cend();it++) {
+        (*it)->pluginLoaded(plugin);
+    }
 }
 
 void PluginRepository::getLoadedPlugins(std::vector<std::string> & plugins) {
     for (auto it=s_plugins.cbegin();it!=s_plugins.cend();it++)
-        plugins.push_back(it->first);
+        plugins.push_back(*it);
 }
 
 void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
 
 void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
+
+void PluginRepository::addListener(PluginListener * l) {
+    s_pluginListeners.insert(l);
+}
+
+void PluginRepository::delListener(PluginListener * l) {
+    s_pluginListeners.erase(l);
+}
 
 }
 

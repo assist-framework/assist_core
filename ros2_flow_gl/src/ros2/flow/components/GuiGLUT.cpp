@@ -12,7 +12,7 @@
 
 #include <ros2/flow/components/GuiGLUT.h>
 #include <ros2/flow/ObjectFactory.h>
-
+#include <ros2/flow/helper/PluginRepository.h>
 
 namespace ros2::flow::gl {
 
@@ -413,51 +413,40 @@ void GuiGLUT::reshape(int w, int h) {
 void GuiGLUT::update() {
     glutMainLoopEvent();
 }
-
-extern "C" void initPlugin() {
-    char *myargv [1];
-    int myargc=1;
-    myargv [0]=strdup ("robot_gui");
-
-    glutInit(&myargc, myargv);
-    glutInitWindowSize(640, 480);
-    glutInitDisplayString("rgba depth>=16 double samples");
-
-    std::cout << "INIR PLUGIN" << std::endl;
-}
-
 GuiGLUT::GuiGLUT()
 : d_show(initData(&d_show, true, "show", "Show"))
 , d_camera(initData(&d_camera, "camera", "Camera"))
 , d_params(initData(&d_params, "vparams", "DisplayFlags"))
 , d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
 
-    int wid = glutCreateWindow("robot_gui");
+    ros2::flow::helper::Scheduler::executeAsync([=]() {
+        int wid = glutCreateWindow("robot_gui");
 
-    s_glutGui.resize(wid+1);
-    s_glutGui[wid] = this;
+        s_glutGui.resize(wid+1);
+        s_glutGui[wid] = this;
 
-    glutReshapeFunc ( _reshapeFunc(wid) );
-    glutDisplayFunc ( _displayFunc(wid) );
-//        glutIdleFunc ( _idle );
-    glutMouseFunc ( _mouseFunc(wid) );
-    glutMotionFunc ( _motionFunc(wid) );
+        glutReshapeFunc ( _reshapeFunc(wid) );
+        glutDisplayFunc ( _displayFunc(wid) );
+    //        glutIdleFunc ( _idle );
+        glutMouseFunc ( _mouseFunc(wid) );
+        glutMotionFunc ( _motionFunc(wid) );
 
-    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
-
-
-//    glutMainLoopEvent();
-/*    if (s_glutThread==NULL) {
-        s_glutThread = */
-//    new std::thread([=](){
-//        glutMainLoop();
-//    });
+        glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
 
 
-    initVisual();
+    //    glutMainLoopEvent();
+    /*    if (s_glutThread==NULL) {
+            s_glutThread = */
+    //    new std::thread([=](){
+    //        glutMainLoop();
+    //    });
 
-    for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
-        it->second->initVisual();
+        for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
+            it->second->initVisual();
+
+        s_glutGui[wid]->initVisual();
+    });
+
 
     ros2::flow::helper::Scheduler::addScheduler(this,
                                                 std::bind(&GuiGLUT::update,this),
@@ -467,5 +456,21 @@ GuiGLUT::GuiGLUT()
 
 int GuiGLUTClass = RegisterObject("GuiGLUT")
 .add<GuiGLUT>();
+
+
+
+static void initPlugin(void) __attribute__((constructor));
+static void initPlugin(void) {
+    char *myargv [1];
+    int myargc=1;
+    myargv [0]=strdup ("robot_gui");
+
+    glutInit(&myargc, myargv);
+    glutInitWindowSize(640, 480);
+    glutInitDisplayString("rgba depth>=16 double samples");
+
+
+    ros2::flow::helper::PluginRepository::registerPlugin("ros2_flow_gl");
+}
 
 }
