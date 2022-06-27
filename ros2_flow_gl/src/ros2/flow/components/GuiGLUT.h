@@ -8,6 +8,20 @@
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/gl/data/DisplayFlags.h>
 #include <ros2/flow/gl/data/Camera.h>
+#include <ros2/flow/type/vector.h>
+
+namespace std {
+
+template<>
+inline std::istream& operator >> ( std::istream& in, std::vector<ros2::flow::BaseObject *> & ) { return in; }
+
+template<>
+inline std::ostream& operator << ( std::ostream& out, const std::vector<ros2::flow::BaseObject *> & v) {
+    for (unsigned i=0;i<v.size();i++) out << v[i]->getName() << " ";
+    return out;
+}
+
+}
 
 namespace ros2::flow::gl {
 
@@ -16,13 +30,16 @@ public:
 
     Data<bool> d_show;
     Data<Camera> d_camera;
-    Data<DisplayFlags> d_displayFlags;
+    Data<VisualParams> d_params;
+    Data<std::vector<ros2::flow::BaseObject *>> d_visuals;
+
     DataCallback c_callback;
 
     GuiGLUT()
     : d_show(initData(&d_show, true, "show", "Show"))
     , d_camera(initData(&d_camera, "camera", "Camera"))
-    , d_displayFlags(initData(&d_displayFlags, "displayFlags", "DisplayFlags")) {
+    , d_params(initData(&d_params, "vparams", "DisplayFlags"))
+    , d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
         c_callback.addInput(&d_show);
         c_callback.addCallback([=]() {
             if (d_show.getValue()) openWindow();
@@ -67,9 +84,14 @@ public:
 
     void notifyObjectCreated(flow::BaseObject * o) {
         flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o->toSPtr());
-        if (v==NULL) return;
+        if (v!=NULL) {
+            m_visuals[o] = v;
+            v->init();
+            v->initVisual();
 
-        m_visuals[o] = v;
+            d_visuals.beginEdit()->push_back(o);
+            d_visuals.endEdit();
+        }
     }
 
     void notifyObjectDeleted(flow::BaseObject * o) {
@@ -86,7 +108,8 @@ public:
 
 private:
     std::map<ros2::flow::BaseObject*, flow::gl::BaseVisualModel::SPtr> m_visuals;
-    VisualParams m_params;
+    unsigned m_window_width;
+    unsigned m_window_height;
 };
 
 }

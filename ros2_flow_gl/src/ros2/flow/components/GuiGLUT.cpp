@@ -98,40 +98,40 @@ void GuiGLUT::initVisual() {
 //    double simulation_size = (max-min).norm();
 //    Eigen::Vector3d simulation_center = (min + max) * 0.5f;
 
-//    m_light0_position = simulation_center + Eigen::Vector3d(0.0f,2.0f,0.0f)*simulation_size;
-//    m_light1_position = simulation_center + Eigen::Vector3d(3.0f,-0.5f,-1.0f)*simulation_size;
+//    Vector3 light0_position = simulation_center + Eigen::Vector3d(0.0f,2.0f,0.0f)*simulation_size;
+//    Vector3 light1_position = simulation_center + Eigen::Vector3d(3.0f,-0.5f,-1.0f)*simulation_size;
 
-//    Eigen::Vector4d light_ambient(0.2f, 0.2f, 0.2f, 1.0f);
-//    Eigen::Vector4d light0_color(0.75f, 0.75f, 0.9f, 1.0f);
-//    Eigen::Vector4d light1_color(0.4f, 0.4f ,0.4f ,1.0f);
+    Vector4 light_ambient(0.2f, 0.2f, 0.2f, 1.0f);
+    Vector4 light0_color(0.75f, 0.75f, 0.9f, 1.0f);
+    Vector4 light1_color(0.4f, 0.4f ,0.4f ,1.0f);
 
     GLfloat    vzero[4] = {0, 0, 0, 0};
     GLfloat    vone[4] = {1, 1, 1, 1};
 
-//    GLfloat    light_ambient_ptr[4] = {(GLfloat) light_ambient[0],(GLfloat)  light_ambient[1],(GLfloat)  light_ambient[2],(GLfloat) light_ambient[3]};
-//    GLfloat    light0_color_ptr[4] = {(GLfloat) light0_color[0],(GLfloat)  light0_color[1],(GLfloat)  light0_color[2],(GLfloat) light0_color[3]};
+    GLfloat    light_ambient_ptr[4] = {(GLfloat) light_ambient[0],(GLfloat)  light_ambient[1],(GLfloat)  light_ambient[2],(GLfloat) light_ambient[3]};
+    GLfloat    light0_color_ptr[4] = {(GLfloat) light0_color[0],(GLfloat)  light0_color[1],(GLfloat)  light0_color[2],(GLfloat) light0_color[3]};
 //    GLfloat    light0_position_ptr[4] = {(GLfloat) m_light0_position[0],(GLfloat)  m_light0_position[1],(GLfloat)  m_light0_position[2],(GLfloat) 1.0};
 
-//    GLfloat    light1_color_ptr[4] = {(GLfloat) light1_color[0],(GLfloat)  light1_color[1],(GLfloat)  light1_color[2],(GLfloat) light1_color[3]};
+    GLfloat    light1_color_ptr[4] = {(GLfloat) light1_color[0],(GLfloat)  light1_color[1],(GLfloat)  light1_color[2],(GLfloat) light1_color[3]};
 //    GLfloat    light1_position_ptr[4] = {(GLfloat) m_light1_position[0],(GLfloat)  m_light1_position[1],(GLfloat)  m_light1_position[2],(GLfloat) 1.0};
 
-//    // Set light model
-//    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_FALSE);
-//    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
-//    glLightModelfv(GL_LIGHT_MODEL_AMBIENT, light_ambient_ptr);
+    // Set light model
+    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_FALSE);
+    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
+    glLightModelfv(GL_LIGHT_MODEL_AMBIENT, light_ambient_ptr);
 
-//    // Setup 'light 0'
-//    glEnable(GL_LIGHT0);
-//    glLightfv(GL_LIGHT0, GL_AMBIENT, vzero);
-//    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_color_ptr);
-//    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_color_ptr);
+    // Setup 'light 0'
+    glEnable(GL_LIGHT0);
+    glLightfv(GL_LIGHT0, GL_AMBIENT, vzero);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_color_ptr);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_color_ptr);
 //    glLightfv(GL_LIGHT0, GL_POSITION, light0_position_ptr);
 
-//    // Setup 'light 1'
-//    glEnable(GL_LIGHT1);
-//    glLightfv(GL_LIGHT1, GL_AMBIENT, vzero);
-//    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_color_ptr);
-//    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_color_ptr);
+    // Setup 'light 1'
+    glEnable(GL_LIGHT1);
+    glLightfv(GL_LIGHT1, GL_AMBIENT, vzero);
+    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_color_ptr);
+    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_color_ptr);
 //    glLightfv(GL_LIGHT1, GL_POSITION, light1_position_ptr);
 
     // Enable color tracking
@@ -226,24 +226,7 @@ void GuiGLUT::initVisual() {
 //    }
 
 //    void mouse(int button, int state, int x, int y) {
-//        m_camera_mode = -1;
-//        motion(x,y);
 
-//        switch(button)
-//        {
-//            case GLUT_LEFT_BUTTON :
-//                if (state == GLUT_DOWN) m_camera_mode = 0;
-//                break;
-//            case GLUT_RIGHT_BUTTON :
-//                if (state == GLUT_DOWN) m_camera_mode = 1;
-//                break;
-//            case GLUT_WHEEL_UP :
-//                zoomCamera(0,10);
-//                break;
-//            case GLUT_WHEEL_DOWN :
-//                zoomCamera(0,-10);
-//                break;
-//        }
 //    }
 
 
@@ -255,20 +238,7 @@ void GuiGLUT::initVisual() {
 
 
 //    void reshape(int w, int h) {
-////        DrawBBox box = m_robot->getDrawBBox();
-//        const Eigen::Vector3d min = m_BBox.minBBox;// = box.getMinBBox();
-//        const Eigen::Vector3d max = m_BBox.maxBBox;// = box.getMaxBBox();
 
-//        double simulation_size = (max-min).norm();
-
-//        m_window_width = w;
-//        m_window_height = h;
-
-//        glViewport(0, 0, w, h);
-//        glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
-//        glLoadIdentity ( );                // Reset The Projection Matrix
-//        gluPerspective ( 40, (GLdouble)w / (GLdouble)h, 0.001*simulation_size, 100.0*simulation_size );
-//        glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
 //    }
 
 
@@ -304,19 +274,67 @@ void GuiGLUT::display() {
 
     glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 
+    flow::gl::BoundingBox bbox;
+    for (auto it = m_visuals.begin();it != m_visuals.end();it++) {
+        it->second->computeBBox(&bbox);
+    }
+
+    if (bbox.norm() > 1.2 * d_camera.getValue().getSimulationSize()) {
+        d_camera.beginEdit()->resetCamera(bbox);
+        reshape(m_window_width,m_window_height);
+    }
+
+    d_camera.getValue().draw(&d_params.getValue());
     for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
-        it->second->draw(&m_params);
+        it->second->draw(&d_params.getValue());
 
     glutSwapBuffers();
 
     glutPostRedisplay();
 }
 
-void GuiGLUT::mouse(int button, int state, int x, int y) {}
+void GuiGLUT::mouse(int button, int state, int x, int y) {
+    auto camera = d_camera.beginEdit();
 
-void GuiGLUT::reshape(int w, int h) {}
+    if (state == GLUT_UP) camera->mouseReleased();
+    else {
+        switch(button) {
+            case GLUT_LEFT_BUTTON :
+                if (state == GLUT_DOWN) camera->mouseLeftPressed(x,y);
+                break;
+            case GLUT_RIGHT_BUTTON :
+                if (state == GLUT_DOWN) camera->mouseRightPressed(x,y);
+                break;
+            case GLUT_WHEEL_UP :
+                camera->wheelEvent(10);
+                break;
+            case GLUT_WHEEL_DOWN :
+                camera->wheelEvent(-10);
+                break;
+        }
+    }
 
-void GuiGLUT::motion(int x, int y) {}
+    d_camera.endEdit();
+}
+
+void GuiGLUT::motion(int x, int y) {
+    auto camera = d_camera.beginEdit();
+    camera->mouseMoveEvent(x,y);
+    d_camera.endEdit();
+}
+
+void GuiGLUT::reshape(int w, int h) {
+    double simulation_size = d_camera.getValue().getSimulationSize();
+
+    m_window_width = w;
+    m_window_height = h;
+
+    glViewport(0, 0, w, h);
+    glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
+    glLoadIdentity ( );                // Reset The Projection Matrix
+    gluPerspective ( 40, (GLdouble)w / (GLdouble)h, 0.001*simulation_size, 100.0*simulation_size );
+    glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
+}
 
 void GuiGLUT::update() {
     glutMainLoopEvent();

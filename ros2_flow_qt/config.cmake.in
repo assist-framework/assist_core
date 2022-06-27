@@ -3,5 +3,5 @@
 @PACKAGE_GUARD@
 @PACKAGE_INIT@
 
-find_package(ros2_flow REQUIRED)
+find_package(ros2_flow_gl REQUIRED)
 find_package(Qt5 COMPONENTS Core Widgets Gui OpenGL REQUIRED)

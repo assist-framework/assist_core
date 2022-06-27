@@ -38,6 +38,49 @@ public :
     }
 };
 
+class DisplayFlags {
+public:
+
+    DisplayFlags() {
+        for (unsigned i=0;i<N_VISUAL_FLAG;i++) m_display[i] = false;
+        m_display[VisualModels] = true;
+    }
+
+    typedef enum {
+        All,
+        Visual,
+        VisualModels,
+        Behavior,
+        BehaviorModels,
+        ForceFields,
+        InteractionForceFields,
+        Collision,
+        CollisionModels,
+        BoundingCollisionModels,
+        Mapping,
+        Mappings,
+        MechanicalMappings,
+        Options,
+        AdvancedRendering,
+        WireFrame,
+        Normals,
+        N_VISUAL_FLAG,
+    } VISUAL_FLAG;
+
+
+    bool isVisualActive(unsigned flag) const {
+        return m_display[flag];
+    }
+
+    void setVisualFlag(unsigned flag,bool val) {
+        m_display[flag] = val;
+    }
+
+private:
+    mutable bool m_display[N_VISUAL_FLAG];
+
+};
+
 class VisualParams {
 public:
 
@@ -46,6 +89,22 @@ public:
     const DrawTool * drawTool() const {
         return DrawTool::drawTool();
     }
+
+    const DisplayFlags & displayFlags() const {
+        return m_flags;
+    }
+
+    DisplayFlags & displayFlags() {
+        return m_flags;
+    }
+
+    friend std::istream& operator >> ( std::istream& in, VisualParams & ) { return in; }
+
+    /// Write to an output stream
+    friend std::ostream& operator << ( std::ostream& out, const VisualParams & ) { return out; }
+
+private:
+    DisplayFlags m_flags;
 
 };
 

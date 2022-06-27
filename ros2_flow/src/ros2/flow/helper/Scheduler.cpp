@@ -3,10 +3,9 @@
 #include <atomic>
 #include <iostream>
 #include <ros2/flow/helper/NameDecoder.h>
+#include <thread>
 
 namespace ros2::flow::helper {
-
-
 
 static std::map<void*,Scheduler::SchedulingData> s_callbacks;
 static std::map<void*,std::function<void()> > s_cleanup;
@@ -18,11 +17,15 @@ std::atomic<int> s_running;
 
 void Scheduler::lock() {
     s_lock++;
-    g_update_mutex.lock();
+
+    if (s_lock==1)
+        g_update_mutex.lock();
 }
 
 void Scheduler::unlock() {
-    g_update_mutex.unlock();
+    if (s_lock==1)
+        g_update_mutex.unlock();
+
     s_lock--;
 }
 

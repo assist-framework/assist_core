@@ -28,7 +28,11 @@ public:
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const Camera & ) { return out; }
 
-    void initVisual(BoundingBox & sceneBBox) {
+//    void updateBBox(BoundingBox & sceneBBox) {
+//        if (sceneBBox.norm()>m_simulation_size*1.2) resetCamera(sceneBBox);
+//    }
+
+    void resetCamera(BoundingBox & sceneBBox) {
         m_simulation_size = sceneBBox.norm();
 
         m_lookAt = Vector3(sceneBBox.minBBoxPtr()[0] + sceneBBox.maxBBoxPtr()[0],
@@ -44,6 +48,8 @@ public:
     }
 
     void draw(const VisualParams * /*flag*/) const {
+        std::cout << "DRAW : " << m_simulation_size << std::endl;
+
         Vector3 Y=m_orientation.rotate(Vector3(0,1,0));
         Vector3 Z=m_orientation.rotate(Vector3(0,0,-1));
 
@@ -57,33 +63,33 @@ public:
                   Y[0], Y[1], Y[2]);
     }
 
-    void mousePressEvent(MouseEvent e) {
-        if (e.button() == MouseEvent::Left) {
-            m_mouse_x = e.x();
-            m_mouse_y = e.y();
-            m_camera_mode = 1;
-        } else if (e.button() == MouseEvent::Right) {
-            m_mouse_x = e.x();
-            m_mouse_y = e.y();
-            m_camera_mode = 2;
-        }
+    void mouseLeftPressed(int x, int y) {
+        m_mouse_x = x;
+        m_mouse_y = y;
+        m_camera_mode = 1;
     }
 
-    void mouseReleaseEvent(MouseEvent ) {
+    void mouseRightPressed(int x, int y) {
+        m_mouse_x = x;
+        m_mouse_y = y;
+        m_camera_mode = 2;
+    }
+
+    void mouseReleased() {
         m_camera_mode = 0;
     }
 
-    void wheelEvent ( WheelEvent e ) {
+    void wheelEvent ( double delta ) {
         m_camera_mode = 0;
-        zoomCamera(e.delta());
+        zoomCamera(delta);
     }
 
-    void mouseMoveEvent(MouseEvent e) {
-        int dx = e.x() - m_mouse_x;
-        int dy = e.y() - m_mouse_y;
+    void mouseMoveEvent(int x, int y) {
+        int dx = x - m_mouse_x;
+        int dy = y - m_mouse_y;
 
-        m_mouse_x = e.x();
-        m_mouse_y = e.y();
+        m_mouse_x = x;
+        m_mouse_y = y;
 
         if (m_camera_mode == 1) rotateCamera(dx,dy);
         else if (m_camera_mode == 2) translateCamera(dx,dy);

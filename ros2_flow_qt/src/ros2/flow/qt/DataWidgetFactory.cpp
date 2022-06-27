@@ -44,6 +44,8 @@ int regClassWidgets = DataWidgetFactory::RegisterClass()
 .add<Data<Vec<5,unsigned> > , QDataVec<5,unsigned> > ()
 .add<Data<Vec<6,unsigned> > , QDataVec<6,unsigned> > ()
 .add<Data<Vec<7,unsigned> > , QDataVec<7,unsigned> > ()
+
+.add<Data<gl::VisualParams> , VisualParamsWidget >()
 ;
 
 }
