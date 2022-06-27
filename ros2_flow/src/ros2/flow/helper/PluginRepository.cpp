@@ -17,7 +17,7 @@ namespace ros2::flow::helper {
 static std::set<std::string> s_plugins; //<filename,handle>
 static bool s_load_gl_plugins = false;
 static bool s_load_qt_plugins = false;
-static std::set<PluginListener*> s_pluginListeners;
+static std::set<PluginRepository::Listener*> s_pluginListeners;
 
 void * load_plugin_filename(std::string absolute) {
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
@@ -71,6 +71,8 @@ void PluginRepository::load_plugin(std::string fileName) {
 }
 
 void PluginRepository::registerPlugin(std::string plugin) {
+    if (s_plugins.find(plugin) != s_plugins.end()) return;
+
     s_plugins.insert(plugin);
     for (auto it=s_pluginListeners.cbegin();it!=s_pluginListeners.cend();it++) {
         (*it)->pluginLoaded(plugin);
@@ -86,11 +88,11 @@ void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
 
 void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
 
-void PluginRepository::addListener(PluginListener * l) {
+void PluginRepository::addListener(PluginRepository::Listener * l) {
     s_pluginListeners.insert(l);
 }
 
-void PluginRepository::delListener(PluginListener * l) {
+void PluginRepository::delListener(PluginRepository::Listener * l) {
     s_pluginListeners.erase(l);
 }
 

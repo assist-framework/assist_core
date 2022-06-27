@@ -49,15 +49,19 @@ void sighandler(int signum) {
     ros2::flow::helper::BackTrace::sig(signum);
 }
 
-void QtScheduler::qt_start(int &argc, char **&argv) {
+void QtScheduler::qt_start() {
     if (s_app != NULL) return;
 
 //    signal(SIGSEGV, sighandler);
 
     g_update_mutex.lock();
 
-    s_QtThread = new std::thread([&argc,&argv]() {
-        s_app = new QApplication(argc,argv);
+    s_QtThread = new std::thread([]() {
+        char *myargv [1];
+        int myargc=1;
+        myargv [0]=strdup ("ros2_gui");
+
+        s_app = new QApplication(myargc,myargv);
 
         g_update_mutex.unlock();
 
@@ -99,12 +103,7 @@ void QtScheduler::qt_start(int &argc, char **&argv) {
 }
 
 void QtScheduler::qt_execute_async(std::function<void()> f) {
-    if (s_app==NULL) {
-        static int s_argc = 1;
-        static const char * s_argv[] = {"ros2_qt",NULL};
-        char ** ptr_addr = (char**) &s_argv[0];
-        qt_start(s_argc,ptr_addr);
-    }
+    if (s_app==NULL) qt_start();
 
     if (std::this_thread::get_id() == s_QtThread->get_id()) {
         f();

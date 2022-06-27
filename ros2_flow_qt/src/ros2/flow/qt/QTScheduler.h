@@ -10,7 +10,7 @@ public:
 
     static void qt_execute_async(std::function<void()> );
 
-    static void qt_start(int &argc, char **&argv);
+    static void qt_start();
 
     static void qt_stop();
 

@@ -8,15 +8,18 @@
 
 namespace ros2::flow::helper {
 
-class PluginListener {
-public:
 
-    virtual void pluginLoaded(std::string plugin) = 0;
-
-};
 
 class PluginRepository {
 public:
+
+    class Listener {
+    public:
+
+        virtual void pluginLoaded(std::string plugin) = 0;
+
+    };
+
 
     static void load_plugin(std::string fileName);
 
@@ -28,9 +31,9 @@ public:
 
     static void registerPlugin(std::string plugin);
 
-    static void addListener(PluginListener * l);
+    static void addListener(Listener * l);
 
-    static void delListener(PluginListener * l);
+    static void delListener(Listener * l);
 };
 
 }
