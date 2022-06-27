@@ -1,5 +1,6 @@
 #include <ros2/flow/qt/DataWidgetFactory.h>
 #include <ros2/flow/qt/data/DefaultWidget.h>
+#include <ros2/flow/qt/data/ListObjectWidget.h>
 
 namespace ros2::flow::qt {
 
@@ -39,6 +40,10 @@ int regClassWidgets = DataWidgetFactory::RegisterClass()
 .add<Data<Vec<7,unsigned> > , QDataVec<7,unsigned> > ()
 
 .add<Data<gl::VisualParams> , VisualParamsWidget >()
+
+
+.add<Data<std::set<BaseObject*> > , ListObjectWidget >()
+
 ;
 
 }

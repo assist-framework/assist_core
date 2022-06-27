@@ -402,7 +402,7 @@ void GuiGLUT::motion(int x, int y) {
 }
 
 void GuiGLUT::reshape(int w, int h) {
-    double simulation_size = d_camera.getValue().getSimulationSize();
+//    double simulation_size = d_camera.getValue().getSimulationSize();
 
     m_window_width = w;
     m_window_height = h;
@@ -465,7 +465,7 @@ GuiGLUT::GuiGLUT()
 
 }
 
-//int GuiGLUTClass = RegisterObject("GuiGLUT")
-//.add<GuiGLUT>();
+int GuiGLUTClass = RegisterObject("GuiGLUT")
+.add<GuiGLUT>();
 
 }

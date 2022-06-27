@@ -9,17 +9,18 @@
 #include <ros2/flow/gl/DisplayFlags.h>
 #include <ros2/flow/gl/Camera.h>
 #include <ros2/flow/type/vector.h>
+#include <set>
 
 namespace std {
 
-template<>
 inline std::istream& operator >> ( std::istream& in, std::vector<ros2::flow::BaseObject *> & ) { return in; }
 
-template<>
-inline std::ostream& operator << ( std::ostream& out, const std::vector<ros2::flow::BaseObject *> & v) {
-    for (unsigned i=0;i<v.size();i++) out << v[i]->getName() << " ";
-    return out;
-}
+inline std::ostream& operator << ( std::ostream& out, const std::vector<ros2::flow::BaseObject *> & ) { return out; }
+
+inline std::istream& operator >> ( std::istream& in, std::set<ros2::flow::BaseObject *> & ) { return in; }
+
+inline std::ostream& operator << ( std::ostream& out, const std::set<ros2::flow::BaseObject *> & ) { return out; }
+
 
 }
 
@@ -31,7 +32,7 @@ public:
     Data<bool> d_show;
     Data<Camera> d_camera;
     Data<VisualParams> d_params;
-    Data<std::vector<ros2::flow::BaseObject *>> d_visuals;
+    Data<std::set<ros2::flow::BaseObject *>> d_visuals;
 
     GuiGLUT();
 
@@ -68,13 +69,19 @@ public:
             v->init();
 //            v->initVisual();
 
-            d_visuals.beginEdit()->push_back(o);
+            d_visuals.beginEdit()->insert(v.get());
             d_visuals.endEdit();
         }
     }
 
     void notifyObjectDeleted(flow::BaseObject * o) {
-        m_visuals.erase(o);
+        auto it = m_visuals.find(o);
+        if (it==m_visuals.cend()) return;
+
+        d_visuals.beginEdit()->erase(it->second.get());
+        d_visuals.endEdit();
+
+        m_visuals.erase(it);
     }
 
     void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) {}

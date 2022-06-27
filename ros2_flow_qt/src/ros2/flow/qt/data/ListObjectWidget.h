@@ -27,6 +27,7 @@
 #include <ros2/flow/gl/DisplayFlags.h>
 #include <QListWidget>
 #include <QTreeWidgetItem>
+#include <ros2/flow/qt/data/InternalDataWidget.h>
 
 namespace ros2::flow::qt {
 
@@ -49,7 +50,6 @@ public:
 
     void openDialog() {
         if (m_dialog == NULL) {
-            std::cerr << "CANNOT WORK FOR THE MOMENT" << std::endl;
             m_dialog = new QtDialogDataWidget(m_visual);
 
             for (auto it=m_visual->getDataFields().cbegin();it!=m_visual->getDataFields().cend();it++) {
@@ -66,37 +66,53 @@ private:
     QtDialogDataWidget * m_dialog;
 };
 
-class TreeWidget : public QTreeWidget {
+class ListObjectWidget : public QTreeWidget {
     Q_OBJECT
 public:
 
-    typedef Data<std::vector<flow::BaseObject*>> MyData;
+    typedef Data<std::set<flow::BaseObject*>> MyData;
 
-    TreeWidget(DataWidget* parent,const MyData & /*data*/)
+    ListObjectWidget(DataWidget* parent,const MyData & /*data*/)
     : QTreeWidget(parent) {
         connect(this, SIGNAL(itemDoubleClicked(QTreeWidgetItem *, int )), this, SLOT(openDataWidow(QTreeWidgetItem *, int )));
     }
 
-//    void addItemObj(ros2::flow::BaseObject * v) {
-//        m_items[v] = new TreeWidgetItem(v, invisibleRootItem());
-//    }
+    void addItemObj(ros2::flow::BaseObject * v) {
+        m_items[v] = new TreeWidgetItem(v, invisibleRootItem());
+    }
 
-//    void removeItemObj(ros2::flow::BaseObject * v) {
-//        auto it = m_items.find(v);
+    void removeItemObj(ros2::flow::BaseObject * v) {
+        auto it = m_items.find(v);
 
-//        if (it==m_items.cend()) return;
+        if (it==m_items.cend()) return;
 
-//        delete it->second;
-//        m_items.erase(it);
-//    }
+        delete it->second;
+        m_items.erase(it);
+    }
 
     void readFromData(const MyData & data) {
 //        setChecked(data.getValue());
+        for (auto it=data.getValue().cbegin();it!=data.getValue().cend();it++) {
+            auto item = m_items.find(*it);
+            if (item != m_items.cend()) continue;
+
+            addItemObj(*it);
+        }
+
+        std::vector<flow::BaseObject*> toDelete;
+        for (auto it=m_items.cbegin();it!=m_items.cend();it++) {
+            auto object = data.getValue().find(it->first);
+            if (object != data.getValue().cend()) continue;
+
+            toDelete.push_back(it->first);
+        }
+
+        for (unsigned i=0;i<toDelete.size();i++) {
+            removeItemObj(toDelete[i]);
+        }
     }
 
-    void writeToData(MyData & data) {
-//        data.setValue(isChecked());
-    }
+    void writeToData(MyData & ) {}
 
 public slots:
     void openDataWidow(QTreeWidgetItem * item, int /*col*/) {
@@ -104,7 +120,8 @@ public slots:
             titem->openDialog();
     }
 
-
+private:
+    std::map<ros2::flow::BaseObject *,QTreeWidgetItem *> m_items;
 
 };
 
