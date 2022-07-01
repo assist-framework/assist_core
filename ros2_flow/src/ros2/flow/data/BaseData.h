@@ -71,6 +71,14 @@ public :
         for (auto it=toDeleteIn.begin();it!=toDeleteIn.end();it++) delInput(*it);
     }
 
+    const std::set<DDGNode*> & getInputs() {
+        return m_inputs;
+    }
+
+    const std::set<DDGNode*> & getOutputs() {
+        return m_outputs;
+    }
+
 protected:
     virtual bool acceptInput(DDGNode * ) = 0;
 

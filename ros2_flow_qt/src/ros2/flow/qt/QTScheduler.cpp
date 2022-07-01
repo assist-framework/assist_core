@@ -59,7 +59,7 @@ void QtScheduler::qt_start() {
     s_QtThread = new std::thread([]() {
         char *myargv [1];
         int myargc=1;
-        myargv [0]=strdup ("ros2_gui");
+        myargv [0]=strdup ("ros2_qt");
 
         s_app = new QApplication(myargc,myargv);
 
