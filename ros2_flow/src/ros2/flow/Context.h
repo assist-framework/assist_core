@@ -88,12 +88,12 @@ public:
             l->notifyObjectCreated((*it).get());            
         }
 
-        //synchronize data
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            for (auto itd=(*it)->getDataFields().cbegin();itd!=(*it)->getDataFields().cend();itd++) {
-                l->notifyDataRegistered((*it).get(),(*itd));
-            }
-        }
+//        //synchronize data
+//        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+//            for (auto itd=(*it)->getDataFields().cbegin();itd!=(*it)->getDataFields().cend();itd++) {
+//                l->notifyDataRegistered((*it).get(),(*itd));
+//            }
+//        }
 
         //synchronize connections
         for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
