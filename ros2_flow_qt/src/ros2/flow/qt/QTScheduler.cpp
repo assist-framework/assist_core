@@ -52,7 +52,7 @@ void sighandler(int signum) {
 void QtScheduler::qt_start() {
     if (s_app != NULL) return;
 
-//    signal(SIGSEGV, sighandler);
+    signal(SIGSEGV, sighandler);
 
     g_update_mutex.lock();
 
@@ -61,14 +61,17 @@ void QtScheduler::qt_start() {
         int myargc=1;
         myargv [0]=strdup ("ros2_qt");
 
-        s_app = new QApplication(myargc,myargv);
-
-        g_update_mutex.unlock();
-
         if (sigsetjmp(safe_mark, 0) == -1) {
             std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
-            s_app->closeAllWindows();
-            s_functions.clear();
+
+            delete s_app;
+            s_app = new QApplication(myargc,myargv);
+
+        } else {
+
+            s_app = new QApplication(myargc,myargv);
+            g_update_mutex.unlock();
+
         }
 
         s_running = true;
@@ -95,6 +98,7 @@ void QtScheduler::qt_start() {
         s_app->quit();
 //        s_app->exit();
         delete s_app;
+        s_app = NULL;
     });
 
     g_update_mutex.lock();
