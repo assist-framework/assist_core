@@ -19,8 +19,8 @@ BaseData::~BaseData() {
         m_owner->unregisterData(this);
 }
 
-std::string BaseData::ownerPathName(const BaseData * link) const {
-    return link->getOwner()->getPathName();
+std::string BaseData::getPath() const {
+    return getOwner()->getPathName() + "." + this->getName();
 }
 
 void BaseData::notify_connect(ros2::flow::BaseData * d) {

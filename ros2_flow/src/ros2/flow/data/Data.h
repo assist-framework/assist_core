@@ -140,11 +140,7 @@ public :
 
     inline std::string getLinkPath() const {
         if (m_link == NULL) return "";
-        return std::string("@") + ownerPathName(m_link) + "." + m_link->getName();
-    }
-
-    inline std::string getPath() const {
-        return ownerPath(this) + "." + this->getName();
+        return std::string("@") + m_link->getPath();
     }
 
     bool isLinked() const override {

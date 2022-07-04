@@ -144,11 +144,11 @@ public:
 
     virtual std::string getLinkPath() const = 0;
 
+    std::string getPath() const;
+
     virtual bool isModified() const { return true; }
 
     virtual bool isLinked() const = 0;
-
-    std::string ownerPathName(const BaseData * link) const;
 
     DataOption::DATA_OPTION getOption() {
         return m_option;
