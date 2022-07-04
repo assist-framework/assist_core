@@ -19,7 +19,7 @@ public :
 
     virtual ~DDGNode() { disconnect(); }
 
-    void addOutput(DDGNode * out) {
+    virtual void addOutput(DDGNode * out) {
         if (out == NULL) return;
         if (m_outputs.find(out) != m_outputs.cend()) return;
         if (!acceptOutput(out)) return;
@@ -31,14 +31,14 @@ public :
         notify_addOutput(out);
     }
 
-    void delOutput(DDGNode * out)  {
+    virtual void delOutput(DDGNode * out)  {
         if (m_outputs.find(out) == m_outputs.cend()) return;
         m_outputs.erase(out);
         out->delInput(this);
         notify_delOutput(out);
     }
 
-    void addInput(DDGNode * in) {
+    virtual void addInput(DDGNode * in) {
         if (in == NULL) return;
         if (m_inputs.find(in) != m_inputs.cend()) return;
         if (!acceptInput(in)) return;
@@ -50,7 +50,7 @@ public :
         notify_addInput(in);
     }
 
-    void delInput(DDGNode * in) {
+    virtual void delInput(DDGNode * in) {
         if (m_inputs.find(in) == m_inputs.cend()) return;
         m_inputs.erase(in);
         in->delOutput(this);
