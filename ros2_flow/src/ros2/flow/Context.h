@@ -103,6 +103,11 @@ public:
                         if (flow::BaseData * d_dst = dynamic_cast<flow::BaseData*>(*itc))
                             l->notifyConnected(d_src,d_dst);
                     }
+
+                    for (auto itc=d_src->getOutputs().cbegin();itc!=d_src->getOutputs().cend();itc++) {
+                        if (flow::BaseData * d_dst = dynamic_cast<flow::BaseData*>(*itc))
+                            l->notifyConnected(d_dst,d_src);
+                    }
                 }
             }
         }
