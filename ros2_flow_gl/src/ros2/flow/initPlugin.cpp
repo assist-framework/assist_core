@@ -21,5 +21,6 @@ static void initPlugin(void) {
 
     ros2::flow::helper::PluginRepository::registerPlugin("ros2_flow_gl");
 }
+
 }
 
