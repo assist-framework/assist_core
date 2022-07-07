@@ -116,8 +116,8 @@ public:
         QDataWidget * dw = getDataWidget(data);
         if (dw == NULL) return;
 
-        layout()->removeWidget(dw);
         m_dataWidgets.erase(dw);
+        layout()->removeWidget(dw);
         delete dw;
     }
 

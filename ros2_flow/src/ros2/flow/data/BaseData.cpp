@@ -15,8 +15,8 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 }
 
 BaseData::~BaseData() {
-    if (m_owner)
-        m_owner->unregisterData(this);
+    disconnect();
+    setOwner(NULL);
 }
 
 std::string BaseData::getPath() const {

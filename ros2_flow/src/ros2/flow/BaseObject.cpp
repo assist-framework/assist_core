@@ -38,12 +38,14 @@ void BaseObject::registerData(BaseData * d) {
 }
 
 void BaseObject::unregisterData(BaseData * d) {
-    if (m_vecData.find(d) == m_vecData.end()) return;
+    auto it = m_vecData.find(d);
+    if (it == m_vecData.end()) return;
 
     if (m_context)
         m_context->notifyDataUnRegistered(this,d);
 
     m_vecData.erase(d);
+
     d->setOwner(NULL);
 }
 
