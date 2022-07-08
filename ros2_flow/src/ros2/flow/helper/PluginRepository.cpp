@@ -49,7 +49,7 @@ void PluginRepository::load_plugin(std::string fileName) {
         return;
     }
 
-    std::string absolute_no_ext = FileRepository::getApplicationDirPath() + "/../plugins/" + fileName;
+    std::string absolute_no_ext = FileRepository::getApplicationDirPath() + "/../plugins/lib" + fileName;
 
     void * handle = load_plugin_filename(absolute_no_ext + ".so");
 
