@@ -4,7 +4,6 @@ project(ros2_flow)
 set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-
 include_directories(src/)
 
 file(GLOB_RECURSE HEADER_FILES
