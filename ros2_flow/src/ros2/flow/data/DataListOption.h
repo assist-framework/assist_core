@@ -34,6 +34,10 @@ public:
         m_selected = cbegin();
     }
 
+    ListOption(const ListOption & l)
+    : m_options(l.m_options)
+    , m_selected(l.m_selected) {}
+
     ListOption<CONTAINER> & operator=(const ListOption<CONTAINER> & o) {
         this->m_options = o.m_options;
         this->m_selected = o.m_selected;
