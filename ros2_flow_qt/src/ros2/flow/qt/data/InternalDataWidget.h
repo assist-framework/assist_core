@@ -132,6 +132,7 @@ public:
         QDataWidget * dw = new QDataWidget(data,this);
         m_dataWidgets.insert(dw);
         layout()->addWidget(dw);
+        dw->show();
         return dw;
     }
 
@@ -149,9 +150,6 @@ public:
 private:
     std::set<QDataWidget *> m_dataWidgets;
 };
-
-
-
 
 class QtDataListWidget : public QScrollArea {
     Q_OBJECT

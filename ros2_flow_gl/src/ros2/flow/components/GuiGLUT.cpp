@@ -323,33 +323,31 @@ GuiGLUT::GuiGLUT()
 , d_params(initData(&d_params, "vparams", "DisplayFlags"))
 , d_visuals(initData(&d_visuals, "visuals", "Visuals")) {
 
-    ros2::flow::helper::Scheduler::executeAsync([=]() {
-        int wid = glutCreateWindow("robot_gui");
+    int wid = glutCreateWindow("robot_gui");
 
-        s_glutGui.resize(wid+1);
-        s_glutGui[wid] = this;
+    s_glutGui.resize(wid+1);
+    s_glutGui[wid] = this;
 
-        glutReshapeFunc ( _reshapeFunc(wid) );
-        glutDisplayFunc ( _displayFunc(wid) );
-    //        glutIdleFunc ( _idle );
-        glutMouseFunc ( _mouseFunc(wid) );
-        glutMotionFunc ( _motionFunc(wid) );
+    glutReshapeFunc ( _reshapeFunc(wid) );
+    glutDisplayFunc ( _displayFunc(wid) );
+//        glutIdleFunc ( _idle );
+    glutMouseFunc ( _mouseFunc(wid) );
+    glutMotionFunc ( _motionFunc(wid) );
 
-        glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
+    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
 
 
-    //    glutMainLoopEvent();
-    /*    if (s_glutThread==NULL) {
-            s_glutThread = */
-    //    new std::thread([=](){
-    //        glutMainLoop();
-    //    });
+//    glutMainLoopEvent();
+/*    if (s_glutThread==NULL) {
+        s_glutThread = */
+//    new std::thread([=](){
+//        glutMainLoop();
+//    });
 
-        for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
-            it->second->initVisual();
+    for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
+        it->second->initVisual();
 
-        s_glutGui[wid]->initVisual();
-    });
+    s_glutGui[wid]->initVisual();
 
 
     ros2::flow::helper::Scheduler::addScheduler(this,

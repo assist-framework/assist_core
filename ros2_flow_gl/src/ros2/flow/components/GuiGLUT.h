@@ -84,9 +84,9 @@ public:
         m_visuals.erase(it);
     }
 
-    void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) {}
+    void notifyDataRegistered(flow::BaseData * ) {}
 
-    void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) {}
+    void notifyDataUnRegistered(flow::BaseData * ) {}
 
     void notifyConnected(flow::BaseData * ,flow::BaseData * ) {}
 

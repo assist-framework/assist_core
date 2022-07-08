@@ -34,7 +34,7 @@ void BaseObject::registerData(BaseData * d) {
     d->setOwner(this);
 
     if (m_context)
-        m_context->notifyDataRegistered(this,d);
+        m_context->notifyDataRegistered(d);
 }
 
 void BaseObject::unregisterData(BaseData * d) {
@@ -42,7 +42,7 @@ void BaseObject::unregisterData(BaseData * d) {
     if (it == m_vecData.end()) return;
 
     if (m_context)
-        m_context->notifyDataUnRegistered(this,d);
+        m_context->notifyDataUnRegistered(d);
 
     m_vecData.erase(d);
 

@@ -15,9 +15,9 @@ public:
 
         virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
 
-        virtual void notifyDataRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+        virtual void notifyDataRegistered(flow::BaseData * ) = 0;
 
-        virtual void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) = 0;
+        virtual void notifyDataUnRegistered(flow::BaseData * ) = 0;
 
         virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
 
@@ -133,14 +133,14 @@ private:
             (*it)->notifyObjectDeleted(o);
     }
 
-    void notifyDataRegistered(flow::BaseObject * o,flow::BaseData * d) {
+    void notifyDataRegistered(flow::BaseData * d) {
         for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyDataRegistered(o,d);
+            (*it)->notifyDataRegistered(d);
     }
 
-    void notifyDataUnRegistered(flow::BaseObject * o,flow::BaseData * d) {
+    void notifyDataUnRegistered(flow::BaseData * d) {
         for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyDataUnRegistered(o,d);
+            (*it)->notifyDataUnRegistered(d);
     }
 
     void notifyConnected(flow::BaseData * d1,flow::BaseData * d2) {
