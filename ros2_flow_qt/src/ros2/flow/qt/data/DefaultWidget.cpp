@@ -46,7 +46,7 @@ int regClassWidgets = DataWidgetFactory::RegisterClass()
 .add<Data<std::set<BaseObject*> > , ListObjectWidget >()
 
 
-.add<Data<flow::ListOption<std::vector<std::string> > > , ListOptionWidget<std::vector<std::string> > >()
+.add<Data<flow::ListOption<std::string> > , ListOptionWidget<std::string> >()
 
 ;
 

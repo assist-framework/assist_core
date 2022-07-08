@@ -22,42 +22,23 @@ public:
 
     void readFromData(const MyData & data) {
         clear();
-        if (data.getValue().cbegin() == data.getValue().cend()) return;
+        if (data.getValue().getVector() == NULL) return;
 
-        for (auto it=data.getValue().cbegin(); it!=data.getValue().cend();it++) {
+        for (auto it=data.getValue().getVector()->cbegin(); it!=data.getValue().getVector()->cend();it++) {
             std::ostringstream ss;
             ss << *(it);
             addItem(ss.str().c_str());
         }
 
-
-        unsigned it_id = 0;
-        for (auto it=data.getValue().cbegin(); it!=data.getValue().cend();it++) {
-            if (it == data.getValue().selected()) {
-                setCurrentIndex(it_id);
-                return;
-            }
-            it_id++;
-        }
+        setCurrentIndex(data.getValue().getSelectedIndex());
     }
 
     void writeToData(MyData & data) {
-        if (data.getValue().cbegin() == data.getValue().cend()) return;
+        if (data.getValue().getVector() == NULL) return;
 
         unsigned sid = this->currentIndex();
-
-        unsigned it_id = 0;
-        for (auto it=data.getValue().cbegin(); it!=data.getValue().cend();it++) {
-            if (it_id == sid) {
-                //already the selected item
-                if (data.getValue().selected() == it) return;
-
-                data.beginEdit()->setSelected(it);
-                data.endEdit();
-                return;
-            }
-            it_id++;
-        }
+        data.beginEdit()->setSelectedIndex(sid);
+        data.endEdit();
     }
 };
 

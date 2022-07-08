@@ -25,35 +25,27 @@ public:
     static CONTAINER s_empty;
 
     ListOption()
-    : m_options(s_empty){
-        m_selected = s_empty.cbegin();
-    }
+    : m_vector(NULL)
+    , m_selected(0) {}
 
-    ListOption(const CONTAINER * o)
-    : m_options(o) {
-        m_selected = cbegin();
-    }
+    ListOption(const std::vector<CONTAINER> * o)
+    : m_vector(o)
+    , m_selected(0) {}
 
     ListOption(const ListOption & l)
-    : m_options(l.m_options)
+    : m_vector(l.m_vector)
     , m_selected(l.m_selected) {}
 
     ListOption<CONTAINER> & operator=(const ListOption<CONTAINER> & o) {
-        this->m_options = o.m_options;
+        this->m_vector = o.m_vector;
         this->m_selected = o.m_selected;
         return *this;
     }
 
-    typename CONTAINER::const_iterator cbegin() const {
-        return m_options->cbegin();
-    }
-
-    typename CONTAINER::const_iterator cend() const {
-        return m_options->cend();
-    }
-
-    typename CONTAINER::const_iterator selected() const {
-        return m_selected;
+    CONTAINER selected() const {
+        if (m_vector==NULL) return CONTAINER();
+        if (m_selected>=m_vector->size()) return CONTAINER();
+        return (*m_vector)[m_selected];
     }
 
     void setSelected(typename CONTAINER::const_iterator it) {
@@ -61,32 +53,48 @@ public:
     }
 
     void setSelected(std::string read) {
-        for (auto it=cbegin();it!=cend();it++) {
+        if (m_vector==NULL) return ;
+
+        unsigned i=0;
+        for (auto it=m_vector->cbegin();it!=m_vector->cend();it++) {
             std::ostringstream ss;
             ss << *(it);
             std::string it_str = ss.str();
 
             if (it_str == read) {
-                m_selected = it;
+                m_selected = i;
                 return;
             }
+            i++;
         }
 
         std::cerr << "Cannot set value to " << read << " since it's not in the options " << std::endl;
     }
 
     std::string toString() const {
-        if (m_selected == cend()) return "";
+        if (m_selected >= m_vector->size()) return "";
+        if (m_vector==NULL) return "";
 
         std::ostringstream ss;
-        ss << *(selected());
+        ss << (*m_vector)[m_selected];
         return ss.str();
     }
 
+    const std::vector<CONTAINER> * getVector() const {
+        return m_vector;
+    }
+
+    unsigned getSelectedIndex() const {
+        return m_selected;
+    }
+
+    void setSelectedIndex(unsigned s) {
+        m_selected = s;
+    }
 
 protected:
-    const CONTAINER * m_options;
-    typename CONTAINER::const_iterator m_selected;
+    const std::vector<CONTAINER> * m_vector;
+    unsigned m_selected;
 };
 
 }
