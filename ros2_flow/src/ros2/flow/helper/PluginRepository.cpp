@@ -44,8 +44,12 @@ void * load_plugin_filename(std::string absolute) {
 }
 
 void PluginRepository::load_plugin(std::string fileName) {
+    if (fileName.substr(0,3) == "lib")
+        fileName = fileName.substr(3);
+
+
     if (s_plugins.find(fileName) != s_plugins.cend()) {
-        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
+//        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
         return;
     }
 
