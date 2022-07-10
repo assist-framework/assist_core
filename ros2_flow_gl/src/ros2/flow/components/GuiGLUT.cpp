@@ -1,11 +1,6 @@
 #include <unistd.h>
 
-#include <GL/glew.h>
-#include <GL/gl.h>
-#include <GL/glu.h>
-#include <GL/glut.h>
-#include <GL/freeglut_std.h>
-#include <GL/freeglut_ext.h>
+
 #include <memory>
 #include <string.h>
 #include <thread>
@@ -16,74 +11,36 @@
 
 namespace ros2::flow::gl {
 
-
 static std::vector<GuiGLUT *> s_glutGui;
 
-template<int WINDOW>
 static void _mouse(int button, int state, int x, int y) {
+    int WINDOW = glutGetWindow();//glut function
+
     if (s_glutGui[WINDOW])
         s_glutGui[WINDOW]->mouse(button,state,x,y);
 }
 
-template<int WINDOW>
 static void _display() {
+    int WINDOW = glutGetWindow();//glut function
+
     if (s_glutGui[WINDOW])
         s_glutGui[WINDOW]->display();
 }
 
-template<int WINDOW>
 static void _reshape(int w, int h) {
+    int WINDOW = glutGetWindow();//glut function
+
     if (s_glutGui[WINDOW])
         s_glutGui[WINDOW]->reshape(w,h);
 }
 
-template<int WINDOW>
 static void _motion(int x, int y) {
+    int WINDOW = glutGetWindow();//glut function
+
     if (s_glutGui[WINDOW])
         s_glutGui[WINDOW]->motion(x,y);
 }
 
-
-static void (* _reshapeFunc(int wid))(int,int) {
-    if (wid==0) return _reshape<0>;
-    else if (wid==1) return _reshape<1>;
-    else if (wid==2) return _reshape<2>;
-    else if (wid==3) return _reshape<3>;
-    else if (wid==4) return _reshape<4>;
-    return NULL;
-}
-
-static void (* _motionFunc(int wid))(int,int) {
-    if (wid==0) return _motion<0>;
-    else if (wid==1) return _motion<1>;
-    else if (wid==2) return _motion<2>;
-    else if (wid==3) return _motion<3>;
-    else if (wid==4) return _motion<4>;
-    return NULL;
-}
-
-static void (* _mouseFunc(int wid))(int,int,int,int) {
-    if (wid==0) return _mouse<0>;
-    else if (wid==1) return _mouse<1>;
-    else if (wid==2) return _mouse<2>;
-    else if (wid==3) return _mouse<3>;
-    else if (wid==4) return _mouse<4>;
-    return NULL;
-}
-
-static void (* _displayFunc(int wid))() {
-    if (wid==0) return _display<0>;
-    else if (wid==1) return _display<1>;
-    else if (wid==2) return _display<2>;
-    else if (wid==3) return _display<3>;
-    else if (wid==4) return _display<4>;
-    return NULL;
-}
-
-#if !defined(GLUT_WHEEL_UP)
-#  define GLUT_WHEEL_UP   3
-#  define GLUT_WHEEL_DOWN 4
-#endif
 
 
 //    void addRobot(std::shared_ptr<Robot> r) {
@@ -91,72 +48,6 @@ static void (* _displayFunc(int wid))() {
 //        m_BBox.include(r->computeBBox());
 //    }
 
-void GuiGLUT::initVisual() {
-    glewInit();
-
-    glEnableClientState(GL_VERTEX_ARRAY);
-
-    glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
-    glLoadIdentity ( );    // Reset The Model View Matrix
-
-    glClearColor (0,0,0,0);
-
-    Vector4 light_ambient(0.2, 0.2, 0.2, 1.0);
-    Vector4 light0_color(0.75, 0.75, 0.9, 1.0);
-    Vector4 light1_color(0.4, 0.4 ,0.4 ,1.0);
-
-    glDepthFunc(GL_LEQUAL);
-    glClearDepth(1);
-    glEnable(GL_DEPTH_TEST);
-    //glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
-    glEnable(GL_LINE_SMOOTH);
-    glEnable(GL_POINT_SMOOTH);
-
-
-    GLfloat    vzero[4] = {0, 0, 0, 0};
-    GLfloat    vone[4] = {1, 1, 1, 1};
-
-    GLfloat    light_ambient_ptr[4] = {(GLfloat) light_ambient[0],(GLfloat)  light_ambient[1],(GLfloat)  light_ambient[2],(GLfloat) light_ambient[3]};
-    GLfloat    light0_color_ptr[4] = {(GLfloat) light0_color[0],(GLfloat)  light0_color[1],(GLfloat)  light0_color[2],(GLfloat) light0_color[3]};
-//    GLfloat    light0_position_ptr[4] = {(GLfloat) light0_position[0],(GLfloat)  light0_position[1],(GLfloat)  light0_position[2],(GLfloat) 1.0};
-
-    GLfloat    light1_color_ptr[4] = {(GLfloat) light1_color[0],(GLfloat)  light1_color[1],(GLfloat)  light1_color[2],(GLfloat) light1_color[3]};
-//    GLfloat    light1_position_ptr[4] = {(GLfloat) light1_position[0],(GLfloat)  light1_position[1],(GLfloat)  light1_position[2],(GLfloat) 1.0};
-
-    // Set light model
-    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_FALSE);
-    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
-    glLightModelfv(GL_LIGHT_MODEL_AMBIENT, light_ambient_ptr);
-
-    // Setup 'light 0'
-    glEnable(GL_LIGHT0);
-    glLightfv(GL_LIGHT0, GL_AMBIENT, vzero);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_color_ptr);
-    glLightfv(GL_LIGHT0, GL_SPECULAR, light0_color_ptr);
-//    glLightfv(GL_LIGHT0, GL_POSITION, light0_position_ptr);
-
-    // Setup 'light 1'
-    glEnable(GL_LIGHT1);
-    glLightfv(GL_LIGHT1, GL_AMBIENT, vzero);
-    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_color_ptr);
-    glLightfv(GL_LIGHT1, GL_SPECULAR, light1_color_ptr);
-//    glLightfv(GL_LIGHT1, GL_POSITION, light1_position_ptr);
-
-    // Enable color tracking
-    glMaterialfv(GL_FRONT, GL_AMBIENT, vone);
-    glMaterialfv(GL_FRONT, GL_DIFFUSE, vone);
-    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
-    glEnable(GL_COLOR_MATERIAL);
-    glShadeModel(GL_SMOOTH);
-
-    // disable specular
-    //glMaterialfv(GL_FRONT, GL_SPECULAR, vzero);
-    glMaterialfv(GL_FRONT, GL_SPECULAR, vone);
-    glMateriali(GL_FRONT, GL_SHININESS, 100);
-
-    glEnableClientState(GL_VERTEX_ARRAY);
-    //glDisableClientState(GL_NORMAL_ARRAY);
-}
 
 //    unsigned getWidth() {
 //        return m_window_width;
@@ -247,76 +138,6 @@ void GuiGLUT::initVisual() {
 
 
 
-
-void GuiGLUT::display() {
-    flow::gl::BoundingBox bbox;
-    for (auto it = m_visuals.begin();it != m_visuals.end();it++) {
-        it->second->computeBBox(&bbox);
-    }
-
-    if (bbox.norm() > 1.2 * d_camera.getValue().getSimulationSize()) {
-        d_camera.beginEdit()->resetCamera(bbox);
-        reshape(m_window_width,m_window_height);
-    }
-
-    glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-
-    glViewport(0, 0, m_window_width, m_window_height);
-    glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
-    glLoadIdentity ( );                // Reset The Projection Matrix
-    gluPerspective ( 40, (GLdouble)m_window_width / (GLdouble)m_window_height, 0.001*d_camera.getValue().getSimulationSize(), 100.0*d_camera.getValue().getSimulationSize() );
-
-    d_camera.getValue().draw(&d_params.getValue());
-    for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
-        it->second->draw(&d_params.getValue());
-
-    glutSwapBuffers();
-
-    glutPostRedisplay();
-}
-
-void GuiGLUT::mouse(int button, int state, int x, int y) {
-    auto camera = d_camera.beginEdit();
-
-    if (state == GLUT_UP) camera->mouseReleased();
-    else {
-        switch(button) {
-            case GLUT_LEFT_BUTTON :
-                if (state == GLUT_DOWN) camera->mouseLeftPressed(x,y);
-                break;
-            case GLUT_RIGHT_BUTTON :
-                if (state == GLUT_DOWN) camera->mouseRightPressed(x,y);
-                break;
-            case GLUT_WHEEL_UP :
-                camera->wheelEvent(10);
-                break;
-            case GLUT_WHEEL_DOWN :
-                camera->wheelEvent(-10);
-                break;
-        }
-    }
-
-    d_camera.endEdit();
-}
-
-void GuiGLUT::motion(int x, int y) {
-    auto camera = d_camera.beginEdit();
-    camera->mouseMoveEvent(x,y);
-    d_camera.endEdit();
-}
-
-void GuiGLUT::reshape(int w, int h) {
-//    double simulation_size = d_camera.getValue().getSimulationSize();
-
-    m_window_width = w;
-    m_window_height = h;
-
-
-}
-
-void GuiGLUT::update() {
-    glutMainLoopEvent();
-}
 GuiGLUT::GuiGLUT()
 : d_show(initData(&d_show, true, "show", "Show"))
 , d_camera(initData(&d_camera, "camera", "Camera"))
@@ -328,14 +149,13 @@ GuiGLUT::GuiGLUT()
     s_glutGui.resize(wid+1);
     s_glutGui[wid] = this;
 
-    glutReshapeFunc ( _reshapeFunc(wid) );
-    glutDisplayFunc ( _displayFunc(wid) );
+    glutReshapeFunc ( _reshape );
+    glutDisplayFunc ( _display );
 //        glutIdleFunc ( _idle );
-    glutMouseFunc ( _mouseFunc(wid) );
-    glutMotionFunc ( _motionFunc(wid) );
+    glutMouseFunc ( _mouse );
+    glutMotionFunc ( _motion );
 
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_CONTINUE_EXECUTION);
-
 
 //    glutMainLoopEvent();
 /*    if (s_glutThread==NULL) {
@@ -347,13 +167,7 @@ GuiGLUT::GuiGLUT()
     for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
         it->second->initVisual();
 
-    s_glutGui[wid]->initVisual();
-
-
-    ros2::flow::helper::Scheduler::addScheduler(this,
-                                                std::bind(&GuiGLUT::update,this),
-                                                100);
-
+    initVisual();
 }
 
 int GuiGLUTClass = RegisterObject("GuiGLUT")
