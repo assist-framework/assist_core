@@ -88,12 +88,11 @@ void Scheduler::start() {
             }
         }
 
-        for (unsigned i=0;i<m_functions_async.size();i++)
-            m_functions_async[i]();
-
+        std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
         m_functions_async.clear();
-
         g_update_mutex.unlock();
+
+        for (unsigned i=0;i<copy_function.size();i++) copy_function[i]();
     }
     g_running_mutex.unlock();
 }

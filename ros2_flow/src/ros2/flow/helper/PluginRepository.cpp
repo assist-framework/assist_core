@@ -47,28 +47,28 @@ void PluginRepository::load_plugin(std::string fileName) {
     if (fileName.substr(0,3) == "lib")
         fileName = fileName.substr(3);
 
-
     if (s_plugins.find(fileName) != s_plugins.cend()) {
 //        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
         return;
     }
 
     std::string absolute_no_ext = FileRepository::getApplicationDirPath() + "/../plugins/lib" + fileName;
+    std::string absolute = absolute_no_ext + ".so";
 
-    void * handle = load_plugin_filename(absolute_no_ext + ".so");
+    void * handle = load_plugin_filename(absolute);
 
     if (! handle) return;
 
 //    s_plugins[fileName] = handle;
 
     if (s_load_gl_plugins) {
-        if (FileRepository::exists(absolute_no_ext + "_gl.so"))
-            load_plugin_filename(absolute_no_ext + "_gl.so");
+        if (FileRepository::exists(fileName + "_gl"))
+            load_plugin_filename(fileName + "_gl");
     }
 
     if (s_load_qt_plugins) {
-        if (FileRepository::exists(absolute_no_ext + "_qt.so"))
-            load_plugin_filename(absolute_no_ext + "_qt.so");
+        if (FileRepository::exists(fileName + "_qt"))
+            load_plugin_filename(fileName + "_qt");
     }
 
     return ;
