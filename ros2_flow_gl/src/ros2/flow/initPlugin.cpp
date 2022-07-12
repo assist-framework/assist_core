@@ -15,10 +15,10 @@
 
 namespace ros2::flow::gl {
 
-static int * glutAddr;
-
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
+    static int * flow_plugin;
+
     char *myargv [1];
     int myargc=1;
     myargv [0]=strdup ("robot_gui");
@@ -31,7 +31,7 @@ static void initPlugin(void) {
     glewInit();
 
 
-    ros2::flow::helper::Scheduler::addScheduler(glutAddr,
+    ros2::flow::helper::Scheduler::addScheduler(flow_plugin,
                                                 [=]() { glutMainLoopEvent(); },
                                                 100);
 

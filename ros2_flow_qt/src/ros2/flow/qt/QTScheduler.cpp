@@ -18,18 +18,6 @@ static std::thread * s_QtThread;
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock;
 
-//class QTSchedulingObject : public helper::Scheduler::SchedulingObject {
-//public:
-//    void cleanup() {
-//        std::cout << "STOP QT" << std::endl;
-//        QtScheduler::qt_stop();
-//    }
-
-//    void update(double ) {}
-//};
-
-//static QTSchedulingObject * s_cleanUP;
-
 void sighandler(int signum) {
     if (std::this_thread::get_id() == s_QtThread->get_id()) {
         //jump to safe zone in qt thread
@@ -49,31 +37,36 @@ void sighandler(int signum) {
     ros2::flow::helper::BackTrace::sig(signum);
 }
 
+static inline void create_qApp() {
+    char *myargv [1];
+    int myargc=1;
+    myargv [0]=strdup ("ros2_qt");
+    s_app = new QApplication(myargc,myargv);
+}
+
+static inline void destroy_qApp() {
+    if (s_app!=NULL) {
+        s_app->closeAllWindows();
+        s_app->quit();
+        delete s_app;
+        s_app = NULL;
+    }
+}
+
 void QtScheduler::qt_start() {
     if (s_app != NULL) return;
 
     signal(SIGSEGV, sighandler);
 
-    g_update_mutex.lock();
+    s_running = false;
 
-    s_QtThread = new std::thread([]() {
-        char *myargv [1];
-        int myargc=1;
-        myargv [0]=strdup ("ros2_qt");
-
+    s_QtThread = new std::thread([=]() {
         if (sigsetjmp(safe_mark, 0) == -1) {
             std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
-
-            delete s_app;
-            s_app = new QApplication(myargc,myargv);
-
-        } else {
-
-            s_app = new QApplication(myargc,myargv);
-            g_update_mutex.unlock();
-
+            destroy_qApp();
         }
 
+        create_qApp();
         s_running = true;
         while (s_running) {
             s_app->processEvents();
@@ -84,26 +77,19 @@ void QtScheduler::qt_start() {
             if (s_lock == 1) continue;
 
             g_update_mutex.lock();
+            std::vector<std::function<void()>> functions_copy = s_functions;
+            s_functions.clear();
+            g_update_mutex.unlock();
 
             //execute user function
-            for (unsigned i=0;i<s_functions.size();i++) s_functions[i]();
-            s_functions.clear();
-
-            g_update_mutex.unlock();
+            for (unsigned i=0;i<functions_copy.size();i++) functions_copy[i]();
         }
 
-//        s_app->exec();
-
-        s_app->closeAllWindows();
-        s_app->quit();
-//        s_app->exit();
-        delete s_app;
-        s_app = NULL;
+        destroy_qApp();
     });
 
-    g_update_mutex.lock();
-    g_update_mutex.unlock();
-//    s_cleanUP = new QTSchedulingObject();
+//    s_QtThread->detach();
+    while (!s_running) usleep(10);// wait for qt thread creation
 }
 
 void QtScheduler::qt_execute_async(std::function<void()> f) {
@@ -122,11 +108,12 @@ void QtScheduler::qt_execute_async(std::function<void()> f) {
 
 void QtScheduler::qt_stop() {
     s_running = false;
-    if (s_QtThread) {
-        s_QtThread->join();
-        delete s_QtThread;
-    }
-    s_QtThread = NULL;
+    while (s_app!=NULL) usleep(10);// wait for qapp deletion
+
+//    if (s_QtThread) {
+//        delete s_QtThread;
+//        s_QtThread = NULL;
+//    }
 }
 
 void QtScheduler::synchronize() {

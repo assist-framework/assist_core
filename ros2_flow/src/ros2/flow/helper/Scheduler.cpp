@@ -94,6 +94,10 @@ void Scheduler::start() {
 
         for (unsigned i=0;i<copy_function.size();i++) copy_function[i]();
     }
+
+    for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
+        it->second();
+
     g_running_mutex.unlock();
 }
 
@@ -105,11 +109,6 @@ void Scheduler::executeAsync(SchedulingFunction f) {
 
 void Scheduler::stop() {
     s_running = false;
-    g_running_mutex.lock();
-    g_running_mutex.unlock();
-
-    for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
-        it->second();
 }
 
 
