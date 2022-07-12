@@ -4,7 +4,7 @@
 
 namespace ros2::gui {
 
-//void VisualView::objectCreated(FlowBaseObject * obj) {
+//void VisualView::objectCreated(FlowObject * obj) {
 //    m_tree->addItemObj(obj);
 
 //    ros2::flow::BaseObject::SPtr obj_sptr = obj->getObject()->getContext()->getSPtr(obj->getObject());
@@ -21,7 +21,7 @@ namespace ros2::gui {
 //    m_opengl->addVisual(visual_sptr.get());
 //}
 
-//void VisualView::objectDeleted(FlowBaseObject * obj) {
+//void VisualView::objectDeleted(FlowObject * obj) {
 //    m_tree->removeItemObj(obj);
 
 //    auto it = m_visuals.find(obj);
@@ -29,11 +29,11 @@ namespace ros2::gui {
 //    m_opengl->removeVisual(it->second.get());
 //}
 
-//void VisualView::registerData(FlowBaseObject * ,FlowBaseData * ) {
+//void VisualView::registerData(FlowObject * ,FlowData * ) {
 
 //}
 
-//void VisualView::unRegisterData(FlowBaseObject * ,FlowBaseData * ) {
+//void VisualView::unRegisterData(FlowObject * ,FlowData * ) {
 
 //}
 

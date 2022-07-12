@@ -240,29 +240,29 @@ private:
 //        delete m_opengl;
 //    }
 
-//    void objectCreated(FlowBaseObject * obj) override;
+//    void objectCreated(FlowObject * obj) override;
 
-//    void objectDeleted(FlowBaseObject * obj) override;
+//    void objectDeleted(FlowObject * obj) override;
 
-//    void registerData(FlowBaseObject * obj,FlowBaseData * d) override;
+//    void registerData(FlowObject * obj,FlowData * d) override;
 
-//    void unRegisterData(FlowBaseObject * obj,FlowBaseData * d) override;
+//    void unRegisterData(FlowObject * obj,FlowData * d) override;
 
 //    void windowTitle(std::string title) override {
 //        setWindowTitle(title.c_str());
 //    }
 
-//    void moveObject(FlowBaseObject * ) override {}
+//    void moveObject(FlowObject * ) override {}
 
-//    void resizeObject(FlowBaseObject * ) override {}
+//    void resizeObject(FlowObject * ) override {}
 
-//    void dataStatusChange(FlowBaseObject * ,FlowBaseData * ) override {}
+//    void dataStatusChange(FlowObject * ,FlowData * ) override {}
 
 //    void connectionCreated(ConnectionHandler * ) override {}
 
 //    void connectionDeleted(ConnectionHandler * ) override {}
 
-//    void update(FlowBaseObject * ) override {}
+//    void update(FlowObject * ) override {}
 
 //    void addPlugin(std::string ) override {}
 
@@ -272,7 +272,7 @@ private:
 //    TreeWidget * m_tree;
 //    QGLRendering * m_opengl;
 //    FlowContext::SPtr m_context;
-//    std::map<FlowBaseObject *, ros2::flow::gl::BaseVisualModel::SPtr> m_visuals;
+//    std::map<FlowObject *, ros2::flow::gl::BaseVisualModel::SPtr> m_visuals;
 //};
 
 
