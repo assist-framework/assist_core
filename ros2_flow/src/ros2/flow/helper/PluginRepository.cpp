@@ -62,13 +62,13 @@ void PluginRepository::load_plugin(std::string fileName) {
 //    s_plugins[fileName] = handle;
 
     if (s_load_gl_plugins) {
-        if (FileRepository::exists(fileName + "_gl"))
-            load_plugin_filename(fileName + "_gl");
+        if (FileRepository::exists(absolute_no_ext + "_gl.so"))
+            load_plugin_filename(absolute_no_ext + "_gl.so");
     }
 
     if (s_load_qt_plugins) {
-        if (FileRepository::exists(fileName + "_qt"))
-            load_plugin_filename(fileName + "_qt");
+        if (FileRepository::exists(absolute_no_ext + "_qt.so"))
+            load_plugin_filename(absolute_no_ext + "_qt.so");
     }
 
     return ;

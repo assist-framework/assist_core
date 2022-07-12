@@ -11,7 +11,6 @@ static std::map<void*,Scheduler::SchedulingData> s_callbacks;
 static std::map<void*,std::function<void()> > s_cleanup;
 
 static std::mutex g_update_mutex;
-static std::mutex g_running_mutex;
 std::atomic<int> s_lock=0;
 std::atomic<int> s_running;
 
@@ -62,7 +61,6 @@ void Scheduler::removeScheduler(void *key) {
 }
 
 void Scheduler::start() {
-    g_running_mutex.lock();
     s_running = 1;
     s_lock = 0;
 
@@ -76,7 +74,6 @@ void Scheduler::start() {
 
         if (s_lock>0) continue;
 
-        g_update_mutex.lock();
         for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
             auto now = clock();
             auto diff = (now - it->second.m_update_timer) / 1000.0;
@@ -88,6 +85,7 @@ void Scheduler::start() {
             }
         }
 
+        g_update_mutex.lock();
         std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
         m_functions_async.clear();
         g_update_mutex.unlock();
@@ -97,8 +95,6 @@ void Scheduler::start() {
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
         it->second();
-
-    g_running_mutex.unlock();
 }
 
 void Scheduler::executeAsync(SchedulingFunction f) {
