@@ -131,17 +131,21 @@ public:
             it->second->computeBBox(&bbox);
         }
 
+        GLint viewport[4];
+        glGetIntegerv( GL_VIEWPORT, viewport );
+        unsigned width = viewport[2];
+        unsigned height = viewport[3]; //*/
+
         if (bbox.norm() > 1.2 * d_camera.getValue().getSimulationSize()) {
             d_camera.beginEdit()->resetCamera(bbox);
-            reshape(m_window_width,m_window_height);
         }
 
         glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 
-        glViewport(0, 0, m_window_width, m_window_height);
+        glViewport(0, 0, width, height);
         glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
         glLoadIdentity ( );                // Reset The Projection Matrix
-        gluPerspective ( 40, (GLdouble)m_window_width / (GLdouble)m_window_height, 0.001*d_camera.getValue().getSimulationSize(), 100.0*d_camera.getValue().getSimulationSize() );
+        gluPerspective ( 40, (GLdouble)width / (GLdouble)height, 0.001*d_camera.getValue().getSimulationSize(), 100.0*d_camera.getValue().getSimulationSize() );
 
         d_camera.getValue().draw(&d_params.getValue());
         for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
@@ -182,13 +186,6 @@ public:
         d_camera.endEdit();
     }
 
-    void reshape(int w, int h) {
-    //    double simulation_size = d_camera.getValue().getSimulationSize();
-
-        m_window_width = w;
-        m_window_height = h;
-    }
-
     void setContext(Context * c) override {
         ros2::flow::BaseObject::setContext(c);
         c->addListener(this);
@@ -227,8 +224,8 @@ public:
 
 private:
     std::map<ros2::flow::BaseObject*, flow::gl::BaseVisualModel::SPtr> m_visuals;
-    unsigned m_window_width;
-    unsigned m_window_height;
+//    unsigned m_window_width;
+//    unsigned m_window_height;
 };
 
 }

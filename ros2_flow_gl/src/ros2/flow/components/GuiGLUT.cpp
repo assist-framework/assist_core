@@ -27,13 +27,6 @@ static void _display() {
         s_glutGui[WINDOW]->display();
 }
 
-static void _reshape(int w, int h) {
-    int WINDOW = glutGetWindow();//glut function
-
-    if (s_glutGui[WINDOW])
-        s_glutGui[WINDOW]->reshape(w,h);
-}
-
 static void _motion(int x, int y) {
     int WINDOW = glutGetWindow();//glut function
 
@@ -149,7 +142,7 @@ GuiGLUT::GuiGLUT()
     s_glutGui.resize(wid+1);
     s_glutGui[wid] = this;
 
-    glutReshapeFunc ( _reshape );
+//    glutReshapeFunc ( _reshape );
     glutDisplayFunc ( _display );
 //        glutIdleFunc ( _idle );
     glutMouseFunc ( _mouse );
