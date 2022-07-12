@@ -122,6 +122,8 @@ public:
     , sendl(this)
     , d_name(initData(&d_name, "name", "Name of the component"))
     , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
+    , m_className(helper::NameDecoder::decodeClassName(typeid(*this)))
+    , m_templateName(helper::NameDecoder::decodeTemplateName(typeid(*this)))
     {
         d_name.setValue(getClassName() + std::to_string((long)this));
         d_name.setOption(flow::DataOption::ADVANCED);
@@ -177,12 +179,12 @@ public:
         return NULL;
     }
 
-    std::string getClassName() const {
-        return helper::NameDecoder::decodeClassName(typeid(*this));
+    inline std::string getClassName() const {
+        return m_className;
     }
 
-    virtual std::string getTemplateName() const {
-        return helper::NameDecoder::decodeTemplateName(typeid(*this));
+    inline std::string getTemplateName() const {
+        return m_templateName;
     }
 
     virtual void setContext(Context * c);
@@ -198,6 +200,8 @@ public:
 protected:
 
     std::stringstream stream;
+    const std::string m_className;
+    const std::string m_templateName;
 
 };
 

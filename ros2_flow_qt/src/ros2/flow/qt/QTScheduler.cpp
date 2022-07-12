@@ -56,11 +56,9 @@ static inline void destroy_qApp() {
 void QtScheduler::qt_start() {
     if (s_app != NULL) return;
 
-    signal(SIGSEGV, sighandler);
-
     s_running = false;
 
-    s_QtThread = new std::thread([=]() {
+    std::thread qt_thread([=]() {
         if (sigsetjmp(safe_mark, 0) == -1) {
             std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
             destroy_qApp();
@@ -74,6 +72,7 @@ void QtScheduler::qt_start() {
 //            QCoreApplication::processEvents();
 
             if (s_functions.empty()) continue;
+
             if (s_lock == 1) continue;
 
             g_update_mutex.lock();
@@ -87,23 +86,22 @@ void QtScheduler::qt_start() {
 
         destroy_qApp();
     });
+    qt_thread.detach();
 
 //    s_QtThread->detach();
     while (!s_running) usleep(10);// wait for qt thread creation
+
+    signal(SIGSEGV, sighandler);
 }
 
 void QtScheduler::qt_execute_async(std::function<void()> f) {
     if (s_app==NULL) qt_start();
 
-    if (std::this_thread::get_id() == s_QtThread->get_id()) {
-        f();
-    } else {
-        s_lock = 1;
-        g_update_mutex.lock();
-        s_functions.push_back(f);
-        g_update_mutex.unlock();
-        s_lock = 0;
-    }
+    s_lock = 1;
+    g_update_mutex.lock();
+    s_functions.push_back(f);
+    g_update_mutex.unlock();
+    s_lock = 0;
 }
 
 void QtScheduler::qt_stop() {
