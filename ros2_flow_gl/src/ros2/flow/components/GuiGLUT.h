@@ -193,7 +193,7 @@ public:
     }
 
     void notifyObjectCreated(flow::BaseObject * o) {
-        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o->toSPtr());
+        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o);
         if (v!=NULL) {
             m_visuals[o] = v;
             v->init();

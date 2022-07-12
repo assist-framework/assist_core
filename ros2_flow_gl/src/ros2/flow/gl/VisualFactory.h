@@ -3,6 +3,7 @@
 #include <ros2/flow/gl/VisualModel.h>
 #include <ros2/flow/data/Data.h>
 #include <ros2/flow/ObjectFactory.h>
+#include <ros2/flow/Context.h>
 
 namespace ros2::flow::gl {
 
@@ -47,7 +48,9 @@ public:
         operator int() { return 0; }
     };
 
-    static BaseVisualModel::SPtr create(BaseObject::SPtr obj) {
+    static BaseVisualModel::SPtr create(BaseObject * o) {
+        BaseObject::SPtr obj = Context::getRootContext()->getSPtr(o);
+
         if (BaseVisualModel::SPtr visual_sptr = std::dynamic_pointer_cast<BaseVisualModel>(obj)) return visual_sptr;
 
         for (unsigned i=0;i<getFactory()->m_creators.size();i++) {

@@ -17,7 +17,6 @@ BaseObject::~BaseObject() {
 
 void BaseObject::setContext(Context * c) {
     m_context = c;
-    m_context->notifyObjectCreated(this);
 }
 
 void BaseObject::registerData(BaseData * d) {
@@ -47,11 +46,6 @@ void BaseObject::unregisterData(BaseData * d) {
     m_vecData.erase(d);
 
     d->setOwner(NULL);
-}
-
-BaseObject::SPtr BaseObject::toSPtr() {
-    if (m_context==NULL) return NULL;
-    return m_context->getSPtr(this);
 }
 
 }

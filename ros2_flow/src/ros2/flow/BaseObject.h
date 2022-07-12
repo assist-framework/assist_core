@@ -195,8 +195,6 @@ public:
 
     void unregisterData(BaseData * d);
 
-    BaseObject::SPtr toSPtr();
-
 protected:
 
     std::stringstream stream;

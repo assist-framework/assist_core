@@ -58,6 +58,8 @@ public:
         obj->setContext(this);
         obj->init();
 
+        notifyObjectCreated(obj.get());
+
         return obj.get();
     }
 
