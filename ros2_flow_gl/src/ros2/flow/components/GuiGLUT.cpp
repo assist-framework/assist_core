@@ -161,6 +161,8 @@ GuiGLUT::GuiGLUT()
         it->second->initVisual();
 
     initVisual();
+
+    Context::getRootContext()->addListener(this);
 }
 
 int GuiGLUTClass = RegisterObject("GuiGLUT")

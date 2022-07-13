@@ -25,16 +25,18 @@ std::string BaseData::getPath() const {
 
 void BaseData::notify_connect(ros2::flow::BaseData * d) {
     if (m_owner==NULL) return;
-    if (m_owner->getContext()==NULL) return;
+//    if (m_owner->getContext()==NULL) return;
 
-    m_owner->getContext()->notifyConnected(this,d);
+//    m_owner->getContext()->notifyConnected(this,d);
+    Context::getRootContext()->notifyConnected(this,d);
 }
 
 void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
     if (m_owner==NULL) return;
-    if (m_owner->getContext()==NULL) return;
+//    if (m_owner->getContext()==NULL) return;
 
-    m_owner->getContext()->notifyDisconnected(this,d);
+//    m_owner->getContext()
+    Context::getRootContext()->notifyDisconnected(this,d);
 }
 
 void BaseData::setOwner(BaseObject * owner) {

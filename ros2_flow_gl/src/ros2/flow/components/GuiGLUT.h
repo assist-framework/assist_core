@@ -186,11 +186,11 @@ public:
         d_camera.endEdit();
     }
 
-    void setContext(Context * c) override {
-        ros2::flow::BaseObject::setContext(c);
-        c->addListener(this);
+//    void setContext(Context * c) override {
+//        ros2::flow::BaseObject::setContext(c);
+//        c->addListener(this);
 
-    }
+//    }
 
     void notifyObjectCreated(flow::BaseObject * o) {
         flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o);

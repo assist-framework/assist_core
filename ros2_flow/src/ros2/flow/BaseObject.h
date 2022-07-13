@@ -14,10 +14,11 @@
 
 namespace ros2::flow {
 
-class Context;
+//class Context;
 
 class BaseObject {
     friend class BaseData;
+    friend class ObjectFactory;
 
 private:
     std::set<BaseData *> m_vecData;//must be declared first because it is used in the constructor of data
@@ -104,8 +105,8 @@ public:
         BaseObject * m_object;
     };
 
-private:
-    Context * m_context;
+//private:
+//    Context * m_context;
 
 public:
     mutable InternalStreamOut sout;
@@ -116,16 +117,13 @@ public:
     Data<bool> d_printLog;
 
     BaseObject()
-    : m_context(NULL)
-    , sout(this)
+//    : m_context(NULL)
+    : sout(this)
     , serr(this)
     , sendl(this)
     , d_name(initData(&d_name, "name", "Name of the component"))
-    , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
-    , m_className(helper::NameDecoder::decodeClassName(typeid(*this)))
-    , m_templateName(helper::NameDecoder::decodeTemplateName(typeid(*this)))
-    {
-        d_name.setValue(getClassName() + std::to_string((long)this));
+    , d_printLog(initData(&d_printLog, true, "printLog", "Print the log of the component on terminal")) {
+        d_name.setValue(std::to_string((long)this));
         d_name.setOption(flow::DataOption::ADVANCED);
         d_printLog.setOption(flow::DataOption::ADVANCED);
     }
@@ -187,9 +185,9 @@ public:
         return m_templateName;
     }
 
-    virtual void setContext(Context * c);
+//    virtual void setContext(Context * c);
 
-    Context * getContext() { return m_context; }
+//    Context * getContext() { return m_context; }
 
     void registerData(BaseData * d);
 
@@ -198,8 +196,8 @@ public:
 protected:
 
     std::stringstream stream;
-    const std::string m_className;
-    const std::string m_templateName;
+    std::string m_className;
+    std::string m_templateName;
 
 };
 

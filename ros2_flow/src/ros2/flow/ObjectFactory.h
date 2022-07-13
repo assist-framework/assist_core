@@ -54,6 +54,9 @@ public:
             BaseObject::SPtr  res = _creator();
             if (res == NULL) return NULL;
 
+            res->m_className = desc->className;//helper::NameDecoder::decodeClassName(typeid(res.get()));
+            res->m_templateName = desc->templateName;//helper::NameDecoder::decodeTemplateName(typeid(res.get()));
+
             for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
                 res->setAttribute(it->first.c_str(),it->second.c_str());
             }

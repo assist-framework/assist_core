@@ -68,7 +68,7 @@ void QtScheduler::qt_start() {
         s_running = true;
         while (s_running) {
             s_app->processEvents();
-            s_app->sendPostedEvents();
+//            s_app->sendPostedEvents();
 //            QCoreApplication::processEvents();
 
             if (s_functions.empty()) continue;
@@ -114,9 +114,9 @@ void QtScheduler::qt_stop() {
 //    }
 }
 
-void QtScheduler::synchronize() {
-    while (! s_functions.empty()) usleep(10);
-}
+//void QtScheduler::synchronize() {
+//    while (! s_functions.empty()) usleep(10);
+//}
 
 
 }

@@ -11,13 +11,14 @@ BaseObject::~BaseObject() {
         unregisterData(*it);
     }
 
-    if (m_context)
-        m_context->notifyObjectDeleted(this);
+//    if (m_context)
+//        m_context
+    Context::getRootContext()->notifyObjectDeleted(this);
 }
 
-void BaseObject::setContext(Context * c) {
-    m_context = c;
-}
+//void BaseObject::setContext(Context * c) {
+//    m_context = c;
+//}
 
 void BaseObject::registerData(BaseData * d) {
     if (m_vecData.find(d) != m_vecData.end()) return;
@@ -32,16 +33,18 @@ void BaseObject::registerData(BaseData * d) {
     m_vecData.insert(d);
     d->setOwner(this);
 
-    if (m_context)
-        m_context->notifyDataRegistered(d);
+//    if (m_context)
+//        m_context
+    Context::getRootContext()->notifyDataRegistered(d);
 }
 
 void BaseObject::unregisterData(BaseData * d) {
     auto it = m_vecData.find(d);
     if (it == m_vecData.end()) return;
 
-    if (m_context)
-        m_context->notifyDataUnRegistered(d);
+//    if (m_context)
+//        m_context
+    Context::getRootContext()->notifyDataUnRegistered(d);
 
     m_vecData.erase(d);
 
