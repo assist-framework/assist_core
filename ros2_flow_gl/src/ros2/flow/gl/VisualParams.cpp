@@ -1,4 +1,4 @@
-#include <ros2/flow/gl/VisualParams.h>
+#include <ros2/flow/data/VisualParams.h>
 #include <vector>
 #include <GL/glu.h>
 #include <ros2/flow/type/Mat.h>

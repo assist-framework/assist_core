@@ -24,8 +24,8 @@
 #include <ros2/flow/data/DataFileName.h>
 #include <ros2/flow/type/vector.h>
 #include <ros2/flow/type/RigidTypes.h>
-#include <ros2/flow/gl/DisplayFlags.h>
 #include <QListWidget>
+#include <ros2/flow/data/VisualParams.h>
 
 namespace ros2::flow::qt {
 
@@ -258,65 +258,6 @@ public:
     QStandardItemModel * m_model;
 //    QLabel * m_quatLabel;
 
-};
-
-
-class VisualParamsWidget : public QListWidget {
-    Q_OBJECT
-public:
-
-    typedef Data<flow::gl::VisualParams> MyData;
-
-    VisualParamsWidget(flow::qt::DataWidget * parent,const MyData & /*data*/)
-    : QListWidget(parent)
-    {
-        QStringList strList;
-            strList << "All" <<
-                       "Visual" <<
-                       "VisualModels" <<
-                       "Behavior" <<
-                       "BehaviorModels" <<
-                       "ForceFields" <<
-                       "InteractionForceFields" <<
-                       "Collision" <<
-                       "CollisionModels" <<
-                       "BoundingCollisionModels" <<
-                       "Mapping" <<
-                       "Mappings" <<
-                       "MechanicalMappings" <<
-                       "Options" <<
-                       "AdvancedRendering" <<
-                       "WireFrame" <<
-                       "Normals";
-
-        addItems(strList);
-
-        QObject::connect(this, &QListWidget::itemChanged,
-                         parent, &ros2::flow::qt::DataWidget::setWidgetDirty);
-    }
-
-
-    void readFromData(const MyData & data) {
-        const gl::VisualParams & view = data.getValue();
-        for(int i = 0; i < count(); ++i){
-               QListWidgetItem* list_item = item(i);
-               list_item->setFlags(list_item->flags() | Qt::ItemIsUserCheckable);
-               if (view.displayFlags().isVisualActive(i))
-                   list_item->setCheckState(Qt::Checked);
-               else
-                   list_item->setCheckState(Qt::Unchecked);
-
-        }
-    }
-
-    void writeToData(MyData & data) {
-        flow::gl::VisualParams & view = *data.beginEdit();
-        for(int i = 0; i < count(); ++i){
-            QListWidgetItem* list_item = item(i);
-            view.displayFlags().setVisualFlag(i,list_item->checkState() == Qt::Checked);
-        }
-        data.endEdit();
-    }
 };
 
 }

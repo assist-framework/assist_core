@@ -13,52 +13,43 @@
 #include <ros2/flow/gl/VisualFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/gl/DisplayFlags.h>
-#include <ros2/flow/gl/Camera.h>
+#include <ros2/flow/data/DataCamera.h>
 #include <ros2/flow/type/vector.h>
 #include <set>
-
+#include <ros2/flow/data/DataListObject.h>
 
 #if !defined(GLUT_WHEEL_UP)
 #  define GLUT_WHEEL_UP   3
 #  define GLUT_WHEEL_DOWN 4
 #endif
 
-namespace std {
-
-inline std::istream& operator >> ( std::istream& in, std::vector<ros2::flow::BaseObject *> & ) { return in; }
-
-inline std::ostream& operator << ( std::ostream& out, const std::vector<ros2::flow::BaseObject *> & ) { return out; }
-
-inline std::istream& operator >> ( std::istream& in, std::set<ros2::flow::BaseObject *> & ) { return in; }
-
-inline std::ostream& operator << ( std::ostream& out, const std::set<ros2::flow::BaseObject *> & ) { return out; }
-
-
-}
-
 namespace ros2::flow::gl {
 
-class GuiGLUT : public ros2::flow::BaseObject, public ros2::flow::Context::MutationListener {
+class GuiGLUT : public ros2::flow::BaseObject {
 public:
 
-
     Data<bool> d_show;
-    Data<Camera> d_camera;
-    Data<VisualParams> d_params;
-    Data<std::set<ros2::flow::BaseObject *>> d_visuals;
+    Data<Camera> d_camera;    
+    DataCallback c_hidecallback;
 
-    GuiGLUT();
+    GuiGLUT()
+    : d_show(initData(&d_show, true, "show", "Show"))
+    , d_camera(initData(&d_camera, "camera", "Camera")) {
+        d_camera.setOption(DataOption::IN);
+
+        c_hidecallback.addInput(&d_show);
+        c_hidecallback.addCallback([=]() {
+            if (d_show.getValue()) glutShowWindow();
+            else glutHideWindow();
+        });
+
+        m_wid = glutCreateGuiWindow(this);
+   }
 
     virtual ~GuiGLUT() {
-        ros2::flow::helper::Scheduler::removeScheduler(this);
+//        ros2::flow::helper::Scheduler::removeScheduler(this);
+        glutDestroyWindow(m_wid);
     }
-
-//    void update();
-
-//    void openWindow();
-
-//    void closeWindow();
 
     void initVisual() {
         glEnableClientState(GL_VERTEX_ARRAY);
@@ -126,30 +117,9 @@ public:
     }
 
     void display() {
-        flow::gl::BoundingBox bbox;
-        for (auto it = m_visuals.begin();it != m_visuals.end();it++) {
-            it->second->computeBBox(&bbox);
-        }
-
-        GLint viewport[4];
-        glGetIntegerv( GL_VIEWPORT, viewport );
-        unsigned width = viewport[2];
-        unsigned height = viewport[3]; //*/
-
-        if (bbox.norm() > 1.2 * d_camera.getValue().getSimulationSize()) {
-            d_camera.beginEdit()->resetCamera(bbox);
-        }
-
         glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
 
-        glViewport(0, 0, width, height);
-        glMatrixMode   ( GL_PROJECTION );  // Select The Projection Matrix
-        glLoadIdentity ( );                // Reset The Projection Matrix
-        gluPerspective ( 40, (GLdouble)width / (GLdouble)height, 0.001*d_camera.getValue().getSimulationSize(), 100.0*d_camera.getValue().getSimulationSize() );
-
-        d_camera.getValue().draw(&d_params.getValue());
-        for (auto it=m_visuals.cbegin();it!=m_visuals.cend();it++)
-            it->second->draw(&d_params.getValue());
+        d_camera.getValue().draw();
 
         glutSwapBuffers();
 
@@ -186,46 +156,9 @@ public:
         d_camera.endEdit();
     }
 
-//    void setContext(Context * c) override {
-//        ros2::flow::BaseObject::setContext(c);
-//        c->addListener(this);
-
-//    }
-
-    void notifyObjectCreated(flow::BaseObject * o) {
-        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o);
-        if (v!=NULL) {
-            m_visuals[o] = v;
-            v->init();
-//            v->initVisual();
-
-            d_visuals.beginEdit()->insert(v.get());
-            d_visuals.endEdit();
-        }
-    }
-
-    void notifyObjectDeleted(flow::BaseObject * o) {
-        auto it = m_visuals.find(o);
-        if (it==m_visuals.cend()) return;
-
-        d_visuals.beginEdit()->erase(it->second.get());
-        d_visuals.endEdit();
-
-        m_visuals.erase(it);
-    }
-
-    void notifyDataRegistered(flow::BaseData * ) {}
-
-    void notifyDataUnRegistered(flow::BaseData * ) {}
-
-    void notifyConnected(flow::BaseData * ,flow::BaseData * ) {}
-
-    void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) {}
-
 private:
-    std::map<ros2::flow::BaseObject*, flow::gl::BaseVisualModel::SPtr> m_visuals;
-//    unsigned m_window_width;
-//    unsigned m_window_height;
+    static int glutCreateGuiWindow(GuiGLUT*);
+    int m_wid;
 };
 
 }

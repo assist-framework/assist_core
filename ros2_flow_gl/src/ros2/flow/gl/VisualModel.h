@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/gl/VisualParams.h>
+#include <ros2/flow/data/VisualParams.h>
 #include <ros2/flow/type/BoundingBox.h>
 #include <ros2/flow/gl/GlEvent.h>
 
@@ -14,9 +14,7 @@ public:
 
     virtual BaseObject * getOwner() { return this; }
 
-    virtual void draw(const VisualParams * /*flag*/) = 0;
-
-    virtual void initVisual() {}
+    virtual void draw() = 0;
 
     virtual void computeBBox(BoundingBox * /*boox*/) = 0;
 
@@ -36,15 +34,11 @@ public:
 
     VisualModel(OBJECT * obj) : m_object(obj) {}
 
-    virtual void draw(OBJECT * obj, const VisualParams * /*flag*/) = 0;
+    virtual void draw(OBJECT * obj) = 0;
 
     virtual void computeBBox(OBJECT * obj, BoundingBox * /*boox*/) = 0;
 
-    virtual void initVisual(OBJECT * /*obj*/) {}
-
-    void initVisual() override { initVisual(m_object); }
-
-    void draw(const VisualParams * flag) override { draw(m_object,flag); }
+    void draw() override { draw(m_object); }
 
     void computeBBox(BoundingBox * bbox) override { computeBBox(m_object,bbox); }
 
