@@ -108,6 +108,10 @@ bool Context::loadXML(const std::string & filename,ros2::flow::Context::SPtr & c
         dsrc->addOutput(ddst);
     }
 
+    for (auto it=ctx->getObjects().cbegin();it!=ctx->getObjects().cend();it++) {
+        (*it)->init();
+    }
+
     return true;
 }
 

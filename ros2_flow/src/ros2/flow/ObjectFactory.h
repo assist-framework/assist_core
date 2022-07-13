@@ -26,7 +26,11 @@ class New : public T::SPtr {
     typedef typename T::SPtr SPtr;
 public:
     template<class ... Args>
-    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {}
+    New(Args&& ... args) : SPtr( new T(std::forward<Args>(args)...) ) {
+        this->get()->m_className = helper::NameDecoder::decodeClassName(typeid(T));
+        this->get()->m_templateName = helper::NameDecoder::decodeTemplateName(typeid(T));
+        this->get()->d_name.setValue(this->get()->m_className + std::to_string((long)this->get()));
+    }
 };
 
 class ObjectFactory {
@@ -54,8 +58,10 @@ public:
             BaseObject::SPtr  res = _creator();
             if (res == NULL) return NULL;
 
-            res->m_className = desc->className;//helper::NameDecoder::decodeClassName(typeid(res.get()));
-            res->m_templateName = desc->templateName;//helper::NameDecoder::decodeTemplateName(typeid(res.get()));
+//            auto itname = desc->attributes.find("name");
+//            if (itname==desc->attributes.cend()) {
+//                desc->attributes["name"] = res->getClassName() + std::to_string((long)res.get());
+//            }
 
             for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
                 res->setAttribute(it->first.c_str(),it->second.c_str());

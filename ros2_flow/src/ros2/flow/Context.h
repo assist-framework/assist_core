@@ -56,7 +56,7 @@ public:
         m_objects.insert(obj);
 
 //        obj->setContext(this);
-        obj->init();
+//        obj->init();
 
         notifyObjectCreated(obj.get());
 
