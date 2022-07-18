@@ -106,6 +106,7 @@ public:
         INOUT = IN|OUT,
         ADVANCED = 1<<2,
         NO_SAVE = 1<<3,
+        NO_DISCONNECT_ON_EDIT = 1<<3,
     } DATA_OPTION;
 
 };
