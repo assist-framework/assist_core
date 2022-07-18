@@ -34,8 +34,7 @@ public :
     : BaseData(init.m_name, init.m_help,init.m_object)
     , m_value(init.m_val)
     , m_link(NULL)
-    , m_edited(false)
-    , m_local(true) {}
+    , m_edited(false) {}
 
     virtual ~Data() {
         disconnect();
@@ -118,11 +117,7 @@ public :
     }
 
     virtual const T & getValue() const {
-        if (m_link) {
-            if (m_local) return m_value;
-            else return m_link->getValue();
-        }
-
+        if (m_link) return m_link->getValue();
         return m_value;
     }
 
@@ -130,11 +125,8 @@ public :
         if (m_link) {
             m_value = m_link->getValue();
 
-            if (m_option&DataOption::NO_DISCONNECT_ON_EDIT) m_local = true;
-            else {
-                delInput(m_link);
-                m_link = NULL;// unlink wait for another notification to relink
-            }
+            delInput(m_link);
+            m_link = NULL;// unlink wait for another notification to relink
         }
 
         m_edited = true;
@@ -144,11 +136,6 @@ public :
 
     void endEdit() {
         notifyEndEdit();
-    }
-
-    void notifyEndEdit() override {
-        m_local = false;
-        BaseData::notifyEndEdit();
     }
 
     inline std::string getLinkPath() const {
@@ -176,7 +163,6 @@ protected:
     T m_value;
     Data<T> * m_link;
     bool m_edited;
-    bool m_local;
 };
 
 }

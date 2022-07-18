@@ -64,11 +64,20 @@ public :
 
 
     void disconnect() {
-        auto toDeleteOut = m_outputs;
-        for (auto it=toDeleteOut.begin();it!=toDeleteOut.end();it++) delOutput(*it);
+        std::set<DDGNode*> toDeleteOut = m_outputs;
+        std::set<DDGNode*> toDeleteIn = m_inputs;
+        m_outputs.clear();
+        m_inputs.clear();
 
-        auto toDeleteIn = m_inputs;
-        for (auto it=toDeleteIn.begin();it!=toDeleteIn.end();it++) delInput(*it);
+        for (auto it=toDeleteOut.begin();it!=toDeleteOut.end();it++) {
+            (*it)->delInput(this);
+            notify_delOutput(*it);
+        }
+
+        for (auto it=toDeleteIn.begin();it!=toDeleteIn.end();it++) {
+            (*it)->delOutput(this);
+            notify_delInput(*it);
+        }
     }
 
     const std::set<DDGNode*> & getInputs() {
@@ -106,7 +115,6 @@ public:
         INOUT = IN|OUT,
         ADVANCED = 1<<2,
         NO_SAVE = 1<<3,
-        NO_DISCONNECT_ON_EDIT = 1<<3,
     } DATA_OPTION;
 
 };
@@ -133,11 +141,7 @@ public:
 
     virtual ~BaseData();
 
-    inline const std::string & getName() const { return m_name; }
-
     virtual void setValue( const char *) = 0;
-
-    BaseObject * getOwner() const { return m_owner; }
 
     virtual void endEdit() = 0;
 
@@ -145,11 +149,15 @@ public:
 
     virtual std::string getLinkPath() const = 0;
 
+    virtual bool isLinked() const = 0;
+
+    inline const std::string & getName() const { return m_name; }
+
     std::string getPath() const;
 
     virtual bool isModified() const { return true; }
 
-    virtual bool isLinked() const = 0;
+    BaseObject * getOwner() const { return m_owner; }
 
     DataOption::DATA_OPTION getOption() {
         return m_option;
