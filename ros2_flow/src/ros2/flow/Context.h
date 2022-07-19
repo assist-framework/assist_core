@@ -18,10 +18,6 @@ public:
         virtual void notifyDataRegistered(flow::BaseData * ) = 0;
 
         virtual void notifyDataUnRegistered(flow::BaseData * ) = 0;
-
-        virtual void notifyConnected(flow::BaseData * ,flow::BaseData * ) = 0;
-
-        virtual void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) = 0;
     };
 
     friend class BaseObject;
@@ -87,31 +83,7 @@ public:
 
         //synchronize the listener with the model
         for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            l->notifyObjectCreated((*it).get());            
-        }
-
-//        //synchronize data
-//        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-//            for (auto itd=(*it)->getDataFields().cbegin();itd!=(*it)->getDataFields().cend();itd++) {
-//                l->notifyDataRegistered((*it).get(),(*itd));
-//            }
-//        }
-
-        //synchronize connections
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            for (auto itd=(*it)->getDataFields().cbegin();itd!=(*it)->getDataFields().cend();itd++) {
-                if (flow::BaseData * d_src = dynamic_cast<flow::BaseData*>(*itd)) {
-                    for (auto itc=d_src->getInputs().cbegin();itc!=d_src->getInputs().cend();itc++) {
-                        if (flow::BaseData * d_dst = dynamic_cast<flow::BaseData*>(*itc))
-                            l->notifyConnected(d_src,d_dst);
-                    }
-
-                    for (auto itc=d_src->getOutputs().cbegin();itc!=d_src->getOutputs().cend();itc++) {
-                        if (flow::BaseData * d_dst = dynamic_cast<flow::BaseData*>(*itc))
-                            l->notifyConnected(d_dst,d_src);
-                    }
-                }
-            }
+            l->notifyObjectCreated((*it).get());
         }
     }
 
@@ -145,15 +117,15 @@ private:
             (*it)->notifyDataUnRegistered(d);
     }
 
-    void notifyConnected(flow::BaseData * d1,flow::BaseData * d2) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyConnected(d1,d2);
-    }
+//    void notifyConnected(flow::BaseData * d1,flow::BaseData * d2) {
+//        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+//            (*it)->notifyConnected(d1,d2);
+//    }
 
-    void notifyDisconnected(flow::BaseData * d1,flow::BaseData * d2) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyDisconnected(d1,d2);
-    }
+//    void notifyDisconnected(flow::BaseData * d1,flow::BaseData * d2) {
+//        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+//            (*it)->notifyDisconnected(d1,d2);
+//    }
 };
 
 }

@@ -10,33 +10,13 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 : m_owner(o)
 , m_name(name)
 , m_help(help)
-, m_option(DataOption::INOUT) {
+, m_option(DataOption::INOUT)
+, m_edited(false) {
     o->registerData(this);
-}
-
-BaseData::~BaseData() {
-    disconnect();
-    setOwner(NULL);
 }
 
 std::string BaseData::getPath() const {
     return getOwner()->getPathName() + "." + this->getName();
-}
-
-void BaseData::notify_connect(ros2::flow::BaseData * d) {
-    if (m_owner==NULL) return;
-//    if (m_owner->getContext()==NULL) return;
-
-//    m_owner->getContext()->notifyConnected(this,d);
-    Context::getRootContext()->notifyConnected(this,d);
-}
-
-void BaseData::notify_disconnect(ros2::flow::BaseData * d) {
-    if (m_owner==NULL) return;
-//    if (m_owner->getContext()==NULL) return;
-
-//    m_owner->getContext()
-    Context::getRootContext()->notifyDisconnected(this,d);
 }
 
 void BaseData::setOwner(BaseObject * owner) {

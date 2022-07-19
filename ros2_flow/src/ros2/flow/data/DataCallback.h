@@ -7,8 +7,23 @@ namespace ros2 {
 
 namespace flow {
 
-class DataCallback : public DDGNode {
+class DataCallback : public BaseData::DataListener {
 public:
+
+    DataCallback() {}
+
+    virtual ~DataCallback() {
+        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
+            (*it)->delListener(this);
+    }
+
+    void addInput(BaseData* data) {
+        if (m_data.find(data) != m_data.cend()) return;
+
+        m_data.insert(data);
+        data->addListener(this);
+    }
+
     /// Create a DataCallback object associated with multiple Data.
     void addInputs(std::initializer_list<BaseData*> data) {
         for(BaseData* d : data)
@@ -38,14 +53,15 @@ public:
         }
     }
 
-    bool acceptInput(DDGNode * /*in*/) override { return true; }
+//    bool acceptInput(DDGNode * /*in*/) override { return true; }
 
-    bool acceptOutput(DDGNode * /*out*/) override { return false; }
+//    bool acceptOutput(DDGNode * /*out*/) override { return false; }
 
 //    std::string getValueTypeString() const { return "DataCallback"; }
 
 private:
     bool m_updating {false};
+    std::set<BaseData*> m_data;
     std::vector<std::function<void()>> m_callbacks;
 };
 

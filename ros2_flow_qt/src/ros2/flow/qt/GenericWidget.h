@@ -11,7 +11,7 @@ public:
     typedef WIDGET MyWidget;
 
     GenericDataWidget(QWidget* parent,MyData* d)
-    : DataWidget(parent)
+    : DataWidget(parent,d)
     , m_data(d) {
         m_widget = new MyWidget(this, *m_data);
         m_widget->setParent(this);
@@ -22,12 +22,12 @@ public:
         setMinimumHeight(m_widget->height());
         setMinimumWidth(m_widget->width());
 
-        m_data->addOutput(this);
+//        m_data->addOutput(this);
     }
 
-    virtual ~GenericDataWidget() {
-        delInput(m_data);
-    }
+//    virtual ~GenericDataWidget() {
+//        delInput(m_data);
+//    }
 
     virtual void readFromData() override {
         m_widget->readFromData(*m_data);
