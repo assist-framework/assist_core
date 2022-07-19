@@ -10,17 +10,21 @@ namespace flow {
 class DataCallback : public BaseData::DataListener {
 public:
 
-    DataCallback() {}
+//    DataCallback() {}
 
-    virtual ~DataCallback() {
-        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
-            (*it)->delListener(this);
+//    virtual ~DataCallback() {
+//        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
+//            (*it)->delListener(this);
+//    }
+
+    void notifyDelete() override {
+//        m_data.erase(data);
     }
 
     void addInput(BaseData* data) {
-        if (m_data.find(data) != m_data.cend()) return;
+//        if (m_data.find(data) != m_data.cend()) return;
 
-        m_data.insert(data);
+//        m_data.insert(data);
         data->addListener(this);
     }
 
@@ -61,7 +65,7 @@ public:
 
 private:
     bool m_updating {false};
-    std::set<BaseData*> m_data;
+//    std::set<BaseData*> m_data;
     std::vector<std::function<void()>> m_callbacks;
 };
 

@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/ObjectFactory.h>
+
 
 namespace ros2::flow {
 
@@ -13,11 +13,6 @@ public:
 
         virtual void notifyObjectCreated(flow::BaseObject * o) = 0;
 
-        virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
-
-        virtual void notifyDataRegistered(flow::BaseData * ) = 0;
-
-        virtual void notifyDataUnRegistered(flow::BaseData * ) = 0;
     };
 
     friend class BaseObject;
@@ -38,53 +33,44 @@ public:
         return NULL;
     }
 
-    BaseObject * getObject(std::string name) {
-        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
-            if ((*it)->getName() == name) return (*it).get();
-        }
-        return NULL;
-    }
+//    BaseObject * getObject(std::string name) {
+//        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+//            if ((*it)->getName() == name) return (*it).get();
+//        }
+//        return NULL;
+//    }
 
-    flow::BaseObject * createObject(flow::BaseObjectDescription * arg) {
-        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(arg);
-        if (obj == NULL) return NULL;
+//    flow::BaseObject * createObject(flow::BaseObjectDescription * arg) {
+//        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(arg);
+//        if (obj == NULL) return NULL;
 
-        m_objects.insert(obj);
+//        m_objects.insert(obj);
 
-//        obj->setContext(this);
-//        obj->init();
+////        obj->setContext(this);
+////        obj->init();
 
-        notifyObjectCreated(obj.get());
+//        notifyObjectCreated(obj.get());
 
-        return obj.get();
-    }
+//        return obj.get();
+//    }
 
-    void deleteObject(flow::BaseObject * o) {
-        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
-            if ((*it).get() == o) {
-                m_objects.erase(it);
-                return;
-            }
-        }
-    }
+//    void deleteObject(flow::BaseObject * o) {
+//        for (auto it=m_objects.begin();it!=m_objects.end();it++) {
+//            if ((*it).get() == o) {
+//                m_objects.erase(it);
+//                return;
+//            }
+//        }
+//    }
 
-    void clear() {
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            deleteObject((*it).get());
-        }
-    }
-
-    static bool loadXML(const std::string & fn,Context::SPtr & ctx);
-    
-    static bool saveXML(const std::string & fn,Context::SPtr & ctx);
+//    void clear() {
+//        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+//            deleteObject((*it).get());
+//        }
+//    }
 
     void addListener(MutationListener * l) {
         m_listeners.insert(l);
-
-        //synchronize the listener with the model
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            l->notifyObjectCreated((*it).get());
-        }
     }
 
     void removeListener(MutationListener * l) {
@@ -102,30 +88,6 @@ private:
             (*it)->notifyObjectCreated(o);
     }
 
-    void notifyObjectDeleted(flow::BaseObject * o) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyObjectDeleted(o);
-    }
-
-    void notifyDataRegistered(flow::BaseData * d) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyDataRegistered(d);
-    }
-
-    void notifyDataUnRegistered(flow::BaseData * d) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyDataUnRegistered(d);
-    }
-
-//    void notifyConnected(flow::BaseData * d1,flow::BaseData * d2) {
-//        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-//            (*it)->notifyConnected(d1,d2);
-//    }
-
-//    void notifyDisconnected(flow::BaseData * d1,flow::BaseData * d2) {
-//        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-//            (*it)->notifyDisconnected(d1,d2);
-//    }
 };
 
 }

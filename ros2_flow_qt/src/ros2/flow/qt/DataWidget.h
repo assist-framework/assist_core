@@ -23,6 +23,10 @@ public:
         m_data->delListener(this);
     }
 
+    void notifyDelete() override {
+        delete this;
+    }
+
     void notifyEndEdit() override {
         m_dirty = true;
         update();

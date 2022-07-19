@@ -33,6 +33,8 @@ public:
     class DataListener {
     public:
 
+        virtual void notifyDelete() = 0;
+
         virtual void notifyEndEdit() = 0;
 
         virtual void notifyConnected(BaseData * ) {}
@@ -71,7 +73,12 @@ public:
             notify_disconnect(*it);
         }
 
+        //it will unregister the data (and delete widgets)
         setOwner(NULL);
+
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
+            (*it)->notifyDelete();
+        }
     }
 
     virtual void setValue( const char *) = 0;

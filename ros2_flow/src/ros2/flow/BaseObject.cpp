@@ -10,14 +10,12 @@ BaseObject::~BaseObject() {
         unregisterData(*it);
     }
 
-//    if (m_context)
-//        m_context
-    Context::getRootContext()->notifyObjectDeleted(this);
-}
+//    Context::getRootContext()->notifyObjectDeleted(this);
 
-//void BaseObject::setContext(Context * c) {
-//    m_context = c;
-//}
+    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
+        (*it)->notifyDelete();
+    }
+}
 
 void BaseObject::registerData(BaseData * d) {
     if (m_vecData.find(d) != m_vecData.end()) return;
@@ -32,18 +30,21 @@ void BaseObject::registerData(BaseData * d) {
     m_vecData.insert(d);
     d->setOwner(this);
 
-//    if (m_context)
-//        m_context
-    Context::getRootContext()->notifyDataRegistered(d);
+    std::cout << "SZ LIST = " << m_listeners.size() << std::endl;
+
+    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
+        std::cout << "POPO" << std::endl;
+        (*it)->notifyDataRegistered(d);
+    }
 }
 
 void BaseObject::unregisterData(BaseData * d) {
     auto it = m_vecData.find(d);
     if (it == m_vecData.end()) return;
 
-//    if (m_context)
-//        m_context
-    Context::getRootContext()->notifyDataUnRegistered(d);
+    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
+        (*it)->notifyDataUnRegistered(d);
+    }
 
     m_vecData.erase(d);
 
