@@ -34,6 +34,7 @@ public:
     }
 
     virtual void writeToData() override {
+
         m_widget->writeToData(*m_data);
     }
 

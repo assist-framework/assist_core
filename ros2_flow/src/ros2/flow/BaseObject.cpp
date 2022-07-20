@@ -1,18 +1,16 @@
 #include <ros2/flow/BaseObject.h>
+#include <ros2/flow/Context.h>
 
 namespace ros2::flow {
 
 BaseObject::~BaseObject() {
     auto toDelete = m_vecData;
     for (auto it = toDelete.cbegin(); it != toDelete.cend(); it++) {
+        (*it)->disconnect();
         unregisterData(*it);
     }
 
-//    Context::getRootContext()->notifyObjectDeleted(this);
-
-    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-        (*it)->notifyDelete();
-    }
+    Context::getRootContext()->notifyObjectDeleted(this);
 }
 
 void BaseObject::registerData(BaseData * d) {
@@ -28,21 +26,14 @@ void BaseObject::registerData(BaseData * d) {
     m_vecData.insert(d);
     d->setOwner(this);
 
-    std::cout << "SZ LIST = " << m_listeners.size() << std::endl;
-
-    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-        std::cout << "POPO" << std::endl;
-        (*it)->notifyDataRegistered(d);
-    }
+    Context::getRootContext()->notifyDataRegistered(this,d);
 }
 
 void BaseObject::unregisterData(BaseData * d) {
     auto it = m_vecData.find(d);
     if (it == m_vecData.end()) return;
 
-    for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-        (*it)->notifyDataUnRegistered(d);
-    }
+    Context::getRootContext()->notifyDataUnRegistered(this,d);
 
     m_vecData.erase(d);
 

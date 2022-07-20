@@ -11,13 +11,13 @@
 #include <unistd.h>
 #include <dlfcn.h>
 #include <map>
+#include <ros2/flow/Context.h>
 
 namespace ros2::flow::helper {
 
 static std::set<std::string> s_plugins; //<filename,handle>
 static bool s_load_gl_plugins = false;
 static bool s_load_qt_plugins = false;
-static std::set<PluginRepository::Listener*> s_pluginListeners;
 
 void * load_plugin_filename(std::string absolute) {
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
@@ -78,9 +78,8 @@ void PluginRepository::registerPlugin(std::string plugin) {
     if (s_plugins.find(plugin) != s_plugins.end()) return;
 
     s_plugins.insert(plugin);
-    for (auto it=s_pluginListeners.cbegin();it!=s_pluginListeners.cend();it++) {
-        (*it)->pluginLoaded(plugin);
-    }
+
+    Context::getRootContext()->notifyPluginLoaded(plugin);
 }
 
 void PluginRepository::getLoadedPlugins(std::vector<std::string> & plugins) {
@@ -91,14 +90,6 @@ void PluginRepository::getLoadedPlugins(std::vector<std::string> & plugins) {
 void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
 
 void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
-
-void PluginRepository::addListener(PluginRepository::Listener * l) {
-    s_pluginListeners.insert(l);
-}
-
-void PluginRepository::delListener(PluginRepository::Listener * l) {
-    s_pluginListeners.erase(l);
-}
 
 }
 

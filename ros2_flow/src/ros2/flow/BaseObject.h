@@ -19,21 +19,8 @@ class BaseObject {
 
     template<class U> friend class New;
 
-public:
-    class ObjectListener {
-    public:
-
-        virtual void notifyDelete() = 0;
-
-        virtual void notifyDataRegistered(flow::BaseData * ) = 0;
-
-        virtual void notifyDataUnRegistered(flow::BaseData * ) = 0;
-
-    };
-
 private:
     std::set<BaseData *> m_vecData;//must be declared first because it is used in the constructor of data
-    std::set<ObjectListener*> m_listeners;
 
 public:
     typedef std::shared_ptr<BaseObject> SPtr;
@@ -205,14 +192,6 @@ public:
     void registerData(BaseData * d);
 
     void unregisterData(BaseData * d);
-
-    void addListener(ObjectListener* l) {
-        m_listeners.insert(l);
-    }
-
-    void delListener(ObjectListener* l) {
-        m_listeners.erase(l);
-    }
 
 protected:
 

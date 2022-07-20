@@ -28,20 +28,20 @@ public:
 
 };
 
+class BaseData;
+
+class DataListener {
+public:
+
+    virtual void notifyEndEdit() = 0;
+
+    virtual void deleteData(BaseData * d) = 0;
+
+};
+
+
 class BaseData {
 public:
-    class DataListener {
-    public:
-
-        virtual void notifyDelete() = 0;
-
-        virtual void notifyEndEdit() = 0;
-
-        virtual void notifyConnected(BaseData * ) {}
-
-        virtual void notifyDisconnected(BaseData * ) {}
-
-    };
 
     class BaseInitData {
     public:
@@ -61,25 +61,7 @@ public:
 
     BaseData(const std::string & name, const std::string & help, BaseObject * o);
 
-    virtual ~BaseData() {
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            (*it)->m_outputs.erase(this);
-            notify_disconnect(*it);
-        }
-
-        for (auto it=m_outputs.cbegin();it!=m_outputs.cend();it++) {
-            (*it)->doDelInput(this);
-            (*it)->m_inputs.erase(this);
-            notify_disconnect(*it);
-        }
-
-        //it will unregister the data (and delete widgets)
-        setOwner(NULL);
-
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-            (*it)->notifyDelete();
-        }
-    }
+    virtual ~BaseData();
 
     virtual void setValue( const char *) = 0;
 
@@ -178,6 +160,8 @@ public:
         m_listeners.erase(l);
     }
 
+    void disconnect();
+
 protected:
     BaseObject * m_owner;
     std::string m_name;
@@ -193,17 +177,9 @@ protected:
 
     virtual bool doDelInput(BaseData * ) = 0;
 
-    void notify_connect(ros2::flow::BaseData * d) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-            (*it)->notifyConnected(d);
-        }
-    }
+    void notify_connect(ros2::flow::BaseData * d);
 
-    void notify_disconnect(ros2::flow::BaseData * d) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-            (*it)->notifyDisconnected(d);
-        }
-    }
+    void notify_disconnect(ros2::flow::BaseData * d);
 
 };
 

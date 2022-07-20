@@ -7,25 +7,21 @@ namespace ros2 {
 
 namespace flow {
 
-class DataCallback : public BaseData::DataListener {
+class DataCallback : public DataListener {
 public:
 
-//    DataCallback() {}
+    virtual ~DataCallback() {
+        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
+            (*it)->delListener(this);
+    }
 
-//    virtual ~DataCallback() {
-//        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
-//            (*it)->delListener(this);
-//    }
-
-    void notifyDelete() override {
-//        m_data.erase(data);
+    void deleteData(BaseData* data) {
+        data->delListener(this);
     }
 
     void addInput(BaseData* data) {
-//        if (m_data.find(data) != m_data.cend()) return;
-
-//        m_data.insert(data);
         data->addListener(this);
+        m_data.insert(data);
     }
 
     /// Create a DataCallback object associated with multiple Data.
@@ -57,15 +53,9 @@ public:
         }
     }
 
-//    bool acceptInput(DDGNode * /*in*/) override { return true; }
-
-//    bool acceptOutput(DDGNode * /*out*/) override { return false; }
-
-//    std::string getValueTypeString() const { return "DataCallback"; }
-
 private:
     bool m_updating {false};
-//    std::set<BaseData*> m_data;
+    std::set<BaseData*> m_data;
     std::vector<std::function<void()>> m_callbacks;
 };
 

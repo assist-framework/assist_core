@@ -13,6 +13,7 @@ static std::map<void*,std::function<void()> > s_cleanup;
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock=0;
 std::atomic<int> s_running;
+std::thread::id s_maintThreadId;
 
 static std::vector<Scheduler::SchedulingFunction> m_functions_async;
 
@@ -63,6 +64,7 @@ void Scheduler::removeScheduler(void *key) {
 void Scheduler::start() {
     s_running = 1;
     s_lock = 0;
+    s_maintThreadId = std::this_thread::get_id();
 
     for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
         it->second.m_update_timer = clock();
@@ -98,9 +100,13 @@ void Scheduler::start() {
 }
 
 void Scheduler::executeAsync(SchedulingFunction f) {
-    lock();
-    m_functions_async.push_back(f);
-    unlock();
+    if (std::this_thread::get_id() == s_maintThreadId) {
+        f();
+    } else {
+        lock();
+        m_functions_async.push_back(f);
+        unlock();
+    }
 }
 
 void Scheduler::stop() {

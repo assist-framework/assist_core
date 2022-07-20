@@ -4,6 +4,7 @@
 #include <iostream>
 #include <unistd.h>
 #include <string.h>
+#include <ros2/flow/Context.h>
 
 namespace ros2::flow::helper {
 
@@ -70,6 +71,8 @@ std::string FileRepository::getRelativePath(const std::string & fn) {
 
 void FileRepository::setScenePath(const std::string fn) {
     s_scenePath = getFullPath(fn);
+
+    Context::getRootContext()->notifySceneChanged(s_scenePath);
 }
 
 std::string FileRepository::getScenePath() {

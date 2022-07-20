@@ -29,8 +29,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
 
     TiXmlElement * rootElement = doc.RootElement ();
 
-    auto objects = ctx->getObjects();
-    objects.clear();
+    ctx->clear();
 
     //load plugins
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
@@ -69,7 +68,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
         }
-        objects.push_back(obj);
+        ctx->addObject(obj);
 
         for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
             std::string dataName = it->first;
@@ -95,7 +94,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
             continue;
         }
 
-        auto object = getObjectFromName(objdata[0],objects);
+        auto object = ctx->findObject(objdata[0]);
         if (object == NULL) {
             std::cerr << "Destination object in link does not exists " << objdata[0] << std::endl;
             continue;
@@ -112,7 +111,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
         dsrc->addOutput(ddst);
     }
 
-    for (auto it=objects.cbegin();it!=objects.cend();it++) {
+    for (auto it=ctx->getObjects().cbegin();it!=ctx->getObjects().cend();it++) {
         (*it)->init();
     }
 

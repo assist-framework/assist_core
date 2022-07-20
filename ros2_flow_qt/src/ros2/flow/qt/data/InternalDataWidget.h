@@ -24,11 +24,14 @@ public :
     QDataWidget(ros2::flow::BaseData * data,QWidget * parent)
     : QGroupBox(data->getName().c_str(),parent)
     , m_data(data) {
+        m_name = m_data->getName();
+        m_value_type = m_data->getValueTypeString();
+
         setLayout(new QVBoxLayout);
         setPalette(Qt::transparent);
         layout()->setAlignment(Qt::AlignCenter);
         m_widget = NULL;
-        visibleWidget();
+        visibleWidget();        
     }
 
     virtual ~QDataWidget() {
@@ -69,15 +72,16 @@ public :
     }
 
     std::string getName() {
-        return m_data->getName();
+        return m_name;
     }
 
     std::string getValueTypeString() {
-        return m_data->getValueTypeString();
+        return m_value_type;
     }
 
 private:
-
+    std::string m_name;
+    std::string m_value_type;
     ros2::flow::BaseData * m_data;
     QWidget * m_widget;
 
