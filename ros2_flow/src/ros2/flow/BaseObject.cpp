@@ -10,7 +10,7 @@ BaseObject::~BaseObject() {
         unregisterData(*it);
     }
 
-    Context::getRootContext()->notifyObjectDeleted(this);
+//    Context::getRootContext()->notifyObjectDeleted(this);
 }
 
 void BaseObject::registerData(BaseData * d) {
