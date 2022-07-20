@@ -117,7 +117,7 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
 }
 
 
-bool XmlLoader::saveXML(const std::string & filename,std::vector<flow::BaseObject::SPtr> & ctx) {
+bool XmlLoader::saveXML(const std::string & filename,const std::vector<flow::BaseObject::SPtr> & ctx) {
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");

@@ -12,7 +12,7 @@
 #include <QTextEdit>
 #include <QTabWidget>
 #include <QScrollArea>
-
+#include <ros2/flow/BaseObject.h>
 #include <ros2/flow/qt/DataWidgetFactory.h>
 
 namespace ros2::flow::qt {

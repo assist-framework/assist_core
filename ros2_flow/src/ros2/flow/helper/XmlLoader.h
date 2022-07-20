@@ -14,7 +14,7 @@ public:
 
     static bool loadXML(const std::string & fn,std::vector<flow::BaseObject::SPtr> & ctx);
 
-    static bool saveXML(const std::string & fn,std::vector<flow::BaseObject::SPtr> & ctx);
+    static bool saveXML(const std::string & fn,const std::vector<flow::BaseObject::SPtr> & ctx);
 
 };
 

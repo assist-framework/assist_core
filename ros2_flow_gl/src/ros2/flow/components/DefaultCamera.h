@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/Context.h>
 #include <ros2/flow/gl/VisualModel.h>
 #include <ros2/flow/gl/VisualFactory.h>
 #include <ros2/flow/data/DataCallback.h>
@@ -12,7 +11,7 @@
 
 namespace ros2::flow::gl {
 
-class DefaultCamera : public ros2::flow::BaseObject, public ros2::flow::Context::MutationListener, public gl::CameraObject {
+class DefaultCamera : public ros2::flow::BaseObject, public gl::CameraObject {
 public:
 
     Data<Camera> d_camera;
@@ -27,8 +26,6 @@ public:
         d_camera.setOption(DataOption::OUT);
 //        d_params.setOption(DataOption::OUT);
         d_visuals_list.setOption(DataOption::OUT);
-
-        Context::getRootContext()->addListener(this);
     }
 
 
@@ -136,10 +133,10 @@ public:
     }
 
 
-    void notifyObjectCreated(flow::BaseObject * o) {
+    void notifyObjectCreated(flow::BaseObject::SPtr o) {
         flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o);
         if (v!=NULL) {
-            m_visuals[o] = v;
+            m_visuals[o.get()] = v;
             v->init();
 //            v->initVisual();
 
@@ -167,7 +164,7 @@ public:
     void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) {}
 
 private:
-    std::map<ros2::flow::BaseObject*, flow::gl::BaseVisualModel::SPtr> m_visuals;
+    std::map<ros2::flow::BaseObject *, flow::gl::BaseVisualModel::SPtr> m_visuals;
 
     int m_mouse_x;
     int m_mouse_y;
