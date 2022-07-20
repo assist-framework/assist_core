@@ -114,9 +114,9 @@ void QtScheduler::qt_stop() {
 //    }
 }
 
-//void QtScheduler::synchronize() {
-//    while (! s_functions.empty()) usleep(10);
-//}
+void QtScheduler::synchronize() {
+    while (! s_functions.empty()) usleep(10);
+}
 
 
 }

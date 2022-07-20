@@ -184,7 +184,6 @@ public:
         m_dataWidgets.insert(dw);
         dw->exportWidget();
         m_scrollAreaContent->layout()->addWidget(dw);
-//        dw->setStatus(EXPORTED);
         return dw;
     }
 

@@ -18,7 +18,7 @@ inline BaseObject::SPtr getObjectFromName(std::string name,const std::vector<flo
 }
 
 
-bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObject::SPtr> & ctx) {
+bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
@@ -28,6 +28,9 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
     ros2::flow::helper::FileRepository::setScenePath(filename);
 
     TiXmlElement * rootElement = doc.RootElement ();
+
+    auto objects = ctx->getObjects();
+    objects.clear();
 
     //load plugins
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
@@ -66,7 +69,7 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
         }
-        ctx.push_back(obj);
+        objects.push_back(obj);
 
         for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
             std::string dataName = it->first;
@@ -92,7 +95,7 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
             continue;
         }
 
-        auto object = getObjectFromName(objdata[0],ctx);
+        auto object = getObjectFromName(objdata[0],objects);
         if (object == NULL) {
             std::cerr << "Destination object in link does not exists " << objdata[0] << std::endl;
             continue;
@@ -109,7 +112,7 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
         dsrc->addOutput(ddst);
     }
 
-    for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+    for (auto it=objects.cbegin();it!=objects.cend();it++) {
         (*it)->init();
     }
 
@@ -117,10 +120,12 @@ bool XmlLoader::loadXML(const std::string & filename,std::vector<flow::BaseObjec
 }
 
 
-bool XmlLoader::saveXML(const std::string & filename,const std::vector<flow::BaseObject::SPtr> & ctx) {
+bool XmlLoader::saveXML(const std::string & filename, const Context::SPtr &ctx) {
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
+
+    auto objects = ctx->getObjects();
 
     //plugins
     std::vector<std::string> plugins;
@@ -133,7 +138,7 @@ bool XmlLoader::saveXML(const std::string & filename,const std::vector<flow::Bas
     }
 
     //First we export component in order to generate uid for connections
-    for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+    for (auto it=objects.cbegin();it!=objects.cend();it++) {
         BaseObject * object = (*it).get();
         TiXmlElement component(object->getClassName());
 
