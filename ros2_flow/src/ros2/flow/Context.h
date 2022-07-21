@@ -26,13 +26,7 @@ public:
 
 class Context {
 public:
-    typedef std::shared_ptr<Context> SPtr;
-
-    static Context::SPtr & getRootContext() {
-        static Context::SPtr rootCtx = NULL;
-        if (rootCtx == NULL) rootCtx = std::shared_ptr<Context>(new Context());
-        return rootCtx;
-    }
+    static Context * getRootContext();
 
     void addObject(BaseObject::SPtr obj) {
         m_objects.insert(obj);

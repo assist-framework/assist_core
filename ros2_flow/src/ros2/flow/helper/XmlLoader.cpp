@@ -18,7 +18,7 @@ inline BaseObject::SPtr getObjectFromName(std::string name,const std::vector<flo
 }
 
 
-bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
+bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
@@ -119,7 +119,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context::SPtr & ctx) {
 }
 
 
-bool XmlLoader::saveXML(const std::string & filename, const Context::SPtr &ctx) {
+bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");

@@ -12,9 +12,9 @@ namespace ros2::flow::helper {
 class XmlLoader {
 public:
 
-    static bool loadXML(const std::string & fn,Context::SPtr & ctx);
+    static bool loadXML(const std::string & fn, Context *ctx);
 
-    static bool saveXML(const std::string & fn,const Context::SPtr & ctx);
+    static bool saveXML(const std::string & fn,const Context* ctx);
 
 };
 
