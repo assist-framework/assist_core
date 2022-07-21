@@ -6,12 +6,12 @@
 
 namespace ros2::flow {
 
-template <int C>
+template <int C, class T>
 class TRange {
 public:
-    typedef fixed_array<double, C> Value;
+    typedef fixed_array<T, C> Value;
 
-    TRange(const Value & val = Value(), double max = 255, double min = 0, double interval = 1)
+    TRange(const Value & val = Value(), T max = 255, T min = 0, T interval = 1)
     : m_max(max), m_min(min), m_val(val), m_interval(interval) {
         for (unsigned i=0;i<C;i++) setVal(i,val[i]);
     }
@@ -27,34 +27,50 @@ public:
         return out;
     }
 
-    double operator[](int i) const {
+    T operator[](int i) const {
         return m_val[i];
     }
 
-    void setVal(int i, double v) {
+    void setVal(int i, T v) {
         if (v < m_min) v = m_min;
         else if (v > m_max) v = m_max;
         m_val[i] = v;
     }
 
-    double min() const { return m_min; }
+    void setMin( T v) {
+        m_min = v;
+        for(unsigned i=0; i<C; ++i)
+        {
+            if(m_val[i]<m_min) m_val[i] = m_min;
+        }
+    }
 
-    double max() const { return m_max; }
+    void setMax( T v) {
+        m_max = v;
+        for(unsigned i=0; i<C; ++i)
+        {
+            if(m_val[i]>m_max) m_val[i] = m_max;
+        }
+    }
 
-    double interval() const { return m_interval; }
+    T min() const { return m_min; }
+
+    T max() const { return m_max; }
+
+    T interval() const { return m_interval; }
 
 protected:
-    double m_max, m_min;
+    T m_max, m_min;
     Value m_val;
-    double m_interval;
+    T m_interval;
 };
 
-template <>
-class TRange<1> {
+template <class T>
+class TRange<1,T> {
    public:
-    TRange(double val = 0, double max = 255, double min = 0, int interval = 1) : m_max(max), m_min(min), m_val(val), m_interval(interval) {}
+    TRange(T val = 0, T max = 255, T min = 0, int interval = 1) : m_max(max), m_min(min), m_val(val), m_interval(interval) {}
 
-    void setVal(double v) {
+    void setVal(T v) {
         if (v < m_min)
             v = m_min;
         else if (v > m_max)
@@ -67,12 +83,12 @@ class TRange<1> {
 
     operator double() const { return getValue(); }
 
-    double operator=(double v) {
+    T operator=(T v) {
         setVal(v);
         return m_val;
     }
 
-    double operator=(unsigned v) {
+    T operator=(unsigned v) {
         setVal(v);
         return m_val;
     }
@@ -83,32 +99,32 @@ class TRange<1> {
         return true;
     }
 
-    double min() const { return m_min; }
+    T min() const { return m_min; }
 
-    double max() const { return m_max; }
+    T max() const { return m_max; }
 
-    int interval() const { return m_interval; }
+    T interval() const { return m_interval; }
 
-    void setInterval(double min, double max, int interval) const {
+    void setInterval(T min, T max, int interval) const {
         m_min      = min;
         m_max      = max;
         m_interval = interval;
     }
 
-    friend std::istream& operator>>(std::istream& in, TRange<1>& t) {
+    friend std::istream& operator>>(std::istream& in, TRange<1,T>& t) {
         in >> t.m_val;
         return in;
     }
 
     /// Write to an output stream
-    friend std::ostream& operator<<(std::ostream& out, const TRange<1>& t) {
+    friend std::ostream& operator<<(std::ostream& out, const TRange<1,T>& t) {
         out << t.m_val;
         return out;
     }
 
-    double operator[](int /*i*/) const { return m_val; }
+    T operator[](int /*i*/) const { return m_val; }
 
-    void setVal(int /*i*/, double v) {
+    void setVal(int /*i*/, T v) {
         if (v < m_min)
             v = m_min;
         else if (v > m_max)
@@ -118,14 +134,16 @@ class TRange<1> {
     }
 
    protected:
-    mutable double m_max, m_min;
-    double m_val;
-    mutable int m_interval;
+    mutable T m_max, m_min;
+    T m_val;
+    mutable T m_interval;
 };
 
-typedef TRange<1> Range;
-typedef TRange<1> Range1;
-typedef TRange<2> Range2;
-typedef TRange<3> Range3;
+typedef TRange<1,double> Range;
+typedef TRange<1,double> Range1;
+typedef TRange<1,int> intRange1;
+typedef TRange<2,double> Range2;
+typedef TRange<2,int> intRange2;
+typedef TRange<3,double> Range3;
 
 }

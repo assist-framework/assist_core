@@ -6,9 +6,11 @@
 namespace ros2::flow::qt {
 
 int regWidgetsRange = flow::qt::DataWidgetFactory::RegisterClass()
-.add<Data<Range1> , QTrackBarWidget<1> >()
-.add<Data<Range2> , QTrackBarWidget<2> >()
-.add<Data<Range3> , QTrackBarWidget<3> >()
+.add<Data<Range1> , QTrackBarWidget<1,double> >()
+.add<Data<Range2> , QTrackBarWidget<2,double> >()
+.add<Data<Range3> , QTrackBarWidget<3,double> >()
+.add<Data<intRange1> , QTrackBarWidget<1,int> >()
+.add<Data<intRange2> , QTrackBarWidget<2,int> >()
 ;
 
 }

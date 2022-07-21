@@ -8,11 +8,11 @@
 
 namespace ros2::flow::qt {
 
-template<int C>
+template<int C,class T>
 class QTrackBarWidget : public QWidget {
 //    Q_OBJECT //Cannot declare a Q_OBJECT as the object is template
 public:
-    typedef Data<TRange<C> > MyData;
+    typedef Data<TRange<C,T> > MyData;
 
     QTrackBarWidget(flow::qt::DataWidget * parent,const MyData & data) : QWidget(parent) {
         m_scale = 1.0 / data.getValue().interval();
@@ -30,7 +30,7 @@ public:
             m_labels.push_back(label);
 
             QSlider * slider = new QSlider( Qt::Horizontal, this);
-            slider->setTickInterval(1);
+            slider->setTickInterval(data.getValue().interval());
             slider->setMinimumHeight(30);
             slider->setRange(data.getValue().min() * m_scale,data.getValue().max() * m_scale);
             slider ->setSliderPosition(data.getValue()[i] * m_scale);
@@ -49,12 +49,12 @@ public:
 
             layout()->addWidget(slidersNamed);
 
-            parent->setFixedSize(300,100*C);
+            parent->setFixedHeight(100*C);
         }
     }
 
     void readFromData(const MyData & data) {
-        const TRange<C> & t = data.getValue();
+        const TRange<C,T> & t = data.getValue();
 
         for (unsigned i=0;i<C;i++) {
             m_slider[i]->setSliderPosition(t[i] * m_scale);
@@ -63,7 +63,7 @@ public:
     }
 
     void writeToData(MyData & data) {
-        TRange<C> & t = *data.beginEdit();
+        TRange<C,T> & t = *data.beginEdit();
         for (unsigned i=0;i<C;i++) {
             double v = m_slider[i]->value() / m_scale;
             t.setVal(i,v);
