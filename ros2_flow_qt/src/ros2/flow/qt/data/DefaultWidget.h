@@ -15,6 +15,7 @@
 #include <QTableView>
 #include <QDialog>
 #include <QCheckBox>
+#include <QTreeView>
 #include <map>
 #include <qfiledialog.h>
 #include <QPushButton>
@@ -59,15 +60,21 @@ public:
 
         m_button = new QPushButton();
         QFileIconProvider icon;
-        m_button->setIcon(icon.icon(QFileIconProvider::Folder));
+        m_button->setIcon(icon.icon(QFileIconProvider::File));
+
+        m_buttonFolder = new QPushButton();
+        QFileIconProvider iconFolder;
+        m_buttonFolder->setIcon(icon.icon(QFileIconProvider::Folder));
 
         layout->addWidget(m_edit);
         layout->addWidget(m_button);
+        layout->addWidget(m_buttonFolder);
 
         this->setLayout(layout);
 
         QObject::connect(m_edit, &QLineEdit::textChanged, parent, &DataWidget::setWidgetDirty);
-        QObject::connect(m_button, &QPushButton::clicked, this, &QDataFilename::open);
+        QObject::connect(m_button, &QPushButton::clicked, this, &QDataFilename::openFile);
+        QObject::connect(m_buttonFolder, &QPushButton::clicked, this, &QDataFilename::openFolder);
 
 //        setFixedHeight(30);
     }
@@ -81,7 +88,7 @@ public:
     }
 
 public slots:
-    void open() {
+    void openFile() {
         std::string startdir = helper::FileRepository::getParentDirectory(m_edit->text().toStdString());
 
         QString fileName =
@@ -90,8 +97,24 @@ public slots:
                                        QString(startdir.c_str()),
                                        tr("Files (*)"),
                                        0,
-                                       QFileDialog::DontUseNativeDialog
+                                       {QFileDialog::DontUseNativeDialog}
                                        );
+
+        if (!QFileInfo::exists(fileName))
+            return;
+
+        m_edit->setText(fileName);
+    }
+
+    void openFolder() {
+        std::string startdir = helper::FileRepository::getParentDirectory(m_edit->text().toStdString());
+
+        QString fileName =
+                QFileDialog::getExistingDirectory(nullptr,
+                                             tr("Open Lib Scene"),
+                                             QString(startdir.c_str()),
+                                             {QFileDialog::ShowDirsOnly,QFileDialog::DontUseNativeDialog}
+                );
 
         if (!QFileInfo::exists(fileName))
             return;
@@ -102,6 +125,7 @@ public slots:
 private:
     QLineEdit * m_edit;
     QPushButton * m_button;
+    QPushButton * m_buttonFolder;
 };
 
 template<int C,class T>
