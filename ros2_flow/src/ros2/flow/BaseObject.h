@@ -95,17 +95,11 @@ public:
 
         unsigned size() const {
             return m_object->stream.str().length();
-//            m_object->stream.seekg(0, std::ios::end);
-//            int size = m_object->stream.tellg();
-//            m_object->stream.seekg(0, std::ios::beg);
-//            return size;
         }
+
     private:
         BaseObject * m_object;
     };
-
-//private:
-//    Context * m_context;
 
 public:
     mutable InternalStreamOut sout;
@@ -115,10 +109,7 @@ public:
     Data<std::string> d_name;
     Data<bool> d_printLog;
 
-
-
     BaseObject()
-//    : m_context(NULL)
     : sout(this)
     , serr(this)
     , sendl(this)
@@ -184,10 +175,6 @@ public:
     inline std::string getTemplateName() const {
         return m_templateName;
     }
-
-//    virtual void setContext(Context * c);
-
-//    Context * getContext() { return m_context; }
 
     void registerData(BaseData * d);
 

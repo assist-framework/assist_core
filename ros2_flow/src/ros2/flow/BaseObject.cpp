@@ -6,11 +6,10 @@ namespace ros2::flow {
 BaseObject::~BaseObject() {
     auto toDelete = m_vecData;
     for (auto it = toDelete.cbegin(); it != toDelete.cend(); it++) {
-        (*it)->disconnect();
         unregisterData(*it);
     }
 
-//    Context::getRootContext()->notifyObjectDeleted(this);
+    Context::getRootContext()->notifyObjectDeleted(this);
 }
 
 void BaseObject::registerData(BaseData * d) {

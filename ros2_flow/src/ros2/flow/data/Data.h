@@ -35,21 +35,13 @@ public :
     , m_value(init.m_val)
     , m_link(NULL) {}
 
-    std::string getName() const {
-        return m_name;
-    }
-
-    void setName(const char * name) {
-        m_name = name;
-    }
-
-    std::string getValueString() const {
+    std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
     }
 
-    std::string getValueTypeString() const {
+    std::string getValueTypeString() const override {
         return helper::NameDecoder::decodeFullName(typeid(T));
     }
 
@@ -118,10 +110,6 @@ public :
 
     bool isLinked() const override {
         return m_link!=NULL;
-    }
-
-    bool isModified() const override {
-        return m_edited;
     }
 
 protected:

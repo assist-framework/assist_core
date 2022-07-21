@@ -20,13 +20,6 @@ BaseData::~BaseData() {
         (*it)->deleteData(this);
     }
 
-    disconnect();
-
-    //it will unregister the data (and delete widgets)
-    setOwner(NULL);
-}
-
-void BaseData::disconnect() {
     for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
         (*it)->m_outputs.erase(this);
         notify_disconnect(*it);
@@ -37,6 +30,9 @@ void BaseData::disconnect() {
         (*it)->m_inputs.erase(this);
         notify_disconnect(*it);
     }
+
+    //it will unregister the data (and delete widgets)
+    setOwner(NULL);
 }
 
 std::string BaseData::getPath() const {

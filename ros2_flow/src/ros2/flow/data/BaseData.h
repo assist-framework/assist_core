@@ -77,8 +77,6 @@ public:
 
     std::string getPath() const;
 
-    virtual bool isModified() const { return true; }
-
     BaseObject * getOwner() const { return m_owner; }
 
     DataOption::DATA_OPTION getOption() {
@@ -160,7 +158,11 @@ public:
         m_listeners.erase(l);
     }
 
-    void disconnect();
+//    void disconnect();
+
+    bool isModified() const {
+        return m_edited;
+    }
 
 protected:
     BaseObject * m_owner;

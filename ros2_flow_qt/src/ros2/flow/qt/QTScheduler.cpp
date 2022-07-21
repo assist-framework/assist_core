@@ -76,6 +76,7 @@ void QtScheduler::qt_start() {
             if (s_lock == 1) continue;
 
             g_update_mutex.lock();
+
             std::vector<std::function<void()>> functions_copy = s_functions;
             s_functions.clear();
             g_update_mutex.unlock();
@@ -96,17 +97,17 @@ void QtScheduler::qt_start() {
 
 void QtScheduler::qt_execute_async(std::function<void()> f) {
     if (s_app==NULL) qt_start();
-    if (s_QtThread == NULL) return;
+//    if (s_QtThread == NULL) return;
 
-    if (std::this_thread::get_id() == s_QtThread->get_id()) {
-        f();
-    } else {
+//    if (std::this_thread::get_id() == s_QtThread->get_id()) {
+//        f();
+//    } else {
         s_lock = 1;
         g_update_mutex.lock();
         s_functions.push_back(f);
         g_update_mutex.unlock();
         s_lock = 0;
-    }
+//    }
 }
 
 void QtScheduler::qt_stop() {
@@ -119,9 +120,9 @@ void QtScheduler::qt_stop() {
 //    }
 }
 
-void QtScheduler::synchronize() {
+//void QtScheduler::synchronize() {
 //    while (! s_functions.empty()) usleep(10);
-}
+//}
 
 
 }

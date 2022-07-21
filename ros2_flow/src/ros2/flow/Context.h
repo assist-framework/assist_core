@@ -7,7 +7,7 @@ namespace ros2::flow {
 class MultationListener {
 public:
 
-    virtual void notifyObjectCreated(flow::BaseObject::SPtr ) = 0;
+    virtual void notifyObjectCreated(flow::BaseObject * ) = 0;
 
     virtual void notifyObjectDeleted(flow::BaseObject * ) = 0;
 
@@ -36,23 +36,22 @@ public:
 
     void addObject(BaseObject::SPtr obj) {
         m_objects.insert(obj);
-        notifyObjectCreated(obj);
+        notifyObjectCreated(obj.get());
     }
 
     void delObject(BaseObject * obj) {
         for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
             if ((*it).get() == obj) {
-                notifyObjectDeleted(obj);
                 m_objects.erase(it);
                 return;
             }
         }
     }
 
-    BaseObject::SPtr findObject(std::string name) {
+    BaseObject * findObject(std::string name) {
         for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
             if ((*it)->getName() == name) {
-                return (*it);
+                return (*it).get();
             }
         }
         return NULL;
@@ -67,7 +66,7 @@ public:
 
     const std::set<BaseObject::SPtr> & getObjects() const { return m_objects; }
 
-    void notifyObjectCreated(flow::BaseObject::SPtr obj) {
+    void notifyObjectCreated(flow::BaseObject * obj) {
         for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
             (*it)->notifyObjectCreated(obj);
         }
