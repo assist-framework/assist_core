@@ -79,9 +79,9 @@ class TRange<1,T> {
         m_val = v;
     }
 
-    double getValue() const { return m_val; }
+    T getValue() const { return m_val; }
 
-    operator double() const { return getValue(); }
+    operator T() const { return getValue(); }
 
     T operator=(T v) {
         setVal(v);
