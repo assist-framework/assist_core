@@ -54,9 +54,6 @@ public:
     }
 
     void clear() {
-        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
-            notifyObjectDeleted((*it).get());
-        }
         m_objects.clear();
     }
 
