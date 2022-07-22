@@ -20,8 +20,6 @@ public:
 
     virtual void notifyDataDisconnected(BaseData *, BaseData * ) = 0;
 
-    virtual void notifyPluginLoaded(std::string plugin) = 0;
-
     virtual void notifySceneChanged(std::string scene) = 0;
 };
 
@@ -92,12 +90,6 @@ public:
     void notifyDataDisconnected(flow::BaseData * src,flow::BaseData * dst) {
         for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
             (*it)->notifyDataDisconnected(src,dst);
-        }
-    }
-
-    void notifyPluginLoaded(std::string plugin) {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++) {
-            (*it)->notifyPluginLoaded(plugin);
         }
     }
 

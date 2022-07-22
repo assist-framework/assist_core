@@ -76,10 +76,7 @@ void PluginRepository::load_plugin(std::string fileName) {
 
 void PluginRepository::registerPlugin(std::string plugin) {
     if (s_plugins.find(plugin) != s_plugins.end()) return;
-
     s_plugins.insert(plugin);
-
-    Context::getRootContext()->notifyPluginLoaded(plugin);
 }
 
 void PluginRepository::getLoadedPlugins(std::vector<std::string> & plugins) {
