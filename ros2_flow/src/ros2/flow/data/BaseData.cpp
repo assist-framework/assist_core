@@ -26,7 +26,6 @@ BaseData::~BaseData() {
     }
 
     for (auto it=m_outputs.cbegin();it!=m_outputs.cend();it++) {
-        (*it)->doDelInput(this);
         (*it)->m_inputs.erase(this);
         notify_disconnect(*it);
     }

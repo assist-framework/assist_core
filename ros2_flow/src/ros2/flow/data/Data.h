@@ -35,6 +35,13 @@ public :
     , m_value(init.m_val)
     , m_link(NULL) {}
 
+    virtual ~Data() {
+        //the link will acce the m_value of this class so doDelInput if must be called in Data<T> class (not in BaseData)
+        for (auto it=m_outputs.cbegin();it!=m_outputs.cend();it++) {
+            (*it)->doDelInput(this);
+        }
+    }
+
     std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();

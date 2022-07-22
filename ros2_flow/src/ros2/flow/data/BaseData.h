@@ -43,6 +43,9 @@ public:
 class BaseData {
 public:
 
+
+    template<class U> friend class Data;
+
     class BaseInitData {
     public:
         const std::string m_name;
