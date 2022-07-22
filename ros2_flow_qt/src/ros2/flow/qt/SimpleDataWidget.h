@@ -16,8 +16,7 @@ class SimpleDataWidget : public DataWidget {
 public:
 
     SimpleDataWidget(QWidget* parent, BaseData * d)
-    : DataWidget(parent)
-    , m_data(d){
+    : DataWidget(parent,d) {
         setParent(parent);
         m_widget = new QLineEdit(this);
         setLayout(new QVBoxLayout(this));
@@ -32,14 +31,14 @@ public:
         setMinimumHeight(m_widget->height());
         setMinimumWidth(m_widget->width());
 
-        m_data->addOutput(this);
+//        m_data->addOutput(this);
         readFromData();
     }
 
-    //normally no need to do that it's done tin DGNode
-    virtual ~SimpleDataWidget() {
-        delInput(m_data);
-    }
+//    //normally no need to do that it's done tin DGNode
+//    virtual ~SimpleDataWidget() {
+//        delInput(m_data);
+//    }
 
     void readFromData() override {
         m_widget->setText(m_data->getValueString().c_str());
@@ -52,7 +51,6 @@ public:
     }
 
 protected:
-    BaseData * m_data;
     QLineEdit * m_widget;
     bool m_modified;
 };

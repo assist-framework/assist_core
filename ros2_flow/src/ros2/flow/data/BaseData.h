@@ -9,102 +9,11 @@
 #include <memory>
 #include <sstream>
 #include <ros2/flow/type/vector.h>
+#include <functional>
 
 namespace ros2::flow {
 
 class BaseObject;
-
-class DDGNode {
-public :
-
-    virtual ~DDGNode() { disconnect(); }
-
-    virtual void addOutput(DDGNode * out) {
-        if (out == NULL) return;
-        if (m_outputs.find(out) != m_outputs.cend()) return;
-        if (!acceptOutput(out)) return;
-        if (!out->acceptInput(this)) return;
-
-        m_outputs.insert(out);
-        out->addInput(this);
-
-        notify_addOutput(out);
-    }
-
-    virtual void delOutput(DDGNode * out)  {
-        if (m_outputs.find(out) == m_outputs.cend()) return;
-        m_outputs.erase(out);
-        out->delInput(this);
-        notify_delOutput(out);
-    }
-
-    virtual void addInput(DDGNode * in) {
-        if (in == NULL) return;
-        if (m_inputs.find(in) != m_inputs.cend()) return;
-        if (!acceptInput(in)) return;
-        if (!in->acceptOutput(this)) return;
-
-        m_inputs.insert(in);
-        in->addOutput(this);
-
-        notify_addInput(in);
-    }
-
-    virtual void delInput(DDGNode * in) {
-        if (m_inputs.find(in) == m_inputs.cend()) return;
-        m_inputs.erase(in);
-        in->delOutput(this);
-        notify_delInput(in);
-    }
-
-    virtual void notifyEndEdit() {
-        for(auto it=m_outputs.begin(); it!=m_outputs.end(); ++it)
-            (*it)->notifyEndEdit();
-    }
-
-
-    void disconnect() {
-        std::set<DDGNode*> toDeleteOut = m_outputs;
-        std::set<DDGNode*> toDeleteIn = m_inputs;
-        m_outputs.clear();
-        m_inputs.clear();
-
-        for (auto it=toDeleteOut.begin();it!=toDeleteOut.end();it++) {
-            (*it)->delInput(this);
-            notify_delOutput(*it);
-        }
-
-        for (auto it=toDeleteIn.begin();it!=toDeleteIn.end();it++) {
-            (*it)->delOutput(this);
-            notify_delInput(*it);
-        }
-    }
-
-    const std::set<DDGNode*> & getInputs() {
-        return m_inputs;
-    }
-
-    const std::set<DDGNode*> & getOutputs() {
-        return m_outputs;
-    }
-
-protected:
-    virtual bool acceptInput(DDGNode * ) = 0;
-
-    virtual bool acceptOutput(DDGNode * ) = 0;
-
-    virtual void notify_addOutput(DDGNode * ) {}
-
-    virtual void notify_addInput(DDGNode * ) {}
-
-    virtual void notify_delOutput(DDGNode * ) {}
-
-    virtual void notify_delInput(DDGNode * ) {}
-
-    std::set<DDGNode*> m_inputs;
-    std::set<DDGNode*> m_outputs;
-};
-
 
 class DataOption {
 public:
@@ -119,8 +28,24 @@ public:
 
 };
 
-class BaseData : public DDGNode {
+class BaseData;
+
+class DataListener {
 public:
+
+    virtual void notifyEndEdit() = 0;
+
+    virtual void deleteData(BaseData * d) = 0;
+
+};
+
+
+class BaseData {
+public:
+
+
+    template<class U> friend class Data;
+
     class BaseInitData {
     public:
         const std::string m_name;
@@ -132,7 +57,7 @@ public:
     };
 
     BaseData()
-    : m_owner(NULL) {}
+    : BaseData("unnamed", "", NULL) {}
 
     BaseData(const BaseInitData & init)
     : BaseData(init.m_name, init.m_help, init.m_object) {}
@@ -154,8 +79,6 @@ public:
     inline const std::string & getName() const { return m_name; }
 
     std::string getPath() const;
-
-    virtual bool isModified() const { return true; }
 
     BaseObject * getOwner() const { return m_owner; }
 
@@ -181,15 +104,88 @@ public:
 
     virtual std::string getValueTypeString() const = 0;
 
-    void notify_connect(ros2::flow::BaseData * d);
 
-    void notify_disconnect(ros2::flow::BaseData * d);
+    virtual void notifyEndEdit() {
+        for(auto it=m_outputs.begin(); it!=m_outputs.end(); ++it)
+            (*it)->notifyEndEdit();
+
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notifyEndEdit();
+    }
+
+    void addInput(BaseData * in) {
+        if (in == NULL) return;
+        if (m_inputs.find(in) != m_inputs.cend()) return;
+        if (!doAddInput(in)) return;
+
+        m_inputs.insert(in);
+        in->m_outputs.insert(this);
+
+        notify_connect(in);
+//        in->notify_connect(this);
+
+        notifyEndEdit();
+    }
+
+    void delInput(BaseData * in) {
+        if (in == NULL) return;
+        if (m_inputs.find(in) == m_inputs.cend()) return;
+        if (! doDelInput(in)) return;
+
+        m_inputs.erase(in);
+        in->delOutput(this);
+
+        notify_disconnect(in);
+//        in->notify_disconnect(this);
+
+        notifyEndEdit();
+    }
+
+    inline void addOutput(BaseData * out) {  out->addInput(this); }
+
+    inline void delOutput(BaseData * out)  { out->delInput(this); }
+
+    const std::set<BaseData*> & getInputs() const {
+        return m_inputs;
+    }
+
+    const std::set<BaseData*> & getOutputs() const {
+        return m_outputs;
+    }
+
+    void addListener(DataListener * l) {
+        m_listeners.insert(l);
+    }
+
+    void delListener(DataListener * l) {
+        m_listeners.erase(l);
+    }
+
+//    void disconnect();
+
+    bool isModified() const {
+        return m_edited;
+    }
 
 protected:
     BaseObject * m_owner;
     std::string m_name;
     std::string m_help;
     DataOption::DATA_OPTION m_option;
+    std::set<BaseData*> m_inputs;
+    std::set<BaseData*> m_outputs;
+    std::set<DataListener*> m_listeners;
+    bool m_edited;
+
+protected:
+    virtual bool doAddInput(BaseData * ) = 0;
+
+    virtual bool doDelInput(BaseData * ) = 0;
+
+    void notify_connect(ros2::flow::BaseData * d);
+
+    void notify_disconnect(ros2::flow::BaseData * d);
+
 };
 
 }

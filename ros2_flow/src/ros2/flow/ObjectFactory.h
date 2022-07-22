@@ -58,11 +58,6 @@ public:
             BaseObject::SPtr  res = _creator();
             if (res == NULL) return NULL;
 
-//            auto itname = desc->attributes.find("name");
-//            if (itname==desc->attributes.cend()) {
-//                desc->attributes["name"] = res->getClassName() + std::to_string((long)res.get());
-//            }
-
             for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
                 res->setAttribute(it->first.c_str(),it->second.c_str());
             }
@@ -102,7 +97,7 @@ public:
             return entry->creatorMap.begin()->second->createInstance(arg);
         } else if (entry->creatorMap.find(arg->templateName) == entry->creatorMap.end()) {
             std::cerr << "Error : " << arg->className << " has no template " << arg->templateName << " registered " << std::endl;
-            return NULL;//entry->creatorMap.begin()->createInstance(context, arg);
+            return NULL;
         } else {
             return entry->creatorMap[arg->templateName]->createInstance(arg);
         }

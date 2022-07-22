@@ -14,8 +14,6 @@
 
 namespace ros2::flow {
 
-//class Context;
-
 class BaseObject {
     friend class BaseData;
 
@@ -23,7 +21,8 @@ class BaseObject {
 
 private:
     std::set<BaseData *> m_vecData;//must be declared first because it is used in the constructor of data
-
+    std::string m_className;
+    std::string m_templateName;
 public:
     typedef std::shared_ptr<BaseObject> SPtr;
 
@@ -97,17 +96,11 @@ public:
 
         unsigned size() const {
             return m_object->stream.str().length();
-//            m_object->stream.seekg(0, std::ios::end);
-//            int size = m_object->stream.tellg();
-//            m_object->stream.seekg(0, std::ios::beg);
-//            return size;
         }
+
     private:
         BaseObject * m_object;
     };
-
-//private:
-//    Context * m_context;
 
 public:
     mutable InternalStreamOut sout;
@@ -118,7 +111,6 @@ public:
     Data<bool> d_printLog;
 
     BaseObject()
-//    : m_context(NULL)
     : sout(this)
     , serr(this)
     , sendl(this)
@@ -185,10 +177,6 @@ public:
         return m_templateName;
     }
 
-//    virtual void setContext(Context * c);
-
-//    Context * getContext() { return m_context; }
-
     void registerData(BaseData * d);
 
     void unregisterData(BaseData * d);
@@ -196,8 +184,8 @@ public:
 protected:
 
     std::stringstream stream;
-    std::string m_className;
-    std::string m_templateName;
+
+
 
 };
 

@@ -15,6 +15,7 @@ static volatile bool s_running = false;
 static sigjmp_buf safe_mark;
 static std::vector<std::function<void()>> s_functions;
 static std::thread * s_QtThread;
+static std::thread::id s_QtThreadId;
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock;
 
@@ -53,12 +54,30 @@ static inline void destroy_qApp() {
     }
 }
 
+void QtScheduler::lock() {
+    if (std::this_thread::get_id() == s_QtThreadId) return;
+
+    s_lock=1;
+    g_update_mutex.lock();
+}
+
+void QtScheduler::unlock() {
+    if (std::this_thread::get_id() == s_QtThreadId) return;
+
+    g_update_mutex.unlock();
+    s_lock=0;
+}
+
+
 void QtScheduler::qt_start() {
     if (s_app != NULL) return;
 
     s_running = false;
 
-    std::thread qt_thread([=]() {
+    s_QtThread = new std::thread([=]() {
+        s_QtThreadId = std::this_thread::get_id();
+//        std::cout << "QT THREAD = " << std::this_thread::get_id() << std::endl;
+
         if (sigsetjmp(safe_mark, 0) == -1) {
             std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
             destroy_qApp();
@@ -67,26 +86,28 @@ void QtScheduler::qt_start() {
         create_qApp();
         s_running = true;
         while (s_running) {
+            if (s_lock>0) continue;
+            g_update_mutex.lock();
+
             s_app->processEvents();
 //            s_app->sendPostedEvents();
 //            QCoreApplication::processEvents();
 
-            if (s_functions.empty()) continue;
+//            if (s_functions.empty()) continue;
 
-            if (s_lock == 1) continue;
-
-            g_update_mutex.lock();
+            //we copy functions since calling this function may add new functions in the scheduler
             std::vector<std::function<void()>> functions_copy = s_functions;
-            s_functions.clear();
-            g_update_mutex.unlock();
 
             //execute user function
             for (unsigned i=0;i<functions_copy.size();i++) functions_copy[i]();
+
+            s_functions.clear();
+            g_update_mutex.unlock();
         }
 
         destroy_qApp();
     });
-    qt_thread.detach();
+    s_QtThread->detach();
 
 //    s_QtThread->detach();
     while (!s_running) usleep(10);// wait for qt thread creation
@@ -97,11 +118,23 @@ void QtScheduler::qt_start() {
 void QtScheduler::qt_execute_async(std::function<void()> f) {
     if (s_app==NULL) qt_start();
 
-    s_lock = 1;
-    g_update_mutex.lock();
-    s_functions.push_back(f);
-    g_update_mutex.unlock();
-    s_lock = 0;
+
+    lock();
+        s_functions.push_back(f);
+    unlock();
+}
+
+void QtScheduler::qt_execute_sync(std::function<void()> f) {
+    if (s_app==NULL) qt_start();
+
+    if (std::this_thread::get_id() == s_QtThreadId) f();
+    else {
+        lock();
+            s_functions.push_back(f);
+        unlock();
+
+        while (! s_functions.empty()) usleep(10);
+    }
 }
 
 void QtScheduler::qt_stop() {

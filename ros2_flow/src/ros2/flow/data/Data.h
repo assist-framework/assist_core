@@ -27,81 +27,53 @@ public :
     };
 
     Data()
-    : m_link(NULL)
-    , m_edited(false) {}
+    : BaseData()
+    , m_link(NULL) {}
 
     Data(const InitData & init)
     : BaseData(init.m_name, init.m_help,init.m_object)
     , m_value(init.m_val)
-    , m_link(NULL)
-    , m_edited(false) {}
+    , m_link(NULL) {}
 
     virtual ~Data() {
-        disconnect();
-        setOwner(NULL);
+        //the link will acce the m_value of this class so doDelInput if must be called in Data<T> class (not in BaseData)
+        for (auto it=m_outputs.cbegin();it!=m_outputs.cend();it++) {
+            (*it)->doDelInput(this);
+        }
     }
 
-//    void disconnect() {
-//        if (isLinked()) delInput(m_link);
-//        auto toDelete = m_output;
-//        for (auto it=toDelete.begin();it!=toDelete.end();it++)
-//            delOutput(*it);
-//    }
-
-    std::string getName() const {
-        return m_name;
-    }
-
-    void setName(const char * name) {
-        m_name = name;
-    }
-
-    std::string getValueString() const {
+    std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
     }
 
-    std::string getValueTypeString() const {
+    std::string getValueTypeString() const override {
         return helper::NameDecoder::decodeFullName(typeid(T));
     }
 
-    bool acceptInput(DDGNode * in) override {
+    bool doAddInput(BaseData * in) override {
         if (! (m_option&DataOption::IN)) return false;
         if (m_link != NULL) return false;
         if (Data<T>* d  = dynamic_cast<Data<T>*>(in)) {
             if (! (d->m_option&DataOption::OUT)) return false;
+
+            m_link = d;
+            m_edited = true;
+
             return true;
         }
         return false;
     }
 
-    void notify_addInput(DDGNode * in) override {
-        if (Data<T>* data = dynamic_cast<Data<T>*>(in)) {
-            m_link = data;
-            m_edited = true;
-            notify_connect(m_link);
-            notifyEndEdit();
-        }
-    }
-
-    void notify_addOutput(DDGNode * in) override {
-        if (BaseData* din = dynamic_cast<BaseData*>(in))
-            din->notify_connect(this);
-    }
-
-    void notify_delOutput(DDGNode * in) override {
-        if (BaseData* din = dynamic_cast<BaseData*>(in)) {
-            din->notify_disconnect(this);
-        }
-    }
-
-    void notify_delInput(DDGNode * in) override {
+    bool doDelInput(BaseData * in) override {
         if (m_link == in) {
             m_value = m_link->getValue();
-            notify_disconnect(m_link);
             m_link = NULL;
+            return true;
         }
+
+        return false;
     }
 
     void setValue(const char * v) {
@@ -147,22 +119,9 @@ public :
         return m_link!=NULL;
     }
 
-    bool isModified() const override {
-        return m_edited;
-    }
-
-    bool acceptOutput(DDGNode * /*out*/) override {
-        //if (m_output.find(out) != m_output.cend()) return false;
-        //return out->acceptInput(this);
-        return true;
-    }
-
-
-
 protected:
     T m_value;
     Data<T> * m_link;
-    bool m_edited;
 };
 
 }

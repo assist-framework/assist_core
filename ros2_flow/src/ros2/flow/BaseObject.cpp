@@ -3,22 +3,14 @@
 
 namespace ros2::flow {
 
-
 BaseObject::~BaseObject() {
     auto toDelete = m_vecData;
     for (auto it = toDelete.cbegin(); it != toDelete.cend(); it++) {
-        (*it)->disconnect();
         unregisterData(*it);
     }
 
-//    if (m_context)
-//        m_context
     Context::getRootContext()->notifyObjectDeleted(this);
 }
-
-//void BaseObject::setContext(Context * c) {
-//    m_context = c;
-//}
 
 void BaseObject::registerData(BaseData * d) {
     if (m_vecData.find(d) != m_vecData.end()) return;
@@ -33,18 +25,14 @@ void BaseObject::registerData(BaseData * d) {
     m_vecData.insert(d);
     d->setOwner(this);
 
-//    if (m_context)
-//        m_context
-    Context::getRootContext()->notifyDataRegistered(d);
+    Context::getRootContext()->notifyDataRegistered(this,d);
 }
 
 void BaseObject::unregisterData(BaseData * d) {
     auto it = m_vecData.find(d);
     if (it == m_vecData.end()) return;
 
-//    if (m_context)
-//        m_context
-    Context::getRootContext()->notifyDataUnRegistered(d);
+    Context::getRootContext()->notifyDataUnRegistered(this,d);
 
     m_vecData.erase(d);
 

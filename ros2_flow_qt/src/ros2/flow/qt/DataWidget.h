@@ -4,20 +4,35 @@
 #include <QVBoxLayout>
 #include <ros2/flow/data/BaseData.h>
 #include <iostream>
+#include <ros2/flow/helper/Scheduler.h>
+#include <ros2/flow/qt/QTScheduler.h>
 
 namespace ros2::flow::qt {
 
-class DataWidget : public QWidget, public DDGNode {
+class DataWidget : public QWidget, public DataListener {
     Q_OBJECT
 public:
 
-    DataWidget(QWidget * parent)
-    : QWidget(parent) {
+    DataWidget(QWidget * parent,BaseData * d)
+    : QWidget(parent)
+    , m_data(d) {
         m_dirty = true;
-        m_isInput = true;
+        m_deleting = false;
+        m_data->addListener(this);
+    }
+
+    virtual ~DataWidget() {
+        m_data->delListener(this);
+    }
+
+    void deleteData(BaseData * data) {
+        m_deleting = true;
+        data->delListener(this);
+//        delete this;
     }
 
     void notifyEndEdit() override {
+        if (m_deleting) return;
         m_dirty = true;
         update();
     }
@@ -27,7 +42,7 @@ public:
     virtual void writeToData() = 0;
 
     void paintEvent(QPaintEvent * ev) override {
-        if (!m_isInput) return;
+        if (m_deleting) return;
 
         if (m_dirty) {
             readFromData();
@@ -37,23 +52,20 @@ public:
         QWidget::paintEvent(ev);
     }
 
-    bool acceptInput(DDGNode * d) { return dynamic_cast<BaseData*>(d); }
-
-    void notify_delInput(DDGNode * /*in*/) override {
-        m_isInput = false;
-    }
-
-    virtual bool acceptOutput(DDGNode * /*out*/) { return false; }
-
-    std::string getValueTypeString() const { return "DataWidget"; }
-
 protected:
     bool m_dirty;
-    bool m_isInput;
+    bool m_deleting;
+    BaseData * m_data;
 
 public slots:
     void setWidgetDirty() {
-        if (! m_dirty) writeToData();
+        if (m_deleting) return;
+
+        if (! m_dirty) {
+            helper::Scheduler::executeAsync([=](){
+                writeToData();
+            });
+        }
     }
 
 };

@@ -41,7 +41,6 @@ public:
     }
 
     virtual ~RTScheduler() {
-//        std::cout << "DELETE" << std::endl;
         helper::Scheduler::removeScheduler(this);
     }
 
