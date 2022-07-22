@@ -17,6 +17,7 @@ public:
     : QWidget(parent)
     , m_data(d) {
         m_dirty = true;
+        m_deleting = false;
         m_data->addListener(this);
     }
 
@@ -25,11 +26,13 @@ public:
     }
 
     void deleteData(BaseData * data) {
+        m_deleting = true;
         data->delListener(this);
 //        delete this;
     }
 
     void notifyEndEdit() override {
+        if (m_deleting) return;
         m_dirty = true;
         update();
     }
@@ -39,6 +42,8 @@ public:
     virtual void writeToData() = 0;
 
     void paintEvent(QPaintEvent * ev) override {
+        if (m_deleting) return;
+
         if (m_dirty) {
             readFromData();
             m_dirty = false;
@@ -49,10 +54,13 @@ public:
 
 protected:
     bool m_dirty;
+    bool m_deleting;
     BaseData * m_data;
 
 public slots:
     void setWidgetDirty() {
+        if (m_deleting) return;
+
         if (! m_dirty) {
             helper::Scheduler::executeAsync([=](){
                 writeToData();

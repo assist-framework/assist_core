@@ -30,6 +30,7 @@ public:
     static Context * getRootContext();
 
     void addObject(BaseObject::SPtr obj) {
+
         m_objects.insert(obj);
         notifyObjectCreated(obj.get());
     }
