@@ -12,7 +12,8 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 , m_help(help)
 , m_option(DataOption::INOUT)
 , m_edited(false) {
-    o->registerData(this);
+    if (m_owner!=NULL)
+        o->registerData(this);
 }
 
 BaseData::~BaseData() {
