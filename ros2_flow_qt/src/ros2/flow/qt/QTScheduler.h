@@ -16,6 +16,9 @@ public:
 
 //    static void synchronize();
 
+    static void lock();
+
+    static void unlock();
 };
 
 }

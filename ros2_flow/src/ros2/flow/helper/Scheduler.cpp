@@ -18,17 +18,17 @@ std::thread::id s_maintThreadId;
 static std::vector<Scheduler::SchedulingFunction> m_functions_async;
 
 void Scheduler::lock() {
-    s_lock++;
+    if (std::this_thread::get_id() == s_maintThreadId) return;
 
-    if (s_lock==1)
-        g_update_mutex.lock();
+    s_lock=1;
+    g_update_mutex.lock();
 }
 
 void Scheduler::unlock() {
-    if (s_lock==1)
-        g_update_mutex.unlock();
+    if (std::this_thread::get_id() == s_maintThreadId) return;
 
-    s_lock--;
+    g_update_mutex.unlock();
+    s_lock=0;
 }
 
 Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
@@ -43,22 +43,22 @@ Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
 }
 
 void Scheduler::addScheduler(void * key, SchedulingFunction f, double ell) {
-//    lock();
+    lock();
 
     SchedulingData & d = s_callbacks[key];
     d.m_update_timer = clock();
     d.m_desiredEllapsedTime = ell;
     d.m_function = f;
 
-//    unlock();
+    unlock();
 }
 
 void Scheduler::removeScheduler(void *key) {
-//    lock();
+    lock();
 
     s_callbacks.erase(key);
 
-//    unlock();
+    unlock();
 }
 
 void Scheduler::start() {
@@ -75,6 +75,8 @@ void Scheduler::start() {
 //        std::cout << "LOCK:" << s_callbacks.size() << std::endl;
 
         if (s_lock>0) continue;
+        g_update_mutex.lock();
+//        lock();
 
         for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
             auto now = clock();
@@ -87,12 +89,13 @@ void Scheduler::start() {
             }
         }
 
-        g_update_mutex.lock();
         std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
         m_functions_async.clear();
-        g_update_mutex.unlock();
 
         for (unsigned i=0;i<copy_function.size();i++) copy_function[i]();
+
+        g_update_mutex.unlock();
+//        unlock();
     }
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
@@ -100,13 +103,9 @@ void Scheduler::start() {
 }
 
 void Scheduler::executeAsync(SchedulingFunction f) {
-    if (std::this_thread::get_id() == s_maintThreadId) {
-        f();
-    } else {
-        lock();
-        m_functions_async.push_back(f);
-        unlock();
-    }
+    lock();
+    m_functions_async.push_back(f);
+    unlock();
 }
 
 void Scheduler::stop() {

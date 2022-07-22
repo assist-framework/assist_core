@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ros2/flow/BaseObject.h>
+#include <thread>
 
 namespace ros2::flow {
 
