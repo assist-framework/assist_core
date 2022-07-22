@@ -76,7 +76,7 @@ void QtScheduler::qt_start() {
 
     s_QtThread = new std::thread([=]() {
         s_QtThreadId = std::this_thread::get_id();
-        std::cout << "QT THREAD = " << std::this_thread::get_id() << std::endl;
+//        std::cout << "QT THREAD = " << std::this_thread::get_id() << std::endl;
 
         if (sigsetjmp(safe_mark, 0) == -1) {
             std::cerr << "Trying to restart qt thread... good luck !" << std::endl;
