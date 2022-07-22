@@ -72,11 +72,11 @@ public :
     }
 
     std::string getName() {
-        return m_name;
+        return m_name;//m_data->getName();
     }
 
     std::string getValueTypeString() {
-        return m_value_type;
+        return m_value_type;//m_data->getValueTypeString();
     }
 
 private:

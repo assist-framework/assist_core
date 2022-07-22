@@ -21,7 +21,8 @@ class BaseObject {
 
 private:
     std::set<BaseData *> m_vecData;//must be declared first because it is used in the constructor of data
-
+    std::string m_className;
+    std::string m_templateName;
 public:
     typedef std::shared_ptr<BaseObject> SPtr;
 
@@ -183,8 +184,7 @@ public:
 protected:
 
     std::stringstream stream;
-    std::string m_className;
-    std::string m_templateName;
+
 
 
 };
