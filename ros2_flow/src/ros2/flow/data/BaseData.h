@@ -116,6 +116,8 @@ public:
     void addInput(BaseData * in) {
         if (in == NULL) return;
         if (m_inputs.find(in) != m_inputs.cend()) return;
+//        if (!hasOption(DataOption::IN)) return;
+//        if (!in->hasOption(DataOption::OUT)) return;
         if (!doAddInput(in)) return;
 
         m_inputs.insert(in);
@@ -141,7 +143,7 @@ public:
         notifyEndEdit();
     }
 
-    inline void addOutput(BaseData * out) {  out->addInput(this); }
+    inline void addOutput(BaseData * out) { out->addInput(this); }
 
     inline void delOutput(BaseData * out)  { out->delInput(this); }
 
