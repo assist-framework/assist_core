@@ -15,7 +15,6 @@
 #include <ros2/flow/data/DataCamera.h>
 #include <ros2/flow/type/vector.h>
 #include <set>
-#include <ros2/flow/data/DataListObject.h>
 
 #if !defined(GLUT_WHEEL_UP)
 #  define GLUT_WHEEL_UP   3

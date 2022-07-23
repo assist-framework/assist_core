@@ -107,6 +107,14 @@ public:
         m_listeners.erase(l);
     }
 
+    BaseObject::SPtr getSptr(BaseObject * o) {
+        for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+            if (o == (*it).get()) return (*it);
+        }
+
+        return NULL;
+    }
+
 private:
     Context() {}
 

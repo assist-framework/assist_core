@@ -26,7 +26,6 @@
 #include <ros2/flow/type/vector.h>
 #include <ros2/flow/type/RigidTypes.h>
 #include <QListWidget>
-#include <ros2/flow/data/VisualParams.h>
 
 namespace ros2::flow::qt {
 

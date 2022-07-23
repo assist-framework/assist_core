@@ -27,7 +27,6 @@
 #include <QListWidget>
 #include <QTreeWidgetItem>
 #include <ros2/flow/qt/data/InternalDataWidget.h>
-#include <ros2/flow/data/DataListObject.h>
 
 namespace ros2::flow::qt {
 
@@ -70,7 +69,7 @@ class ListObjectWidget : public QTreeWidget {
     Q_OBJECT
 public:
 
-    typedef Data<gl::DataListObject> MyData;
+    typedef Data<std::set<flow::BaseObject*> > MyData;
 
     ListObjectWidget(DataWidget* parent,const MyData & /*data*/)
     : QTreeWidget(parent) {
@@ -92,7 +91,7 @@ public:
 
     void readFromData(const MyData & data) {
 //        setChecked(data.getValue());
-        for (auto it=data.getValue().getObjects().cbegin();it!=data.getValue().getObjects().cend();it++) {
+        for (auto it=data.getValue().cbegin();it!=data.getValue().cend();it++) {
             auto item = m_items.find(*it);
             if (item != m_items.cend()) continue;
 
@@ -101,8 +100,8 @@ public:
 
         std::vector<flow::BaseObject*> toDelete;
         for (auto it=m_items.cbegin();it!=m_items.cend();it++) {
-            auto object = data.getValue().getObjects().find(it->first);
-            if (object != data.getValue().getObjects().cend()) continue;
+            auto object = data.getValue().find(it->first);
+            if (object != data.getValue().cend()) continue;
 
             toDelete.push_back(it->first);
         }

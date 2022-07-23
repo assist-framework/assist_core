@@ -15,12 +15,12 @@ file(GLOB_RECURSE SOURCE_FILES
     "src/*.cpp"
 )
 
-find_package(ros2_flow_gl REQUIRED)
+find_package(ros2_flow REQUIRED)
 
 set(CMAKE_AUTOMOC ON)
 find_package(Qt5 COMPONENTS Core Widgets Gui OpenGL REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} ros2_flow_gl Qt5::Core Qt5::Widgets Qt5::Gui Qt5::OpenGL)
+target_link_libraries(${PROJECT_NAME} ros2_flow Qt5::Core Qt5::Widgets Qt5::Gui Qt5::OpenGL)
 
 create_package()

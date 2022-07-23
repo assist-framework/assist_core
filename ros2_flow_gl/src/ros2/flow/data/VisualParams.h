@@ -38,33 +38,4 @@ public :
     }
 };
 
-
-
-//class VisualParams {
-//public:
-
-//    VisualParams() {}
-
-//    const DrawTool * drawTool() const {
-//        return DrawTool::drawTool();
-//    }
-
-//    const DisplayFlags & displayFlags() const {
-//        return m_flags;
-//    }
-
-//    DisplayFlags & displayFlags() {
-//        return m_flags;
-//    }
-
-//    friend std::istream& operator >> ( std::istream& in, VisualParams & ) { return in; }
-
-//    /// Write to an output stream
-//    friend std::ostream& operator << ( std::ostream& out, const VisualParams & ) { return out; }
-
-//private:
-//    DisplayFlags m_flags;
-
-//};
-
 }

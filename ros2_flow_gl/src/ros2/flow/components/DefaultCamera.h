@@ -6,16 +6,24 @@
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/type/vector.h>
-#include <ros2/flow/data/DataListObject.h>
 #include <ros2/flow/data/DataCamera.h>
+#include <ros2/flow/Context.h>
+
+namespace std {
+
+inline std::istream& operator>>(std::istream& in, std::set<ros2::flow::BaseObject*> & ) { return in;}
+
+inline std::ostream& operator<<(std::ostream& out, const std::set<ros2::flow::BaseObject*>& ) { return out; }
+
+}
 
 namespace ros2::flow::gl {
 
-class DefaultCamera : public ros2::flow::BaseObject, public gl::CameraObject {
+class DefaultCamera : public ros2::flow::BaseObject, public gl::CameraObject, public ros2::flow::MultationListener {
 public:
 
     Data<Camera> d_camera;
-    Data<DataListObject> d_visuals_list;
+    Data<std::set<flow::BaseObject*> > d_visuals_list;
 //    Data<VisualParams> d_params;
 
     DefaultCamera()
@@ -26,6 +34,12 @@ public:
         d_camera.setOption(DataOption::OUT);
 //        d_params.setOption(DataOption::OUT);
         d_visuals_list.setOption(DataOption::OUT);
+
+        Context::getRootContext()->addListener(this);
+    }
+
+    virtual ~DefaultCamera() {
+        Context::getRootContext()->delListener(this);
     }
 
 
@@ -133,10 +147,16 @@ public:
     }
 
 
-    void notifyObjectCreated(flow::BaseObject::SPtr o) {
-        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o);
+    void notifyObjectCreated(flow::BaseObject * o) {
+        flow::BaseObject::SPtr o_sptr = Context::getRootContext()->getSptr(o);
+        if (o_sptr == NULL) {
+            serr << "Cannot find sptr for object. Is it in the context ? " << sendl;
+            return;
+        }
+
+        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o_sptr);
         if (v!=NULL) {
-            m_visuals[o.get()] = v;
+            m_visuals[o] = v;
             v->init();
 //            v->initVisual();
 
@@ -155,13 +175,15 @@ public:
         m_visuals.erase(it);
     }
 
-    void notifyDataRegistered(flow::BaseData * ) {}
+    void notifyDataRegistered(flow::BaseObject * , flow::BaseData * ) {}
 
-    void notifyDataUnRegistered(flow::BaseData * ) {}
+    void notifyDataUnRegistered(flow::BaseObject * ,flow::BaseData * ) {}
 
-    void notifyConnected(flow::BaseData * ,flow::BaseData * ) {}
+    void notifyDataConnected(BaseData *, BaseData * ) {}
 
-    void notifyDisconnected(flow::BaseData * ,flow::BaseData * ) {}
+    void notifyDataDisconnected(BaseData *, BaseData * ) {}
+
+    void notifySceneChanged(std::string ) {}
 
 private:
     std::map<ros2::flow::BaseObject *, flow::gl::BaseVisualModel::SPtr> m_visuals;

@@ -40,7 +40,7 @@ int regClassWidgets = DataWidgetFactory::RegisterClass()
 .add<Data<Vec<6,unsigned> > , QDataVec<6,unsigned> > ()
 .add<Data<Vec<7,unsigned> > , QDataVec<7,unsigned> > ()
 
-.add<Data<gl::DataListObject > , ListObjectWidget >()
+.add<Data<std::set<flow::BaseObject*> > , ListObjectWidget >()
 
 .add<Data<flow::ListOption<std::string> > , ListOptionWidget<std::string> >()
 
