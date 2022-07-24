@@ -157,6 +157,8 @@ void BackTrace::autodump() {
     signal(SIGFPE, sig);
     signal(SIGINT, sig);
     signal(SIGTERM, sig);
+
+
 }
 
 //static int initBacktrace() {
