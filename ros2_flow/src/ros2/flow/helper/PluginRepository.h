@@ -19,9 +19,9 @@ public:
 
     static void load_qt_plugins(bool b);
 
-    static void getLoadedPlugins(std::vector<std::string> &plugins);
+    static void getLoadedPlugins(std::set<std::string> &plugins);
 
-    static void registerPlugin(std::string plugin);
+    static std::string getPluginDirPath();
 
 };
 

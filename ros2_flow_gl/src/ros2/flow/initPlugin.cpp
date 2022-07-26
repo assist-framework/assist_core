@@ -35,7 +35,6 @@ static void initPlugin(void) {
                                                 [=]() { glutMainLoopEvent(); },
                                                 100);
 
-    ros2::flow::helper::PluginRepository::registerPlugin("ros2_flow_gl");
 }
 
 }

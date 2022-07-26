@@ -49,7 +49,7 @@ public:
 
     virtual ~FlowContext();
 
-    std::string getApplicationDirPath();
+//    std::string getApplicationDirPath();
 
     void load(std::string fileName);
 

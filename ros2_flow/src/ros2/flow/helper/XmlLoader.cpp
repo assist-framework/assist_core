@@ -127,7 +127,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     auto objects = ctx->getObjects();
 
     //plugins
-    std::vector<std::string> plugins;
+    std::set<std::string> plugins;
     ros2::flow::helper::PluginRepository::getLoadedPlugins(plugins);
 
     for (auto it=plugins.cbegin();it!=plugins.cend();it++) {

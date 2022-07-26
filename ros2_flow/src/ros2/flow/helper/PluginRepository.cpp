@@ -9,17 +9,43 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <dlfcn.h>
 #include <map>
 #include <ros2/flow/Context.h>
+#include <filesystem>
 
 namespace ros2::flow::helper {
 
-static std::set<std::string> s_plugins; //<filename,handle>
+static std::string s_plugin_dir = "";
+//static std::set<std::string> s_plugins; //<filename,handle>
 static bool s_load_gl_plugins = false;
 static bool s_load_qt_plugins = false;
 
-void * load_plugin_filename(std::string absolute) {
+#ifdef __GNUC__
+
+#include <dlfcn.h>
+#include <link.h>
+
+
+static std::string os_independent_plugin_name(std::string fileName) {
+    std::filesystem::path path(fileName);
+
+    fileName = path.filename().stem();
+
+    if (fileName.substr(0,3) == "lib")
+        fileName = fileName.substr(3);
+
+    return fileName;
+}
+
+static std::string os_plugin_name(std::string pluginName) {
+    return s_plugin_dir + "/lib" + pluginName + ".so";
+}
+
+static void * load_plugin_internal(std::string pluginName) {
+    std::string absolute = os_plugin_name(pluginName);
+
+    if (! FileRepository::exists(absolute))  return NULL;
+
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
     if (handle != NULL) return NULL;//library already loaded
 
@@ -30,63 +56,82 @@ void * load_plugin_filename(std::string absolute) {
         return NULL;
     }
 
-//    char * error;
-//    dlerror();    /* Clear any existing error */
-//    void (*initPlugin)(void);
-//    *(void **) (&initPlugin) = dlsym(handle, "initPlugin");
-//    if ((error = dlerror()) != NULL)  {
-//        fprintf(stderr, "%s\n", error);
-//    } else {
-//        initPlugin();
-//    }
-
     return handle;
 }
 
-void PluginRepository::load_plugin(std::string fileName) {
-    if (fileName.substr(0,3) == "lib")
-        fileName = fileName.substr(3);
+//////TODO
+/// # else windows
 
-    if (s_plugins.find(fileName) != s_plugins.cend()) {
-//        std::cerr << "Error the plugin " << fileName << " is already loaded" << std::endl;
+#endif
+
+std::string PluginRepository::getPluginDirPath() {
+    return s_plugin_dir;
+}
+
+void PluginRepository::load_plugin(std::string fileName) {
+    std::string plugin = os_independent_plugin_name(fileName);
+    std::string absolute = os_plugin_name(plugin);
+
+    if (! FileRepository::exists(absolute)) {
+        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
         return;
     }
 
-    std::string absolute_no_ext = FileRepository::getApplicationDirPath() + "/../plugins/lib" + fileName;
-    std::string absolute = absolute_no_ext + ".so";
-
-    void * handle = load_plugin_filename(absolute);
-
+    void * handle = load_plugin_internal(plugin);
     if (! handle) return;
 
-//    s_plugins[fileName] = handle;
-
     if (s_load_gl_plugins) {
-        if (FileRepository::exists(absolute_no_ext + "_gl.so"))
-            load_plugin_filename(absolute_no_ext + "_gl.so");
+        load_plugin_internal(plugin + "_gl");
     }
 
     if (s_load_qt_plugins) {
-        if (FileRepository::exists(absolute_no_ext + "_qt.so"))
-            load_plugin_filename(absolute_no_ext + "_qt.so");
+        load_plugin_internal(plugin + "_qt");
     }
 
     return ;
 }
 
-void PluginRepository::registerPlugin(std::string plugin) {
-    if (s_plugins.find(plugin) != s_plugins.end()) return;
-    s_plugins.insert(plugin);
+static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void * param) {
+    std::set<std::string> & set_result = *((std::set<std::string>*)param);
+
+    std::string dir = std::filesystem::path(info->dlpi_name).parent_path();
+    if(dir == s_plugin_dir) {
+        set_result.insert(os_independent_plugin_name(info->dlpi_name));
+    }
+
+    return 0;
 }
 
-void PluginRepository::getLoadedPlugins(std::vector<std::string> & plugins) {
-    for (auto it=s_plugins.cbegin();it!=s_plugins.cend();it++)
-        plugins.push_back(*it);
+void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
+    dl_iterate_phdr(callback_getPlugin, &plugins); // associate library name to creator functions;
 }
 
 void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
 
 void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
 
+
+
+
+
+
+
+static int callback_load(struct dl_phdr_info *info, size_t /*size*/, void * /*param*/) {
+    std::filesystem::path path(info->dlpi_name);
+
+    if (path.filename().stem() == "libros2_flow") {
+        s_plugin_dir = path.parent_path();
+        return 1;
+    }
+
+    return 0;
+}
+
+static int initModule() {
+    dl_iterate_phdr(callback_load, NULL); // associate library name to creator functions;
+    return 0;
+}
+
+static int findPath = initModule();
 }
 

@@ -25,8 +25,6 @@ public:
 
     static std::string getScenePath();
 
-    static std::string getApplicationDirPath();
-
     static bool exists(std::string fn);
 
 };

@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <iostream>
-#include <unistd.h>
 #include <string.h>
 #include <ros2/flow/Context.h>
 
@@ -10,19 +9,6 @@ namespace ros2::flow::helper {
 
 static std::vector<std::string> s_pathDirs;
 static std::string s_scenePath;
-
-std::string FileRepository::getApplicationDirPath() {
-    /// Get the full path of the current process. The given filename should be the value of argv[0].
-    char path[1024];
-    memset(path,0,sizeof(path));
-    if (readlink("/proc/self/exe",path,sizeof(path)-1) == -1)
-      std::cerr <<"Error: can't read the contents of the link." << std::endl;
-    if (path[0])
-        return std::filesystem::weakly_canonical(path).parent_path();
-    else
-        std::cout << "ERROR: can't get current process path..." << std::endl;
-    return "";
-}
 
 std::string FileRepository::getParentDirectory(const std::string & fn) {
     if (fn.empty()) return std::string("");
@@ -52,9 +38,6 @@ std::string FileRepository::getFullPath(const std::string & fn) {
 
     std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
     if (exists(path_scene)) return std::filesystem::absolute(path_scene);
-
-    std::filesystem::path path_app(getApplicationDirPath() + "/" + fn);
-    if (exists(path_app)) return std::filesystem::absolute(path_app);
 
     return std::string("");
 }

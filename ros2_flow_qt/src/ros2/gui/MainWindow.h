@@ -44,11 +44,11 @@ public:
             connect(loadPlugin, &QAction::triggered, this, &MainWindow::load_plugin);
             pluginMenu->addAction(loadPlugin);
 
-            std::vector<std::string> plugins;
+            std::set<std::string> plugins;
             ros2::flow::helper::PluginRepository::getLoadedPlugins(plugins);
 
-            for (unsigned i=0;i<plugins.size();i++) {
-                QAction * plugin = new QAction(plugins[i].c_str(), pluginMenu);
+            for (auto it=plugins.cbegin();it!=plugins.cend();it++) {
+                QAction * plugin = new QAction((*it).c_str(), pluginMenu);
                 pluginMenu->addAction(plugin);
             }
         });
@@ -180,7 +180,7 @@ public:
     }
 
     void load_plugin() {
-        QString startDir = ((m_context->getApplicationDirPath()+"/../plugins").c_str());
+        QString startDir = ((flow::helper::PluginRepository::getPluginDirPath()+"/../plugins").c_str());
 
         QString fileName = QFileDialog::getOpenFileName(NULL,
                                          "Open Plugin",

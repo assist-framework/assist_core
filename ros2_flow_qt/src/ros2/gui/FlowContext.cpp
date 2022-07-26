@@ -86,9 +86,9 @@ FlowObject* FlowContext::getObject(std::string name) {
     return NULL;
 }
 
-std::string FlowContext::getApplicationDirPath() {
-    return ros2::flow::helper::FileRepository::getApplicationDirPath();
-}
+//std::string FlowContext::getApplicationDirPath() {
+//    return ros2::flow::helper::FileRepository::getApplicationDirPath();
+//}
 
 void FlowContext::load(std::string fileName) {
     ros2::flow::helper::Scheduler::executeAsync([=](){
