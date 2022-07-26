@@ -97,11 +97,11 @@ void QtScheduler::qt_start() {
 
             //we copy functions since calling this function may add new functions in the scheduler
             std::vector<std::function<void()>> functions_copy = s_functions;
+            s_functions.clear();
 
             //execute user function
             for (unsigned i=0;i<functions_copy.size();i++) functions_copy[i]();
 
-            s_functions.clear();
             g_update_mutex.unlock();
         }
 
