@@ -22,6 +22,7 @@ std::map<flow::Context *, FlowContext::SPtr> s_gui_context;
 FlowContext * FlowContext::getGuiContext(flow::Context * ctx) {
     auto it = s_gui_context.find(ctx);
     if (it == s_gui_context.cend()) {
+        std::cout << "CREATE GUI CONTEXT" << std::endl;
         FlowContext::SPtr gui_ctx = FlowContext::SPtr(new FlowContext(ctx));
         s_gui_context[ctx] = gui_ctx;
         return gui_ctx.get();

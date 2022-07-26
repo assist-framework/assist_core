@@ -39,4 +39,10 @@ void BaseObject::unregisterData(BaseData * d) {
     d->setOwner(NULL);
 }
 
+
+//static void destroyPlugin(void) __attribute__((destructor));
+//static void destroyPlugin(void) {
+//    std::cout << "DESTROY " << std::endl;
+//}
+
 }

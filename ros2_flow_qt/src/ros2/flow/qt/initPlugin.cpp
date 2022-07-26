@@ -13,5 +13,12 @@ static void initPlugin(void) {
     });
 }
 
+
+//static void destroyPlugin(void) __attribute__((destructor));
+//static void destroyPlugin(void) {
+////    std::cout << "DESTROY " << std::endl;
+//    ros2::flow::qt::QtScheduler::qt_stop();
+//}
+
 }
 
