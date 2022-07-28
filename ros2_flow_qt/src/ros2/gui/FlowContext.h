@@ -73,6 +73,8 @@ public:
     void do_model_disconnect(ros2::flow::BaseData * src,ros2::flow::BaseData * dst);
 
 
+    void loadViewFile(std::string filename);
+
 private:
     flow::Context * m_context;
     std::map<ros2::flow::BaseObject *, FlowObject *> m_flowObjects;
@@ -86,8 +88,6 @@ private:
     void saveViewFile(FlowView * view);
 
     FlowObject* getObject(std::string name);
-
-    void loadViewFile();
 
     FlowData * findData(flow::BaseData * );
 

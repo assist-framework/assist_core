@@ -39,7 +39,9 @@ FlowContext::FlowContext(flow::Context *ctx)
     }
 
     ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
-        loadViewFile();
+        std::string scene = ros2::flow::helper::FileRepository::getScenePath();
+        if (scene.empty()) return;
+        loadViewFile(scene.append(".view"));
     });
 }
 
@@ -94,7 +96,9 @@ void FlowContext::load(std::string fileName) {
     ros2::flow::helper::Scheduler::executeAsync([=](){
         bool loaded = ros2::flow::helper::XmlLoader::loadXML(fileName,flow::Context::getRootContext());
         if (! loaded) return;
-        loadViewFile();
+        std::string scene = ros2::flow::helper::FileRepository::getScenePath();
+        if (scene.empty()) return;
+        loadViewFile(scene.append(".view"));
     });
 }
 
@@ -112,11 +116,8 @@ void FlowContext::loadPlugin(std::string lib_path) {
     });
 }
 
-void FlowContext::loadViewFile() {
-    std::string scene = ros2::flow::helper::FileRepository::getScenePath();
-    if (scene.empty()) return;
-
-    QFile fileView(scene.append(".view").c_str());
+void FlowContext::loadViewFile(std::string filename) {
+    QFile fileView(filename.c_str());
 
     if (!fileView.open(QIODevice::ReadOnly)) {
         std::cout << "cannot open file " << fileView.fileName().toStdString() << std::endl;
