@@ -17,9 +17,9 @@ BaseData::BaseData(const std::string & name, const std::string & help, BaseObjec
 }
 
 BaseData::~BaseData() {
-    std::set<DataListener*> listeners = m_listeners;
+    std::vector<Listeners> listeners = m_listeners;
     for (auto it=listeners.cbegin();it!=listeners.cend();it++) {
-        (*it)->deleteData(this);
+        it->m_listener->notify_deleteData(this);
     }
 
     for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {

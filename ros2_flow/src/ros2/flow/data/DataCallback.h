@@ -15,12 +15,12 @@ public:
             (*it)->delListener(this);
     }
 
-    void deleteData(BaseData* data) {
+    void notify_deleteData(BaseData* data) {
         data->delListener(this);
     }
 
     void addInput(BaseData* data) {
-        data->addListener(this);
+        data->addListener(this, std::bind(&DataCallback::notify_endEdit,this));
         m_data.insert(data);
     }
 
@@ -39,7 +39,7 @@ public:
 
     /// The trick is here, this function is called as soon as the input data changes
     /// and can then trigger the callback
-    void notifyEndEdit() override {
+    void notify_endEdit() {
         if (!m_updating) {
             m_updating = true;
 

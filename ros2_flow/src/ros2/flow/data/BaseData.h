@@ -10,6 +10,7 @@
 #include <sstream>
 #include <ros2/flow/type/vector.h>
 #include <functional>
+#include <list>
 
 namespace ros2::flow {
 
@@ -33,15 +34,21 @@ class BaseData;
 class DataListener {
 public:
 
-    virtual void notifyEndEdit() = 0;
-
-    virtual void deleteData(BaseData * d) = 0;
+    virtual void notify_deleteData(BaseData * d) = 0;
 
 };
 
 
 class BaseData {
 public:
+
+    typedef struct Listeners_s {
+        DataListener * m_listener;
+        std::function<void()> m_function;
+
+        Listeners_s(DataListener * l,std::function<void()> f)
+        : m_listener(l), m_function(f) {}
+    } Listeners;
 
 
     template<class U> friend class Data;
@@ -110,7 +117,7 @@ public:
             (*it)->notifyEndEdit();
 
         for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
-            (*it)->notifyEndEdit();
+            it->m_function();
     }
 
     void addInput(BaseData * in) {
@@ -135,7 +142,7 @@ public:
         if (! doDelInput(in)) return;
 
         m_inputs.erase(in);
-        in->delOutput(this);
+        in->m_outputs.erase(this);
 
         notify_disconnect(in);
 //        in->notify_disconnect(this);
@@ -155,12 +162,16 @@ public:
         return m_outputs;
     }
 
-    void addListener(DataListener * l) {
-        m_listeners.insert(l);
+    void addListener(DataListener* key,std::function<void()> f) {
+        m_listeners.push_back(Listeners(key,f));
     }
 
-    void delListener(DataListener * l) {
-        m_listeners.erase(l);
+    void delListener(DataListener* key) {
+        std::vector<Listeners> listeners = m_listeners;
+        m_listeners.clear();
+        for (unsigned i=0;i<listeners.size();i++) {
+            if (listeners[i].m_listener != key) m_listeners.push_back(listeners[i]);
+        }
     }
 
 //    void disconnect();
@@ -176,7 +187,7 @@ protected:
     DataOption::DATA_OPTION m_option;
     std::set<BaseData*> m_inputs;
     std::set<BaseData*> m_outputs;
-    std::set<DataListener*> m_listeners;
+    std::vector<Listeners> m_listeners;
     bool m_edited;
 
 protected:

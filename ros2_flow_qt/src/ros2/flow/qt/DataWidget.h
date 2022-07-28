@@ -18,20 +18,20 @@ public:
     , m_data(d) {
         m_dirty = true;
         m_deleting = false;
-        m_data->addListener(this);
+        m_data->addListener(this,std::bind(&DataWidget::notify_endEdit,this));
     }
 
     virtual ~DataWidget() {
         m_data->delListener(this);
     }
 
-    void deleteData(BaseData * data) {
+    void notify_deleteData(BaseData * data) {
         m_deleting = true;
         data->delListener(this);
 //        delete this;
     }
 
-    void notifyEndEdit() override {
+    void notify_endEdit() {
         if (m_deleting) return;
         m_dirty = true;
         update();
