@@ -17,7 +17,7 @@ static std::vector<std::function<void()>> s_functions;
 static std::thread * s_QtThread;
 static std::thread::id s_QtThreadId;
 static std::mutex g_update_mutex;
-std::atomic<int> s_lock;
+std::atomic<int> s_lock,s_exec;
 
 void sighandler(int signum) {
     if (std::this_thread::get_id() == s_QtThread->get_id()) {
@@ -102,6 +102,8 @@ void QtScheduler::qt_start() {
             //execute user function
             for (unsigned i=0;i<functions_copy.size();i++) functions_copy[i]();
 
+            s_exec=0;
+
             g_update_mutex.unlock();
         }
 
@@ -130,10 +132,13 @@ void QtScheduler::qt_execute_sync(std::function<void()> f) {
     if (std::this_thread::get_id() == s_QtThreadId) f();
     else {
         lock();
+            s_exec = 1;
             s_functions.push_back(f);
         unlock();
 
-        while (! s_functions.empty()) usleep(10);
+        while (s_exec) {
+            usleep(1);
+        }
     }
 }
 
