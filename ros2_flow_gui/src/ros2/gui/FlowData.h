@@ -1,10 +1,9 @@
 #pragma once
 
 #include <memory>
-#include <QWidget>
 #include <set>
 #include <ros2/flow/data/DataCallback.h>
-#include <ros2/flow/qt/data/InternalDataWidget.h>
+#include <ros2/flow/type/Vec.h>
 
 namespace ros2::gui {
 
@@ -29,15 +28,15 @@ public:
 
     void setStatus(DataStatus s);
 
-    QPointF getInPos() const;
+    Vector2 getInPos() const;
 
-    QPointF getOutPos() const;
+    Vector2 getOutPos() const;
 
     bool hidden();
 
-    void setGlobalInPortPosition(QPointF p);
+    void setGlobalInPortPosition(Vector2 p);
 
-    void setGlobalOutPortPosition(QPointF p);
+    void setGlobalOutPortPosition(Vector2 p);
 
     DataStatus getStatus() const;
 
@@ -46,10 +45,8 @@ public:
     void switchStatus();
 
 private:
-    QPointF m_globalInputPos,m_globalOutputPos;
+    Vector2 m_globalInputPos,m_globalOutputPos;
     DataStatus m_status;
-//    std::string m_name;
-//    std::string m_type_name;
     FlowObject * m_object;
     ros2::flow::BaseData * m_data;
 };

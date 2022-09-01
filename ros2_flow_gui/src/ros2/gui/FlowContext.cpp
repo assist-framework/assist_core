@@ -1,20 +1,15 @@
 #include <memory>
-#include <QWidget>
 #include <set>
 #include <ros2/gui/FlowContext.h>
 #include <ros2/flow/data/BaseData.h>
-#include <ros2/flow/qt/DataWidgetFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/qt/data/InternalDataWidget.h>
 #include <ros2/flow/helper/Scheduler.h>
-#include <QTextStream>
-#include <ros2/gui/FlowView.h>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/PluginRepository.h>
 #include <thread>
-#include <ros2/flow/qt/QTScheduler.h>
 #include <ros2/flow/helper/XmlLoader.h>
+
 namespace ros2::gui {
 
 std::map<flow::Context *, FlowContext::SPtr> s_gui_context;

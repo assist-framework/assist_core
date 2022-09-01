@@ -1,7 +1,6 @@
 #pragma once
 
 #include <memory>
-#include <QWidget>
 #include <set>
 #include <ros2/gui/FlowObject.h>
 #include <ros2/flow/Context.h>
