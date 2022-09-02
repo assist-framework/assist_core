@@ -12,9 +12,9 @@
 #include <QLineEdit>
 
 #include <ros2/gui/FlowContext.h>
-#include <ros2/gui/Component.h>
-#include <ros2/gui/StyleCollection.h>
-#include <ros2/gui/Connection.h>
+#include <ros2/flow/gui/Component.h>
+#include <ros2/flow/gui/StyleCollection.h>
+#include <ros2/flow/gui/Connection.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/ObjectFactory.h>
 
@@ -100,7 +100,7 @@ public:
         scene()->addItem(c);
 
         if (m_creating) {
-            obj->move(m_clickPos);
+            obj->move(Vec2d(m_clickPos.x(),m_clickPos.y()));
             m_creating = false;
         }
     }

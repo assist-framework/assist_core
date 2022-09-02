@@ -4,6 +4,7 @@
 #include <set>
 #include <ros2/gui/FlowObject.h>
 #include <ros2/flow/Context.h>
+#include <ros2/flow/type/Mat.h>
 
 namespace ros2::gui {
 
@@ -33,7 +34,7 @@ public:
 
     virtual void objectUpdate(FlowObject * obj) = 0;
 
-    virtual void setSceneView(const QTransform & , const QRectF &) = 0;
+    virtual void setSceneView(const Mat3x3d & , const Vec4d &) = 0;
 
     virtual void updateWindowTitle(std::string title) = 0;
 };
@@ -79,8 +80,8 @@ private:
     std::map<ros2::flow::BaseObject *, FlowObject *> m_flowObjects;
     std::set<FlowMutationListener*> m_listeners;
 
-    QTransform m_T;
-    QRectF m_R;
+    Mat3x3d m_T;
+    Vec4d m_R;
 
     FlowContext(flow::Context * ctx);
 
@@ -122,7 +123,7 @@ private:
 
     void flow_notifyPluginLoaded(std::string title);
 
-    void flow_notifySceneView(const QTransform & T, const QRectF & R);
+    void flow_notifySceneView(const Mat3x3d & T, const Vec4d & R);
 
 };
 

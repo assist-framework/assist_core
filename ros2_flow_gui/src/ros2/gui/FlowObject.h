@@ -14,10 +14,6 @@ public:
 
     FlowObject(ros2::flow::BaseObject * o, FlowContext * ctx);
 
-    virtual ~FlowObject();
-
-    void showDialog();
-
     std::string getName();
 
     std::string getClassName();
@@ -69,7 +65,7 @@ private:
     Vector2 m_pos;
     double m_width;
     double m_height;
-    ros2::flow::qt::QtDialogDataWidget * m_dialog;
+
 };
 
 }
