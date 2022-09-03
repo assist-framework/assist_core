@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ros2/gui/FlowData.h>
+#include <map>
 
 namespace ros2::gui {
 
@@ -12,10 +13,6 @@ public:
     friend class FlowContext;
 
     FlowObject(ros2::flow::BaseObject * o, FlowContext * ctx);
-
-    virtual ~FlowObject();
-
-    void showDialog();
 
     std::string getName();
 
@@ -29,7 +26,7 @@ public:
 
     ros2::flow::BaseObject * getObject();
 
-    void move(const QPointF & pos);
+    void move(const Vector2 & pos);
 
     void resize(double w,double h);
 
@@ -37,15 +34,15 @@ public:
 
     double height();
 
-    QPointF getPos();
+    Vector2 getPos();
 
-    void setGlobalInPortPosition(ros2::flow::BaseData * d, QPointF p);
+    void setGlobalInPortPosition(ros2::flow::BaseData * d, Vector2 p);
 
-    void setGlobalOutPortPosition(ros2::flow::BaseData * d, QPointF p);
+    void setGlobalOutPortPosition(ros2::flow::BaseData * d, Vector2 p);
 
-    QPointF getInPos(ros2::flow::BaseData * d);
+    Vector2 getInPos(ros2::flow::BaseData * d);
 
-    QPointF getOutPos(ros2::flow::BaseData * d);
+    Vector2 getOutPos(ros2::flow::BaseData * d);
 
     FlowData * registerData(flow::BaseData * d);
 
@@ -65,10 +62,10 @@ private:
     std::map<ros2::flow::BaseData *, FlowData *> m_datas;
     ros2::flow::DataCallback c_name;
     FlowContext * m_context;
-    QPointF m_pos;
+    Vector2 m_pos;
     double m_width;
     double m_height;
-    ros2::flow::qt::QtDialogDataWidget * m_dialog;
+
 };
 
 }

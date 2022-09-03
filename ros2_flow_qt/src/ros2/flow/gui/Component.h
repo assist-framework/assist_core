@@ -22,7 +22,7 @@
 #include <thread>
 
 #include <ros2/gui/FlowContext.h>
-#include <ros2/gui/StyleCollection.h>
+#include <ros2/flow/gui/StyleCollection.h>
 #include <ros2/flow/qt/data/InternalDataWidget.h>
 
 namespace ros2::gui {
@@ -89,17 +89,36 @@ public:
 //        resize(m_object->width(),m_object->height());
 
 //        object->addListener(this);
+
+        m_dialog = NULL;
     }
 
     virtual ~Component() {
         delete m_widget;
 //        delete m_proxyWidget;
 //        m_object->removeListener(this);
+
+        if (m_dialog) m_dialog->close();
     }
 
 
+    void showDialog() {
+        if (m_dialog == NULL) {
+            m_dialog = new ros2::flow::qt::QtDialogDataWidget(m_object->getObject());
+            for (auto it=m_object->getObject()->getDataFields().begin();it!=m_object->getObject()->getDataFields().end();it++) {
+                m_dialog->registerData(*it);
+            }
+
+            //just to set the point = NULL in case the dialog is close before the delete of the treewidget
+            QObject::connect(m_dialog, &QWidget::destroyed, [=]() { m_dialog = NULL; } );
+        }
+
+        m_dialog->show();
+        m_dialog->setFocus();
+    }
+
     void moveObject() {
-        setPos(m_object->getPos());
+        setPos(m_object->getPos()[0],m_object->getPos()[1]);
         updateView();
     }
 
@@ -214,8 +233,8 @@ public:
 //            QPointF inP = mapToScene(local_in);
 //            QPointF outP = mapToScene(local_out);
 
-            m_object->setGlobalInPortPosition(widget->getData(),local_in);
-            m_object->setGlobalOutPortPosition(widget->getData(),local_out);
+            m_object->setGlobalInPortPosition(widget->getData(),Vec2d(local_in.x(),local_in.y()));
+            m_object->setGlobalOutPortPosition(widget->getData(),Vec2d(local_out.x(),local_out.y()));
         }
     }
 
@@ -283,7 +302,7 @@ public:
     }
 
     void drawConnectionPoints(QPainter* painter) {
-        auto drawPort = [&](flow::qt::QDataWidget * dw, QPointF p, PORT_TYPE inout) {
+        auto drawPort = [&](flow::qt::QDataWidget * dw, Vec2d pos, PORT_TYPE inout) {
 //            QPointF p = portScenePosition(port);
             QString id(dw->getValueTypeString().c_str());
 
@@ -292,7 +311,7 @@ public:
             double const diam = ComponentStyle::ConnectionPointDiameter;
 
             QRectF rect(0,0,diam,diam);
-            rect.moveCenter(p);
+            rect.moveCenter(QPointF(pos[0],pos[1]));
             painter->drawEllipse(rect);
             painter->setPen(ComponentStyle::FontColor);
 
@@ -324,20 +343,22 @@ public:
         }
     }
 
-    DataPortInfo getDataPortAt(QPointF p) {
+    DataPortInfo getDataPortAt(QPointF pos) {
         double const tolerance = 1 * ComponentStyle::ConnectionPointDiameter;
+
+        Vec2d p(pos.x(),pos.y());
 
         for (auto it=m_widget->getDataWidgets().cbegin();it!=m_widget->getDataWidgets().cend();it++) {
             flow::qt::QDataWidget * widget = *it;
             if (! widget->isVisible()) continue;
 
-            QPointF global = m_object->getPos();
+            Vec2d global = m_object->getPos();
 
             if (widget->getData()->hasOption(flow::DataOption::IN)) {
-                QPointF pin = global+ m_object->getInPos(widget->getData());
+                Vec2d pin = global+ m_object->getInPos(widget->getData());
 
-                QPointF diffi = p - pin;
-                auto  distancei = std::sqrt(QPointF::dotProduct(diffi, diffi));
+                Vec2d diffi = p - pin;
+                double  distancei = std::sqrt(diffi.dot(diffi));
                 if (distancei < tolerance) {
                     return DataPortInfo(widget,PORT_IN);
     //                res.pos = mapToScene(widget->getInputPosition());
@@ -345,10 +366,10 @@ public:
             }
 
             if (widget->getData()->hasOption(flow::DataOption::OUT)) {
-                QPointF pout = global+ m_object->getOutPos(widget->getData());
+                Vec2d pout = global+ m_object->getOutPos(widget->getData());
 
-                QPointF diffo = p - pout;
-                auto  distanceo = std::sqrt(QPointF::dotProduct(diffo, diffo));
+                Vec2d diffo = p - pout;
+                auto  distanceo = std::sqrt(diffo.dot(diffo));
                 if (distanceo < tolerance) {
                     return DataPortInfo(widget,PORT_OUT);
     //                res.pos = mapToScene(widget->getOutputPosition());
@@ -443,12 +464,15 @@ public:
             if (fd == NULL) return;
 
             fd->switchStatus();
-        } else m_object->showDialog();
+        } else showDialog();
     }
 
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override {
         if (m_moving) { // no port ==> resizing
-            QPointF difference = event->pos() - m_clickPos;
+            QPointF d = event->pos() - m_clickPos;
+
+            Vec2d difference(d.x(),d.y());
+
             m_object->move(m_object->getPos() + difference);
         } else if (m_resizing) { // no port ==> resizing
             setCursor(QCursor(Qt::SizeFDiagCursor));
@@ -555,6 +579,8 @@ private:
     QPointF m_clickPos;
 
     flow::qt::InternalDataWidget * m_widget;
+
+    ros2::flow::qt::QtDialogDataWidget * m_dialog;
 
 
     // either nullptr or owned by parent QGraphicsItem

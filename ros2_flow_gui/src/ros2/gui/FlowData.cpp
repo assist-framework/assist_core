@@ -1,19 +1,14 @@
 #include <memory>
-#include <QWidget>
 #include <set>
 #include <ros2/gui/FlowData.h>
 #include <ros2/flow/data/BaseData.h>
-#include <ros2/flow/qt/DataWidgetFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/qt/data/InternalDataWidget.h>
 #include <ros2/flow/helper/Scheduler.h>
-#include <QTextStream>
-#include <ros2/gui/FlowView.h>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/PluginRepository.h>
+#include <ros2/gui/FlowContext.h>
 #include <thread>
-#include <ros2/flow/qt/QTScheduler.h>
 
 namespace ros2::gui {
 
@@ -44,15 +39,15 @@ void FlowData::setStatus(DataStatus s) {
     m_object->getContext()->flow_notifyDataStatusChanged(this);
 }
 
-QPointF FlowData::getInPos() const { return m_globalInputPos; }
+Vec2d FlowData::getInPos() const { return m_globalInputPos; }
 
-QPointF FlowData::getOutPos() const { return m_globalOutputPos; }
+Vec2d FlowData::getOutPos() const { return m_globalOutputPos; }
 
 bool FlowData::hidden() { return m_status == HIDDEN; }
 
-void FlowData::setGlobalInPortPosition(QPointF p) { m_globalInputPos = p; }
+void FlowData::setGlobalInPortPosition(Vec2d p) { m_globalInputPos = p; }
 
-void FlowData::setGlobalOutPortPosition(QPointF p) { m_globalOutputPos = p; }
+void FlowData::setGlobalOutPortPosition(Vec2d p) { m_globalOutputPos = p; }
 
 DataStatus FlowData::getStatus() const { return m_status; }
 

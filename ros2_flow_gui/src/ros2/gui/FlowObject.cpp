@@ -1,19 +1,12 @@
 #include <memory>
-#include <QWidget>
 #include <set>
 #include <ros2/gui/FlowObject.h>
 #include <ros2/flow/data/BaseData.h>
-#include <ros2/flow/qt/DataWidgetFactory.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/qt/data/InternalDataWidget.h>
 #include <ros2/flow/helper/Scheduler.h>
-#include <QTextStream>
-#include <ros2/gui/FlowView.h>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/PluginRepository.h>
-#include <thread>
-#include <ros2/flow/qt/QTScheduler.h>
 #include <ros2/gui/FlowContext.h>
 
 namespace ros2::gui {
@@ -28,13 +21,9 @@ FlowObject::FlowObject(flow::BaseObject * o, FlowContext * ctx)
         registerData(*it);
     }
 
-    m_dialog = NULL;
+
     m_width = 10;
     m_height = 10;
-}
-
-FlowObject::~FlowObject() {
-    if (m_dialog) m_dialog->close();
 }
 
 FlowData * FlowObject::registerData(flow::BaseData * d) {
@@ -54,20 +43,7 @@ void FlowObject::unRegisterData(flow::BaseData * d) {
     delete it->second;
 }
 
-void FlowObject::showDialog() {
-    if (m_dialog == NULL) {
-        m_dialog = new ros2::flow::qt::QtDialogDataWidget(m_object);
-        for (auto it=m_datas.cbegin();it!=m_datas.cend();it++) {
-            m_dialog->registerData(it->first);
-        }
 
-        //just to set the point = NULL in case the dialog is close before the delete of the treewidget
-        QObject::connect(m_dialog, &QWidget::destroyed, [=]() { m_dialog = NULL; } );
-    }
-
-    m_dialog->show();
-    m_dialog->setFocus();
-}
 
 std::string FlowObject::getName() { return m_object->getName(); }
 
@@ -91,35 +67,35 @@ FlowData* FlowObject::getData(const std::string & name) {
     return NULL;
 }
 
-void FlowObject::setGlobalInPortPosition(ros2::flow::BaseData * d, QPointF p) {
+void FlowObject::setGlobalInPortPosition(ros2::flow::BaseData * d, Vec2d p) {
     auto it = m_datas.find(d);
     if (it == m_datas.cend()) return;
 
     m_datas[d]->setGlobalInPortPosition(p);
 }
 
-void FlowObject::setGlobalOutPortPosition(ros2::flow::BaseData * d, QPointF p) {
+void FlowObject::setGlobalOutPortPosition(ros2::flow::BaseData * d, Vec2d p) {
     auto it = m_datas.find(d);
     if (it == m_datas.cend()) return;
 
     m_datas[d]->setGlobalOutPortPosition(p);
 }
 
-QPointF FlowObject::getInPos(ros2::flow::BaseData * d) {
+Vec2d FlowObject::getInPos(ros2::flow::BaseData * d) {
     auto it = m_datas.find(d);
-    if (it == m_datas.cend()) return QPointF();
+    if (it == m_datas.cend()) return Vec2d();
 
     return it->second->getInPos();
 }
 
-QPointF FlowObject::getOutPos(ros2::flow::BaseData * d) {
+Vec2d FlowObject::getOutPos(ros2::flow::BaseData * d) {
     auto it = m_datas.find(d);
-    if (it == m_datas.cend()) return QPointF();
+    if (it == m_datas.cend()) return Vec2d();
 
     return it->second->getOutPos();
 }
 
-void FlowObject::move(const QPointF & pos) {
+void FlowObject::move(const Vec2d & pos) {
     m_pos = pos;
     m_context->flow_notifyObjectMoved(this);
 }
@@ -134,7 +110,7 @@ double FlowObject::width() { return m_width; }
 
 double FlowObject::height() { return m_height; }
 
-QPointF FlowObject::getPos() { return m_pos; }
+Vec2d FlowObject::getPos() { return m_pos; }
 
 FlowData * FlowObject::findData(ros2::flow::BaseData * d) {
     auto it = m_datas.find(d);

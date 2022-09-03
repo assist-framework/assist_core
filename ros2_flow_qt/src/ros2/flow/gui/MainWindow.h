@@ -8,7 +8,7 @@
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 #include <QTextStream>
-#include <ros2/gui/FlowView.h>
+#include <ros2/flow/gui/FlowView.h>
 #include <ros2/gui/FlowContext.h>
 #include <ros2/flow/helper/PluginRepository.h>
 #include <ros2/flow/qt/QTScheduler.h>
@@ -106,51 +106,81 @@ public:
     }
 
     void objectMoved(FlowObject * obj) override {
-        m_view->objectMoved(obj);
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            m_view->objectMoved(obj);
+        });
     }
 
     void objectResized(FlowObject * obj) override {
-        m_view->objectResized(obj);
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            m_view->objectResized(obj);
+        });
     }
 
     void dataStatusChanged(FlowData * d) override {
-        m_view->dataStatusChanged(d);
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            m_view->dataStatusChanged(d);
+        });
     }
 
     void dataRegistered(FlowData * d) override {
-        m_view->dataRegistered(d);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->dataRegistered(d);
+        });
     }
 
     void dataUnRegistered(FlowData * d) override {
-        m_view->dataUnRegistered(d);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->dataUnRegistered(d);
+        });
     }
 
     void objectUpdate(FlowObject * obj) override {
-        m_view->objectUpdate(obj);
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            m_view->objectUpdate(obj);
+        });
     }
 
     void objectCreated(FlowObject * obj) override {
-        m_view->objectCreated(obj);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->objectCreated(obj);
+        });
     }
 
     void objectDeleted(FlowObject * obj) override {
-        m_view->objectDeleted(obj);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->objectDeleted(obj);
+        });
     }
 
     void connectionCreated(FlowData * src,FlowData * dst) override {
-        m_view->connectionCreated(src,dst);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->connectionCreated(src,dst);
+        });
     }
 
     void connectionDeleted(FlowData * src,FlowData * dst) override {
-        m_view->connectionDeleted(src,dst);
+        ros2::flow::qt::QtScheduler::qt_execute_sync([=]() {
+            m_view->connectionDeleted(src,dst);
+        });
     }
 
     void updateWindowTitle(std::string title) override {
-        setWindowTitle(title.c_str());
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            setWindowTitle(title.c_str());
+        });
     }
 
-    void setSceneView(const QTransform & T, const QRectF & R) override {
-        m_view->setSceneView(T,R);
+    void setSceneView(const Mat3x3d & T, const Vec4d & R) override {
+        ros2::flow::qt::QtScheduler::qt_execute_async([=]() {
+            QTransform t_qt(T[0][0],T[0][1],T[0][2],
+                            T[1][0],T[1][1],T[1][2],
+                            T[2][0],T[2][1],T[2][2]);
+
+            QRect r_qt(R[0],R[1],R[2],R[3]);
+
+            m_view->setSceneView(t_qt,r_qt);
+        });
     }
 
     void take_screenshot() {
@@ -236,7 +266,17 @@ public:
         if (fileName.size()) {
             QFileInfo fileInfo(fileName);
             QString fn_ext = fileInfo.path() + "/" + fileInfo.baseName() + ".flow";
-            m_context->save(fn_ext.toStdString(),m_view);
+
+            QTransform m_T = m_view->transform();
+            QRectF m_R = m_view->sceneRect();
+
+            Mat3x3d R(Mat3x3d::Line(m_T.m11(),m_T.m12(),m_T.m13()),
+                      Mat3x3d::Line(m_T.m21(),m_T.m22(),m_T.m23()),
+                      Mat3x3d::Line(m_T.m31(),m_T.m32(),m_T.m33()));
+
+            Vec4d T(m_R.x(),m_R.y(),m_R.width(),m_R.height());
+
+            m_context->save(fn_ext.toStdString(),R,T);
         }
     }
 

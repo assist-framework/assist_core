@@ -12,8 +12,8 @@
 #include <limits>
 
 
-#include <ros2/gui/StyleCollection.h>
-#include <ros2/gui/Component.h>
+#include <ros2/flow/gui/StyleCollection.h>
+#include <ros2/flow/gui/Component.h>
 
 namespace ros2::gui {
 
@@ -44,11 +44,13 @@ public:
     }
 
     QPointF getInPos() const {
-        return m_src->getObject()->getPos() + m_src->getInPos();
+        auto v = m_src->getObject()->getPos() + m_src->getInPos();
+        return QPointF(v[0],v[1]);
     }
 
     QPointF getOutPos() const {
-        return m_dst->getObject()->getPos() + m_dst->getOutPos();
+        auto v = m_dst->getObject()->getPos() + m_dst->getOutPos();
+        return QPointF(v[0],v[1]);
     }
 
     QRectF boundingRect() const override {
