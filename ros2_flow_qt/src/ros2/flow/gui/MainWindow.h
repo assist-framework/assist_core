@@ -266,7 +266,17 @@ public:
         if (fileName.size()) {
             QFileInfo fileInfo(fileName);
             QString fn_ext = fileInfo.path() + "/" + fileInfo.baseName() + ".flow";
-            m_context->save(fn_ext.toStdString(),m_view);
+
+            QTransform m_T = m_view->transform();
+            QRectF m_R = m_view->sceneRect();
+
+            Mat3x3d R(Mat3x3d::Line(m_T.m11(),m_T.m12(),m_T.m13()),
+                      Mat3x3d::Line(m_T.m21(),m_T.m22(),m_T.m23()),
+                      Mat3x3d::Line(m_T.m31(),m_T.m32(),m_T.m33()));
+
+            Vec4d T(m_R.x(),m_R.y(),m_R.width(),m_R.height());
+
+            m_context->save(fn_ext.toStdString(),R,T);
         }
     }
 

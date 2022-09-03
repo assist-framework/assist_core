@@ -53,7 +53,7 @@ public:
 
     void load(std::string fileName);
 
-    void save(std::string fileName,FlowView * view);
+    void save(std::string fileName,const Mat3x3d & R, const Vec4d & T);
 
     void loadPlugin(std::string lib_path);
 
@@ -85,7 +85,7 @@ private:
 
     FlowContext(flow::Context * ctx);
 
-    void saveViewFile(FlowView * view);
+    void saveViewFile(const Mat3x3d & R, const Vec4d & T);
 
     FlowObject* getObject(std::string name);
 
