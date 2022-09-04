@@ -8,17 +8,23 @@
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 #include <QTextStream>
-#include <ros2/flow/gui/FlowView.h>
-#include <ros2/gui/FlowContext.h>
+#include <ros2/flow/qt/gui/FlowView.h>
+#include <ros2/flow/gui/FlowContext.h>
 #include <ros2/flow/helper/PluginRepository.h>
 #include <ros2/flow/qt/QTScheduler.h>
 #include <ros2/flow/helper/FileRepository.h>
 
-namespace ros2::gui {
+namespace ros2::flow::qt::gui {
 
-class MainWindow : public QMainWindow, public FlowMutationListener {
+class MainWindow : public QMainWindow, public ros2::flow::gui::FlowMutationListener {
     Q_OBJECT
 public:
+    typedef std::shared_ptr<MainWindow> SPtr;
+    typedef ros2::flow::gui::FlowObject FlowObject;
+    typedef ros2::flow::gui::FlowData FlowData;
+    typedef ros2::flow::gui::FlowContext FlowContext;
+
+private:
 
     MainWindow(FlowContext * ctx)
     : QMainWindow()
@@ -98,6 +104,25 @@ public:
         setAttribute( Qt::WA_DeleteOnClose );
 
         m_context->addListener(this);
+    }
+
+public:
+
+    static MainWindow::SPtr create(FlowContext * fc, bool closeOnQuit) {
+        MainWindow * mw;
+
+        ros2::flow::qt::QtScheduler::qt_execute_sync([&mw,&fc,&closeOnQuit]() {
+            mw = new MainWindow(fc);
+            mw->showNormal();
+
+            if (closeOnQuit) {
+                QObject::connect(mw, &QWidget::destroyed, [=]() {
+                    ros2::flow::helper::Scheduler::stop();
+                } );
+            }
+        });
+
+        return SPtr(mw);
     }
 
     virtual ~MainWindow () {

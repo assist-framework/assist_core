@@ -1,6 +1,6 @@
 #include <memory>
 #include <set>
-#include <ros2/gui/FlowContext.h>
+#include <ros2/flow/gui/FlowContext.h>
 #include <ros2/flow/data/BaseData.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/BaseObject.h>
@@ -12,7 +12,7 @@
 #include <ros2/flow/ObjectFactory.h>
 #include <fstream>
 
-namespace ros2::gui {
+namespace ros2::flow::gui {
 
 std::map<flow::Context *, FlowContext::SPtr> s_gui_context;
 

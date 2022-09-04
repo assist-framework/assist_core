@@ -12,14 +12,18 @@
 #include <limits>
 
 
-#include <ros2/flow/gui/StyleCollection.h>
-#include <ros2/flow/gui/Component.h>
+#include <ros2/flow/qt/gui/StyleCollection.h>
+#include <ros2/flow/qt/gui/Component.h>
 
-namespace ros2::gui {
+namespace ros2::flow::qt::gui {
 
 class Connection : public QGraphicsObject {
     Q_OBJECT
 public:
+
+    typedef ros2::flow::gui::FlowObject FlowObject;
+    typedef ros2::flow::gui::FlowData FlowData;
+    typedef ros2::flow::gui::FlowContext FlowContext;
 
 //    FlowData * din,FlowData * dout
     Connection(FlowData * src,FlowData * dst)

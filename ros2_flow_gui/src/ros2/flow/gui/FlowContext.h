@@ -2,11 +2,11 @@
 
 #include <memory>
 #include <set>
-#include <ros2/gui/FlowObject.h>
+#include <ros2/flow/gui/FlowObject.h>
 #include <ros2/flow/Context.h>
 #include <ros2/flow/type/Mat.h>
 
-namespace ros2::gui {
+namespace ros2::flow::gui {
 
 class FlowContext;
 class FlowView;

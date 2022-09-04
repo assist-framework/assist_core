@@ -5,7 +5,7 @@
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/type/Vec.h>
 
-namespace ros2::gui {
+namespace ros2::flow::gui {
 
 class FlowContext;
 class FlowData;

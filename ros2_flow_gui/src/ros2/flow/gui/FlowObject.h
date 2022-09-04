@@ -1,9 +1,9 @@
 #pragma once
 
-#include <ros2/gui/FlowData.h>
+#include <ros2/flow/gui/FlowData.h>
 #include <map>
 
-namespace ros2::gui {
+namespace ros2::flow::gui {
 
 class FlowContext;
 

@@ -1,15 +1,15 @@
 #include <memory>
 #include <set>
-#include <ros2/gui/FlowObject.h>
+#include <ros2/flow/gui/FlowObject.h>
 #include <ros2/flow/data/BaseData.h>
 #include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/BaseObject.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/PluginRepository.h>
-#include <ros2/gui/FlowContext.h>
+#include <ros2/flow/gui/FlowContext.h>
 
-namespace ros2::gui {
+namespace ros2::flow::gui {
 
 FlowObject::FlowObject(flow::BaseObject * o, FlowContext * ctx)
 : m_object(o)

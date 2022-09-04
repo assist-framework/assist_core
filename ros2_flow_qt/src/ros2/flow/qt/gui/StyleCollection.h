@@ -4,7 +4,7 @@
 #include <QColor>
 #include <QRandomGenerator>
 
-namespace ros2::gui {
+namespace ros2::flow::qt::gui {
 
 namespace ComponentStyle {
 

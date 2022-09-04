@@ -21,11 +21,11 @@
 #include <iostream>
 #include <thread>
 
-#include <ros2/gui/FlowContext.h>
-#include <ros2/flow/gui/StyleCollection.h>
+#include <ros2/flow/gui/FlowContext.h>
+#include <ros2/flow/qt/gui/StyleCollection.h>
 #include <ros2/flow/qt/data/InternalDataWidget.h>
 
-namespace ros2::gui {
+namespace ros2::flow::qt::gui {
 
 enum PORT_TYPE {PORT_IN,PORT_OUT,PORT_INVALID};
 
@@ -39,6 +39,10 @@ struct DataPortInfo {
 class Component : public QGraphicsObject {
     Q_OBJECT
 public:
+
+    typedef ros2::flow::gui::FlowObject FlowObject;
+    typedef ros2::flow::gui::FlowData FlowData;
+    typedef ros2::flow::gui::FlowContext FlowContext;
 
     Component(FlowObject * object)
     : m_object(object) {
@@ -66,9 +70,9 @@ public:
 
             flow::qt::QDataWidget * dw = m_widget->registerData(fdata->getData());
 
-            if (fdata->getStatus() == HIDDEN) dw->hideWidget();
-            else if (fdata->getStatus() == VISIBLE) dw->visibleWidget();
-            else if (fdata->getStatus() == EXPORTED) dw->exportWidget();
+            if (fdata->getStatus() == ros2::flow::gui::HIDDEN) dw->hideWidget();
+            else if (fdata->getStatus() == ros2::flow::gui::VISIBLE) dw->visibleWidget();
+            else if (fdata->getStatus() == ros2::flow::gui::EXPORTED) dw->exportWidget();
         }
 
 
@@ -130,9 +134,9 @@ public:
     void updateDataStatus(FlowData * d) {
         auto dw = getDataWidget(d);
         if (dw!=NULL) {
-            if (d->getStatus() == HIDDEN) dw->hideWidget();
-            else if (d->getStatus() == VISIBLE) dw->visibleWidget();
-            else if (d->getStatus() == EXPORTED) dw->exportWidget();
+            if (d->getStatus() == ros2::flow::gui::HIDDEN) dw->hideWidget();
+            else if (d->getStatus() == ros2::flow::gui::VISIBLE) dw->visibleWidget();
+            else if (d->getStatus() == ros2::flow::gui::EXPORTED) dw->exportWidget();
 
             updateView();
         }
@@ -506,7 +510,7 @@ public:
             TreeWidgetDataItem(FlowData * w, QTreeWidget * parent)
             : QTreeWidgetItem(parent)
             , m_dataFlow(w) {
-                if (w->getStatus() == HIDDEN) setCheckState(0,Qt::Unchecked);
+                if (w->getStatus() == ros2::flow::gui::HIDDEN) setCheckState(0,Qt::Unchecked);
                 else setCheckState(0,Qt::Checked);
             }
 
@@ -528,8 +532,8 @@ public:
 
         connect(treeView, &QTreeWidget::itemChanged, [&](QTreeWidgetItem *item, int){
             if (TreeWidgetDataItem * tdw = dynamic_cast<TreeWidgetDataItem *>(item)) {
-                if (tdw->checkState(0) == Qt::Checked) tdw->m_dataFlow->setStatus(EXPORTED);
-                else tdw->m_dataFlow->setStatus(HIDDEN);
+                if (tdw->checkState(0) == Qt::Checked) tdw->m_dataFlow->setStatus(ros2::flow::gui::EXPORTED);
+                else tdw->m_dataFlow->setStatus(ros2::flow::gui::HIDDEN);
             }
         });
 

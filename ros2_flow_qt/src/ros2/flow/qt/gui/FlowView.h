@@ -11,18 +11,22 @@
 #include <QFile>
 #include <QLineEdit>
 
-#include <ros2/gui/FlowContext.h>
-#include <ros2/flow/gui/Component.h>
-#include <ros2/flow/gui/StyleCollection.h>
-#include <ros2/flow/gui/Connection.h>
+#include <ros2/flow/gui/FlowContext.h>
+#include <ros2/flow/qt/gui/Component.h>
+#include <ros2/flow/qt/gui/StyleCollection.h>
+#include <ros2/flow/qt/gui/Connection.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/ObjectFactory.h>
 
-namespace ros2::gui {
+namespace ros2::flow::qt::gui {
 
 class FlowView : public QGraphicsView {
        Q_OBJECT
 public:
+
+    typedef ros2::flow::gui::FlowObject FlowObject;
+    typedef ros2::flow::gui::FlowData FlowData;
+    typedef ros2::flow::gui::FlowContext FlowContext;
 
     FlowView(FlowContext * ctx, QWidget * parent)
     : QGraphicsView(parent)
