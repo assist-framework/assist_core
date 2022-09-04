@@ -19,7 +19,6 @@ namespace ros2::flow::qt::gui {
 class MainWindow : public QMainWindow, public ros2::flow::gui::FlowMutationListener {
     Q_OBJECT
 public:
-    typedef std::shared_ptr<MainWindow> SPtr;
     typedef ros2::flow::gui::FlowObject FlowObject;
     typedef ros2::flow::gui::FlowData FlowData;
     typedef ros2::flow::gui::FlowContext FlowContext;
@@ -108,7 +107,7 @@ private:
 
 public:
 
-    static MainWindow::SPtr create(FlowContext * fc, bool closeOnQuit) {
+    static MainWindow * create(FlowContext * fc, bool closeOnQuit) {
         MainWindow * mw;
 
         ros2::flow::qt::QtScheduler::qt_execute_sync([&mw,&fc,&closeOnQuit]() {
@@ -122,7 +121,7 @@ public:
             }
         });
 
-        return SPtr(mw);
+        return mw;
     }
 
     virtual ~MainWindow () {

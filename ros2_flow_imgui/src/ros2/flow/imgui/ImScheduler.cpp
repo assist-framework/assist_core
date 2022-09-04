@@ -1,5 +1,3 @@
-#pragma once
-
 #include <memory>
 #include <ros2/flow/imgui/ImScheduler.h>
 #include <ros2/flow/imgui/MainWindow.h>

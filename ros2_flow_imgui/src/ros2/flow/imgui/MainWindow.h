@@ -14,9 +14,7 @@ public:
     typedef ros2::flow::gui::FlowData FlowData;
     typedef ros2::flow::gui::FlowContext FlowContext;
 
-    typedef std::shared_ptr<MainWindow> SPtr;
-
-    static MainWindow::SPtr create(FlowContext * fc, bool closeOnQuit);
+    static MainWindow * create(FlowContext * fc, bool closeOnQuit);
 
     void destroy();
 

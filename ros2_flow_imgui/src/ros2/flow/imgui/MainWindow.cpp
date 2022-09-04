@@ -7,7 +7,7 @@
 
 namespace ros2::flow::imgui {
 
-MainWindow::SPtr MainWindow::create(FlowContext * fc, bool closeOnQuit) {
+MainWindow * MainWindow::create(FlowContext * fc, bool closeOnQuit) {
 
 }
 
