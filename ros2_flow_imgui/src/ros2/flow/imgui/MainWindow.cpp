@@ -11,6 +11,28 @@ MainWindow::SPtr MainWindow::create(FlowContext * fc, bool closeOnQuit) {
 
 }
 
+
+MainWindow::MainWindow(FlowContext * fc) {
+    m_window = glfwCreateWindow(640, 480, "My Title", NULL, NULL);
+    if (!m_window) {
+        std::cerr << "Cannot create glfw MainWindow" << std::endl;
+    }
+
+    glfwMakeContextCurrent(m_window);
+
+    ImGui_ImplGlfw_InitForOpenGL(m_window,false);
+
+}
+
+void MainWindow::destroy() {
+    glfwDestroyWindow(m_window);
+}
+
+std::vector<MainWindow*> & MainWindow::getWindows() {
+    static std::vector<MainWindow*> s_windows;
+    return s_windows;
+}
+
 //bool Splitter(bool split_vertically, float thickness, float* size1, float* size2, float min_size1, float min_size2, float splitter_long_axis_size = -1.0f)
 //{
 //    using namespace ImGui;
