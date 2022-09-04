@@ -65,9 +65,10 @@ void ImScheduler::stop() {
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 
-    std::vector<MainWindow*> & windows = MainWindow::getWindows();
-    for (unsigned i=0;i<windows.size();i++)
-        windows[i]->destroy();
+    std::set<MainWindow*> windows = MainWindow::getWindows();
+
+    for (auto it=windows.begin();it!=windows.end();it++)
+        (*it)->destroy();
 
 
     glfwTerminate();

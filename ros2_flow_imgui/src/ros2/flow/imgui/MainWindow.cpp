@@ -8,28 +8,50 @@
 namespace ros2::flow::imgui {
 
 MainWindow * MainWindow::create(FlowContext * fc, bool closeOnQuit) {
-
+    MainWindow * mw = new MainWindow(fc);
+    getWindows().insert(mw);
+    return mw;
 }
 
+MainWindow::~MainWindow() {
+    if (m_window)
+        glfwDestroyWindow(m_window);
+
+    getWindows().erase(this);
+}
 
 MainWindow::MainWindow(FlowContext * fc) {
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+
     m_window = glfwCreateWindow(640, 480, "My Title", NULL, NULL);
     if (!m_window) {
         std::cerr << "Cannot create glfw MainWindow" << std::endl;
+        return;
     }
 
     glfwMakeContextCurrent(m_window);
+
+
+
+
+    const char* glsl_version = "#version 130";
+    ImGui_ImplOpenGL3_Init(glsl_version);
 
     ImGui_ImplGlfw_InitForOpenGL(m_window,false);
 
 }
 
 void MainWindow::destroy() {
-    glfwDestroyWindow(m_window);
+    auto it = getWindows().find(this);
+    if (it==getWindows().cend()) return;
+
+    getWindows().erase(it);
+    delete *it;
 }
 
-std::vector<MainWindow*> & MainWindow::getWindows() {
-    static std::vector<MainWindow*> s_windows;
+std::set<MainWindow*> & MainWindow::getWindows() {
+    static std::set<MainWindow*> s_windows;
     return s_windows;
 }
 

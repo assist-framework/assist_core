@@ -31,9 +31,6 @@ static void initPlugin(void) {
         std::cerr << "Cannot initialize glfw" << std::endl;
     }
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-
 
     // Setup Dear ImGui context
     // IMGUI_CHECKVERSION();
@@ -48,9 +45,6 @@ static void initPlugin(void) {
     // Setup Platform/Renderer bindings
     // Setup Dear ImGui style
     ImGui::StyleColorsDark();
-
-    const char* glsl_version = "#version 130";
-    ImGui_ImplOpenGL3_Init(glsl_version);
 
     glewInit();
 }

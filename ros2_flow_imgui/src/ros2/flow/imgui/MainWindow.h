@@ -18,7 +18,9 @@ public:
 
     void destroy();
 
-    static std::vector<MainWindow*> & getWindows();
+    static std::set<MainWindow*> & getWindows();
+
+    virtual ~MainWindow();
 
 private:
 
