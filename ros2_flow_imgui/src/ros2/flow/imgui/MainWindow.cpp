@@ -4,12 +4,45 @@
 #include <imgui/imgui.h>
 #include <imgui/backends/imgui_impl_opengl3.h>
 #include <imgui/backends/imgui_impl_glfw.h>
+#include <ros2/flow/helper/Scheduler.h>
+#include <GL/gl.h>
 
 namespace ros2::flow::imgui {
 
 MainWindow * MainWindow::create(FlowContext * fc, bool closeOnQuit) {
-    MainWindow * mw = new MainWindow(fc);
+    static bool imscheduler = false;
+
+    if (!imscheduler) {
+        ros2::flow::helper::Scheduler::addScheduler(&imscheduler,[=]() {
+            glfwPollEvents();
+
+            for (auto it=MainWindow::getWindows().begin();it!=MainWindow::getWindows().end();it++) {
+                (*it)->update();
+            }
+        },20);
+
+
+        ros2::flow::helper::Scheduler::addCleanup(&imscheduler,[=]() {
+            // Cleanup
+            ImGui_ImplOpenGL3_Shutdown();
+            ImGui_ImplGlfw_Shutdown();
+            ImGui::DestroyContext();
+
+            std::set<MainWindow*> windows = MainWindow::getWindows();
+
+            for (auto it=windows.begin();it!=windows.end();it++)
+                (*it)->destroy();
+
+
+            glfwTerminate();
+        });
+
+        imscheduler = true;
+    }
+
+    MainWindow * mw = new MainWindow(fc,closeOnQuit);
     getWindows().insert(mw);
+
     return mw;
 }
 
@@ -20,7 +53,9 @@ MainWindow::~MainWindow() {
     getWindows().erase(this);
 }
 
-MainWindow::MainWindow(FlowContext * fc) {
+MainWindow::MainWindow(FlowContext * fc,bool c)
+: m_context(fc)
+, m_closeOnQuit(c) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 
@@ -32,13 +67,51 @@ MainWindow::MainWindow(FlowContext * fc) {
 
     glfwMakeContextCurrent(m_window);
 
-
-
-
     const char* glsl_version = "#version 130";
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     ImGui_ImplGlfw_InitForOpenGL(m_window,false);
+}
+
+// NB: You can use math functions/operators on ImVec2 if you #define IMGUI_DEFINE_MATH_OPERATORS and #include "imgui_internal.h"
+// Here we only declare simple +/- operators so others don't leak into the demo code.
+static inline ImVec2 operator+(const ImVec2& lhs, const ImVec2& rhs) { return ImVec2(lhs.x + rhs.x, lhs.y + rhs.y); }
+static inline ImVec2 operator-(const ImVec2& lhs, const ImVec2& rhs) { return ImVec2(lhs.x - rhs.x, lhs.y - rhs.y); }
+
+
+void MainWindow::update() {
+    if (glfwWindowShouldClose(m_window)) {
+        destroy();
+        return;
+    }
+
+    int display_w, display_h;
+    glfwMakeContextCurrent(m_window);
+    glfwGetFramebufferSize(m_window, &display_w, &display_h);
+    glViewport(0, 0, display_w, display_h);
+
+    // feed inputs to dear imgui, start new frame
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    ImVec2 size(display_w,display_h);
+    ImVec2 pos(0,0);
+
+    ImGui::SetNextWindowSize(size);
+    ImGui::SetNextWindowPos(pos);
+    ImGui::GetStyle().WindowRounding = 0.0f;
+
+
+    update_gui();
+
+    // Rendering
+    ImGui::Render();
+
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    glfwMakeContextCurrent(m_window);
+    glfwSwapBuffers(m_window);
 
 }
 
@@ -47,7 +120,14 @@ void MainWindow::destroy() {
     if (it==getWindows().cend()) return;
 
     getWindows().erase(it);
+
+    if ((*it)->m_closeOnQuit) {
+        ros2::flow::helper::Scheduler::stop();
+    }
+
     delete *it;
+
+
 }
 
 std::set<MainWindow*> & MainWindow::getWindows() {
@@ -67,15 +147,43 @@ std::set<MainWindow*> & MainWindow::getWindows() {
 //    return SplitterBehavior(id, bb, split_vertically ? ImGuiAxis_X : ImGuiAxis_Y, size1, size2, min_size1, min_size2, 0.0f);
 //}
 
-// NB: You can use math functions/operators on ImVec2 if you #define IMGUI_DEFINE_MATH_OPERATORS and #include "imgui_internal.h"
-// Here we only declare simple +/- operators so others don't leak into the demo code.
-static inline ImVec2 operator+(const ImVec2& lhs, const ImVec2& rhs) { return ImVec2(lhs.x + rhs.x, lhs.y + rhs.y); }
-static inline ImVec2 operator-(const ImVec2& lhs, const ImVec2& rhs) { return ImVec2(lhs.x - rhs.x, lhs.y - rhs.y); }
 
-// Dummy data structure provided for the example.
-// Note that we storing links as indices (not ID) to make example code shorter.
-static void ShowExampleAppCustomNodeGraph(bool* opened)
-{
+//unsigned int fbo;
+//glGenFramebuffers(1, &fbo);
+//glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+
+//if(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+//    std::cerr << "Canot create framebuffer" << std::endl;
+////        return 1;
+//}
+
+//// generate texture
+//unsigned int textureColorbuffer;
+//glGenTextures(1, &textureColorbuffer);
+//glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
+//glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 800, 600, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+//glBindTexture(GL_TEXTURE_2D, 0);
+
+//// attach it to currently bound framebuffer object
+//glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
+
+//unsigned int rbo;
+//glGenRenderbuffers(1, &rbo);
+//glBindRenderbuffer(GL_RENDERBUFFER, rbo);
+//glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 800, 600);
+//glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+//glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
+//if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+//    std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+//glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+
+
+
+void MainWindow::update_gui() {
 //    ImGui::SetNextWindowSize(ImVec2(700, 600), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Example: Custom Node Graph", 0,  ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
     {
@@ -323,47 +431,5 @@ static void ShowExampleAppCustomNodeGraph(bool* opened)
 
     ImGui::End();
 }
-
-
-
-
-
-
-
-
-
-
-//unsigned int fbo;
-//glGenFramebuffers(1, &fbo);
-//glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-
-//if(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
-//    std::cerr << "Canot create framebuffer" << std::endl;
-////        return 1;
-//}
-
-//// generate texture
-//unsigned int textureColorbuffer;
-//glGenTextures(1, &textureColorbuffer);
-//glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-//glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 800, 600, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-//glBindTexture(GL_TEXTURE_2D, 0);
-
-//// attach it to currently bound framebuffer object
-//glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
-
-//unsigned int rbo;
-//glGenRenderbuffers(1, &rbo);
-//glBindRenderbuffer(GL_RENDERBUFFER, rbo);
-//glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 800, 600);
-//glBindRenderbuffer(GL_RENDERBUFFER, 0);
-
-//glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
-//if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-//    std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
-//glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
 
 }

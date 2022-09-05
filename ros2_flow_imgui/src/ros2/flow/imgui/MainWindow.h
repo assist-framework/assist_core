@@ -22,12 +22,19 @@ public:
 
     virtual ~MainWindow();
 
+    void update();
+
+
+
 private:
 
-    MainWindow(FlowContext * fc);
+    MainWindow(FlowContext * fc,bool closeOnQuit);
+
+    void update_gui();
 
     GLFWwindow* m_window;
-
+    FlowContext * m_context;
+    bool m_closeOnQuit;
 
 
 };

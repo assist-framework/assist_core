@@ -29,6 +29,8 @@ FlowContext * FlowContext::getGuiContext(flow::Context * ctx) {
 
 FlowContext::FlowContext(flow::Context *ctx)
 : m_context(ctx) {
+    m_T.identity();
+
     m_context->addListener(this);
 
     for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
