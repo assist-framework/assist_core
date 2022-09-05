@@ -119,15 +119,11 @@ void MainWindow::destroy() {
     auto it = getWindows().find(this);
     if (it==getWindows().cend()) return;
 
-    getWindows().erase(it);
-
-    if ((*it)->m_closeOnQuit) {
-        ros2::flow::helper::Scheduler::stop();
-    }
+    bool stop = (*it)->m_closeOnQuit;
 
     delete *it;
 
-
+    if (stop) ros2::flow::helper::Scheduler::stop();
 }
 
 std::set<MainWindow*> & MainWindow::getWindows() {
