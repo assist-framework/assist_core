@@ -17,6 +17,7 @@
 #include <ros2/flow/qt/gui/Connection.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/ObjectFactory.h>
+#include <ros2/flow/Task.h>
 
 namespace ros2::flow::qt::gui {
 
@@ -99,9 +100,13 @@ public:
     }
 
     inline void objectCreated(FlowObject * obj) {
-        Component * c = new Component(obj);
-        m_components[obj] = c;
-        scene()->addItem(c);
+        if (dynamic_cast<flow::BaseTask*>(obj->getObject())) {
+
+        } else {
+            Component * c = new Component(obj);
+            m_components[obj] = c;
+            scene()->addItem(c);
+        }
 
         if (m_creating) {
             obj->move(Vec2d(m_clickPos.x(),m_clickPos.y()));

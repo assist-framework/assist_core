@@ -185,8 +185,6 @@ protected:
 
     std::stringstream stream;
 
-
-
 };
 
 }
