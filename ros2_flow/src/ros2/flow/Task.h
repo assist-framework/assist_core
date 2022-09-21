@@ -77,7 +77,6 @@ public:
         return typename DataLink<T>::InitDataLink(name,help,this);
     }
 
-
     virtual void execute() = 0;
 
 };

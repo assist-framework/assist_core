@@ -58,42 +58,42 @@ public:
     }
 
     inline void objectMoved(FlowObject * obj) {
-        auto it = m_components.find(obj);
+        auto it = m_components.find(obj->getObject());
         if (it==m_components.cend()) return;
 
         it->second->moveObject();
     }
 
     inline void objectResized(FlowObject * obj) {
-        auto it = m_components.find(obj);
+        auto it = m_components.find(obj->getObject());
         if (it==m_components.cend()) return;
 
         it->second->resizeObject();
     }
 
     inline void dataStatusChanged(FlowData * d) {
-        auto it = m_components.find(d->getObject());
+        auto it = m_components.find(d->getObject()->getObject());
         if (it==m_components.cend()) return;
 
         it->second->updateDataStatus(d);
     }
 
     inline void dataRegistered(FlowData * d) {
-        auto it = m_components.find(d->getObject());
+        auto it = m_components.find(d->getObject()->getObject());
         if (it==m_components.cend()) return;
 
         it->second->registerData(d);
     }
 
     inline void dataUnRegistered(FlowData * d) {
-        auto it = m_components.find(d->getObject());
+        auto it = m_components.find(d->getObject()->getObject());
         if (it==m_components.cend()) return;
 
         it->second->unRegisterData(d);
     }
 
     inline void objectUpdate(FlowObject * obj) {
-        auto it = m_components.find(obj);
+        auto it = m_components.find(obj->getObject());
         if (it==m_components.cend()) return;
 
         it->second->updateView();
@@ -101,10 +101,12 @@ public:
 
     inline void objectCreated(FlowObject * obj) {
         if (dynamic_cast<flow::BaseTask*>(obj->getObject())) {
-
+            TaskNode * c = new TaskNode(obj);
+            m_components[obj->getObject()] = c;
+            scene()->addItem(c);
         } else {
             Component * c = new Component(obj);
-            m_components[obj] = c;
+            m_components[obj->getObject()] = c;
             scene()->addItem(c);
         }
 
@@ -115,7 +117,7 @@ public:
     }
 
     inline void objectDeleted(FlowObject * obj) {
-        auto it = m_components.find(obj);
+        auto it = m_components.find(obj->getObject());
         if (it==m_components.end()) {
             std::cerr << "Error component not found" << std::endl;
             return;
@@ -492,7 +494,7 @@ private:
     QPainterPath m_path;
     bool m_creating;
 
-    std::map<FlowObject*,Component*> m_components;
+    std::map<ros2::flow::BaseObject*,VisualNode*> m_components;
 };
 
 }
