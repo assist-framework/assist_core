@@ -36,6 +36,7 @@ public:
     static inline void draw_nodes(MainWindow * mw, ImDrawList* draw_list,ImGuiIO& io) {
         const ImVec2 offset = ImGui::GetCursorScreenPos() + mw->m_scrolling;
 
+
         // Display nodes
         for (auto it=mw->m_gui_context->getContext()->getObjects().cbegin();it!=mw->m_gui_context->getContext()->getObjects().cend();it++) {
             BaseObject * obj = (*it).get();
@@ -53,10 +54,22 @@ public:
             bool old_any_active = ImGui::IsAnyItemActive();
             ImGui::SetCursorScreenPos(node_rect_min + mw->m_NODE_WINDOW_PADDING);
 
-            float v;
+//            float v;
             ImGui::BeginGroup(); // Lock horizontal position
+            ImGui::Text("%s", obj->getClassName().c_str());
             ImGui::Text("%s", obj->getName().c_str());
-            ImGui::SliderFloat("##value", &v, 0.0f, 1.0f, "Alpha %.2f");
+//            ImGui::Separator();
+
+//            auto windowWidth = ImGui::GetWindowSize().x;
+//            auto textWidth   = ImGui::CalcTextSize("sldkfjs").x;
+//            ImGui::SetCursorPosX((windowWidth - textWidth) * 0.5f);
+//            ImGui::Text("sldkfjs");
+
+//            ImGui::Text("sdfsdfsdfsdfsdfsd");
+
+//            ImGui::Text("tata");
+
+//            ImGui::SliderFloat("##value", &v, 0.0f, 1.0f, "Alpha %.2f");
 //            ImGui::ColorEdit3("##color", &node->Color.x);
             ImGui::EndGroup();
 
@@ -109,6 +122,8 @@ public:
         ImGui::SameLine();
         ImGui::BeginGroup();
 
+
+
         // Create our child canvas
         ImGui::Text("Hold middle mouse button to scroll (%.2f,%.2f)", mw->m_scrolling.x, mw->m_scrolling.y);
         //    ImGui::SameLine(ImGui::GetWindowWidth() - 100);
@@ -116,15 +131,28 @@ public:
         ImGui::Checkbox("Show grid", &mw->m_show_grid);
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1, 1));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+
         ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(60, 60, 70, 200));
         ImGui::BeginChild("scrolling_region", ImVec2(0, 0), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoMove);
         ImGui::PopStyleVar(); // WindowPadding
         ImGui::PushItemWidth(120.0f);
 
+//        ImGuiStyle style;
+
+
+        if (io.MouseClicked[0]) {
+            ImGui::GetStyle().ScaleAllSizes(2.0);
+//            ImGui::GetStyle().ScaleAllSizes(2.0);
+        }
+
+        if (io.MouseClicked[1]) {
+            ImGui::GetStyle().ScaleAllSizes(0.5);
+//            ImGui::GetStyle().ScaleAllSizes(0.5);
+        }
 
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
 
-        // Display grid
+        // Display grid000
         if (mw->m_show_grid)
             draw_grid(mw, draw_list);
 

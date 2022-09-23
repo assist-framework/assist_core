@@ -106,6 +106,10 @@ void MainWindow::update() {
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
+    ImGuiIO& io = ImGui::GetIO();
+    io.WantCaptureMouse = true;
+
+
     ImVec2 size(display_w,display_h);
     ImVec2 pos(0,0);
 
@@ -119,8 +123,6 @@ void MainWindow::update() {
         return;
     }
 
-        ImGuiIO& io = ImGui::GetIO();
-
         Menu::draw(this);
         Scene::draw(this,io);
 
@@ -128,7 +130,6 @@ void MainWindow::update() {
 
     // Rendering
     ImGui::Render();
-
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
     glfwMakeContextCurrent(m_window);

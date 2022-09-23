@@ -100,6 +100,8 @@ void Scheduler::start() {
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
         it->second();
+
+    exit(0);
 }
 
 void Scheduler::executeAsync(SchedulingFunction f) {
