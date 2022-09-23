@@ -23,7 +23,6 @@
 
 namespace ros2::flow::gl {
 
-
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
     if (!glfwInit())
@@ -31,6 +30,8 @@ static void initPlugin(void) {
         std::cerr << "Cannot initialize glfw" << std::endl;
     }
 
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 
     // Setup Dear ImGui context
     // IMGUI_CHECKVERSION();
@@ -47,6 +48,8 @@ static void initPlugin(void) {
     ImGui::StyleColorsDark();
 
     glewInit();
+
+    std::cout << "INIT GLEW" << std::endl;
 }
 
 

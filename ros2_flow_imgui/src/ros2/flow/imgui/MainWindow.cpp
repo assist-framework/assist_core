@@ -56,9 +56,6 @@ MainWindow::~MainWindow() {
 MainWindow::MainWindow(FlowContext * fc,bool c)
 : m_context(fc)
 , m_closeOnQuit(c) {
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-
     m_window = glfwCreateWindow(640, 480, "My Title", NULL, NULL);
     if (!m_window) {
         std::cerr << "Cannot create glfw MainWindow" << std::endl;
