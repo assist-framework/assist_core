@@ -30,11 +30,15 @@ public:
 
     void resize(double w,double h);
 
+    void resize(const Vector2 & size);
+
     double width();
 
     double height();
 
     Vector2 getPos();
+
+    Vec2d getSize();
 
     void setGlobalInPortPosition(ros2::flow::BaseData * d, Vector2 p);
 

@@ -106,11 +106,17 @@ void FlowObject::resize(double w,double h) {
     m_context->flow_notifyObjectResized(this);
 }
 
+void FlowObject::resize(const Vector2 & size) {
+    resize(size[0],size[1]);
+}
+
 double FlowObject::width() { return m_width; }
 
 double FlowObject::height() { return m_height; }
 
 Vec2d FlowObject::getPos() { return m_pos; }
+
+Vec2d FlowObject::getSize() { return Vector2(m_width,m_height); }
 
 FlowData * FlowObject::findData(ros2::flow::BaseData * d) {
     auto it = m_datas.find(d);

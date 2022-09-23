@@ -72,8 +72,25 @@ public:
 
     void do_model_disconnect(ros2::flow::BaseData * src,ros2::flow::BaseData * dst);
 
-
     void loadViewFile(std::string filename);
+
+    inline flow::Context * getContext() { return m_context; }
+
+    Vector2 getPos(ros2::flow::BaseObject * obj) {
+        return m_flowObjects[obj]->getPos();
+    }
+
+    Vector2 getSize(ros2::flow::BaseObject * obj) {
+        return m_flowObjects[obj]->getSize();
+    }
+
+    void setPos(ros2::flow::BaseObject * obj, const Vector2 & pos) {
+        return m_flowObjects[obj]->move(pos);
+    }
+
+    void resize(ros2::flow::BaseObject * obj, const Vector2 & size) {
+        return m_flowObjects[obj]->resize(size);
+    }
 
 private:
     flow::Context * m_context;

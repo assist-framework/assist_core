@@ -59,7 +59,7 @@ MainWindow::~MainWindow() {
 }
 
 MainWindow::MainWindow(FlowContext * fc,bool c)
-: m_context(fc)
+: m_gui_context(fc)
 , m_closeOnQuit(c) {
     m_window = glfwCreateWindow(640, 480, "My Title", NULL, NULL);
     if (!m_window) {
@@ -73,6 +73,21 @@ MainWindow::MainWindow(FlowContext * fc,bool c)
     ImGui_ImplOpenGL3_Init(glsl_version);
 
     ImGui_ImplGlfw_InitForOpenGL(m_window,false);
+
+
+    m_splittersize = ImVec2(100, 0);
+    m_node_selected = -1;
+
+    m_open_context_menu = false;
+    m_node_hovered_in_list = -1;
+    m_node_hovered_in_scene = -1;
+
+    m_NODE_SLOT_RADIUS = 4.0f;
+    m_NODE_WINDOW_PADDING = ImVec2(8.0f, 8.0f);
+
+    m_scrolling = ImVec2(0.0f, 0.0f);
+
+    m_show_grid = true;
 }
 
 void MainWindow::update() {
@@ -98,8 +113,18 @@ void MainWindow::update() {
     ImGui::SetNextWindowPos(pos);
     ImGui::GetStyle().WindowRounding = 0.0f;
 
-    Menu::draw(m_context);
-    Scene::draw(m_context);
+    //    ImGui::SetNextWindowSize(ImVec2(700, 600), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Example: Custom Node Graph", 0,  ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        ImGui::End();
+        return;
+    }
+
+        ImGuiIO& io = ImGui::GetIO();
+
+        Menu::draw(this);
+        Scene::draw(this,io);
+
+    ImGui::End();
 
     // Rendering
     ImGui::Render();
