@@ -24,13 +24,9 @@ public:
 
     void update();
 
-
-
 private:
 
     MainWindow(FlowContext * fc,bool closeOnQuit);
-
-    void update_gui();
 
     GLFWwindow* m_window;
     FlowContext * m_context;
