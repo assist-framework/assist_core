@@ -176,7 +176,7 @@ private:
     T m_value;
 };
 
-class BaseTask;
+class TaskNode;
 
 class BaseDataLink : public BaseParameter {
 public:
@@ -206,14 +206,14 @@ private:
 };
 
 
-class BaseTask : public Node {
+class TaskNode : public Node {
 private:
     std::set<BaseDataLink*> m_input;
     std::set<BaseDataLink*> m_output;
 
     class InternalStreamOut {
     public:
-        InternalStreamOut(BaseTask * owner) : m_object(owner), m_empty(true) {}
+        InternalStreamOut(TaskNode * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
@@ -228,13 +228,13 @@ private:
         void reset() { m_empty = true; }
 
     private:
-        BaseTask * m_object;
+        TaskNode * m_object;
         bool m_empty;
     };
 
     class InternalStreamErr {
     public:
-        InternalStreamErr(BaseTask * owner) : m_object(owner), m_empty(true) {}
+        InternalStreamErr(TaskNode * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
@@ -249,13 +249,13 @@ private:
         void reset() { m_empty = true; }
 
     private:
-        BaseTask * m_object;
+        TaskNode * m_object;
         bool m_empty;
     };
 
     class InternalStreamEndl {
     public:
-        InternalStreamEndl(BaseTask * owner) : m_object(owner) {}
+        InternalStreamEndl(TaskNode * owner) : m_object(owner) {}
 
         friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
             endl.writeEndline();
@@ -284,7 +284,7 @@ private:
         }
 
     private:
-        BaseTask * m_object;
+        TaskNode * m_object;
     };
 
 public:
@@ -297,7 +297,7 @@ public:
         return typename DataLink<T>::InitDataLink(name,help,this);
     }
 
-    BaseTask()
+    TaskNode()
     : sout(this)
     , serr(this)
     , sendl(this)

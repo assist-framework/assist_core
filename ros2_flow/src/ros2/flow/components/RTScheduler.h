@@ -1,7 +1,6 @@
 #pragma once
 
-#include <ros2/flow/BaseObject.h>
-#include <ros2/flow/data/DataCallback.h>
+#include <ros2/flow/Node.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <chrono>
 
@@ -13,7 +12,7 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : public flow::BaseObject {
+class RTScheduler : public flow::TaskNode {
 public:
 
     Data<unsigned> d_scheduler;

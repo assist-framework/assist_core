@@ -3,12 +3,13 @@
 #include <string>
 #include <vector>
 #include <iostream>
-#include <ros2/flow/BaseObject.h>
+#include <ros2/flow/Node.h>
 #include <ros2/flow/Context.h>
+#include <ros2/flow/helper/NameDecoder.h>
 
 namespace ros2::flow {
 
-class BaseObject;
+class Node;
 
 class BaseObjectDescription {
 public:
@@ -50,14 +51,14 @@ public:
         typedef std::shared_ptr<Creator> SPtr;
 
         template<class T>
-        static BaseObject * creatorFunc() {
+        static Node * creatorFunc() {
             return New<T>::create();
         }
 
-        typedef BaseObject * (*CreatorFunction)();
+        typedef Node * (*CreatorFunction)();
 
-        BaseObject * createInstance(BaseObjectDescription * desc) {
-            BaseObject *  res = _creator();
+        Node * createInstance(BaseObjectDescription * desc) {
+            Node *  res = _creator();
             if (res == NULL) return NULL;
 
             for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
@@ -87,7 +88,7 @@ public:
         m_entries[entry._className] = ClassEntry::SPtr(new ClassEntry(entry));
     }
 
-    BaseObject * createObject(Context * ctx, BaseObjectDescription* arg) {
+    Node * createObject(Context * ctx, BaseObjectDescription* arg) {
         if (m_entries.find(arg->className) == m_entries.end()) {
             std::cerr << "Error class "  << arg->className << " is not registered" << std::endl;
             return NULL;
@@ -96,14 +97,14 @@ public:
         ObjectFactory::ClassEntry::SPtr entry = m_entries[arg->className];
 
         if (arg->templateName.empty()) {
-            BaseObject * obj = entry->creatorMap.begin()->second->createInstance(arg);
+            Node * obj = entry->creatorMap.begin()->second->createInstance(arg);
             ctx->addObject(obj);
             return obj;
         } else if (entry->creatorMap.find(arg->templateName) == entry->creatorMap.end()) {
             std::cerr << "Error : " << arg->className << " has no template " << arg->templateName << " registered " << std::endl;
             return NULL;
         } else {
-            BaseObject * obj = entry->creatorMap[arg->templateName]->createInstance(arg);
+            Node * obj = entry->creatorMap[arg->templateName]->createInstance(arg);
             ctx->addObject(obj);
             return obj;
         }

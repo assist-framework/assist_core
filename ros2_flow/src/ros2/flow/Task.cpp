@@ -1,10 +1,10 @@
-#include <ros2/flow/Task.h>
+#include <ros2/flow/Node.h>
 #include <ros2/flow/Context.h>
 #include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::flow {
 
-class TestTask : public BaseTask {
+class TestTask : public TaskNode {
 public:
 
     Params<int> d_toto;
