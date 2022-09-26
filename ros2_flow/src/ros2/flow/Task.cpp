@@ -4,18 +4,13 @@
 
 namespace ros2::flow {
 
-BaseDataLink::BaseDataLink(const std::string & name, const std::string & help, BaseTask * o) {
-
-}
-
-
 class TestTask : public BaseTask {
 public:
 
-    DataLink<int> d_toto;
+    Params<int> d_toto;
 
     TestTask()
-    : d_toto(addInput(&d_toto,"toto","input toto")) {}
+    : d_toto(initParams(&d_toto,"toto","input toto")) {}
 
     void execute() {
 

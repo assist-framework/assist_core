@@ -8,6 +8,7 @@
 #include <limits>
 #include <math.h>
 #include <iostream>
+#include <sstream>
 
 namespace ros2::flow {
 
@@ -15,7 +16,10 @@ class Node;
 
 class BaseParameter {
 public:
-    BaseParameter(const std::string & name, const std::string & help, Node * o);
+    BaseParameter(const std::string & name, const std::string & help, Node * o)
+    : m_name(name)
+    , m_help(help)
+    , m_owner(o) {}
 
     class InitDataLink {
     public:
@@ -27,24 +31,52 @@ public:
         : m_name(name),  m_help(help), m_object(o) {}
     };
 
+    std::string getName() const {
+        return m_name;
+    }
+
+    std::string getHelp() const {
+        return m_help;
+    }
+
+    virtual void setValue(const char * ) = 0;
+
 private:
 
     std::string m_name;
     std::string m_help;
-    Node * m_node;
+    Node * m_owner;
 };
 
-class BaseDataLink : public BaseParameter {
-public:
 
-};
 
 template<class T>
 class Params : public BaseParameter {
 public:
 
-    Params(const BaseParameter::InitDataLink & init)
-    : BaseDataLink(init.m_name, init.m_help,init.m_object) {}
+    class InitData {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        Node * m_object;
+        T m_value;
+
+        InitData(const std::string & name, const std::string & help, Node * o)
+        : m_name(name),  m_help(help), m_object(o) {}
+
+        InitData(T v, const std::string & name, const std::string & help, Node * o)
+        : m_name(name),  m_help(help), m_object(o), m_value(v) {}
+    };
+
+    void setValue(const char * v) {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> m_value;
+    }
+
+    Params(const InitData & init)
+    : BaseParameter(init.m_name, init.m_help,init.m_object)
+    , m_value(init.m_value) {}
 
     const T & getValue() const { return m_value; }
 
@@ -70,7 +102,7 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal")) {}
 
-    virtual ~BaseObject();
+    virtual ~Node();
 
     virtual void init() {}
 
@@ -98,7 +130,7 @@ public:
 
     virtual void setAttribute(const char * name, const char * value) {
         for (auto it = getDataFields().cbegin(); it != getDataFields().cend(); it++) {
-            BaseData * data = *it;
+            BaseParameter * data = *it;
 
             if (data->getName() == std::string(name)) {
                 data->setValue(value);
@@ -109,9 +141,9 @@ public:
         std::cerr << "Error the data " << name << " does not exist in " << getClassName() << std::endl;
     }
 
-    BaseData * findData(const std::string & name) {
+    BaseParameter * findData(const std::string & name) {
         for (auto it = getDataFields().cbegin(); it != getDataFields().cend(); it++) {
-            BaseData * data = *it;
+            BaseParameter * data = *it;
 
             if (data->getName() == name) return data;
         }
@@ -127,21 +159,18 @@ public:
         return m_templateName;
     }
 
-    void registerDataLink(BaseData * d);
+//    void registerDataLink(BaseData * d);
 
-    void unregisterDataLink(BaseData * d);
+//    void unregisterDataLink(BaseData * d);
 
-protected:
-
-    std::stringstream stream;
 
 };
 
 template<class T>
-class DataNode : public BaseObject {
+class DataNode : public Node {
 public:
 
-    const T * getValue() { return &m_value; }
+    const T & getValue() const { return m_value; }
 
 private:
     T m_value;
@@ -149,11 +178,10 @@ private:
 
 class BaseTask;
 
-class BaseDataLink {
+class BaseDataLink : public BaseParameter {
 public:
-
-
-
+    BaseDataLink(const std::string & name, const std::string & help, Node * o)
+    : BaseParameter(name,help,o) {}
 };
 
 template<class T>
@@ -185,7 +213,7 @@ private:
 
     class InternalStreamOut {
     public:
-        InternalStreamOut(Node * owner) : m_object(owner), m_empty(true) {}
+        InternalStreamOut(BaseTask * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
@@ -200,13 +228,13 @@ private:
         void reset() { m_empty = true; }
 
     private:
-        Node * m_object;
+        BaseTask * m_object;
         bool m_empty;
     };
 
     class InternalStreamErr {
     public:
-        InternalStreamErr(Node * owner) : m_object(owner), m_empty(true) {}
+        InternalStreamErr(BaseTask * owner) : m_object(owner), m_empty(true) {}
 
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
@@ -221,13 +249,13 @@ private:
         void reset() { m_empty = true; }
 
     private:
-        Node * m_object;
+        BaseTask * m_object;
         bool m_empty;
     };
 
     class InternalStreamEndl {
     public:
-        InternalStreamEndl(Node * owner) : m_object(owner) {}
+        InternalStreamEndl(BaseTask * owner) : m_object(owner) {}
 
         friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
             endl.writeEndline();
@@ -256,7 +284,7 @@ private:
         }
 
     private:
-        Node * m_object;
+        BaseTask * m_object;
     };
 
 public:
@@ -276,6 +304,10 @@ public:
     {}
 
     virtual void execute() = 0;
+
+protected:
+
+    std::stringstream stream;
 
 };
 
