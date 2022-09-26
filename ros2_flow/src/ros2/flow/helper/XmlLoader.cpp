@@ -63,12 +63,11 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 //            std::cout << it->first << "->" << it->second << std::endl;
 //        }
 
-        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(&arg);
+        flow::BaseObject * obj = flow::ObjectFactory::getInstance()->createObject(ctx, &arg);
         if (obj == NULL) {
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
         }
-        ctx->addObject(obj);
 
         for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
             std::string dataName = it->first;
@@ -138,7 +137,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
     //First we export component in order to generate uid for connections
     for (auto it=objects.cbegin();it!=objects.cend();it++) {
-        BaseObject * object = (*it).get();
+        BaseObject * object = *it;
         TiXmlElement component(object->getClassName());
 
         if (! object->getTemplateName().empty())

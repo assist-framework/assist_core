@@ -54,8 +54,6 @@ std::string FileRepository::getRelativePath(const std::string & fn) {
 
 void FileRepository::setScenePath(const std::string fn) {
     s_scenePath = getFullPath(fn);
-
-    Context::getRootContext()->notifySceneChanged(s_scenePath);
 }
 
 std::string FileRepository::getScenePath() {

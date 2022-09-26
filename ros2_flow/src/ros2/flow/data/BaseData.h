@@ -130,9 +130,6 @@ public:
         m_inputs.insert(in);
         in->m_outputs.insert(this);
 
-        notify_connect(in);
-//        in->notify_connect(this);
-
         notifyEndEdit();
     }
 
@@ -143,9 +140,6 @@ public:
 
         m_inputs.erase(in);
         in->m_outputs.erase(this);
-
-        notify_disconnect(in);
-//        in->notify_disconnect(this);
 
         notifyEndEdit();
     }
@@ -194,10 +188,6 @@ protected:
     virtual bool doAddInput(BaseData * ) = 0;
 
     virtual bool doDelInput(BaseData * ) = 0;
-
-    void notify_connect(ros2::flow::BaseData * d);
-
-    void notify_disconnect(ros2::flow::BaseData * d);
 
 };
 

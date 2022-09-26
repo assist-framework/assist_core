@@ -19,7 +19,7 @@ inline std::ostream& operator<<(std::ostream& out, const std::set<ros2::flow::Ba
 
 namespace ros2::flow::gl {
 
-class DefaultCamera : public ros2::flow::BaseObject, public gl::CameraObject, public ros2::flow::MultationListener {
+class DefaultCamera : public ros2::flow::BaseObject, public gl::CameraObject {
 public:
 
     Data<Camera> d_camera;
@@ -34,14 +34,7 @@ public:
         d_camera.setOption(DataOption::OUT);
 //        d_params.setOption(DataOption::OUT);
         d_visuals_list.setOption(DataOption::OUT);
-
-        Context::getRootContext()->addListener(this);
     }
-
-    virtual ~DefaultCamera() {
-        Context::getRootContext()->delListener(this);
-    }
-
 
     void resetCamera(BoundingBox & sceneBBox) {
         m_simulation_size = sceneBBox.norm();
@@ -148,19 +141,13 @@ public:
 
 
     void notifyObjectCreated(flow::BaseObject * o) {
-        flow::BaseObject::SPtr o_sptr = Context::getRootContext()->getSptr(o);
-        if (o_sptr == NULL) {
-            serr << "Cannot find sptr for object. Is it in the context ? " << sendl;
-            return;
-        }
-
-        flow::gl::BaseVisualModel::SPtr v = ros2::flow::gl::VisualFactory::create(o_sptr);
+        flow::gl::BaseVisualModel * v = ros2::flow::gl::VisualFactory::create(o);
         if (v!=NULL) {
             m_visuals[o] = v;
             v->init();
 //            v->initVisual();
 
-            d_visuals_list.beginEdit()->insert(v.get());
+            d_visuals_list.beginEdit()->insert(v);
             d_visuals_list.endEdit();
         }
     }
@@ -169,7 +156,9 @@ public:
         auto it = m_visuals.find(o);
         if (it==m_visuals.cend()) return;
 
-        d_visuals_list.beginEdit()->erase(it->second.get());
+        if (it->second != o) delete it->second;
+
+        d_visuals_list.beginEdit()->erase(it->second);
         d_visuals_list.endEdit();
 
         m_visuals.erase(it);
@@ -186,7 +175,7 @@ public:
     void notifySceneChanged(std::string ) {}
 
 private:
-    std::map<ros2::flow::BaseObject *, flow::gl::BaseVisualModel::SPtr> m_visuals;
+    std::map<ros2::flow::BaseObject *, flow::gl::BaseVisualModel *> m_visuals;
 
     int m_mouse_x;
     int m_mouse_y;

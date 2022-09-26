@@ -31,21 +31,11 @@ FlowContext::FlowContext(flow::Context *ctx)
 : m_context(ctx) {
     m_T.identity();
 
-    m_context->addListener(this);
-
-    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
-        notifyObjectCreated((*it).get());
-    }
-
     std::string scene = ros2::flow::helper::FileRepository::getScenePath();
 
     if (scene.empty()) return;
 
     loadViewFile(scene.append(".view"));
-}
-
-FlowContext::~FlowContext() {
-    m_context->delListener(this);
 }
 
 void FlowContext::do_model_createObject(std::string cn,std::string tn,std::map<std::string,std::string> param) {
@@ -54,9 +44,7 @@ void FlowContext::do_model_createObject(std::string cn,std::string tn,std::map<s
         arg.className = cn;
         arg.templateName = tn;
         arg.attributes = param;
-
-        flow::BaseObject::SPtr obj = flow::ObjectFactory::getInstance()->createObject(&arg);
-        m_context->addObject(obj);
+        flow::ObjectFactory::getInstance()->createObject(m_context,&arg);
     });
 }
 

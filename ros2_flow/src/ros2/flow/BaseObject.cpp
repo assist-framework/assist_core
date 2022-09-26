@@ -9,8 +9,6 @@ BaseObject::~BaseObject() {
     for (auto it = toDelete.cbegin(); it != toDelete.cend(); it++) {
         unregisterData(*it);
     }
-
-    Context::getRootContext()->notifyObjectDeleted(this);
 }
 
 void BaseObject::registerData(BaseData * d) {
@@ -25,15 +23,11 @@ void BaseObject::registerData(BaseData * d) {
 
     m_vecData.insert(d);
     d->setOwner(this);
-
-    Context::getRootContext()->notifyDataRegistered(this,d);
 }
 
 void BaseObject::unregisterData(BaseData * d) {
     auto it = m_vecData.find(d);
     if (it == m_vecData.end()) return;
-
-    Context::getRootContext()->notifyDataUnRegistered(this,d);
 
     m_vecData.erase(d);
 

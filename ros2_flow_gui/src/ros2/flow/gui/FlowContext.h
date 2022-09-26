@@ -40,16 +40,12 @@ public:
 };
 
 
-class FlowContext : public flow::MultationListener {
+class FlowContext {
 public:
     friend class FlowData;
     friend class FlowObject;
 
     typedef std::shared_ptr<FlowContext> SPtr;
-
-    virtual ~FlowContext();
-
-//    std::string getApplicationDirPath();
 
     void load(std::string fileName);
 
