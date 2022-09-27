@@ -112,11 +112,7 @@ public:
 
     static ObjectFactory* getInstance();
 
-    void getAllEntries(std::vector<ObjectFactory::ClassEntry::SPtr> & vec) {
-        for (auto it=m_entries.cbegin();it!=m_entries.cend();it++) {
-            vec.push_back((*it).second);
-        }
-    }
+    const std::map<std::string, ObjectFactory::ClassEntry::SPtr> & getEntries() { return m_entries; }
 
 private:
     std::map<std::string, ObjectFactory::ClassEntry::SPtr> m_entries;
