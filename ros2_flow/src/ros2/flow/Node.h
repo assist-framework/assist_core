@@ -9,6 +9,8 @@
 #include <math.h>
 #include <iostream>
 #include <sstream>
+#include <vector>
+#include <functional>
 
 namespace ros2::flow {
 
@@ -39,13 +41,17 @@ public:
         return m_help;
     }
 
-    virtual void setValue(const char * ) = 0;
+    virtual void setValue(const std::string & ) = 0;
+
+    void addCallback(std::function<void()> f) {
+        m_callbacks.push_back(f);
+    }
 
 private:
-
     std::string m_name;
     std::string m_help;
     Node * m_owner;
+    std::vector<std::function<void()> > m_callbacks;
 };
 
 
@@ -68,7 +74,7 @@ public:
         : m_name(name),  m_help(help), m_object(o), m_value(v) {}
     };
 
-    void setValue(const char * v) {
+    void setValue(const std::string & v) override {
         std::string line(v);
         std::stringstream ss(line);
         ss >> m_value;
@@ -95,16 +101,98 @@ private:
     std::string m_templateName;
 public:
 
+    class InternalStreamOut {
+    public:
+        InternalStreamOut(Node * owner) : m_object(owner), m_empty(true) {}
+
+        template<class T>
+        InternalStreamOut & operator<<(const T & str) {
+            if (m_object->d_printLog.getValue()) std::cout << str;
+            m_object->stream << str;
+            m_empty = false;
+            return *this;
+        }
+
+        bool empty() { return m_empty; }
+
+        void reset() { m_empty = true; }
+
+    private:
+        Node * m_object;
+        bool m_empty;
+    };
+
+    class InternalStreamErr {
+    public:
+        InternalStreamErr(Node * owner) : m_object(owner), m_empty(true) {}
+
+        template<class T>
+        InternalStreamErr & operator<<(const T & str) {
+            std::cerr << str;
+            m_object->stream << str;
+            m_empty = false;
+            return *this;
+        }
+
+        bool empty() { return m_empty; }
+
+        void reset() { m_empty = true; }
+
+    private:
+        Node * m_object;
+        bool m_empty;
+    };
+
+    class InternalStreamEndl {
+    public:
+        InternalStreamEndl(Node * owner) : m_object(owner) {}
+
+        friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
+            endl.writeEndline();
+            if (endl.m_object->d_printLog.getValue()) std::cout << std::endl;
+        }
+
+        friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
+            endl.writeEndline();
+            std::cerr << std::endl;
+        }
+
+        const std::string getLog() const {
+            return m_object->stream.str();
+        }
+
+        void writeEndline() const {
+            m_object->stream << std::endl;
+        }
+
+        void clear() const {
+            m_object->stream = std::stringstream();
+        }
+
+        unsigned size() const {
+            return m_object->stream.str().length();
+        }
+
+    private:
+        Node * m_object;
+    };
+
+public:
+    mutable InternalStreamOut sout;
+    mutable InternalStreamErr serr;
+    mutable InternalStreamEndl sendl;
+
     Params<std::string> d_name;
     Params<bool> d_printLog;
 
     Node()
-    : d_name(initParams(&d_name, "name", "Name of the component"))
+    : sout(this)
+    , serr(this)
+    , sendl(this)
+    , d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal")) {}
 
-    virtual ~Node();
-
-    virtual void init() {}
+    virtual ~Node() {}
 
     std::string getName() const {
         return d_name.getValue();
@@ -163,11 +251,60 @@ public:
 
 //    void unregisterDataLink(BaseData * d);
 
+protected:
+
+    std::stringstream stream;
 
 };
 
+class TaskNode;
+
+class BaseDataLink {
+public:
+
+    class InitLink {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        TaskNode * m_owner;
+
+        InitLink(const std::string & name, const std::string & help, TaskNode * o)
+        : m_name(name),  m_help(help), m_owner(o) {}
+    };
+
+    BaseDataLink(const InitLink & init)
+    : m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_owner(init.m_owner) {}
+
+    virtual void notifyEdit() const = 0;
+
+private:
+    std::string m_name;
+    std::string m_help;
+    TaskNode * m_owner;
+};
+
+class BaseDataNode : public Node {
+public:
+
+    void addCallback(std::function<void()> f) {
+        m_callbacks.push_back(f);
+    }
+
+    void notifyEdit() {
+        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
+            (*it)->notifyEdit();
+        }
+    }
+
+private:
+    std::set<BaseDataLink*> m_output;
+    std::vector<std::function<void()> > m_callbacks;
+};
+
 template<class T>
-class DataNode : public Node {
+class DataNode : public BaseDataNode {
 public:
 
     const T & getValue() const { return m_value; }
@@ -176,34 +313,26 @@ private:
     T m_value;
 };
 
-class TaskNode;
+//template<class T>
+//class DataLink : public BaseDataLink {
+//public:
 
-class BaseDataLink : public BaseParameter {
-public:
-    BaseDataLink(const std::string & name, const std::string & help, Node * o)
-    : BaseParameter(name,help,o) {}
-};
+//    DataLink(const BaseDataLink::InitDataLink & init)
+//    : BaseDataLink(init.m_name, init.m_help,init.m_object)
+//    , m_value(NULL) {}
 
-template<class T>
-class DataLink : public BaseDataLink {
-public:
+//    const T * getValue() {
+//        if (m_value==NULL) return NULL;
+//        return m_value->getValue();
+//    }
 
-    DataLink(const BaseDataLink::InitDataLink & init)
-    : BaseDataLink(init.m_name, init.m_help,init.m_object)
-    , m_value(NULL) {}
+//    void connect(DataNode<T> * d) { m_value = d; }
 
-    const T * getValue() {
-        if (m_value==NULL) return NULL;
-        return m_value->getValue();
-    }
+//    void disconnect(DataNode<T> * d) { m_value = NULL; }
 
-    void connect(DataNode<T> * d) { m_value = d; }
-
-    void disconnect(DataNode<T> * d) { m_value = NULL; }
-
-private:
-    DataNode<T> * m_value;
-};
+//private:
+//    DataNode<T> * m_value;
+//};
 
 
 class TaskNode : public Node {
@@ -211,107 +340,31 @@ private:
     std::set<BaseDataLink*> m_input;
     std::set<BaseDataLink*> m_output;
 
-    class InternalStreamOut {
-    public:
-        InternalStreamOut(TaskNode * owner) : m_object(owner), m_empty(true) {}
-
-        template<class T>
-        InternalStreamOut & operator<<(const T & str) {
-            if (m_object->d_printLog.getValue()) std::cout << str;
-            m_object->stream << str;
-            m_empty = false;
-            return *this;
-        }
-
-        bool empty() { return m_empty; }
-
-        void reset() { m_empty = true; }
-
-    private:
-        TaskNode * m_object;
-        bool m_empty;
-    };
-
-    class InternalStreamErr {
-    public:
-        InternalStreamErr(TaskNode * owner) : m_object(owner), m_empty(true) {}
-
-        template<class T>
-        InternalStreamErr & operator<<(const T & str) {
-            std::cerr << str;
-            m_object->stream << str;
-            m_empty = false;
-            return *this;
-        }
-
-        bool empty() { return m_empty; }
-
-        void reset() { m_empty = true; }
-
-    private:
-        TaskNode * m_object;
-        bool m_empty;
-    };
-
-    class InternalStreamEndl {
-    public:
-        InternalStreamEndl(TaskNode * owner) : m_object(owner) {}
-
-        friend void operator<<(InternalStreamOut & /*os*/, const InternalStreamEndl& endl) {
-            endl.writeEndline();
-            if (endl.m_object->d_printLog.getValue()) std::cout << std::endl;
-        }
-
-        friend void operator<<(InternalStreamErr & /*os*/, const InternalStreamEndl& endl) {
-            endl.writeEndline();
-            std::cerr << std::endl;
-        }
-
-        const std::string getLog() const {
-            return m_object->stream.str();
-        }
-
-        void writeEndline() const {
-            m_object->stream << std::endl;
-        }
-
-        void clear() const {
-            m_object->stream = std::stringstream();
-        }
-
-        unsigned size() const {
-            return m_object->stream.str().length();
-        }
-
-    private:
-        TaskNode * m_object;
-    };
-
 public:
-    mutable InternalStreamOut sout;
-    mutable InternalStreamErr serr;
-    mutable InternalStreamEndl sendl;
-
-    template<class T>
-    inline typename DataLink<T>::InitDataLink addInput(DataLink<T> *, const char * name, const char * help) {
-        return typename DataLink<T>::InitDataLink(name,help,this);
+    inline typename BaseDataLink::InitLink initLink(BaseDataLink *, const char * name, const char * help) {
+        return typename BaseDataLink::InitLink(name,help,this);
     }
-
-    TaskNode()
-    : sout(this)
-    , serr(this)
-    , sendl(this)
-    {}
 
     virtual void execute() = 0;
 
-protected:
+    void notifyEdit(const BaseDataLink * ) {
 
-    std::stringstream stream;
+    }
 
 };
 
+template<class T>
+class DataLinkIn : public BaseDataLink {
+public:
+    DataLinkIn(const BaseDataLink::InitLink & init) : BaseDataLink(init) {}
 
+    inline void notifyEdit() const override {
+        m_owner->notifyEdit(this);
+    }
+
+private:
+    TaskNode * m_owner;
+};
 
 
 }

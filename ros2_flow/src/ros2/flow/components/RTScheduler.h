@@ -12,31 +12,24 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : public flow::TaskNode {
+class RTScheduler : public BaseDataNode {
 public:
 
-    Data<unsigned> d_scheduler;
-    Data<double> d_ellapsed;
-    DataCallback c_ellapsed;
+    Params<double> d_ellapsed;
 
 	/*!
 	* \fn OpenCVScheduler()
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler notifier for streamers"))
-    , d_ellapsed(initData(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
-        d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
-
+    : d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
+//        d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
 
         helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::update,this),d_ellapsed.getValue());
 
-        c_ellapsed.addInput(&d_ellapsed);
-        c_ellapsed.addCallback([=]() {
+        d_ellapsed.addCallback([=]() {
             helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
         });
-
-        this->d_printLog.setValue(false);
     }
 
     virtual ~RTScheduler() {
@@ -47,8 +40,7 @@ public:
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
-        (*d_scheduler.beginEdit())++;
-        d_scheduler.endEdit();
+        notifyEdit();
 
         auto percent = (diff - ell) * 100.0 / ell;
 
@@ -57,5 +49,24 @@ public:
     }
 
 };
+
+
+class TestRT : public TaskNode {
+public:
+
+    DataLinkIn<RTScheduler> d_link;
+
+    TestRT()
+    : d_link(initLink(&d_link,"in_rt","rtScheduler")) {
+//        d_link.addOption(REQUIRED|EXEC);
+    }
+
+    void execute() override {
+        std::cout << "I'm executing " << std::endl;
+    }
+
+
+};
+
 
 }

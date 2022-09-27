@@ -10,7 +10,7 @@
 namespace ros2::flow::helper {
 
 
-inline BaseObject::SPtr getObjectFromName(std::string name,const std::vector<flow::BaseObject::SPtr> & ctx) {
+inline Node * getObjectFromName(std::string name,const std::vector<Node *> & ctx) {
     for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
@@ -19,6 +19,7 @@ inline BaseObject::SPtr getObjectFromName(std::string name,const std::vector<flo
 
 
 bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
+#if 0
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
@@ -113,12 +114,13 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
     for (auto it=ctx->getObjects().cbegin();it!=ctx->getObjects().cend();it++) {
         (*it)->init();
     }
-
+#endif
     return true;
 }
 
 
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
+#if 0
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
@@ -166,7 +168,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     xmlDoc.SaveFile(filename);
 
     ros2::flow::helper::FileRepository::setScenePath(filename);
-
+#endif
     return true;
 }
 
