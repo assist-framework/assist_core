@@ -11,6 +11,7 @@
 #include <sstream>
 #include <vector>
 #include <functional>
+#include <memory>
 
 namespace ros2::flow {
 
@@ -100,6 +101,8 @@ private:
     std::string m_className;
     std::string m_templateName;
 public:
+
+    class InternalData {};
 
     class InternalStreamOut {
     public:
@@ -251,9 +254,14 @@ public:
 
 //    void unregisterDataLink(BaseData * d);
 
+    std::shared_ptr<InternalData> getInternalData(unsigned key) { return m_internalData[key]; }
+
+    void setInternalData(unsigned key, std::shared_ptr<InternalData> val) { m_internalData[key] = val; }
+
 protected:
 
     std::stringstream stream;
+    std::map<unsigned,std::shared_ptr<InternalData> > m_internalData;
 
 };
 
