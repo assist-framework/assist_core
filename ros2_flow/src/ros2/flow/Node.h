@@ -300,7 +300,7 @@ public:
     }
 
     bool isConnected() {
-        return true;
+        return false;
     }
 
 protected:
@@ -321,6 +321,14 @@ public:
             (*it)->notifyEdit();
         }
     }
+
+    bool isInput() { return true; }
+
+    bool isOutput() { return true; }
+
+    bool isInputConnected() { return true; }
+
+    bool isOutputConnected() { return true; }
 
 private:
     std::set<BaseDataLink*> m_output;
