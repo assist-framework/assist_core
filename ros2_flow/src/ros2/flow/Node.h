@@ -15,6 +15,22 @@
 
 namespace ros2::flow {
 
+class InternalDataContainer {
+public:
+    class InternalData {
+    public:
+        virtual ~InternalData() {}
+    };
+
+    inline InternalData * getInternalData(unsigned key) { return m_internalData[key].get(); }
+
+    inline void setInternalData(unsigned key, std::shared_ptr<InternalData> val) { m_internalData[key] = val; }
+
+private:
+    std::map<unsigned,std::shared_ptr<InternalData> > m_internalData;
+};
+
+
 class Node;
 
 class BaseParameter {
@@ -91,7 +107,7 @@ private:
     T m_value;
 };
 
-class Node {
+class Node : public InternalDataContainer {
     friend class BaseData;
 
     template<class U> friend class New;
@@ -102,7 +118,6 @@ private:
     std::string m_templateName;
 public:
 
-    class InternalData {};
 
     class InternalStreamOut {
     public:
@@ -254,20 +269,13 @@ public:
 
 //    void unregisterDataLink(BaseData * d);
 
-    std::shared_ptr<InternalData> getInternalData(unsigned key) { return m_internalData[key]; }
-
-    void setInternalData(unsigned key, std::shared_ptr<InternalData> val) { m_internalData[key] = val; }
-
 protected:
-
     std::stringstream stream;
-    std::map<unsigned,std::shared_ptr<InternalData> > m_internalData;
-
 };
 
 class TaskNode;
 
-class BaseDataLink {
+class BaseDataLink : public InternalDataContainer {
 public:
 
     class InitLink {
@@ -287,7 +295,15 @@ public:
 
     virtual void notifyEdit() const = 0;
 
-private:
+    const std::string & getName() {
+        return m_name;
+    }
+
+    bool isConnected() {
+        return true;
+    }
+
+protected:
     std::string m_name;
     std::string m_help;
     TaskNode * m_owner;
@@ -355,24 +371,42 @@ public:
 
     virtual void execute() = 0;
 
+    const std::set<BaseDataLink*> & getInput() const { return m_input; }
+
+    const std::set<BaseDataLink*> & getOutput() const { return m_output; }
+
     void notifyEdit(const BaseDataLink * ) {
 
     }
+
+    void registerInput(BaseDataLink * l) { m_input.insert(l); }
+
+    void registerOutput(BaseDataLink * l) { m_output.insert(l); }
 
 };
 
 template<class T>
 class DataLinkIn : public BaseDataLink {
 public:
-    DataLinkIn(const BaseDataLink::InitLink & init) : BaseDataLink(init) {}
-
-    inline void notifyEdit() const override {
-        m_owner->notifyEdit(this);
+    DataLinkIn(const BaseDataLink::InitLink & init) : BaseDataLink(init) {
+        this->m_owner->registerInput(this);
     }
 
-private:
-    TaskNode * m_owner;
+    void notifyEdit() const override {
+        this->m_owner->notifyEdit(this);
+    }
 };
 
+template<class T>
+class DataLinkOut : public BaseDataLink {
+public:
+    DataLinkOut(const BaseDataLink::InitLink & init) : BaseDataLink(init) {
+        this->m_owner->registerOutput(this);
+    }
+
+    void notifyEdit() const override {
+//        this->m_owner->notifyEdit(this);
+    }
+};
 
 }

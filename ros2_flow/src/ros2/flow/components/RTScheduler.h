@@ -54,10 +54,15 @@ public:
 class TestRT : public TaskNode {
 public:
 
-    DataLinkIn<RTScheduler> d_link;
+    DataLinkIn<RTScheduler> d_link_in;
+    DataLinkIn<RTScheduler> d_link_in2;
+    DataLinkOut<RTScheduler> d_link_out;
 
     TestRT()
-    : d_link(initLink(&d_link,"in_rt","rtScheduler")) {
+    : d_link_in(initLink(&d_link_in,"rt1","rtScheduler"))
+    , d_link_in2(initLink(&d_link_in2,"rt2","rtScheduler"))
+    , d_link_out(initLink(&d_link_out,"out","rtScheduler"))
+    {
 //        d_link.addOption(REQUIRED|EXEC);
     }
 
