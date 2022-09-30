@@ -282,44 +282,80 @@ public:
     public:
         const std::string m_name;
         const std::string m_help;
-        TaskNode * m_owner;
+        Node * m_owner;
 
-        InitLink(const std::string & name, const std::string & help, TaskNode * o)
+        InitLink(const std::string & name, const std::string & help, Node * o)
         : m_name(name),  m_help(help), m_owner(o) {}
     };
 
     BaseDataLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner) {}
+    , m_owner(init.m_owner) {
 
-    virtual void notifyEdit() const = 0;
-
-    const std::string & getName() {
-        return m_name;
     }
+
+    const std::string & getName() { return m_name; }
 
     bool isConnected() {
         return false;
     }
 
+    virtual void notifyEdit() const = 0;
+
+    virtual bool isInput() = 0 ;
+
+    virtual bool isOutput() = 0 ;
+
+    virtual bool canConnect(BaseDataLink * l) {
+        return true;
+    }
+
 protected:
     std::string m_name;
     std::string m_help;
-    TaskNode * m_owner;
+    Node * m_owner;
 };
 
 class BaseDataNode : public Node {
 public:
+
+    class NodeDataLinkIn : public BaseDataLink {
+    public:
+        NodeDataLinkIn(const InitLink & init) : BaseDataLink(init) {}
+
+        void notifyEdit() const override {}
+
+        bool isInput() override { return true; }
+
+        bool isOutput() override { return false; }
+
+    };
+
+    class NodeDataLinkOut : public BaseDataLink {
+    public:
+        NodeDataLinkOut(const InitLink & init) : BaseDataLink(init) {}
+
+        void notifyEdit() const override {}
+
+        bool isInput() override { return true; }
+
+        bool isOutput() override { return false; }
+
+    };
+
+    BaseDataNode()
+    : m_input(BaseDataLink::InitLink("in","Input data",this))
+    , m_output(BaseDataLink::InitLink("out","Output data",this)) {}
 
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
     }
 
     void notifyEdit() {
-        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
-            (*it)->notifyEdit();
-        }
+//        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
+//            (*it)->notifyEdit();
+//        }
     }
 
     bool isInput() { return true; }
@@ -330,9 +366,16 @@ public:
 
     bool isOutputConnected() { return true; }
 
+    BaseDataLink * getInputLink() { return &m_input; }
+
+    BaseDataLink * getOutputLink() { return &m_output; }
+
 private:
-    std::set<BaseDataLink*> m_output;
+//    std::set<BaseDataLink*> m_output;
     std::vector<std::function<void()> > m_callbacks;
+    NodeDataLinkIn m_input;
+    NodeDataLinkOut m_output;
+
 };
 
 template<class T>
@@ -397,24 +440,34 @@ template<class T>
 class DataLinkIn : public BaseDataLink {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init) : BaseDataLink(init) {
-        this->m_owner->registerInput(this);
+        if (TaskNode * owner = dynamic_cast<TaskNode*>(init.m_owner))
+            owner->registerInput(this);
     }
 
     void notifyEdit() const override {
-        this->m_owner->notifyEdit(this);
+//        this->m_owner->notifyEdit(this);
     }
+
+    bool isInput() override { return true; }
+
+    bool isOutput() override { return false; }
 };
 
 template<class T>
 class DataLinkOut : public BaseDataLink {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init) : BaseDataLink(init) {
-        this->m_owner->registerOutput(this);
+        if (TaskNode * owner = dynamic_cast<TaskNode*>(init.m_owner))
+            owner->registerOutput(this);
     }
 
     void notifyEdit() const override {
 //        this->m_owner->notifyEdit(this);
     }
+
+    bool isInput() override { return false; }
+
+    bool isOutput() override { return true; }
 };
 
 }
