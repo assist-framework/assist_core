@@ -35,10 +35,7 @@ class Node;
 
 class BaseParameter {
 public:
-    BaseParameter(const std::string & name, const std::string & help, Node * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
+    BaseParameter(const std::string & name, const std::string & help, Node * o);
 
     class InitDataLink {
     public:
@@ -113,7 +110,7 @@ class Node : public InternalDataContainer {
     template<class U> friend class New;
 
 private:
-    std::set<BaseParameter *> m_vecParams;//must be declared first because it is used in the constructor of data
+    std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
     std::string m_className;
     std::string m_templateName;
 public:
@@ -216,8 +213,8 @@ public:
         return d_name.getValue();
     }
 
-    virtual const std::set<BaseParameter *> & getDataFields() const {
-        return m_vecParams;
+    virtual const std::set<BaseParameter *> & getParams() const {
+        return m_setParams;
     }
 
     std::string getPathName() {
@@ -235,7 +232,7 @@ public:
     }
 
     virtual void setAttribute(const char * name, const char * value) {
-        for (auto it = getDataFields().cbegin(); it != getDataFields().cend(); it++) {
+        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             BaseParameter * data = *it;
 
             if (data->getName() == std::string(name)) {
@@ -248,7 +245,7 @@ public:
     }
 
     BaseParameter * findData(const std::string & name) {
-        for (auto it = getDataFields().cbegin(); it != getDataFields().cend(); it++) {
+        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             BaseParameter * data = *it;
 
             if (data->getName() == name) return data;
@@ -265,7 +262,9 @@ public:
         return m_templateName;
     }
 
-//    void registerDataLink(BaseData * d);
+    void registerParam(BaseParameter * d) {
+        m_setParams.insert(d);
+    }
 
 //    void unregisterDataLink(BaseData * d);
 
