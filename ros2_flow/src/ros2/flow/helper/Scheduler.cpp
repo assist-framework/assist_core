@@ -15,7 +15,8 @@ std::atomic<int> s_lock=0;
 std::atomic<int> s_running;
 std::thread::id s_maintThreadId;
 
-static std::vector<Scheduler::SchedulingFunction> m_functions_async;
+static std::vector<Scheduler::SchedulingFunction> m_functions_async[2];
+static unsigned m_functions_async_id;
 
 void Scheduler::lock() {
     if (std::this_thread::get_id() == s_maintThreadId) return;
@@ -78,7 +79,8 @@ void Scheduler::start() {
         g_update_mutex.lock();
 //        lock();
 
-        for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
+        for (auto it=s_callbacks.begin(), next_it = it; it!=s_callbacks.end();it = next_it) {
+            ++next_it;
             auto now = clock();
             auto diff = (now - it->second.m_update_timer) / 1000.0;
 
@@ -89,10 +91,16 @@ void Scheduler::start() {
             }
         }
 
-        std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
-        m_functions_async.clear();
+        if (m_functions_async[m_functions_async_id].size()) {
+            unsigned old_id = m_functions_async_id;
+            m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
 
-        for (unsigned i=0;i<copy_function.size();i++) copy_function[i]();
+//            std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
+            for (unsigned i=0;i<m_functions_async[old_id].size();i++)
+                m_functions_async[old_id][i]();
+
+            m_functions_async[old_id].clear();
+        }
 
         g_update_mutex.unlock();
 //        unlock();
@@ -106,7 +114,7 @@ void Scheduler::start() {
 
 void Scheduler::executeAsync(SchedulingFunction f) {
     lock();
-    m_functions_async.push_back(f);
+    m_functions_async[m_functions_async_id].push_back(f);
     unlock();
 }
 
