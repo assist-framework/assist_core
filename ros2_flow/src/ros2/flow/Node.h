@@ -22,18 +22,26 @@ public:
         virtual ~InternalData() {}
     };
 
-    inline InternalData * getInternalData(unsigned key) { return m_internalData[key].get(); }
+    template<class T>
+    inline std::shared_ptr<T> getInternalData() {
+        size_t hash = typeid (T).hash_code();
+        return std::reinterpret_pointer_cast<T>(m_internalData[hash]);
+    }
 
-    inline void setInternalData(unsigned key, std::shared_ptr<InternalData> val) { m_internalData[key] = val; }
+    template<class T>
+    inline void setInternalData(std::shared_ptr<T> val) {
+        size_t hash = typeid (T).hash_code();
+        m_internalData[hash] = val;
+    }
 
 private:
-    std::map<unsigned,std::shared_ptr<InternalData> > m_internalData;
+    std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
 
 
 class Node;
 
-class BaseParameter {
+class BaseParameter : public InternalDataContainer {
 public:
     BaseParameter(const std::string & name, const std::string & help, Node * o);
 
@@ -56,6 +64,8 @@ public:
     }
 
     virtual void setValue(const std::string & ) = 0;
+
+    virtual std::string getValueString() = 0;
 
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
@@ -99,6 +109,12 @@ public:
     , m_value(init.m_value) {}
 
     const T & getValue() const { return m_value; }
+
+    std::string getValueString() override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
 
 private:
     T m_value;
