@@ -6,34 +6,21 @@ namespace ros2::flow {
 int RTSchedulerClass = RegisterObject("RTScheduler")
 .add<RTScheduler>();
 
-
-class TestTask : public TaskNode {
-public:
-
-    Params<int> d_toto;
-
-    TestTask()
-    : d_toto(initParams(&d_toto,"toto","input toto")) {}
-
-    void execute() {
-
-    }
-
-
-};
-
-
 class TestRT : public TaskNode {
 public:
 
     DataLinkIn<RTScheduler> d_link_in;
     DataLinkIn<RTScheduler> d_link_in2;
     DataLinkOut<RTScheduler> d_link_out;
+    DataLinkOut<RTScheduler> d_link_out2;
+    DataLinkOut<RTScheduler> d_link_out3;
 
     TestRT()
     : d_link_in(initLink(&d_link_in,"rt1","rtScheduler"))
     , d_link_in2(initLink(&d_link_in2,"rt2","rtScheduler"))
     , d_link_out(initLink(&d_link_out,"out","rtScheduler"))
+    , d_link_out2(initLink(&d_link_out2,"out2","rtScheduler"))
+    , d_link_out3(initLink(&d_link_out3,"out3","rtScheduler"))
     {
 //        d_link.addOption(REQUIRED|EXEC);
     }
@@ -46,9 +33,7 @@ public:
 };
 
 int TestTaskClass = RegisterObject("TestTask")
-.add<TestTask>();
+.add<TestRT>();
 
-int IntDataClass = RegisterObject("Data<int>")
-.add<DataNode<int>>();
 
 }
