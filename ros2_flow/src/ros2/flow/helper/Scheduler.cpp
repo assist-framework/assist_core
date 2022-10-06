@@ -7,8 +7,8 @@
 
 namespace ros2::flow::helper {
 
-static std::map<void*,Scheduler::SchedulingData> s_callbacks;
-static std::map<void*,std::function<void()> > s_cleanup;
+static std::map<const void*,Scheduler::SchedulingData> s_callbacks;
+static std::map<const void*,std::function<void()> > s_cleanup;
 
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock=0;
@@ -32,7 +32,7 @@ void Scheduler::unlock() {
     s_lock=0;
 }
 
-Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
+Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
     if (it == s_callbacks.cend()) {
         std::cerr << "Cannot fund scheduling key" << std::endl;
@@ -43,7 +43,7 @@ Scheduler::SchedulingData & Scheduler::getSchedulingData(void * key) {
     return it->second;
 }
 
-void Scheduler::addScheduler(void * key, SchedulingFunction f, double ell) {
+void Scheduler::addScheduler(const void * key, SchedulingFunction f, double ell) {
     lock();
 
     SchedulingData & d = s_callbacks[key];
@@ -54,7 +54,7 @@ void Scheduler::addScheduler(void * key, SchedulingFunction f, double ell) {
     unlock();
 }
 
-void Scheduler::removeScheduler(void *key) {
+void Scheduler::removeScheduler(const void *key) {
     lock();
 
     s_callbacks.erase(key);

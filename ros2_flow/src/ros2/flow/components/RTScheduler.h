@@ -53,9 +53,16 @@ public:
     }
 
 
-    std::string getValueString() const override { return std::string(); }
+    std::string getValueString() const override {
+        std::ostringstream ss;
+        double ell = helper::Scheduler::getSchedulingData(this).m_ellapsed;
+        ss << ell;
+        return ss.str();
+    }
 
     void setValueString(const char * str) override { }
+
+private:
 
 };
 

@@ -26,11 +26,11 @@ public:
 
     static void unlock();
 
-    static void addScheduler(void * key, SchedulingFunction f, double ell = 0);
+    static void addScheduler(const void * key, SchedulingFunction f, double ell = 0);
 
-    static void removeScheduler(void * key);
+    static void removeScheduler(const void * key);
 
-    static SchedulingData & getSchedulingData(void * key);
+    static SchedulingData & getSchedulingData(const void * key);
 
     static void addCleanup(void * key, std::function<void()> f);
 
