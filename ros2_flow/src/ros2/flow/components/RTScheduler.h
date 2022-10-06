@@ -16,7 +16,7 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : virtual public BaseDataNode {
+class RTScheduler : virtual public DataNode<RTScheduler> {
 public:
 
     Params<double> d_ellapsed;
@@ -44,8 +44,6 @@ public:
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
-        notifyEdit();
-
         auto percent = (diff - ell) * 100.0 / ell;
 
         if (percent > 10)
@@ -53,16 +51,27 @@ public:
     }
 
 
-    std::string getValueString() const override {
-        std::ostringstream ss;
-        double ell = helper::Scheduler::getSchedulingData(this).m_ellapsed;
-        ss << ell;
-        return ss.str();
+//    std::string getValueString() const override {
+//        std::ostringstream ss;
+//        double ell = helper::Scheduler::getSchedulingData(this).m_ellapsed;
+//        ss << ell;
+//        return ss.str();
+//    }
+
+//    void setValueString(const char * str) override { }
+
+    friend std::istream& operator>>(std::istream& in, RTScheduler& t) {
+        return in;
     }
 
-    void setValueString(const char * str) override { }
+    friend std::ostream& operator<<(std::ostream& out, const RTScheduler& t) {
+       out << helper::Scheduler::getSchedulingData(&t).m_ellapsed;
+       return out;
+    }
 
-private:
+    RTScheduler & beginEdit() override { return *this; }
+
+    const RTScheduler & getValue() const override { return *this; }
 
 };
 

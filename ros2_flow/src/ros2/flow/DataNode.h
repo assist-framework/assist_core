@@ -22,72 +22,57 @@ namespace ros2::flow {
 class BaseDataNode : public Node, virtual public BaseData {
 public:
 
-    class NodeDataLinkIn : public BaseDataLink {
-    public:
-        NodeDataLinkIn(const InitLink & init) : BaseDataLink(init) {}
+    virtual BaseDataLink * getInputLink() = 0;
 
-        void notifyEdit() const override {}
+    virtual BaseDataLink * getOutputLink() = 0;
 
-        bool isInput() override { return true; }
+//    BaseDataNode()
+//    : m_input(BaseDataLink::InitLink("in","Input data",this))
+//    , m_output(BaseDataLink::InitLink("out","Output data",this)) {}
 
-        bool isOutput() override { return false; }
+//    void addCallback(std::function<void()> f) {
+//        m_callbacks.push_back(f);
+//    }
 
-    };
+//    void notifyEdit() {
+////        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
+////            (*it)->notifyEdit();
+////        }
+//    }
 
-    class NodeDataLinkOut : public BaseDataLink {
-    public:
-        NodeDataLinkOut(const InitLink & init) : BaseDataLink(init) {}
+//    bool isInput() { return true; }
 
-        void notifyEdit() const override {}
+//    bool isOutput() { return true; }
 
-        bool isInput() override { return true; }
+    bool isInputConnected() { return getInputLink()->isConnected(); }
 
-        bool isOutput() override { return false; }
+    bool isOutputConnected() { return getOutputLink()->isConnected(); }
 
-    };
-
-    BaseDataNode()
-    : m_input(BaseDataLink::InitLink("in","Input data",this))
-    , m_output(BaseDataLink::InitLink("out","Output data",this)) {}
-
-    void addCallback(std::function<void()> f) {
-        m_callbacks.push_back(f);
-    }
-
-    void notifyEdit() {
-//        for (auto it=m_output.cbegin();it!=m_output.cend();it++) {
-//            (*it)->notifyEdit();
-//        }
-    }
-
-    bool isInput() { return true; }
-
-    bool isOutput() { return true; }
-
-    bool isInputConnected() { return true; }
-
-    bool isOutputConnected() { return true; }
-
-    BaseDataLink * getInputLink() { return &m_input; }
-
-    BaseDataLink * getOutputLink() { return &m_output; }
-
-private:
-//    std::set<BaseDataLink*> m_output;
-    std::vector<std::function<void()> > m_callbacks;
-    NodeDataLinkIn m_input;
-    NodeDataLinkOut m_output;
-
+//private:
+//    std::vector<std::function<void()> > m_callbacks;
 };
 
 template<class T>
 class DataNode : public BaseDataNode, public Data<T> {
 public:
 
+    DataNode()
+    : m_input(BaseDataLink::InitLink("in","input data link",this))
+    , m_output(BaseDataLink::InitLink("out","output data link",this)){
+
+    }
+
     void endEdit() override {
 
     }
 
+    BaseDataLink * getInputLink() override { return &m_input; }
+
+    BaseDataLink * getOutputLink() override { return &m_output; }
+
+private:
+    DataLinkIn<T> m_input;
+    DataLinkOut<T> m_output;
 };
 
 
