@@ -58,9 +58,7 @@ public:
 
     DataNode()
     : m_input(BaseDataLink::InitLink("in","input data link",this))
-    , m_output(BaseDataLink::InitLink("out","output data link",this)){
-
-    }
+    , m_output(BaseDataLink::InitLink("out","output data link",this)){}
 
     void endEdit() override {
 
