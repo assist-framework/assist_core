@@ -31,7 +31,7 @@ public:
         T * obj = new T(std::forward<Args>(args)...);
         obj->m_className = helper::NameDecoder::decodeClassName(typeid(T));
         obj->m_templateName = helper::NameDecoder::decodeTemplateName(typeid(T));
-        obj->d_name.setValue(obj->m_className + std::to_string((long)obj));
+        obj->d_name.setValueString(std::string(obj->m_className + std::to_string((long)obj)).c_str());
         return obj;
     }
 };

@@ -4,6 +4,10 @@
 #include <ros2/flow/helper/Scheduler.h>
 #include <chrono>
 
+#include <ros2/flow/DataNode.h>
+#include <ros2/flow/TaskNode.h>
+
+
 namespace ros2::flow {
 
 using namespace std::chrono_literals;
@@ -12,7 +16,7 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : public BaseDataNode {
+class RTScheduler : virtual public BaseDataNode {
 public:
 
     Params<double> d_ellapsed;
@@ -48,30 +52,11 @@ public:
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
     }
 
-};
 
+    std::string getValueString() const override { return std::string(); }
 
-class TestRT : public TaskNode {
-public:
-
-    DataLinkIn<RTScheduler> d_link_in;
-    DataLinkIn<RTScheduler> d_link_in2;
-    DataLinkOut<RTScheduler> d_link_out;
-
-    TestRT()
-    : d_link_in(initLink(&d_link_in,"rt1","rtScheduler"))
-    , d_link_in2(initLink(&d_link_in2,"rt2","rtScheduler"))
-    , d_link_out(initLink(&d_link_out,"out","rtScheduler"))
-    {
-//        d_link.addOption(REQUIRED|EXEC);
-    }
-
-    void execute() override {
-        std::cout << "I'm executing " << std::endl;
-    }
-
+    void setValueString(const char * str) override { }
 
 };
-
 
 }

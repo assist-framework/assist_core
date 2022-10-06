@@ -1,5 +1,3 @@
-#pragma once
-
 #include <ros2/flow/Node.h>
 
 namespace ros2::flow {
