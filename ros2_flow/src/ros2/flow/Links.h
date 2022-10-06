@@ -36,9 +36,7 @@ public:
     BaseDataLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner) {
-
-    }
+    , m_owner(init.m_owner) {}
 
     const std::string & getName() { return m_name; }
 
@@ -62,49 +60,39 @@ protected:
 
 
 template<class T>
+class DataLinkIn;
+
+template<class T>
+class DataLinkOut;
+
+template<class T>
 class DataLinkIn : public BaseDataLink {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLink(init)
-    , m_link(NULL) {
-//        if (TaskNode * owner = dynamic_cast<TaskNode*>(init.m_owner))
-//            owner->registerInput(this);
-    }
-
-//        void notifyEdit() const override {
-//    //        this->m_owner->notifyEdit(this);
-//        }
+    , m_link(NULL) {}
 
     bool isInput() override { return true; }
 
     bool isOutput() override { return false; }
 
-    T * getValue() { return m_link; }
+    DataLinkOut<T> * getLink() { m_link; }
 
     inline bool canConnect(BaseDataLink * l) override;
 
     inline void connect(BaseDataLink * l) override;
 
-    bool isConnected() override {
-        return m_link != NULL;
-    }
+    bool isConnected() override { return m_link != NULL; }
 
 private:
-    T * m_link;
+    DataLinkOut<T> * m_link;
 };
 
 template<class T>
 class DataLinkOut : public BaseDataLink {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init) {
-//        if (TaskNode * owner = dynamic_cast<TaskNode*>(init.m_owner))
-//            owner->registerOutput(this);
-    }
-
-//        void notifyEdit() const override {
-//    //        this->m_owner->notifyEdit(this);
-//        }
+    : BaseDataLink(init) {}
 
     bool isInput() override { return false; }
 
@@ -114,23 +102,50 @@ public:
 
     inline void connect(BaseDataLink * l) override;
 
-    bool isConnected() override {
-        return false;
-    }
+    bool isConnected() override { return m_connected.size(); }
 
+    const std::set<DataLinkIn<T>*> & getConnections() { return m_connected; }
+
+
+
+private:
+    std::set<DataLinkIn<T>*> m_connected;
 };
 
 
 template<class T>
-inline bool DataLinkIn<T>::canConnect(BaseDataLink * l) { return true; }
+inline bool DataLinkIn<T>::canConnect(BaseDataLink * l) {
+    if (l->isInput()) return false;
+
+    return true;
+}
 
 template<class T>
-inline void DataLinkIn<T>::connect(BaseDataLink * l) {  }
+inline void DataLinkIn<T>::connect(BaseDataLink * l) {
+    auto out = dynamic_cast<DataLinkOut<T>*>(l);
+
+    if (out) {
+        if (this->m_link == out) return;
+        out->connect(this);
+        this->m_link = out;
+    } else std::cerr << getName() << " cannot connect to " << l->getName() << std::endl;
+}
 
 template<class T>
-inline bool DataLinkOut<T>::canConnect(BaseDataLink * l) { return true; }
+inline bool DataLinkOut<T>::canConnect(BaseDataLink * l) {
+    if (l->isOutput()) return false;
+
+    return true;
+}
 
 template<class T>
-inline void DataLinkOut<T>::connect(BaseDataLink * l) {  }
+inline void DataLinkOut<T>::connect(BaseDataLink * l) {
+    DataLinkIn<T> * in = dynamic_cast<DataLinkIn<T> *>(l);
+    if (in) {
+        if (m_connected.find(in)!=m_connected.cend()) return; //already connceted
+        m_connected.insert(in);
+        in->connect(this);
+    } else std::cerr << getName() << " cannot connect to " << l->getName() << std::endl;
+}
 
 }

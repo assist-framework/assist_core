@@ -63,10 +63,6 @@ template<class T>
 class Data : virtual public BaseData {
 public:
 
-//    Data() : m_value(T()) {}
-
-//    Data(const T & v) : m_value(v) {}
-
     void setValueString(const char * v) override {
         std::string line(v);
         std::stringstream ss(line);
@@ -80,14 +76,12 @@ public:
         return ss.str();
     }
 
-    virtual T & beginEdit() = 0;//{ return m_value; }
+    virtual T & beginEdit() = 0;
 
-    virtual const T & getValue() const =0;//{ return m_value; }
+    virtual const T & getValue() const =0;
 
     virtual void endEdit() = 0;
 
-//private:
-//    T m_value;
 };
 
 }

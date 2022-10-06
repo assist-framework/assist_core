@@ -46,11 +46,15 @@ public:
 
         auto percent = (diff - ell) * 100.0 / ell;
 
+        endEdit();
+
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
     }
 
-
+    double getEll() const {
+        helper::Scheduler::getSchedulingData(this).m_ellapsed;
+    }
 //    std::string getValueString() const override {
 //        std::ostringstream ss;
 //        double ell = helper::Scheduler::getSchedulingData(this).m_ellapsed;
@@ -65,13 +69,11 @@ public:
     }
 
     friend std::ostream& operator<<(std::ostream& out, const RTScheduler& t) {
-       out << helper::Scheduler::getSchedulingData(&t).m_ellapsed;
+       out << t.getEll();
        return out;
     }
 
-    RTScheduler & beginEdit() override { return *this; }
 
-    const RTScheduler & getValue() const override { return *this; }
 
 };
 

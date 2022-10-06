@@ -23,10 +23,10 @@ public:
     void execute() override {
         std::cout << "I'm executing " << std::endl;
 
-        RTScheduler * link = d_link_in.getValue();
+//        Data<RTScheduler> & link = d_link_in.getLink()->getData();
 
-        m_ncall++;
-//        m_ell = link->getEll();
+//        m_ncall++;
+//        m_ell = link.getValue().getEll();
 //        d_link_out.setValue(m_ncall);
 //        d_link_out2.setValue(m_ell);
     }

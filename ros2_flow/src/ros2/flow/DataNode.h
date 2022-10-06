@@ -58,15 +58,21 @@ public:
 
     DataNode()
     : m_input(BaseDataLink::InitLink("in","input data link",this))
-    , m_output(BaseDataLink::InitLink("out","output data link",this)){}
+    , m_output(BaseDataLink::InitLink("out","output data link",this)) {}
 
     void endEdit() override {
+        for (auto it=m_output.getConnections().cbegin();it!=m_output.getConnections().cend();it++) {
 
+        }
     }
 
     BaseDataLink * getInputLink() override { return &m_input; }
 
     BaseDataLink * getOutputLink() override { return &m_output; }
+
+    T & beginEdit() override { return *reinterpret_cast<T*>(this); }
+
+    const T & getValue() const override { return *reinterpret_cast<const T*>(this); }
 
 private:
     DataLinkIn<T> m_input;

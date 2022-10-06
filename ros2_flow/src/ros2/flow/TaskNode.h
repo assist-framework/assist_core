@@ -28,8 +28,11 @@ public:
 
 
 
-    inline typename BaseDataLink::InitLink initLink(BaseDataLink *, const char * name, const char * help) {
-        return typename BaseDataLink::InitLink(name,help,this);
+    inline typename BaseDataLink::InitLink initLink(BaseDataLink * l, const char * name, const char * help) {
+        auto init = typename BaseDataLink::InitLink(name,help,this);
+        if (l->isInput()) registerInput(l);
+        else if (l->isOutput()) registerOutput(l);
+        return init;
     }
 
     virtual void execute() = 0;
