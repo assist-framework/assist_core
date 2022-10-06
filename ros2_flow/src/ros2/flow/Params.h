@@ -78,8 +78,8 @@ public:
     };
 
     Params(const InitData & init)
-        : Data<T>(init.m_value)
-        , BaseParameter(init.m_name, init.m_help,init.m_object){}
+    : BaseParameter(init.m_name, init.m_help,init.m_object)
+    , Data<T>(init.m_value) {}
 
     void endEdit() override {
 
