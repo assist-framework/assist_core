@@ -22,9 +22,9 @@ namespace ros2::flow {
 class BaseDataNode : public Node, virtual public BaseData {
 public:
 
-    virtual BaseDataLink * getInputLink() = 0;
+    virtual BaseInputLink * getInputLink() = 0;
 
-    virtual BaseDataLink * getOutputLink() = 0;
+    virtual BaseOutputLink * getOutputLink() = 0;
 
 //    BaseDataNode()
 //    : m_input(BaseDataLink::InitLink("in","Input data",this))
@@ -66,9 +66,9 @@ public:
         }
     }
 
-    BaseDataLink * getInputLink() override { return &m_input; }
+    BaseInputLink * getInputLink() override { return &m_input; }
 
-    BaseDataLink * getOutputLink() override { return &m_output; }
+    BaseOutputLink * getOutputLink() override { return &m_output; }
 
     T & beginEdit() override { return *reinterpret_cast<T*>(this); }
 

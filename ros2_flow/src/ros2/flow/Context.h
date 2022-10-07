@@ -39,6 +39,7 @@ private:
     Context() {}
 
     std::set<Node *> m_objects;
+//    std::set<Connections *> m_objects;
 };
 
 }

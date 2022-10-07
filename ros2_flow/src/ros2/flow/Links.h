@@ -38,7 +38,7 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-    const std::string & getName() { return m_name; }
+    const std::string & getName() const { return m_name; }
 
     virtual bool isConnected() = 0;
 
@@ -58,6 +58,33 @@ protected:
     Node * m_owner;
 };
 
+class BaseInputLink;
+class BaseOutputLink;
+
+class BaseInputLink : public BaseDataLink {
+public:
+
+    BaseInputLink(const BaseDataLink::InitLink & init)
+    : BaseDataLink(init) {}
+
+    virtual const BaseOutputLink * getConnectedOutput() const = 0;
+
+    bool isConnectedTo(const BaseOutputLink * l) const { return getConnectedOutput() == l; }
+
+};
+
+class BaseOutputLink : public BaseDataLink {
+public:
+
+    BaseOutputLink(const BaseDataLink::InitLink & init)
+    : BaseDataLink(init) {}
+
+    virtual const std::set<const BaseInputLink *> & getConnectedInputs() const = 0;
+
+    bool isConnectedTo(const BaseInputLink * l) const {
+        return getConnectedInputs().find(l) != getConnectedInputs().cend();
+    }
+};
 
 template<class T>
 class DataLinkIn;
@@ -66,10 +93,10 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataLinkIn : public BaseDataLink {
+class DataLinkIn : public BaseInputLink {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init)
+    : BaseInputLink(init)
     , m_link(NULL) {}
 
     bool isInput() override { return true; }
@@ -84,15 +111,17 @@ public:
 
     bool isConnected() override { return m_link != NULL; }
 
+    const BaseOutputLink * getConnectedOutput() const override { return m_link; }
+
 private:
     DataLinkOut<T> * m_link;
 };
 
 template<class T>
-class DataLinkOut : public BaseDataLink {
+class DataLinkOut : public BaseOutputLink {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init) {}
+    : BaseOutputLink(init) {}
 
     bool isInput() override { return false; }
 
@@ -106,7 +135,7 @@ public:
 
     const std::set<DataLinkIn<T>*> & getConnections() { return m_connected; }
 
-
+    const std::set<const BaseInputLink *> & getConnectedInputs() const override { return *((std::set<const BaseInputLink*>*) &m_connected); }
 
 private:
     std::set<DataLinkIn<T>*> m_connected;
