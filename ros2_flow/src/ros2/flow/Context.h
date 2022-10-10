@@ -1,7 +1,7 @@
 #pragma once
 
-#include <ros2/flow/Node.h>
-#include <thread>
+#include <ros2/flow/model/Base.h>
+#include <ros2/flow/model/BaseNode.h>
 
 namespace ros2::flow {
 
@@ -9,18 +9,18 @@ class Context {
 public:
     static Context * getRootContext();
 
-    void addObject(Node * obj) {
+    void addObject(BaseNode * obj) {
         m_objects.insert(obj);
     }
 
-    void delObject(Node * obj) {
+    void delObject(BaseNode * obj) {
         if (m_objects.find(obj) == m_objects.cend()) return;
 
         m_objects.erase(obj);
         delete obj;
     }
 
-    Node * findObject(std::string name) {
+    BaseNode * findObject(std::string name) {
         for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
             if ((*it)->getName() == name) {
                 return (*it);
@@ -33,13 +33,12 @@ public:
         m_objects.clear();
     }
 
-    const std::set<Node *> & getObjects() const { return m_objects; }
+    const std::set<BaseNode *> & getObjects() const { return m_objects; }
 
 private:
     Context() {}
 
-    std::set<Node *> m_objects;
-//    std::set<Connections *> m_objects;
+    std::set<BaseNode *> m_objects;
 };
 
 }

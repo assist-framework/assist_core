@@ -1,11 +1,11 @@
 #pragma once
 
-#include <ros2/flow/Node.h>
+#include <ros2/flow/model/Base.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <chrono>
 
-#include <ros2/flow/DataNode.h>
-#include <ros2/flow/TaskNode.h>
+#include <ros2/flow/model/DataNode.h>
+#include <ros2/flow/model/TaskNode.h>
 
 
 namespace ros2::flow {
@@ -16,9 +16,35 @@ using namespace std::chrono_literals;
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : virtual public DataNode<RTScheduler> {
+class DataRTScheduler {
 public:
 
+    DataRTScheduler() : n_call(0) {}
+
+    void update() { n_call++; }
+
+    friend std::istream& operator>>(std::istream& in, DataRTScheduler& /*t*/) {
+        return in;
+    }
+
+    friend std::ostream& operator<<(std::ostream& out, const DataRTScheduler& t) {
+        out << t.n_call;
+        return out;
+    }
+
+private:
+    unsigned n_call;
+};
+
+
+/*!
+* \class OpenCVRTScheduler
+* \brief Real time scheduler component
+*/
+class RTScheduler : virtual public TaskNode {
+public:
+
+    DataLinkOut<DataRTScheduler> d_scheduler;
     Params<double> d_ellapsed;
 
 	/*!
@@ -26,10 +52,13 @@ public:
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
+    : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
+    , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
 //        d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
 
-        helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::update,this),d_ellapsed.getValue());
+        d_scheduler.addOption(LinkOption::REQUIRED);
+
+        helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
         d_ellapsed.addCallback([=]() {
             helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
@@ -40,40 +69,18 @@ public:
         helper::Scheduler::removeScheduler(this);
     }
 
-    void update() {
+    void execute() override {
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
         auto percent = (diff - ell) * 100.0 / ell;
 
-        endEdit();
+//        d_scheduler.beginEdit()->update();
+//        d_scheduler.endEdit();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
     }
-
-    double getEll() const {
-        helper::Scheduler::getSchedulingData(this).m_ellapsed;
-    }
-//    std::string getValueString() const override {
-//        std::ostringstream ss;
-//        double ell = helper::Scheduler::getSchedulingData(this).m_ellapsed;
-//        ss << ell;
-//        return ss.str();
-//    }
-
-//    void setValueString(const char * str) override { }
-
-    friend std::istream& operator>>(std::istream& in, RTScheduler& t) {
-        return in;
-    }
-
-    friend std::ostream& operator<<(std::ostream& out, const RTScheduler& t) {
-       out << t.getEll();
-       return out;
-    }
-
-
 
 };
 

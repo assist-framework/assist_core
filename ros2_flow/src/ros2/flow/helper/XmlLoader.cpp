@@ -10,7 +10,7 @@
 namespace ros2::flow::helper {
 
 
-inline Node * getObjectFromName(std::string name,const std::vector<Node *> & ctx) {
+inline BaseNode * getObjectFromName(std::string name,const std::vector<BaseNode *> & ctx) {
     for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
