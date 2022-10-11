@@ -96,6 +96,7 @@ public:
 
     inline void connect(BaseData * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
+        m_link->addListener(this);
     }
 
     inline bool isConnected() override { return m_link != NULL; }

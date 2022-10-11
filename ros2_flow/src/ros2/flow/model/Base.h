@@ -42,13 +42,30 @@ public:
     template<class T>
     inline T * get() {
         size_t hash = typeid (T).hash_code();
-        return reinterpret_cast<T*>(m_internalData[hash].get());
+        auto it = m_internalData.find(hash);
+        if (it==m_internalData.cend()) return NULL;
+        return reinterpret_cast<T*>(it->second.get());
     }
 
     template<class T>
     inline void set(InternalData * ptr) {
         size_t hash = typeid (T).hash_code();
+
         m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+    }
+
+    template<class KEY,class CLASS = KEY, class... ARGS>
+    inline KEY * create(ARGS... args) {
+        size_t hash = typeid (KEY).hash_code();
+
+        auto it = m_internalData.find(hash);
+        if (it==m_internalData.cend()) {
+            KEY * ptr = new CLASS(args...);
+            m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+            return ptr;
+        }
+
+        return (KEY*) it->second.get();
     }
 
 private:
