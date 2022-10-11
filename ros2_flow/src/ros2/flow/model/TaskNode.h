@@ -110,6 +110,11 @@ public:
     , serr(this)
     , sendl(this) {}
 
+
+    void setName(const std::string & name) override {
+        d_name.setValue(name);
+    }
+
     std::string getName() const override {
         return d_name.getValue();
     }

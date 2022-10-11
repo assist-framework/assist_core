@@ -40,6 +40,10 @@ public:
         return d_name.getValue();
     }
 
+    void setName(const std::string & name) override {
+        d_name.setValue(name);
+    }
+
     InternalDataContainer & internalData() override { return m_internalData; }
 
 private:

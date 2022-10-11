@@ -35,6 +35,8 @@ public:
 
     virtual ~BaseNode() {}
 
+    virtual void setName(const std::string & name) = 0;
+
     virtual std::string getName() const = 0;
 
     inline void setAttribute(const char * name, const char * value) {

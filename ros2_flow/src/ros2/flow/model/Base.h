@@ -151,6 +151,11 @@ public:
 
     inline const T & getValue() const { return m_value; }
 
+    inline void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
 protected:
     T m_value;
 };
