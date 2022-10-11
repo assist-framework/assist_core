@@ -7,8 +7,8 @@
 
 namespace ros2::flow::helper {
 
-static std::map<const void*,Scheduler::SchedulingData> s_callbacks;
-static std::map<const void*,std::function<void()> > s_cleanup;
+static std::unordered_map<const void*,Scheduler::SchedulingData> s_callbacks;
+static std::unordered_map<const void*,std::function<void()> > s_cleanup;
 
 static std::mutex g_update_mutex;
 std::atomic<int> s_lock=0;

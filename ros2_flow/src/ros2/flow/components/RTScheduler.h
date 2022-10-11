@@ -66,6 +66,7 @@ public:
     }
 
     virtual ~RTScheduler() {
+        std::cout << "REMOVE SCHEDULER" << std::endl;
         helper::Scheduler::removeScheduler(this);
     }
 

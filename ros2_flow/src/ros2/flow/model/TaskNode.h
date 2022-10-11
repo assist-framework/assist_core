@@ -111,6 +111,10 @@ public:
     , serr(this)
     , sendl(this) {}
 
+    virtual ~TaskNode() {
+        std::cout << "DELETE NODE TASK" << std::endl;
+        std::cout << "The node has " << m_internalData.size() << " internal data" << std::endl;
+    }
 
     void setName(const std::string & name) override {
         d_name.setValue(name);

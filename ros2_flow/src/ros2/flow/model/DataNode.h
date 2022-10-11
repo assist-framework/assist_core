@@ -36,6 +36,11 @@ public:
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component")) {}
 
+    virtual ~DataNode() {
+        std::cout << "DELETE DataNode" << std::endl;
+        std::cout << "The node has " << m_internalData.size() << " internal data" << std::endl;
+    }
+
     std::string getName() const override {
         return d_name.getValue();
     }

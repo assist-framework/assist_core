@@ -44,6 +44,11 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
+    virtual ~BaseDataLink() {
+        std::cout << "DELETE BaseDataLink" << std::endl;
+        std::cout << "The BaseDataLink has " << m_internalData.size() << " internal data" << std::endl;
+    }
+
     const std::string & getName() const { return m_name; }
 
     virtual bool isConnected() = 0;
@@ -88,6 +93,10 @@ public:
         init.registerInputLink(this);
     }
 
+    virtual ~DataLinkIn() {
+        std::cout << "DELETE DataLinkIn" << std::endl;
+    }
+
     inline DataNode<T> * getLink() { m_link; }
 
     inline bool canConnect(BaseData * l) {
@@ -125,6 +134,10 @@ public:
     , m_link(NULL) {
         this->m_option = LinkOption::IN;
         init.registerOutputLink(this);
+    }
+
+    virtual ~DataLinkOut() {
+        std::cout << "DELETE DataLinkOut" << std::endl;
     }
 
     inline DataNode<T> * getLink() { m_link; }

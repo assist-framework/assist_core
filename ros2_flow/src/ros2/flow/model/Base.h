@@ -68,6 +68,8 @@ public:
         return (KEY*) it->second.get();
     }
 
+    unsigned size() const { return m_internalData.size(); }
+
 private:
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };

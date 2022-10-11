@@ -14,10 +14,15 @@ public:
     }
 
     void delObject(BaseNode * obj) {
-        if (m_objects.find(obj) == m_objects.cend()) return;
+        auto it = m_objects.find(obj);
 
-        m_objects.erase(obj);
+        if (it == m_objects.cend())
+            return;
+
+        m_objects.erase(it);
+
         delete obj;
+        std::cout << "END DELETE " << std::endl;
     }
 
     BaseNode * findObject(std::string name) {
