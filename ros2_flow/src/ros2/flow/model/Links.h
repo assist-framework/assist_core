@@ -151,7 +151,7 @@ public:
             return NULL;
         }
 
-        return NULL;
+        return &m_link->beginEdit();
     }
 
     void endEdit() {

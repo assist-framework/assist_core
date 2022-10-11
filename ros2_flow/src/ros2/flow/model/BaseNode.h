@@ -23,7 +23,7 @@ namespace ros2::flow {
 ///
 class BaseNode {
     friend class BaseData;
-    template<class U> friend class New;
+    friend class ObjectFactory;
 
 private:
     std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data

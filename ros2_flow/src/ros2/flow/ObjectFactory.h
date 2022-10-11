@@ -21,101 +21,107 @@ public:
 
 };
 
-template<class T>
-class New  {
+class ClassEntry{
 public:
-    template<class ... Args>
-    static T * create(Args&& ... args) {
-        T * obj = new T(std::forward<Args>(args)...);
-        obj->m_className = helper::NameDecoder::decodeClassName(typeid(T));
-        obj->m_templateName = helper::NameDecoder::decodeTemplateName(typeid(T));
-        obj->d_name.setValueString(std::string(obj->m_className + std::to_string((long)obj)).c_str());
-        return obj;
+    typedef std::function<BaseNode*()> CreatFunc;
+
+    ClassEntry() {}
+
+    ClassEntry(const std::string & name, const std::string & name_space, const std::string & templateName, CreatFunc f)
+    : _classname(name)
+    , _namespace(name_space)
+    , _templateName(templateName)
+    , _creatorFunc(f) {}
+
+    ClassEntry & operator=(const ClassEntry & e) {
+        _classname = e._classname;
+        _namespace = e._namespace;
+        _templateName = e._templateName;
+        _creatorFunc = e._creatorFunc;
+        return *this;
     }
+
+    std::string _classname;
+    std::string _namespace;
+    std::string _templateName;
+    CreatFunc _creatorFunc;
 };
 
 class ObjectFactory {
 public:
+    typedef std::map<std::string,std::map<std::string, ClassEntry> > EntryMap;
 
-    class ClassInfo {
-    public:
-        std::string className;
-        std::string templateName;
-        std::string namespaceName;
-    };
-
-    class Creator {
-    public:
-        typedef std::shared_ptr<Creator> SPtr;
-
-        template<class T>
-        static BaseNode * creatorFunc() {
-            return New<T>::create();
-        }
-
-        typedef BaseNode * (*CreatorFunction)();
-
-        BaseNode * createInstance(BaseObjectDescription * desc) {
-            BaseNode *  res = _creator();
-            if (res == NULL) return NULL;
-
-            for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
-                res->setAttribute(it->first.c_str(),it->second.c_str());
+    void addEntry(const std::string & class_name,const std::string & name_space,const std::string & templateName,ClassEntry::CreatFunc creatorFunc) {
+        auto it = m_entries.find(class_name);
+        if (it!=m_entries.cend()) {
+            std::map<std::string,ClassEntry > & creationMap = it->second;
+            auto it_template = creationMap.find(templateName);
+            if (it_template!=creationMap.cend()) {
+                std::cerr << "Error " << class_name << " is already registered for template" << templateName << std::endl;
             }
 
-            return res;
+            creationMap[templateName] = ClassEntry(class_name,name_space,templateName,creatorFunc);
+        } else {
+            m_entries[class_name][templateName] = ClassEntry(class_name,name_space,templateName,creatorFunc);
         }
-
-        ClassInfo _info;
-        CreatorFunction _creator;
-
-        const ClassInfo * getClass() {
-            return &_info;
-        }
-    };
-
-    class ClassEntry {
-    public:
-        typedef std::shared_ptr<ClassEntry> SPtr;
-        std::string _className;
-        std::string _namespace;
-        std::map<std::string, Creator::SPtr>  creatorMap;
-    };
-
-    void addEntry(ClassEntry entry) {
-        m_entries[entry._className] = ClassEntry::SPtr(new ClassEntry(entry));
     }
 
     BaseNode * createObject(Context * ctx, BaseObjectDescription* arg) {
-        if (m_entries.find(arg->className) == m_entries.end()) {
+        auto it = m_entries.find(arg->className);
+        if (it == m_entries.cend()) {
             std::cerr << "Error class "  << arg->className << " is not registered" << std::endl;
             return NULL;
         }
 
-        ObjectFactory::ClassEntry::SPtr entry = m_entries[arg->className];
+        std::map<std::string,ClassEntry> & entry = it->second;
 
         if (arg->templateName.empty()) {
-            BaseNode * obj = entry->creatorMap.begin()->second->createInstance(arg);
-            ctx->addObject(obj);
-            return obj;
-        } else if (entry->creatorMap.find(arg->templateName) == entry->creatorMap.end()) {
+            return createObject(entry.cbegin()->second,ctx,arg);
+        }
+
+        auto it_template = entry.find(arg->templateName);
+
+        if (it_template == entry.cend()) {
             std::cerr << "Error : " << arg->className << " has no template " << arg->templateName << " registered " << std::endl;
             return NULL;
-        } else {
-            BaseNode * obj = entry->creatorMap[arg->templateName]->createInstance(arg);
-            ctx->addObject(obj);
-            return obj;
         }
+
+        return createObject(it_template->second,ctx,arg);
+    }
+
+    BaseNode * createObject(const ClassEntry & entry, Context * ctx) {
+        BaseNode *  res = entry._creatorFunc();
+        if (res == NULL) return NULL;
+
+        res->m_className = entry._classname;
+        res->m_templateName = entry._templateName;
+        res->setName(entry._classname + std::to_string((long)res));
+
+        ctx->addObject(res);
+
+        return res;
+    }
+
+    BaseNode * createObject(const ClassEntry & entry, Context * ctx, BaseObjectDescription * desc) {
+        BaseNode *  res = createObject(entry,ctx);
+
+        for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
+            res->setAttribute(it->first.c_str(),it->second.c_str());
+        }
+
+        return res;
     }
 
     static ObjectFactory* getInstance();
 
-    const std::map<std::string, ObjectFactory::ClassEntry::SPtr> & getEntries() { return m_entries; }
+    const EntryMap & getEntries() { return m_entries; }
 
 private:
-    std::map<std::string, ObjectFactory::ClassEntry::SPtr> m_entries;
+    EntryMap m_entries;
 
     ObjectFactory() {}
+
+
 };
 
 class RegisterObject {
@@ -123,55 +129,25 @@ public:
 
     RegisterObject(const std::string& /*description*/) {}
 
+    template<class T>
+    static BaseNode * create() {
+        return new T();
+    }
+
     template<class RealObject>
     RegisterObject& add() {
         std::string name = helper::NameDecoder::decodeClassName(typeid(RealObject));
         std::string name_space = helper::NameDecoder::decodeNamespaceName(typeid(RealObject));
         std::string templateName = helper::NameDecoder::decodeTemplateName(typeid(RealObject));
 
-        m_alias.insert(name);
-        m_namespace.insert(name_space);
-        m_creator[templateName] = &ObjectFactory::Creator::creatorFunc<RealObject>;
+        ObjectFactory::getInstance()->addEntry(name,name_space,templateName,
+                                               &create<RealObject>);
 
         return *this;
     }
 
-    RegisterObject& addAlias(std::string val) {
-        m_alias.insert(val);
-        return *this;
-    }
+    operator int() { return 0; }
 
-    operator int() {
-        for (auto itn=m_namespace.cbegin();itn!=m_namespace.cend();itn++) {
-            std::string namespaceName = *itn;
-            for (auto it=m_alias.cbegin();it!=m_alias.cend();it++) {
-                std::string className = *it;
-
-                ObjectFactory::ClassEntry entry;
-                entry._className = className;
-                entry._namespace = namespaceName;
-
-                for (auto itt=m_creator.cbegin();itt!=m_creator.cend();itt++) {
-                    ObjectFactory::Creator::SPtr creator(new ObjectFactory::Creator());
-                    creator->_info.className = className;
-                    creator->_info.templateName = itt->first;
-                    creator->_info.namespaceName = namespaceName;
-                    creator->_creator = itt->second;
-                    entry.creatorMap[itt->first] = creator;
-                }
-
-                ObjectFactory::getInstance()->addEntry(entry);
-            }
-
-        }
-
-        return 0;
-    }
-
-private :
-    std::set<std::string> m_alias;
-    std::set<std::string> m_namespace;
-    std::map<std::string, ObjectFactory::Creator::CreatorFunction> m_creator; //template<->creator
 };
 
 }

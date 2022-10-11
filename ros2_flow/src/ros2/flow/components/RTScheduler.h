@@ -75,8 +75,10 @@ public:
 
         auto percent = (diff - ell) * 100.0 / ell;
 
-//        d_scheduler.beginEdit()->update();
-//        d_scheduler.endEdit();
+        if (d_scheduler.isConnected()) {
+            d_scheduler.beginEdit()->update();
+            d_scheduler.endEdit();
+        }
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
