@@ -9,9 +9,12 @@ void BaseDataLink::notify_input() {
     m_owner->notify_link(this);
 }
 
-BaseDataLink::InitLink::InitLink(BaseDataLink * l, const std::string & name, const std::string & help, TaskNode * o)
-: m_name(name),  m_help(help), m_owner(o) {
-    m_owner->registerLink(l);
+void BaseDataLink::InitLink::registerInputLink(BaseDataLink * l) const {
+    m_owner->registerInputLink(l);
+}
+
+void BaseDataLink::InitLink::registerOutputLink(BaseDataLink * l) const {
+    m_owner->registerOutputLink(l);
 }
 
 }

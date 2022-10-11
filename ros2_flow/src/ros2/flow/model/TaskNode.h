@@ -20,7 +20,8 @@ namespace ros2::flow {
 
 class TaskNode : public BaseNode {
 private:
-    std::set<BaseDataLink*> m_links;
+    std::set<BaseDataLink*> m_links_input;
+    std::set<BaseDataLink*> m_links_output;
 
 public:
 
@@ -133,14 +134,20 @@ public:
     }
 
     inline typename BaseDataLink::InitLink initLink(BaseDataLink * l, const char * name, const char * help) {
-        return typename BaseDataLink::InitLink(l,name,help,this);
+        return typename BaseDataLink::InitLink(name,help,this);
     }
 
-    const std::set<BaseDataLink*> & getLinks() const { return m_links; }
+    const std::set<BaseDataLink*> & getInputLinks() const { return m_links_input; }
 
-    void registerLink(BaseDataLink * l) { m_links.insert(l); }
+    const std::set<BaseDataLink*> & getOutputLinks() const { return m_links_output; }
 
-    void unregisterLink(BaseDataLink * l) { m_links.erase(l); }
+    void registerInputLink(BaseDataLink * l) { m_links_input.insert(l); }
+
+    void unregisterInputLink(BaseDataLink * l) { m_links_input.erase(l); }
+
+    void registerOutputLink(BaseDataLink * l) { m_links_output.insert(l); }
+
+    void unregisterOutputLink(BaseDataLink * l) { m_links_output.erase(l); }
 
 protected:
     std::stringstream stream;

@@ -40,15 +40,15 @@ public:
     };
 
     template<class T>
-    inline std::shared_ptr<T> get() {
+    inline T * get() {
         size_t hash = typeid (T).hash_code();
-        return std::reinterpret_pointer_cast<T>(m_internalData[hash]);
+        return reinterpret_cast<T*>(m_internalData[hash].get());
     }
 
     template<class T>
-    inline void set(std::shared_ptr<T> val) {
+    inline void set(InternalData * ptr) {
         size_t hash = typeid (T).hash_code();
-        m_internalData[hash] = val;
+        m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
     }
 
 private:

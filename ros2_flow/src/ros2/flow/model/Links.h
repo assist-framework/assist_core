@@ -31,7 +31,12 @@ public:
         const std::string m_help;
         TaskNode * m_owner;
 
-        InitLink(BaseDataLink * l,const std::string & name, const std::string & help, TaskNode * o);
+        InitLink(const std::string & name, const std::string & help, TaskNode * o)
+        : m_name(name),  m_help(help), m_owner(o) {}
+
+        void registerInputLink(BaseDataLink * l) const;
+
+        void registerOutputLink(BaseDataLink * l) const;
     };
 
     BaseDataLink(const InitLink & init)
@@ -80,6 +85,7 @@ public:
     : BaseDataLink(init)
     , m_link(NULL) {
         this->m_option = LinkOption::IN;
+        init.registerInputLink(this);
     }
 
     inline DataNode<T> * getLink() { m_link; }
@@ -117,6 +123,7 @@ public:
     : BaseDataLink(init)
     , m_link(NULL) {
         this->m_option = LinkOption::IN;
+        init.registerOutputLink(this);
     }
 
     inline DataNode<T> * getLink() { m_link; }
