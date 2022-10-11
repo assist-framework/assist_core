@@ -37,10 +37,7 @@ public:
     : BaseTData<T>(init.m_value)
     , BaseParameter(init.m_name, init.m_help,init.m_owner) {}
 
-    virtual ~Params() {
-        std::cout << "DELETE Params " << this->getName() << std::endl;
-        std::cout << "The Params has " << m_internalData.size() << " internal data" << std::endl;
-    }
+    virtual ~Params() {}
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

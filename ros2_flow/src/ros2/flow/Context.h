@@ -22,7 +22,6 @@ public:
         m_objects.erase(it);
 
         delete obj;
-        std::cout << "END DELETE " << std::endl;
     }
 
     BaseNode * findObject(std::string name) {

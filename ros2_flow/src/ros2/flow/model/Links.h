@@ -44,10 +44,7 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-    virtual ~BaseDataLink() {
-        std::cout << "DELETE BaseDataLink" << std::endl;
-        std::cout << "The BaseDataLink has " << m_internalData.size() << " internal data" << std::endl;
-    }
+    virtual ~BaseDataLink() {}
 
     const std::string & getName() const { return m_name; }
 
@@ -93,9 +90,7 @@ public:
         init.registerInputLink(this);
     }
 
-    virtual ~DataLinkIn() {
-        std::cout << "DELETE DataLinkIn" << std::endl;
-    }
+    virtual ~DataLinkIn() {}
 
     inline DataNode<T> * getLink() { m_link; }
 
@@ -136,9 +131,7 @@ public:
         init.registerOutputLink(this);
     }
 
-    virtual ~DataLinkOut() {
-        std::cout << "DELETE DataLinkOut" << std::endl;
-    }
+    virtual ~DataLinkOut() {}
 
     inline DataNode<T> * getLink() { m_link; }
 
