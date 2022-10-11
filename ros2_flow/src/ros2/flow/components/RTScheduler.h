@@ -60,9 +60,9 @@ public:
 
         helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
-        d_ellapsed.addCallback([=]() {
-            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
-        });
+//        d_ellapsed.addCallback([=]() {
+//            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
+//        });
     }
 
     virtual ~RTScheduler() {

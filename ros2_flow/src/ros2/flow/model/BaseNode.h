@@ -27,7 +27,6 @@ class BaseNode {
 
 private:
     std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
-    std::set<BaseDataLink*> m_links;
 
     std::string m_className;
     std::string m_templateName;
@@ -88,19 +87,6 @@ public:
     inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
 
     virtual InternalDataContainer & internalData() = 0;
-
-    virtual void notify_link(BaseDataLink * l) = 0;
-
-    inline typename BaseDataLink::InitLink initLink(BaseDataLink * l, const char * name, const char * help) {
-        return typename BaseDataLink::InitLink(l,name,help,this);
-    }
-
-    const std::set<BaseDataLink*> & getLinks() const { return m_links; }
-
-    void registerLink(BaseDataLink * l) { m_links.insert(l); }
-
-    void unregisterLink(BaseDataLink * l) { m_links.erase(l); }
-
 
 };
 

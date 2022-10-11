@@ -14,12 +14,11 @@
 #include <memory>
 
 #include <ros2/flow/model/Base.h>
-#include <ros2/flow/model/Data.h>
 
 namespace ros2::flow {
 
 template<class T>
-class Params : public BaseParameter, virtual public Data<T>  {
+class Params : public BaseParameter, virtual public BaseTData<T>  {
 public:
 
     class InitParams : public BaseParameter::InitParams {
@@ -35,9 +34,13 @@ public:
     };
 
     Params(const InitParams & init)
-    : Data<T>(init.m_value)
+    : BaseTData<T>(init.m_value)
     , BaseParameter(init.m_name, init.m_help,init.m_owner) {}
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
+private:
+    InternalDataContainer m_internalData;
 };
 
 

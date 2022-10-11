@@ -17,6 +17,62 @@
 
 namespace ros2::flow {
 
+class TaskNode;
+
+/// Base class for links
+/// Note that a DataNodes do not have internal pointers to BaseDataLink
+/// Instead they know which link they have to notify to warn they have been modified
+class BaseDataLink {
+public:
+
+    class InitLink {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        TaskNode * m_owner;
+
+        InitLink(BaseDataLink * l,const std::string & name, const std::string & help, TaskNode * o);
+    };
+
+    BaseDataLink(const InitLink & init)
+    : m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_owner(init.m_owner) {}
+
+    const std::string & getName() const { return m_name; }
+
+    virtual bool isConnected() = 0;
+
+    virtual bool canConnect(BaseData * l) = 0;
+
+    virtual void connect(BaseData * l) = 0;
+
+    inline bool isInput() { return hasOption(LinkOption::IN); }
+
+    inline bool isOutput() { return hasOption(LinkOption::OUT); }
+
+    inline LinkOption::LINK_OPTION getOption() { return m_option; }
+
+    inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
+
+    inline void addOption(LinkOption::LINK_OPTION op) {
+        m_option = (LinkOption::LINK_OPTION) ((int) m_option | (int) op);
+    }
+
+    inline bool hasOption(LinkOption::LINK_OPTION op) { return m_option & op; }
+
+    inline InternalDataContainer & internalData() { return m_internalData; }
+
+    void notify_input();
+
+protected:
+    std::string m_name;
+    std::string m_help;
+    TaskNode * m_owner;
+    LinkOption::LINK_OPTION m_option;
+    InternalDataContainer m_internalData;
+};
+
 template<class T>
 class DataLinkIn : public BaseDataLink {
 public:

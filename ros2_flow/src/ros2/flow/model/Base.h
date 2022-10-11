@@ -56,6 +56,11 @@ private:
 };
 
 
+class DataListener {
+public:
+    virtual void notify() = 0;
+};
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
@@ -68,14 +73,19 @@ public:
 
     virtual ~BaseData(){}
 
-    void addCallback(std::function<void()> f) {
-        m_callbacks.push_back(f);
+    inline void addListener(DataListener * l) { m_listener.insert(l); }
+
+    inline void delListener(DataListener * l) { m_listener.erase(l); }
+
+    virtual void endEdit() {
+        for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
+            (*it)->notify();
     }
 
     virtual InternalDataContainer & internalData() = 0;
 
 protected:
-    std::vector<std::function<void()> > m_callbacks;
+    std::set<DataListener*> m_listener;
 
 };
 
@@ -104,68 +114,45 @@ public:
         return m_help;
     }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
+
 
 private:
     std::string m_name;
     std::string m_help;
     BaseNode * m_owner;
-    InternalDataContainer m_internalData;
+
 };
 
-/// Base class for links
-/// Note that a DataNodes do not have internal pointers to BaseDataLink
-/// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink {
+/// This is the parent class once we know the contained data
+/// Inherited components are Params and DataNode
+/// This is necessary to get common class for widgets
+template<class T>
+class BaseTData : virtual public BaseData {
 public:
 
-    class InitLink {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        BaseNode * m_owner;
+    BaseTData() : m_value(T()) {}
 
-        InitLink(BaseDataLink * l,const std::string & name, const std::string & help, BaseNode * o);
-    };
+    BaseTData(const T & v) : m_value(v) {}
 
-    BaseDataLink(const InitLink & init)
-    : m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_owner(init.m_owner) {}
-
-    const std::string & getName() const { return m_name; }
-
-    virtual bool isConnected() = 0;
-
-    virtual bool canConnect(BaseData * l) = 0;
-
-    virtual void connect(BaseData * l) = 0;
-
-    inline bool isInput() { return hasOption(LinkOption::IN); }
-
-    inline bool isOutput() { return hasOption(LinkOption::OUT); }
-
-    inline LinkOption::LINK_OPTION getOption() { return m_option; }
-
-    inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
-
-    inline void addOption(LinkOption::LINK_OPTION op) {
-        m_option = (LinkOption::LINK_OPTION) ((int) m_option | (int) op);
+    void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
     }
 
-    inline bool hasOption(LinkOption::LINK_OPTION op) { return m_option & op; }
+    std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
 
-    inline InternalDataContainer & internalData() { return m_internalData; }
+    inline T & beginEdit() { return m_value; }
 
-    void notify_input();
+    inline const T & getValue() const { return m_value; }
 
 protected:
-    std::string m_name;
-    std::string m_help;
-    BaseNode * m_owner;
-    LinkOption::LINK_OPTION m_option;
-    InternalDataContainer m_internalData;
+    T m_value;
 };
-
 
 }

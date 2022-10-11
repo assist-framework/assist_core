@@ -19,6 +19,9 @@
 namespace ros2::flow {
 
 class TaskNode : public BaseNode {
+private:
+    std::set<BaseDataLink*> m_links;
+
 public:
 
     class InternalStreamOut {
@@ -120,9 +123,19 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
 
-    void notify_link(BaseDataLink * ) override {
+    void notify_link(BaseDataLink * ) {
         execute();
     }
+
+    inline typename BaseDataLink::InitLink initLink(BaseDataLink * l, const char * name, const char * help) {
+        return typename BaseDataLink::InitLink(l,name,help,this);
+    }
+
+    const std::set<BaseDataLink*> & getLinks() const { return m_links; }
+
+    void registerLink(BaseDataLink * l) { m_links.insert(l); }
+
+    void unregisterLink(BaseDataLink * l) { m_links.erase(l); }
 
 protected:
     std::stringstream stream;
