@@ -27,6 +27,12 @@ public:
 
     ClassEntry() {}
 
+    ClassEntry(const ClassEntry & c)
+    : _classname(c._classname)
+    , _namespace(c._namespace)
+    , _templateName(c._templateName)
+    , _creatorFunc(c._creatorFunc) {}
+
     ClassEntry(const std::string & name, const std::string & name_space, const std::string & templateName, CreatFunc f)
     : _classname(name)
     , _namespace(name_space)
