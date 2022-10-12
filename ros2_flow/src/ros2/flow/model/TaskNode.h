@@ -134,7 +134,7 @@ public:
         execute();
     }
 
-    inline typename BaseDataLink::InitLink initLink(BaseDataLink * l, const char * name, const char * help) {
+    inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {
         return typename BaseDataLink::InitLink(name,help,this);
     }
 
