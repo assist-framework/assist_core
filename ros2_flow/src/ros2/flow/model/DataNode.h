@@ -19,7 +19,7 @@
 
 namespace ros2::flow {
 
-class BaseDataNode : public BaseNode, virtual public BaseData {
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
 public:
 
     virtual ~BaseDataNode() {}
@@ -30,7 +30,7 @@ public:
 };
 
 template<class T>
-class DataNode : public BaseDataNode, virtual public BaseTData<T> {
+class DataNode : public BaseDataNode, virtual public BaseTDataContainer<T> {
 public:
 
     Params<std::string> d_name;

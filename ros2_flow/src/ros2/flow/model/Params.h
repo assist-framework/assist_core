@@ -18,7 +18,7 @@
 namespace ros2::flow {
 
 template<class T>
-class Params : public BaseParameter, virtual public BaseTData<T>  {
+class Params : public BaseParameter, virtual public BaseTDataContainer<T>  {
 public:
 
     class InitParams : public BaseParameter::InitParams {
@@ -34,7 +34,7 @@ public:
     };
 
     Params(const InitParams & init)
-    : BaseTData<T>(init.m_value)
+    : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init.m_name, init.m_help,init.m_owner) {}
 
     virtual ~Params() {}

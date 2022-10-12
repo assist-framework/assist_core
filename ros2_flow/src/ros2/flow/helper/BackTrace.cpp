@@ -168,5 +168,10 @@ void BackTrace::autodump() {
 
 //int backtrace = initBacktrace();
 
+static void initPlugin(void) __attribute__((constructor));
+static void initPlugin(void) {
+    BackTrace::autodump();
+}
+
 }
 

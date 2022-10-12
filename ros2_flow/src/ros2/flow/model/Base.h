@@ -83,14 +83,14 @@ public:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
-class BaseData {
+class BaseDataContainer {
 public:
 
     virtual std::string getValueString() const = 0;
 
     virtual void setValueString(const char * str) = 0;
 
-    virtual ~BaseData(){}
+    virtual ~BaseDataContainer(){}
 
     inline void addListener(DataListener * l) { m_listener.insert(l); }
 
@@ -112,7 +112,7 @@ protected:
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseData {
+class BaseParameter : virtual public BaseDataContainer {
 public:
     BaseParameter(const std::string & name, const std::string & help, BaseNode * o);
 
@@ -146,12 +146,12 @@ private:
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTData : virtual public BaseData {
+class BaseTDataContainer : virtual public BaseDataContainer {
 public:
 
-    BaseTData() : m_value(T()) {}
+    BaseTDataContainer() : m_value(T()) {}
 
-    BaseTData(const T & v) : m_value(v) {}
+    BaseTDataContainer(const T & v) : m_value(v) {}
 
     void setValueString(const char * v) override {
         std::string line(v);

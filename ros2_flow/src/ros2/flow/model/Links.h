@@ -50,9 +50,9 @@ public:
 
     virtual bool isConnected() = 0;
 
-    virtual bool canConnect(BaseData * l) = 0;
+    virtual bool canConnect(BaseDataContainer * l) = 0;
 
-    virtual void connect(BaseData * l) = 0;
+    virtual void connect(BaseDataContainer * l) = 0;
 
     inline bool isInput() { return hasOption(LinkOption::IN); }
 
@@ -98,11 +98,11 @@ public:
 
     inline DataNode<T> * getLink() { m_link; }
 
-    inline bool canConnect(BaseData * l) {
+    inline bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    inline void connect(BaseData * l) override {
+    inline void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
         m_link->addListener(this);
     }
@@ -143,11 +143,11 @@ public:
 
     inline DataNode<T> * getLink() { m_link; }
 
-    inline bool canConnect(BaseData * l) {
+    inline bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    inline void connect(BaseData * l) override {
+    inline void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
     }
 
