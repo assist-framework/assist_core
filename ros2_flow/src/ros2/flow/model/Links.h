@@ -74,6 +74,8 @@ public:
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
+    virtual BaseDataNode * getLink() const = 0;
+
 protected:
     std::string m_name;
     std::string m_help;
@@ -120,6 +122,8 @@ public:
     }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
+
+    virtual BaseDataNode * getLink() const { return m_link; }
 
 private:
     DataNode<T> * m_link;
@@ -168,6 +172,8 @@ public:
     }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
+
+    virtual BaseDataNode * getLink() const { return m_link; }
 
 private:
     DataNode<T>* m_link;
