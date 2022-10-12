@@ -25,6 +25,8 @@ public:
     virtual ~BaseDataNode() {}
 
     virtual InternalDataContainer & internalData() = 0;
+
+    virtual const std::type_info & getTypeInfo() const = 0;
 };
 
 template<class T>
@@ -47,6 +49,8 @@ public:
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
+
+    const std::type_info & getTypeInfo() const { return typeid(T); }
 
 private:
     InternalDataContainer m_internalData;

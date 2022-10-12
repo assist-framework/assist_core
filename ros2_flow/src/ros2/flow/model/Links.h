@@ -72,6 +72,8 @@ public:
 
     void notify_input();
 
+    virtual const std::type_info & getTypeInfo() const = 0;
+
 protected:
     std::string m_name;
     std::string m_help;
@@ -116,6 +118,8 @@ public:
         }
         return m_link->getValue();
     }
+
+    const std::type_info & getTypeInfo() const { return typeid(T); }
 
 private:
     DataNode<T> * m_link;
@@ -162,6 +166,8 @@ public:
 
         return m_link->endEdit();
     }
+
+    const std::type_info & getTypeInfo() const { return typeid(T); }
 
 private:
     DataNode<T>* m_link;
