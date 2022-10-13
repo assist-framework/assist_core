@@ -1,13 +1,21 @@
+cmake_minimum_required(VERSION 3.5)
+project(ros2_flow)
 
-add_subdirectory(ros2_flow)
+set(CMAKE_CXX_STANDARD 17)
+add_compile_options(-Wall -Wextra -Wpedantic)
 
-#add_subdirectory(ros2_flow_gui)
+include_directories(src/)
 
-#if (NOT DEFINED BUILD_FLOW_GL OR ${BUILD_FLOW_GL})
-#    add_subdirectory(ros2_flow_gl)
-#    add_subdirectory(ros2_flow_imgui)
-#endif()
+file(GLOB_RECURSE HEADER_FILES
+    "src/*.h"
+    "src/*.inl"
+)
 
-#if (NOT DEFINED BUILD_FLOW_QT OR ${BUILD_FLOW_QT})
-#    add_subdirectory(ros2_flow_qt)
-#endif()
+file(GLOB_RECURSE SOURCE_FILES
+    "src/*.cpp"
+)
+
+add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
+target_link_libraries(${PROJECT_NAME} dl)
+
+create_package()
