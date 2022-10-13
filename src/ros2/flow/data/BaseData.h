@@ -12,6 +12,8 @@
 #include <functional>
 #include <list>
 
+#include <ros2/flow/model/Base.h>
+
 namespace ros2::flow {
 
 class BaseObject;
@@ -92,7 +94,6 @@ public:
 
     virtual std::string getValueTypeString() const = 0;
 
-
     virtual void notifyEndEdit() {
         for(auto it=m_outputs.begin(); it!=m_outputs.end(); ++it)
             (*it)->notifyEndEdit();
@@ -136,6 +137,8 @@ public:
         return m_edited;
     }
 
+    InternalDataContainer & internalData() { return m_internalData; }
+
 protected:
     BaseObject * m_owner;
     std::string m_name;
@@ -144,6 +147,7 @@ protected:
     std::set<BaseData*> m_inputs;
     std::set<BaseData*> m_outputs;
     bool m_edited;
+    InternalDataContainer m_internalData;
 
 protected:
     virtual bool doAddInput(BaseData * ) = 0;

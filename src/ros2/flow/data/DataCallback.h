@@ -3,43 +3,16 @@
 #include <functional>
 #include <ros2/flow/data/BaseData.h>
 
-namespace ros2 {
+namespace ros2::flow {
 
-namespace flow {
-
-class DataCallback : public DataListener {
+class DataCallback : public BaseData {
 public:
 
-    virtual ~DataCallback() {
-        for (auto it=m_data.cbegin();it!=m_data.cend();it++)
-            (*it)->delListener(this);
-    }
-
-    void notify_deleteData(BaseData* data) {
-        data->delListener(this);
-    }
-
-    void addInput(BaseData* data) {
-        data->addListener(this, std::bind(&DataCallback::notify_endEdit,this));
-        m_data.insert(data);
-    }
-
-    /// Create a DataCallback object associated with multiple Data.
-    void addInputs(std::initializer_list<BaseData*> data) {
-        for(BaseData* d : data)
-        {
-            addInput(d);
-        }
-    }
-
-    /// Register a new callback function to this DataCallback
-    void addCallback(std::function<void(void)> f) {
-        m_callbacks.push_back(f);
-    }
+    void setValue( const char *) override {}
 
     /// The trick is here, this function is called as soon as the input data changes
     /// and can then trigger the callback
-    void notify_endEdit() {
+    void endEdit() {
         if (!m_updating) {
             m_updating = true;
 
@@ -53,13 +26,21 @@ public:
         }
     }
 
+    std::string getValueString() const override { return ""; }
+
+    std::string getLinkPath() const override { return ""; }
+
+    bool isLinked() const override { return false;}
+
+    /// Register a new callback function to this DataCallback
+    void addCallback(std::function<void(void)> f) {
+        m_callbacks.push_back(f);
+    }
+
 private:
     bool m_updating {false};
-    std::set<BaseData*> m_data;
     std::vector<std::function<void()>> m_callbacks;
 };
-
-}
 
 /// Import DataCallback from its private namespace into the public one.
 using DataCallback=flow::DataCallback;
