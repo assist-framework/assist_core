@@ -39,12 +39,12 @@ public:
         virtual ~InternalData() {}
     };
 
-    template<class T>
-    inline T * get() {
-        size_t hash = typeid (T).hash_code();
+    template<class KEY,class CLASS = KEY>
+    inline KEY * get() {
+        size_t hash = typeid(KEY).hash_code();
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) return NULL;
-        return reinterpret_cast<T*>(it->second.get());
+        return reinterpret_cast<CLASS*>(it->second.get());
     }
 
     template<class T>
@@ -55,17 +55,17 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
-    inline KEY * create(ARGS... args) {
+    inline CLASS * get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) {
-            KEY * ptr = new CLASS(args...);
+            CLASS * ptr = new CLASS(args...);
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
 
-        return (KEY*) it->second.get();
+        return reinterpret_cast<CLASS*>(it->second.get());
     }
 
     unsigned size() const { return m_internalData.size(); }
