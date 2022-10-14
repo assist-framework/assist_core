@@ -72,6 +72,8 @@ public:
 
     void unregisterData(BaseData * d);
 
+    void execute() {}
+
 };
 
 }
