@@ -104,6 +104,11 @@ public:
     Params<std::string> d_name;
     Params<bool> d_printLog;
 
+
+    mutable InternalStreamOut sout;
+    mutable InternalStreamErr serr;
+    mutable InternalStreamEndl sendl;
+
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
@@ -123,12 +128,7 @@ public:
 
     virtual void execute() = 0;
 
-    mutable InternalStreamOut sout;
-    mutable InternalStreamErr serr;
-    mutable InternalStreamEndl sendl;
-
     InternalDataContainer & internalData() override { return m_internalData; }
-
 
     void notify_link(BaseDataLink * ) {
         execute();
@@ -152,7 +152,6 @@ public:
 
 protected:
     std::stringstream stream;
-
     InternalDataContainer m_internalData;
 };
 
