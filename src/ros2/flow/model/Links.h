@@ -54,6 +54,8 @@ public:
 
     virtual void connect(BaseDataContainer * l) = 0;
 
+    virtual void disconnect(BaseDataContainer * l) = 0;
+
     inline bool isInput() { return hasOption(LinkOption::IN); }
 
     inline bool isOutput() { return hasOption(LinkOption::OUT); }
@@ -107,6 +109,13 @@ public:
         m_link->addListener(this);
     }
 
+    void disconnect(BaseDataContainer * l) override {
+        if (m_link == l) {
+            m_link->delListener(this);
+            m_link = NULL;
+        }
+    }
+
     inline bool isConnected() override { return m_link != NULL; }
 
     void notify() {
@@ -143,12 +152,21 @@ public:
 
     inline DataNode<T> * getLink() { m_link; }
 
-    inline bool canConnect(BaseDataContainer * l) {
+    bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    inline void connect(BaseDataContainer * l) override {
+    void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
+    }
+
+    void disconnect(BaseDataContainer * l) override {
+        DataNode<T>* link = dynamic_cast<DataNode<T>*>(l);
+        if (link==NULL) return;
+        if (m_link == link) {
+//            m_link->delListener(this);
+            m_link = NULL;
+        }
     }
 
     bool isConnected() override { return m_link!=NULL; }
