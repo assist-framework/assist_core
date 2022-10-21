@@ -53,11 +53,11 @@ public:
 
     virtual bool isConnected() = 0;
 
-    virtual bool canConnect(BaseDataContainer * l) = 0;
+    virtual bool canConnect(BaseDataNode * l) = 0;
 
-    virtual void connect(BaseDataContainer * l) = 0;
+    virtual void connect(BaseDataNode * l) = 0;
 
-    virtual void disconnect(BaseDataContainer * l) = 0;
+    virtual void disconnect(BaseDataNode * l) = 0;
 
     inline bool isInput() { return hasOption(LinkOption::IN); }
 
@@ -109,16 +109,16 @@ public:
 
     inline DataNode<T> * getLink() { m_link; }
 
-    inline bool canConnect(BaseDataContainer * l) {
+    inline bool canConnect(BaseDataNode * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    inline void connect(BaseDataContainer * l) override {
+    inline void connect(BaseDataNode * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
         m_link->addListener(this);
     }
 
-    void disconnect(BaseDataContainer * l) override {
+    void disconnect(BaseDataNode * l) override {
         if (m_link == l) {
             m_link->delListener(this);
             m_link = NULL;
@@ -168,16 +168,16 @@ public:
 
     virtual ~DataLinkOut() {}
 
-    bool canConnect(BaseDataContainer * l) {
+    bool canConnect(BaseDataNode * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    void connect(BaseDataContainer * l) override {
+    void connect(BaseDataNode * l) override {
         auto link = dynamic_cast<DataNode<T>*>(l);
         if (link) m_links.insert(link);
     }
 
-    void disconnect(BaseDataContainer * l) override {
+    void disconnect(BaseDataNode * l) override {
         DataNode<T>* link = dynamic_cast<DataNode<T>*>(l);
         if (link) m_links.erase(link);
     }
