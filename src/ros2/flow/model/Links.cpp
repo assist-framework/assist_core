@@ -9,11 +9,11 @@ void BaseDataLink::notify_input() {
     m_owner->notify_link(this);
 }
 
-void BaseDataLink::InitLink::registerInputLink(BaseDataLink * l) const {
+void BaseDataLink::InitLink::registerInputLink(BaseDataLinkIn * l) const {
     m_owner->registerInputLink(l);
 }
 
-void BaseDataLink::InitLink::registerOutputLink(BaseDataLink * l) const {
+void BaseDataLink::InitLink::registerOutputLink(BaseDataLinkOut * l) const {
     m_owner->registerOutputLink(l);
 }
 

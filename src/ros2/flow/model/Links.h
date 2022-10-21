@@ -19,6 +19,9 @@ namespace ros2::flow {
 
 class TaskNode;
 
+class BaseDataLinkIn;
+class BaseDataLinkOut;
+
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
@@ -34,9 +37,9 @@ public:
         InitLink(const std::string & name, const std::string & help, TaskNode * o)
         : m_name(name),  m_help(help), m_owner(o) {}
 
-        void registerInputLink(BaseDataLink * l) const;
+        void registerInputLink(BaseDataLinkIn * l) const;
 
-        void registerOutputLink(BaseDataLink * l) const;
+        void registerOutputLink(BaseDataLinkOut * l) const;
     };
 
     BaseDataLink(const InitLink & init)
@@ -76,14 +79,20 @@ public:
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual BaseDataNode * getLink() const = 0;
-
 protected:
     std::string m_name;
     std::string m_help;
     TaskNode * m_owner;
     LinkOption::LINK_OPTION m_option;
     InternalDataContainer m_internalData;
+};
+
+
+class BaseDataLinkIn : public BaseDataLink {
+public:
+
+    virtual BaseDataNode * getLink() const = 0;
+
 };
 
 template<class T>
@@ -132,69 +141,81 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    virtual BaseDataNode * getLink() const { return m_link; }
+    BaseDataNode * getLink() const override { return m_link; }
 
 private:
     DataNode<T> * m_link;
 };
 
+class BaseDataLinkOut : public BaseDataLink {
+public:
+
+    BaseDataLinkOut(const BaseDataLink::InitLink & init)
+    : BaseDataLink(init) {}
+
+    virtual const std::set<BaseDataNode*> & getLinks() const = 0;
+
+};
+
 template<class T>
-class DataLinkOut : public BaseDataLink {
+class DataLinkOut : public BaseDataLinkOut {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init)
-    , m_link(NULL) {
+    : BaseDataLinkOut(init) {
         this->m_option = LinkOption::IN;
         init.registerOutputLink(this);
     }
 
     virtual ~DataLinkOut() {}
 
-    inline DataNode<T> * getLink() { m_link; }
-
     bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        m_link = dynamic_cast<DataNode<T>*>(l);
+        auto link = dynamic_cast<DataNode<T>*>(l);
+        if (link) m_links.insert(link);
     }
 
     void disconnect(BaseDataContainer * l) override {
         DataNode<T>* link = dynamic_cast<DataNode<T>*>(l);
-        if (link==NULL) return;
-        if (m_link == link) {
-//            m_link->delListener(this);
-            m_link = NULL;
-        }
+        if (link) m_links.erase(link);
     }
 
-    bool isConnected() override { return m_link!=NULL; }
+    bool isConnected() override { return m_links.size(); }
 
-    T * beginEdit() {
-        if (! m_link) {
-            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
-            return NULL;
+    void exec(std::function<void(T&)> f) {
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            f((*it)->beginEdit());
+            (*it)->endEdit();
         }
-
-        return &m_link->beginEdit();
     }
+//    T * beginEdit() {
+//        if (! m_link) {
+//            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
+//            return NULL;
+//        }
 
-    void endEdit() {
-        if (! m_link) {
-            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
-            return ;
-        }
+//        return &m_link->beginEdit();
+//    }
 
-        return m_link->endEdit();
-    }
+//    void endEdit() {
+//        if (! m_link) {
+//            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
+//            return ;
+//        }
+
+//        return m_link->endEdit();
+//    }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    virtual BaseDataNode * getLink() const { return m_link; }
+    const std::set<BaseDataNode*> & getLinks() const override {
+        return *((std::set<BaseDataNode*>*) &m_links);
+    }
 
 private:
-    DataNode<T>* m_link;
+    std::set<DataNode<T>*> m_links;
 };
 
 }
