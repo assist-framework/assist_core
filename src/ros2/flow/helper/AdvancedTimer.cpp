@@ -34,6 +34,10 @@ unsigned AdvancedTimer::getStep() {
     return s_curstep;
 }
 
+unsigned AdvancedTimer::getEll() {
+    return s_stats.m_ellTotal;
+}
+
 bool AdvancedTimer::isActivated() {
     return s_curlevel != NULL;
 }

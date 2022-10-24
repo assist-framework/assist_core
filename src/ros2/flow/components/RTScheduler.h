@@ -6,7 +6,7 @@
 
 #include <ros2/flow/model/DataNode.h>
 #include <ros2/flow/model/TaskNode.h>
-
+#include <ros2/flow/helper/AdvancedTimer.h>
 
 namespace ros2::flow {
 
@@ -58,7 +58,7 @@ public:
 
         d_scheduler.addOption(LinkOption::REQUIRED);
 
-        helper::Scheduler::addScheduler(this, this->getName(), std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
+        helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
 //        d_ellapsed.addCallback([=]() {
 //            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
@@ -74,6 +74,8 @@ public:
     }
 
     void execute() override {
+        helper::AdvancedTimer::stepBegin(this->getName());
+
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
@@ -88,6 +90,8 @@ public:
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
+
+        helper::AdvancedTimer::stepEnd(this->getName());
     }
 
 };

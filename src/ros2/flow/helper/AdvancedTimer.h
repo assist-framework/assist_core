@@ -150,6 +150,8 @@ public :
 
     static unsigned getStep();
 
+    static unsigned getEll();
+
     static const AdvancedTimer::TimeStat & getStat();
 
     static void clear();
