@@ -22,24 +22,24 @@ public :
 
     class TimeStat {
     public:
-        std::map<std::string,TimeStat > m_map;
+        TimeStat * m_parent;
         unsigned m_call;
         unsigned m_ell;
-        AdvancedTimer::Time_t m_start;
         unsigned m_ellTotal;
-        TimeStat * m_parent;
+        std::map<std::string,TimeStat > m_map;
+        AdvancedTimer::Time_t m_start;
 
-        TimeStat() {
-            m_parent = NULL;
-            m_ell = 0;
-            m_call = 0;
-            m_ellTotal = 0;
-        }
+        TimeStat()
+        : m_parent(this)
+        , m_call(0)
+        , m_ell(0)
+        , m_ellTotal(0) {}
 
         TimeStat(TimeStat * parent)
-        : TimeStat() {
-            m_parent = parent;
-        }
+        : m_parent(parent)
+        , m_call(0)
+        , m_ell(0)
+        , m_ellTotal(0) {}
 
         TimeStat * start() {
             m_start = getTime();
@@ -55,9 +55,14 @@ public :
 
         void clear() {
             m_ellTotal = 0;
-            m_map.clear();
+            m_call = 0;
+            m_ellTotal = 0;
+            for (auto it=m_map.begin();it!=m_map.end();it++) {
+                it->second.clear();
+            }
         }
 
+        /*
         struct PrintNum {
             PrintNum(double d) : val(d) {}
 
@@ -100,12 +105,12 @@ public :
                 std::cout << it->first << std::endl;
                 it->second.print(level+1,log,total);
             }
-        }
+        }*/
 
         TimeStat * beginStep(const std::string & name){
             std::map<std::string,TimeStat>::iterator it = this->m_map.find(name);
 
-            if (it == m_map.end()) {
+            if (it == m_map.cend()) {
                 TimeStat stat(this);
                 m_map[name] = stat;
                 return stat.start();
@@ -117,14 +122,15 @@ public :
 
             std::map<std::string,TimeStat>::iterator it = m_parent->m_map.find(name);
 
-            if (it != m_parent->m_map.end()) {
+            if (it != m_parent->m_map.cend()) {
                 helper::AdvancedTimer::Time_t ell = it->second.stop();
                 m_parent->m_ellTotal += ell;
+                return m_parent;
             } else {
-                std::cout << "ERROR you didn't open the timer " << name << std::endl;
+//                std::cout << "ERROR you didn't open the timer " << name << std::endl;
+                return this;
             }
 
-            return m_parent;
         }
 
 
