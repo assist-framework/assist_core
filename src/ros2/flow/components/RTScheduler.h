@@ -44,7 +44,15 @@ private:
 class RTScheduler : virtual public TaskNode {
 public:
 
+
+    DataLinkIn<DataRTScheduler> d_test1;
+    DataLinkIn<DataRTScheduler> d_test2;
+    DataLinkOut<DataRTScheduler> d_test3;
+    DataLinkIn<int> d_test4;
+
     DataLinkOut<DataRTScheduler> d_scheduler;
+
+
     Params<double> d_ellapsed;
 
 	/*!
@@ -53,6 +61,11 @@ public:
 	*/
     RTScheduler()
     : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
+    , d_test1(initLink(&d_test1,"test1","link to scheduling data"))
+    , d_test2(initLink(&d_test2,"tsdfsdfsdfsest1","link to scheduling data"))
+    , d_test3(initLink(&d_test3,"sds","link to scheduling data"))
+    , d_test4(initLink(&d_test4,"sdssdfsfs","link to scheduling data"))
+
     , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
 //        d_scheduler.setOption(flow::DataOption::OUT|flow::DataOption::NO_SAVE);
 

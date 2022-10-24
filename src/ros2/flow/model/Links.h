@@ -90,16 +90,18 @@ protected:
 
 class BaseDataLinkIn : public BaseDataLink {
 public:
+    BaseDataLinkIn(const BaseDataLink::InitLink & init)
+    : BaseDataLink(init) {}
 
     virtual BaseDataNode * getLink() const = 0;
 
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLink {
+class DataLinkIn : public BaseDataLinkIn, public DataNode<T>::Listener {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init)
+    : BaseDataLinkIn(init)
     , m_link(NULL) {
         this->m_option = LinkOption::IN;
         init.registerInputLink(this);
