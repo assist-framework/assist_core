@@ -170,6 +170,8 @@ public:
 
     void unregisterData(BaseData * d);
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
