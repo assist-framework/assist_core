@@ -120,11 +120,6 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 
 
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
-    std::cout << "SAVE " << filename << std::endl;
-
-    FileRepository::setScenePath(filename);
-
-#if 0
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
@@ -143,12 +138,13 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
     //First we export component in order to generate uid for connections
     for (auto it=objects.cbegin();it!=objects.cend();it++) {
-        BaseObject * object = *it;
+        BaseNode * object = *it;
         TiXmlElement component(object->getClassName());
 
         if (! object->getTemplateName().empty())
             component.SetAttribute("template", object->getTemplateName().c_str());
 
+#if 0
         for (auto itd=object->getDataFields().cbegin();itd!=object->getDataFields().cend();itd++) {
             BaseData * d = (*itd);
 
@@ -160,19 +156,18 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 component.SetAttribute(d->getName(), d->getValueString());
             }
         }
+#endif
 
         node.InsertEndChild(component);
     }
 
-    ros2::flow::helper::FileRepository::setScenePath(filename);
 
     TiXmlDeclaration decl( "1.0", "", "" );
     xmlDoc.InsertEndChild(decl);
     xmlDoc.InsertEndChild(node);
-    xmlDoc.SaveFile(filename);
+    if (! xmlDoc.SaveFile(filename)) return false;
 
     ros2::flow::helper::FileRepository::setScenePath(filename);
-#endif
     return true;
 }
 
