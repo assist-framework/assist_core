@@ -12,6 +12,7 @@ public:
     typedef std::function<void()> SchedulingFunction;
 
     typedef struct {
+        std::string m_name;
         double m_ellapsed;
         double m_desiredEllapsedTime;
         clock_t m_update_timer;
@@ -26,7 +27,7 @@ public:
 
     static void unlock();
 
-    static void addScheduler(const void * key, SchedulingFunction f, double ell = 0);
+    static void addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
 
     static void removeScheduler(const void * key);
 

@@ -58,7 +58,7 @@ public:
 
         d_scheduler.addOption(LinkOption::REQUIRED);
 
-        helper::Scheduler::addScheduler(this,std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
+        helper::Scheduler::addScheduler(this, this->getName(), std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
 //        d_ellapsed.addCallback([=]() {
 //            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();

@@ -4,6 +4,7 @@
 #include <iostream>
 #include <ros2/flow/helper/NameDecoder.h>
 #include <thread>
+#include <ros2/flow/helper/AdvancedTimer.h>
 
 namespace ros2::flow::helper {
 
@@ -43,10 +44,11 @@ Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
     return it->second;
 }
 
-void Scheduler::addScheduler(const void * key, SchedulingFunction f, double ell) {
+void Scheduler::addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell) {
     lock();
 
     SchedulingData & d = s_callbacks[key];
+    d.m_name = name;
     d.m_update_timer = clock();
     d.m_desiredEllapsedTime = ell;
     d.m_function = f;
@@ -79,15 +81,21 @@ void Scheduler::start() {
         g_update_mutex.lock();
 //        lock();
 
+        AdvancedTimer::updateStep();
+
         for (auto it=s_callbacks.begin(), next_it = it; it!=s_callbacks.end();it = next_it) {
             ++next_it;
             auto now = clock();
             auto diff = (now - it->second.m_update_timer) / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
+                AdvancedTimer::stepBegin(it->second.m_name);
+
                 it->second.m_ellapsed = diff;
                 it->second.m_function();
                 it->second.m_update_timer = now;
+
+                AdvancedTimer::stepEnd(it->second.m_name);
             }
         }
 
