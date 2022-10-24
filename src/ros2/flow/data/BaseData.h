@@ -31,7 +31,7 @@ public:
 
 };
 
-class BaseData {
+class BaseData : public BaseDataContainer {
 public:
 
     template<class U> friend class Data;
@@ -57,6 +57,10 @@ public:
     virtual ~BaseData();
 
     virtual void setValue( const char *) = 0;
+
+    void setValueString(const char * str) override {
+        setValue(str);
+    }
 
     virtual void endEdit() = 0;
 

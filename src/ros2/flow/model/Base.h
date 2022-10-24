@@ -135,8 +135,6 @@ public:
         return m_help;
     }
 
-
-
 private:
     std::string m_name;
     std::string m_help;
