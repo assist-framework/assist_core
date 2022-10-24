@@ -68,6 +68,8 @@ public:
 
     inline const std::string & getName() const { return m_name; }
 
+    virtual const std::type_info & getTypeInfo() const = 0;
+
     std::string getPath() const;
 
     BaseObject * getOwner() const { return m_owner; }

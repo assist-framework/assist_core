@@ -42,6 +42,10 @@ public :
         }
     }
 
+    const std::type_info & getTypeInfo() const override {
+        return typeid(T);
+    }
+
     std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();

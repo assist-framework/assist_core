@@ -28,6 +28,10 @@ public:
         }
     }
 
+    const std::type_info & getTypeInfo() const override {
+        return typeid(DataCallback);
+    }
+
     std::string getValueString() const override { return ""; }
 
     std::string getLinkPath() const override { return ""; }
