@@ -120,6 +120,10 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 
 
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
+    std::cout << "SAVE " << filename << std::endl;
+
+    FileRepository::setScenePath(filename);
+
 #if 0
     TiXmlDocument xmlDoc;
 
