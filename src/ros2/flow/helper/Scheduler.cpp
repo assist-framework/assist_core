@@ -44,7 +44,7 @@ Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
     return it->second;
 }
 
-void Scheduler::addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell) {
+Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell) {
     lock();
 
     SchedulingData & d = s_callbacks[key];
@@ -54,6 +54,8 @@ void Scheduler::addScheduler(const void * key, const std::string & name, Schedul
     d.m_function = f;
 
     unlock();
+
+    return d;
 }
 
 void Scheduler::removeScheduler(const void *key) {

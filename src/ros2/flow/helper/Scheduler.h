@@ -27,7 +27,7 @@ public:
 
     static void unlock();
 
-    static void addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
+    static Scheduler::SchedulingData & addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
 
     static void removeScheduler(const void * key);
 
