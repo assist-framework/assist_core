@@ -56,6 +56,16 @@ public :
         return helper::NameDecoder::decodeFullName(typeid(T));
     }
 
+    bool canConnect(BaseData * in) override {
+        if (! (m_option&DataOption::IN)) return false;
+        if (m_link != NULL) return false;
+        if (Data<T>* d  = dynamic_cast<Data<T>*>(in)) {
+            if (! (d->m_option&DataOption::OUT)) return false;
+            return true;
+        }
+        return false;
+    }
+
     bool doAddInput(BaseData * in) override {
         if (! (m_option&DataOption::IN)) return false;
         if (m_link != NULL) return false;

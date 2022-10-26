@@ -105,6 +105,8 @@ public:
             (*it)->notifyEndEdit();
     }
 
+    virtual bool canConnect(BaseData * /*in*/) { return true; }
+
     void addInput(BaseData * in) {
         if (in == NULL) return;
         if (m_inputs.find(in) != m_inputs.cend()) return;
