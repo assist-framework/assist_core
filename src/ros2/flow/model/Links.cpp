@@ -1,5 +1,4 @@
 #include <ros2/flow/model/Base.h>
-#include <ros2/flow/model/BaseNode.h>
 #include <ros2/flow/model/Links.h>
 #include <ros2/flow/model/TaskNode.h>
 

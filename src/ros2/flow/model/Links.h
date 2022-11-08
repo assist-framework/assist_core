@@ -17,6 +17,16 @@
 
 namespace ros2::flow {
 
+class LinkOption {
+public:
+
+    typedef enum {
+        IN = 1<<0,
+        OUT = 1<<1,
+        REQUIRED = 1<<2,
+    } LINK_OPTION;
+};
+
 class TaskNode;
 
 class BaseDataLinkIn;

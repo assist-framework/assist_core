@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ros2/flow/model/Base.h>
-#include <ros2/flow/model/BaseNode.h>
 
 namespace ros2::flow {
 
