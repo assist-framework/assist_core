@@ -4,7 +4,7 @@
 
 namespace ros2::flow {
 
-void BaseDataLink::notify_input() {
+void BaseDataLinkIn::notify_input() {
     m_owner->notify_link(this);
 }
 

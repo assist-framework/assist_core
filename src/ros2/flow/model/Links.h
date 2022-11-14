@@ -21,9 +21,7 @@ class LinkOption {
 public:
 
     typedef enum {
-        IN = 1<<0,
-        OUT = 1<<1,
-        REQUIRED = 1<<2,
+        REQUIRED = 1<<0,
     } LINK_OPTION;
 };
 
@@ -69,9 +67,9 @@ public:
 
     virtual void disconnect(BaseDataNode * l) = 0;
 
-    inline bool isInput() { return hasOption(LinkOption::IN); }
+    virtual bool isInput() const = 0;
 
-    inline bool isOutput() { return hasOption(LinkOption::OUT); }
+    virtual bool isOutput() const = 0;
 
     inline LinkOption::LINK_OPTION getOption() { return m_option; }
 
@@ -84,8 +82,6 @@ public:
     inline bool hasOption(LinkOption::LINK_OPTION op) { return m_option & op; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
-
-    void notify_input();
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
@@ -105,6 +101,12 @@ public:
 
     virtual BaseDataNode * getLink() const = 0;
 
+    void notify_input();
+
+    bool isInput() const override { return true; }
+
+    bool isOutput() const override { return false; }
+
 };
 
 template<class T>
@@ -113,7 +115,6 @@ public:
     DataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL) {
-        this->m_option = LinkOption::IN;
         init.registerInputLink(this);
     }
 
@@ -167,6 +168,10 @@ public:
 
     virtual const std::set<BaseDataNode*> & getLinks() const = 0;
 
+    bool isInput() const override { return false; }
+
+    bool isOutput() const override { return true; }
+
 };
 
 template<class T>
@@ -174,7 +179,6 @@ class DataLinkOut : public BaseDataLinkOut {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init)
     : BaseDataLinkOut(init) {
-        this->m_option = LinkOption::IN;
         init.registerOutputLink(this);
     }
 
