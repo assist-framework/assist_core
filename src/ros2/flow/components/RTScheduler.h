@@ -70,7 +70,7 @@ public:
         helper::Scheduler::removeScheduler(this);
     }
 
-    void execute(BaseDataLink * l) override {
+    void execute(BaseDataLink * ) override {
         helper::AdvancedTimer::stepBegin(this->getName());
 
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
@@ -85,7 +85,9 @@ public:
 //            d_scheduler.endEdit();
 //        }
 
-        d_scheduler->getValue();
+        DataRTScheduler & s = d_scheduler->beginEdit();
+        s.update();
+        d_scheduler->endEdit();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;

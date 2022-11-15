@@ -32,7 +32,7 @@ public:
     };
 
     template<class KEY,class CLASS = KEY>
-    inline KEY * get() {
+    inline CLASS * get() {
         size_t hash = typeid(KEY).hash_code();
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) return NULL;
@@ -44,6 +44,12 @@ public:
         size_t hash = typeid (T).hash_code();
 
         m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+    }
+
+    template<class T>
+    inline void clear() {
+        size_t hash = typeid (T).hash_code();
+        m_internalData.erase(hash);
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>

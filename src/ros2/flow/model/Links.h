@@ -87,6 +87,8 @@ public:
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
+    virtual BaseDataNode * getLinked() const = 0;
+
 protected:
     std::string m_name;
     std::string m_help;
@@ -100,8 +102,6 @@ class BaseDataLinkIn : public BaseDataLink {
 public:
     BaseDataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
-
-    virtual BaseDataNode * getLink() const = 0;
 
     void notify_input();
 
@@ -122,7 +122,7 @@ public:
 
     virtual ~DataLinkIn() {}
 
-    inline DataNode<T> * getLink() { m_link; }
+    inline DataNode<T> * getLinked() const { return m_link; }
 
     inline bool canConnect(BaseDataNode * l) {
         return dynamic_cast<DataNode<T>*>(l);
@@ -202,6 +202,8 @@ public:
     bool isConnected() override {
         return m_link != NULL;
     }
+
+    inline DataNode<T> * getLinked() const { return m_link; }
 
 //    void exec(std::function<void(T&)> f) {
 //        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
