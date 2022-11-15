@@ -126,12 +126,21 @@ public:
         return d_name.getValue();
     }
 
-    virtual void execute() = 0;
+    virtual void execute(BaseDataLink * l) = 0;
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    void notify_link(BaseDataLink * ) {
-        execute();
+    //When a link is modified this function is called
+    void notify_link(BaseDataLink * l = NULL) {
+        for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
+            if (! (*it)->isSatisfied()) return;
+        }
+
+        for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
+            if (! (*it)->isSatisfied()) return;
+        }
+
+        execute(l);
     }
 
     inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {

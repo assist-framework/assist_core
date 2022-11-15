@@ -71,6 +71,8 @@ public:
 
     virtual bool isOutput() const = 0;
 
+    virtual bool isSatisfied() const = 0;
+
     inline LinkOption::LINK_OPTION getOption() { return m_option; }
 
     inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
@@ -79,7 +81,7 @@ public:
         m_option = (LinkOption::LINK_OPTION) ((int) m_option | (int) op);
     }
 
-    inline bool hasOption(LinkOption::LINK_OPTION op) { return m_option & op; }
+    inline bool hasOption(LinkOption::LINK_OPTION op) const { return m_option & op; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
@@ -138,23 +140,20 @@ public:
         }
     }
 
+    bool isSatisfied() const {
+        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
+        return true;
+    }
+
     inline bool isConnected() override { return m_link != NULL; }
 
-    void notify() {
-        //this->m_owner->notify(this);
-    }
-
-    const T * getValue() const {
-        if (! m_link) {
-            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
-            return NULL;
-        }
-        return m_link->getValue();
-    }
+    void notify_input() override;
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    BaseDataNode * getLink() const override { return m_link; }
+    DataNode<T>* operator->() {
+        return m_link;
+    }
 
 private:
     DataNode<T> * m_link;
@@ -165,8 +164,6 @@ public:
 
     BaseDataLinkOut(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
-
-    virtual const std::set<BaseDataNode*> & getLinks() const = 0;
 
     bool isInput() const override { return false; }
 
@@ -189,23 +186,29 @@ public:
     }
 
     void connect(BaseDataNode * l) override {
-        auto link = dynamic_cast<DataNode<T>*>(l);
-        if (link) m_links.insert(link);
+        m_link = dynamic_cast<DataNode<T>*>(l);
+    }
+
+    bool isSatisfied() const {
+        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
+        return true;
     }
 
     void disconnect(BaseDataNode * l) override {
-        DataNode<T>* link = dynamic_cast<DataNode<T>*>(l);
-        if (link) m_links.erase(link);
+        if (m_link == l)
+            m_link = NULL;
     }
 
-    bool isConnected() override { return m_links.size(); }
-
-    void exec(std::function<void(T&)> f) {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            f((*it)->beginEdit());
-            (*it)->endEdit();
-        }
+    bool isConnected() override {
+        return m_link != NULL;
     }
+
+//    void exec(std::function<void(T&)> f) {
+//        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+//            f((*it)->beginEdit());
+//            (*it)->endEdit();
+//        }
+//    }
 //    T * beginEdit() {
 //        if (! m_link) {
 //            std::cerr << "Trying to access link that is not connected !!!! " << std::endl;
@@ -226,12 +229,12 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    const std::set<BaseDataNode*> & getLinks() const override {
-        return *((std::set<BaseDataNode*>*) &m_links);
+    DataNode<T>* operator->() {
+        return m_link;
     }
 
 private:
-    std::set<DataNode<T>*> m_links;
+    DataNode<T>* m_link;
 };
 
 }

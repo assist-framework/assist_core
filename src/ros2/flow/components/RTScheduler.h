@@ -59,7 +59,7 @@ public:
 
         d_scheduler.addOption(LinkOption::REQUIRED);
 
-        helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
+//        helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
 //        d_ellapsed.addCallback([=]() {
 //            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
@@ -70,11 +70,7 @@ public:
         helper::Scheduler::removeScheduler(this);
     }
 
-    static void updateScheduler(DataRTScheduler & s) {
-        s.update();
-    }
-
-    void execute() override {
+    void execute(BaseDataLink * l) override {
         helper::AdvancedTimer::stepBegin(this->getName());
 
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
@@ -82,12 +78,14 @@ public:
 
         auto percent = (diff - ell) * 100.0 / ell;
 
-        d_scheduler.exec(&RTScheduler::updateScheduler);
+//        d_scheduler.exec(&RTScheduler::updateScheduler);
 
 //        if (d_scheduler.isConnected()) {
 //            d_scheduler.beginEdit()->update();
 //            d_scheduler.endEdit();
 //        }
+
+        d_scheduler->getValue();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
