@@ -15,6 +15,7 @@
 
 #include <ros2/flow/model/Params.h>
 #include <ros2/flow/model/Links.h>
+#include <ros2/flow/helper/AdvancedTimer.h>
 
 namespace ros2::flow {
 
@@ -114,7 +115,8 @@ public:
     , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
     , sout(this)
     , serr(this)
-    , sendl(this) {}
+    , sendl(this)
+    , m_last_notified_link(NULL) {}
 
     virtual ~TaskNode() {}
 
@@ -126,7 +128,7 @@ public:
         return d_name.getValue();
     }
 
-    virtual void execute(BaseDataLink * l) = 0;
+    virtual void execute() = 0;
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -140,7 +142,10 @@ public:
             if (! (*it)->isSatisfied()) return;
         }
 
-        execute(l);
+        m_last_notified_link = l;
+        helper::AdvancedTimer::stepBegin(this->getName());
+        execute();
+        helper::AdvancedTimer::stepEnd(this->getName());
     }
 
     inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {
@@ -162,6 +167,7 @@ public:
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
+    BaseDataLink * m_last_notified_link;
 };
 
 }

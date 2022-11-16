@@ -65,7 +65,7 @@ public:
 
     virtual void connect(BaseDataNode * l) = 0;
 
-    virtual void disconnect(BaseDataNode * l) = 0;
+    virtual void disconnect() = 0;
 
     virtual bool isInput() const = 0;
 
@@ -98,21 +98,23 @@ protected:
 };
 
 
-class BaseDataLinkIn : public BaseDataLink {
+class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener {
 public:
     BaseDataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
 
-    void notify_input();
+    void notify_data_change() override;
 
     bool isInput() const override { return true; }
 
     bool isOutput() const override { return false; }
 
+protected:
+    void notify_task();
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn, public DataNode<T>::Listener {
+class DataLinkIn : public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLinkIn(init)
@@ -133,11 +135,13 @@ public:
         m_link->addListener(this);
     }
 
-    void disconnect(BaseDataNode * l) override {
-        if (m_link == l) {
+    void disconnect() override {
+        if (m_link)
             m_link->delListener(this);
-            m_link = NULL;
-        }
+
+        m_link = NULL;
+
+        notify_task();
     }
 
     bool isSatisfied() const {
@@ -147,11 +151,10 @@ public:
 
     inline bool isConnected() override { return m_link != NULL; }
 
-    void notify_input() override;
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    DataNode<T>* operator->() {
+    const DataNode<T>* operator->() {
         return m_link;
     }
 
@@ -175,7 +178,8 @@ template<class T>
 class DataLinkOut : public BaseDataLinkOut {
 public:
     DataLinkOut(const BaseDataLink::InitLink & init)
-    : BaseDataLinkOut(init) {
+    : BaseDataLinkOut(init)
+    , m_link(NULL){
         init.registerOutputLink(this);
     }
 
@@ -194,9 +198,8 @@ public:
         return true;
     }
 
-    void disconnect(BaseDataNode * l) override {
-        if (m_link == l)
-            m_link = NULL;
+    void disconnect() override {
+        m_link = NULL;
     }
 
     bool isConnected() override {

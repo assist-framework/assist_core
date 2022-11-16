@@ -83,7 +83,7 @@ public:
 
     class Listener {
     public:
-        virtual void notify() = 0;
+        virtual void notify_data_change() = 0;
     };
 
     virtual std::string getValueString() const = 0;
@@ -98,7 +98,7 @@ public:
 
     virtual void endEdit() {
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
-            (*it)->notify();
+            (*it)->notify_data_change();
     }
 
     virtual InternalDataContainer & internalData() = 0;
