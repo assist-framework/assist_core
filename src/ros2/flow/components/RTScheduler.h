@@ -47,7 +47,6 @@ class RTScheduler : virtual public TaskNode {
 public:
 
     DataLinkOut<DataRTScheduler> d_scheduler;
-
     Params<double> d_ellapsed;
 
 	/*!
@@ -63,9 +62,9 @@ public:
 
         helper::Scheduler::addScheduler(this, "RTScheduler", [=](){ notify_link(); },d_ellapsed.getValue());
 
-//        d_ellapsed.addCallback([=]() {
-//            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
-//        });
+        d_ellapsed.addCallback([=]() {
+            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
+        });
     }
 
     virtual ~RTScheduler() {

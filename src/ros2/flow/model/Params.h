@@ -18,7 +18,7 @@
 namespace ros2::flow {
 
 template<class T>
-class Params : public BaseParameter, virtual public BaseTDataContainer<T>  {
+class Params : public BaseParameter, virtual public BaseTDataContainer<T>, public BaseDataContainer::Listener  {
 public:
 
     class InitParams : public BaseParameter::InitParams {
@@ -35,14 +35,27 @@ public:
 
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
-    , BaseParameter(init.m_name, init.m_help,init.m_owner) {}
+    , BaseParameter(init.m_name, init.m_help,init.m_owner) {
+        addListener(this);
+    }
 
     virtual ~Params() {}
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
+    void notify_data_change() {
+        for (unsigned i=0;i<m_callbacks.size();i++) {
+            m_callbacks[i]();
+        }
+    }
+
+    void addCallback(std::function<void()> f) {
+        m_callbacks.push_back(f);
+    }
+
 private:
     InternalDataContainer m_internalData;
+    std::vector<std::function<void()> > m_callbacks;
 };
 
 
