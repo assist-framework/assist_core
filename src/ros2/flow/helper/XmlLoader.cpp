@@ -6,6 +6,7 @@
 #include <ros2/flow/helper/PluginRepository.h>
 #include <regex>
 #include <ros2/flow/ObjectFactory.h>
+#include <ros2/flow/model/Links.h>
 
 namespace ros2::flow::helper {
 
@@ -19,7 +20,6 @@ inline BaseNode * getObjectFromName(std::string name,const std::vector<BaseNode 
 
 
 bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
-#if 0
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
@@ -41,7 +41,8 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         }
     }
 
-    std::map<ros2::flow::BaseData *,std::string> linkToCreate;
+    std::map<ros2::flow::BaseDataLink *, std::string> linkToCreate;
+
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
 
@@ -53,37 +54,37 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next()) {
             if (std::string(attr->Name()) == "template") continue;
 
-            if (attr->Value()[0] == '@') {
-                datatolink[attr->Name()] = std::string(attr->Value()+1);
-            } else {
+//            if (attr->Value()[0] == '@') {
+//                datatolink[attr->Name()] = std::string(attr->Value()+1);
+//            } else {
                 arg.setAttribute(attr->Name(),attr->Value());
-            }
+//            }
         }
 
 //        for (auto it=datatolink.cbegin();it!=datatolink.cend();it++) {
 //            std::cout << it->first << "->" << it->second << std::endl;
 //        }
 
-        flow::BaseObject * obj = flow::ObjectFactory::getInstance()->createObject(ctx, &arg);
+        flow::BaseNode * obj = flow::ObjectFactory::getInstance()->createObject(ctx, &arg);
         if (obj == NULL) {
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
         }
 
-        for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
-            std::string dataName = it->first;
-            std::string link = it->second;
+//        for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
+//            std::string dataName = it->first;
+//            std::string link = it->second;
 
-            // we create the link later since object may not be already created
-            ros2::flow::BaseData * d = obj->findData(dataName);
-            if (d == NULL) {
-                std::cerr << "Cannot find data " << dataName << " to link in " << obj->getName() << std::endl;
-            } else {
-                linkToCreate[d] = link;
-            }
-        }
+//            // we create the link later since object may not be already created
+//            ros2::flow::BaseData * d = obj->findData(dataName);
+//            if (d == NULL) {
+//                std::cerr << "Cannot find data " << dataName << " to link in " << obj->getName() << std::endl;
+//            } else {
+//                linkToCreate[d] = link;
+//            }
+//        }
     }
-
+#if 0
     for (auto it=linkToCreate.begin();it!=linkToCreate.end();it++) {
         std::string link = it->second;
         std::regex regex("\\.");
