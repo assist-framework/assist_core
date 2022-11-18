@@ -10,8 +10,6 @@ int DataSchedulerClass = RegisterObject("RTScheduler")
 .add<DataNode<DataRTScheduler> >();
 
 
-int DataIntClass = RegisterObject("Int")
-.add<DataNode<int> >();
 
 
 
