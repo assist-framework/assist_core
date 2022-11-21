@@ -20,6 +20,9 @@ void BaseDataLink::InitLink::registerOutputLink(BaseDataLinkOut * l) const {
     m_owner->registerOutputLink(l);
 }
 
+void BaseDataLink::InitLink::registerInOutputLink(BaseDataLinkInOut * l) const {
+    m_owner->registerInOutputLink(l);
+}
 
 
 }

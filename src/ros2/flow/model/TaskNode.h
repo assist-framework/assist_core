@@ -23,6 +23,7 @@ class TaskNode : public BaseNode {
 private:
     std::set<BaseDataLinkIn*> m_links_input;
     std::set<BaseDataLinkOut*> m_links_output;
+    std::set<BaseDataLinkInOut*> m_links_inoutput;
 
 public:
 
@@ -156,6 +157,8 @@ public:
 
     const std::set<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
 
+    const std::set<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
+
     void registerInputLink(BaseDataLinkIn * l) { m_links_input.insert(l); }
 
     void unregisterInputLink(BaseDataLinkIn * l) { m_links_input.erase(l); }
@@ -163,6 +166,10 @@ public:
     void registerOutputLink(BaseDataLinkOut * l) { m_links_output.insert(l); }
 
     void unregisterOutputLink(BaseDataLinkOut * l) { m_links_output.erase(l); }
+
+    void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
+
+    void unregisterInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.erase(l); }
 
 protected:
     std::stringstream stream;

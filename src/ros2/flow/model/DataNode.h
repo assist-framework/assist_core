@@ -18,7 +18,17 @@
 
 namespace ros2::flow {
 
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
+class Connectable {
+public:
+
+    virtual ~Connectable() {}
+
+    virtual InternalDataContainer & internalData() = 0;
+
+    virtual const std::type_info & getTypeInfo() const = 0;
+};
+
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer, virtual public Connectable {
 public:
 
     virtual ~BaseDataNode() {}
@@ -26,6 +36,7 @@ public:
     virtual InternalDataContainer & internalData() = 0;
 
     virtual const std::type_info & getTypeInfo() const = 0;
+
 };
 
 template<class T>
