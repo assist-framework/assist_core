@@ -259,7 +259,7 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    DataNode<T>* operator->() {
+    const DataNode<T>* operator->() {
         return m_link;
     }
 
