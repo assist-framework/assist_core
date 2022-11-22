@@ -108,6 +108,8 @@ protected:
 
 };
 
+
+
 template<class T>
 class BaseTConnectable : virtual public BaseDataContainer
 {

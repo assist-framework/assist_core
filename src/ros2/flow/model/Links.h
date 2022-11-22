@@ -211,18 +211,19 @@ private:
 
 
 
-class BaseDataLinkInOut : public BaseDataLink {
+class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
 public:
 
     BaseDataLinkInOut(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
 
+	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
 
 };
 
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut, public BaseTConnectable<T> {
+class DataLinkInOut : public BaseDataLinkInOut, public virtual  BaseTConnectable<T> {
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)
@@ -267,14 +268,13 @@ public:
 
 	void setValueString(const char * str) { m_link->setValueString(str); };
 
-	InternalDataContainer & internalData() { return m_link->internalData(); };
-
 	inline T & beginEdit() override { return m_link->beginEdit(); }
 
 	inline const T & getValue() const override { return m_link->getValue(); }
 
 	inline void setValue(const T & v) override {
 		beginEdit() = v;
+		BaseDataContainer::endEdit();
 	}
 
 private:
