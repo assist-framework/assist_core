@@ -18,17 +18,28 @@
 
 namespace ros2::flow {
 
-class Connectable {
-public:
+//class Connectable {
+//public:
+//
+//    virtual ~Connectable() {}
+//
+//    virtual InternalDataContainer & internalData() = 0;
+//
+//    virtual const std::type_info & getTypeInfo() const = 0;
+//};
 
-    virtual ~Connectable() {}
+//template<class T>
+//class ConnectableT : public  BaseTDataContainer<T> {
+//public:
+//
+//	ConnectableT() : BaseTDataContainer(T()) {}
+//
+//	ConnectableT(const T & v) : BaseTDataContainer(v) {}
+//
+//};
 
-    virtual InternalDataContainer & internalData() = 0;
 
-    virtual const std::type_info & getTypeInfo() const = 0;
-};
-
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer, virtual public Connectable {
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
 public:
 
     virtual ~BaseDataNode() {}

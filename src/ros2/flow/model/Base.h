@@ -108,7 +108,21 @@ protected:
 
 };
 
-/// Base class to access internal parameter of a node
+template<class T>
+class BaseTConnectable : virtual public BaseDataContainer
+{
+public:
+
+	virtual ~BaseTConnectable(){}
+
+	virtual inline T & beginEdit()  = 0 ;
+
+	virtual inline const T & getValue() const = 0 ;
+
+	virtual inline void setValue(const T & v) = 0;
+};
+
+	/// Base class to access internal parameter of a node
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
@@ -140,11 +154,13 @@ private:
 
 };
 
+
+
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public BaseDataContainer {
+class BaseTDataContainer : virtual public BaseTConnectable<T> {
 public:
 
     BaseTDataContainer() : m_value(T()) {}
@@ -155,7 +171,7 @@ public:
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();
-        endEdit();
+		BaseDataContainer::endEdit();
     }
 
     std::string getValueString() const override {
@@ -164,13 +180,13 @@ public:
         return ss.str();
     }
 
-    inline T & beginEdit() { return m_value; }
+    inline T & beginEdit() override final { return m_value; }
 
-    inline const T & getValue() const { return m_value; }
+    inline const T & getValue() const override final { return m_value; }
 
-    inline void setValue(const T & v) {
+    inline void setValue(const T & v) override final {
         beginEdit() = v;
-        endEdit();
+		BaseDataContainer::endEdit();
     }
 
 protected:

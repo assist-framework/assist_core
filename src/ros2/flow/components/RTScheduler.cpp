@@ -7,14 +7,7 @@ int RTSchedulerClass = RegisterObject("RTScheduler")
 .add<RTScheduler>();
 
 int DataSchedulerClass = RegisterObject("RTScheduler")
-.add<DataNode<DataRTScheduler> >()
-.add<DataNode<int> >();
-
-
-
-
-
-
+.add<DataNode<DataRTScheduler> >();
 
 class TestTask : virtual public TaskNode {
 public:

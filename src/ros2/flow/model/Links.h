@@ -64,11 +64,11 @@ public:
 
     virtual bool isConnected() = 0;
 
-    virtual bool canConnect(Connectable * l) = 0;
+    virtual bool canConnect(BaseDataContainer * l) = 0;
 
-    virtual void connect(Connectable * l) = 0;
+    virtual void connect(BaseDataContainer * l) = 0;
 
-    virtual Connectable * getLinked() const = 0;
+    virtual BaseDataContainer * getLinked() const = 0;
 
     virtual void disconnect() = 0;
 
@@ -119,13 +119,13 @@ public:
 
     virtual ~DataLinkIn() {}
 
-    inline Connectable * getLinked() const { return m_link; }
+    inline BaseDataContainer * getLinked() const { return m_link; }
 
-    inline bool canConnect(Connectable * l) {
+    inline bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    inline void connect(Connectable * l) override {
+    inline void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
         m_link->addListener(this);
     }
@@ -154,7 +154,7 @@ public:
     }
 
 private:
-    DataNode<T> * m_link;
+	DataNode<T> * m_link;
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -176,11 +176,11 @@ public:
 
     virtual ~DataLinkOut() {}
 
-    bool canConnect(Connectable * l) {
+    bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
     }
 
-    void connect(Connectable * l) override {
+    void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
     }
 
@@ -197,7 +197,7 @@ public:
         return m_link != NULL;
     }
 
-    inline Connectable * getLinked() const { return m_link; }
+    inline BaseDataContainer * getLinked() const { return m_link; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -222,7 +222,7 @@ public:
 
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut {
+class DataLinkInOut : public BaseDataLinkInOut, public BaseTConnectable<T> {
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)
@@ -234,12 +234,12 @@ public:
 
     virtual ~DataLinkInOut() {}
 
-    bool canConnect(Connectable * l) {
-        return dynamic_cast<DataNode<T>*>(l);
+    bool canConnect(BaseDataContainer * l) override {
+        return dynamic_cast<BaseTConnectable<T>*>(l);
     }
 
-    void connect(Connectable * l) override {
-        m_link = dynamic_cast<DataNode<T>*>(l);
+    void connect(BaseDataContainer * l) override {
+        m_link = dynamic_cast<BaseTConnectable<T>*>(l);
     }
 
     bool isSatisfied() const {
@@ -255,16 +255,30 @@ public:
         return m_link != NULL;
     }
 
-    inline Connectable * getLinked() const { return m_link; }
+    inline BaseDataContainer* getLinked() const { return m_link; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    const DataNode<T>* operator->() {
+    const BaseTConnectable<T>* operator->() {
         return m_link;
     }
 
+	std::string getValueString() const override { return m_link->getValueString(); };
+
+	void setValueString(const char * str) { m_link->setValueString(str); };
+
+	InternalDataContainer & internalData() { return m_link->internalData(); };
+
+	inline T & beginEdit() override { return m_link->beginEdit(); }
+
+	inline const T & getValue() const override { return m_link->getValue(); }
+
+	inline void setValue(const T & v) override {
+		beginEdit() = v;
+	}
+
 private:
-    DataNode<T>* m_link;
+	BaseTConnectable<T>* m_link;
 };
 
 

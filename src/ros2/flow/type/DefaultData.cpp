@@ -24,6 +24,5 @@ int DataVec3Class = RegisterObject("Vec3")
                            .add < DataNode < Vec3u > > ()
                            .add < DataNode < Vec3i > > ()
                            .add < DataNode < Vec3f > > ()
-                           .add < DataNode < Vec3d > > ()
-                                   ;
+                           .add < DataNode < Vec3d > > ();
 }
