@@ -211,13 +211,18 @@ private:
 
 
 
-class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
+class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
 public:
 
     BaseDataLinkInOut(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
 
 	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
+
+    void notify_data_change() override { notify_task();};
+
+protected:
+    void notify_task();
 
 };
 
@@ -241,6 +246,8 @@ public:
 
     void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<BaseTConnectable<T>*>(l);
+        m_link->addListener(this);
+
     }
 
     bool isSatisfied() const {

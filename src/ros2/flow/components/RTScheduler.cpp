@@ -1,6 +1,9 @@
 #include <ros2/flow/components/RTScheduler.h>
 #include <ros2/flow/ObjectFactory.h>
 
+#include <thread>
+#include <chrono>
+
 namespace ros2::flow {
 
 int RTSchedulerClass = RegisterObject("RTScheduler")
@@ -22,6 +25,8 @@ public:
     void execute() override {
         const int & s = d_data->getValue();
         std::cout << this->getName() << " " << s << std::endl;
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        d_data.setValue(s + 1);
     }
 
 };

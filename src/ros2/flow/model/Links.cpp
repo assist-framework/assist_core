@@ -12,6 +12,10 @@ void BaseDataLinkIn::notify_task() {
     m_owner->notify_link(this);
 }
 
+void BaseDataLinkInOut::notify_task() {
+    m_owner->notify_link(this);
+}
+
 void BaseDataLink::InitLink::registerInputLink(BaseDataLinkIn * l) const {
     m_owner->registerInputLink(l);
 }
