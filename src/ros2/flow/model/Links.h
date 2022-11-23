@@ -219,7 +219,11 @@ public:
 
 	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
 
-    void notify_data_change() override { notify_task();};
+    void notify_data_change() override
+    {
+        notify_task();
+        BaseDataContainer::endEdit();
+    };
 
 protected:
     void notify_task();
@@ -281,7 +285,6 @@ public:
 
 	inline void setValue(const T & v) override {
 		beginEdit() = v;
-		BaseDataContainer::endEdit();
 	}
 
 private:

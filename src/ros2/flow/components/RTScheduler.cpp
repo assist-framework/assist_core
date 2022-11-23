@@ -25,8 +25,8 @@ public:
     void execute() override {
         const int & s = d_data->getValue();
         std::cout << this->getName() << " " << s << std::endl;
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-        d_data.setValue(s + 1);
+//        std::this_thread::sleep_for(std::chrono::seconds(1));
+//        d_data.setValue(s + 1);
     }
 
 };
