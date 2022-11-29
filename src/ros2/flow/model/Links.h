@@ -245,13 +245,18 @@ public:
     virtual ~DataLinkInOut() {}
 
     bool canConnect(BaseDataContainer * l) override {
+        if (l==this) return false;
+
         return dynamic_cast<BaseTConnectable<T>*>(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        m_link = dynamic_cast<BaseTConnectable<T>*>(l);
-        m_link->addListener(this);
+        disconnect();
 
+        m_link = dynamic_cast<BaseTConnectable<T>*>(l);
+
+        if (m_link)
+            m_link->addListener(this);
     }
 
     bool isSatisfied() const {
@@ -260,6 +265,9 @@ public:
     }
 
     void disconnect() override {
+        if (m_link)
+            m_link->delListener(this);
+
         m_link = NULL;
     }
 
@@ -267,28 +275,54 @@ public:
         return m_link != NULL;
     }
 
-    inline BaseDataContainer* getLinked() const { return m_link; }
+    inline BaseDataContainer* getLinked() const {
+        return m_link;
+    }
 
-    const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const {
+        return typeid(T);
+    }
 
     const BaseTConnectable<T>* operator->() {
         return m_link;
     }
 
-	std::string getValueString() const override { return m_link->getValueString(); };
+    std::string getValueString() const override {
+        if (m_link == NULL) {
+            std::ostringstream ss;
+            ss << getValue();
+            return ss.str();
+        } else {
+            return m_link->getValueString();
+        }
+    }
 
-	void setValueString(const char * str) { m_link->setValueString(str); };
+    void setValueString(const char * str) {
+        std::string line(str);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        BaseDataContainer::endEdit();
+    }
 
-	inline T & beginEdit() override { return m_link->beginEdit(); }
+    inline T & beginEdit() override {
+        disconnect();
 
-	inline const T & getValue() const override { return m_link->getValue(); }
+        return m_local_value;
+    }
+
+    inline const T & getValue() const override {
+        if (m_link == NULL) return m_local_value;
+        else return m_link->getValue();
+    }
 
 	inline void setValue(const T & v) override {
 		beginEdit() = v;
+        endEdit();
 	}
 
 private:
 	BaseTConnectable<T>* m_link;
+    T m_local_value;
 };
 
 
