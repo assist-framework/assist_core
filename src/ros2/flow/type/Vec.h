@@ -82,6 +82,18 @@ public:
             this->elems[5]=r6;
         }
 
+        /// Specific constructor for 7-elements vectors.
+        Vec(real r1, real r2, real r3, real r4, real r5, real r6, real r7)
+        {
+            this->elems[0]=r1;
+            this->elems[1]=r2;
+            this->elems[2]=r3;
+            this->elems[3]=r4;
+            this->elems[4]=r5;
+            this->elems[5]=r6;
+            this->elems[6]=r7;
+        }
+
         /// Specific constructor for 8-elements vectors.
         Vec(real r1, real r2, real r3, real r4, real r5, real r6, real r7, real r8)
         {
@@ -585,5 +597,7 @@ typedef Vec<2,double> Vec2d;
 typedef Vec<3,double> Vec3d;
 typedef Vec<4,double> Vec4d;
 typedef Vec<6,double> Vec6d;
+
+typedef Vec<6,bool> Vec6b;
 
 }
