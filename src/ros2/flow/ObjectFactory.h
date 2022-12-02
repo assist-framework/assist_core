@@ -4,7 +4,6 @@
 #include <vector>
 #include <iostream>
 #include <ros2/flow/model/Base.h>
-#include <ros2/flow/Context.h>
 #include <ros2/flow/helper/NameDecoder.h>
 
 namespace ros2::flow {
@@ -54,9 +53,17 @@ public:
 };
 
 class ObjectFactory {
+    friend class Context;
+    friend class RegisterObject;
+
 public:
     typedef std::map<std::string,std::map<std::string, ClassEntry> > EntryMap;
 
+    static ObjectFactory* getInstance();
+
+    const EntryMap & getEntries() { return m_entries; }
+
+private:
     void addEntry(const std::string & class_name,const std::string & name_space,const std::string & templateName,ClassEntry::CreatFunc creatorFunc) {
         auto it = m_entries.find(class_name);
         if (it!=m_entries.cend()) {
@@ -72,7 +79,7 @@ public:
         }
     }
 
-    BaseNode * createObject(Context * ctx, BaseObjectDescription* arg) {
+    BaseNode * createObject(BaseObjectDescription* arg) {
         auto it = m_entries.find(arg->className);
         if (it == m_entries.cend()) {
             std::cerr << "Error class "  << arg->className << " is not registered" << std::endl;
@@ -82,7 +89,7 @@ public:
         std::map<std::string,ClassEntry> & entry = it->second;
 
         if (arg->templateName.empty()) {
-            return createObject(entry.cbegin()->second,ctx,arg);
+            return createObject(entry.cbegin()->second,arg);
         }
 
         auto it_template = entry.find(arg->templateName);
@@ -92,10 +99,10 @@ public:
             return NULL;
         }
 
-        return createObject(it_template->second,ctx,arg);
+        return createObject(it_template->second,arg);
     }
 
-    BaseNode * createObject(const ClassEntry & entry, Context * ctx) {
+    BaseNode * createObject(const ClassEntry & entry) {
         BaseNode *  res = entry._creatorFunc();
         if (res == NULL) return NULL;
 
@@ -103,13 +110,11 @@ public:
         res->m_templateName = entry._templateName;
         res->setName(entry._classname + std::to_string((long)res));
 
-        ctx->addObject(res);
-
         return res;
     }
 
-    BaseNode * createObject(const ClassEntry & entry, Context * ctx, BaseObjectDescription * desc) {
-        BaseNode *  res = createObject(entry,ctx);
+    BaseNode * createObject(const ClassEntry & entry, BaseObjectDescription * desc) {
+        BaseNode *  res = createObject(entry);
 
         for (auto it=desc->attributes.cbegin();it!=desc->attributes.cend();it++) {
             res->setAttribute(it->first.c_str(),it->second.c_str());
@@ -118,15 +123,10 @@ public:
         return res;
     }
 
-    static ObjectFactory* getInstance();
-
-    const EntryMap & getEntries() { return m_entries; }
-
 private:
     EntryMap m_entries;
 
     ObjectFactory() {}
-
 
 };
 

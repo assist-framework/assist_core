@@ -12,10 +12,10 @@
 #include <vector>
 #include <functional>
 #include <memory>
+#include <tinyxml.h>
+#include <ros2/flow/helper/NameDecoder.h>
 
 namespace ros2::flow {
-
-
 
 class BaseNode;
 
@@ -29,6 +29,10 @@ public:
     class InternalData {
     public:
         virtual ~InternalData() {}
+
+        inline std::string getName() {
+            return helper::NameDecoder::decodeFullName(typeid(*this));
+        }
     };
 
     template<class KEY,class CLASS = KEY>
@@ -68,11 +72,13 @@ public:
 
     unsigned size() const { return m_internalData.size(); }
 
+    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() { return m_internalData.cbegin(); }
+
+    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() { return m_internalData.cend(); }
+
 private:
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
-
-
 
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -107,8 +113,6 @@ protected:
     std::set<Listener*> m_listener;
 
 };
-
-
 
 template<class T>
 class BaseTConnectable : virtual public BaseDataContainer
@@ -221,7 +225,7 @@ public:
 
     inline void setAttribute(const char * name, const char * value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-            BaseParameter * data = *it;
+            auto data = *it;
 
             if (data->getName() == std::string(name)) {
                 data->setValueString(value);
@@ -232,19 +236,19 @@ public:
         std::cerr << "Error the data " << name << " does not exist in " << getClassName() << std::endl;
     }
 
-    inline BaseParameter * findParams(const std::string & name) {
-        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-            BaseParameter * data = *it;
+//    inline BaseParameter * findParams(const std::string & name) {
+//        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
+//            BaseParameter * data = *it;
 
-            if (data->getName() == name) return data;
-        }
+//            if (data->getName() == name) return data;
+//        }
 
-        return NULL;
-    }
+//        return NULL;
+//    }
 
-    inline const std::set<BaseParameter *> & getParams() const {
-        return m_setParams;
-    }
+//    inline const std::set<BaseParameter *> & getParams() const {
+//        return m_setParams;
+//    }
 
     inline std::string getClassName() const {
         return m_className;
@@ -269,6 +273,45 @@ public:
     inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
 
     virtual InternalDataContainer & internalData() = 0;
+
+    const std::set<BaseParameter *> & getParams() {
+        return m_setParams;
+    }
+
+    virtual void save(TiXmlElement & elmt) = 0;
+
+};
+
+
+//class Connectable {
+//public:
+//
+//    virtual ~Connectable() {}
+//
+//    virtual InternalDataContainer & internalData() = 0;
+//
+//    virtual const std::type_info & getTypeInfo() const = 0;
+//};
+
+//template<class T>
+//class ConnectableT : public  BaseTDataContainer<T> {
+//public:
+//
+//	ConnectableT() : BaseTDataContainer(T()) {}
+//
+//	ConnectableT(const T & v) : BaseTDataContainer(v) {}
+//
+//};
+
+
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
+public:
+
+    virtual ~BaseDataNode() {}
+
+    virtual InternalDataContainer & internalData() = 0;
+
+    virtual const std::type_info & getTypeInfo() const = 0;
 
 };
 

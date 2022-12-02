@@ -18,38 +18,6 @@
 
 namespace ros2::flow {
 
-//class Connectable {
-//public:
-//
-//    virtual ~Connectable() {}
-//
-//    virtual InternalDataContainer & internalData() = 0;
-//
-//    virtual const std::type_info & getTypeInfo() const = 0;
-//};
-
-//template<class T>
-//class ConnectableT : public  BaseTDataContainer<T> {
-//public:
-//
-//	ConnectableT() : BaseTDataContainer(T()) {}
-//
-//	ConnectableT(const T & v) : BaseTDataContainer(v) {}
-//
-//};
-
-
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
-public:
-
-    virtual ~BaseDataNode() {}
-
-    virtual InternalDataContainer & internalData() = 0;
-
-    virtual const std::type_info & getTypeInfo() const = 0;
-
-};
-
 template<class T>
 class DataNode : public BaseDataNode, virtual public BaseTDataContainer<T> {
 public:
@@ -72,6 +40,18 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
+
+    void save(TiXmlElement & component) override {
+
+        for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
+            auto d = (*itd);
+
+//            if (! d->isModified()) continue;
+//            if (d->hasOption(DataOption::NO_SAVE)) continue;
+
+            component.SetAttribute(d->getName(), d->getValueString());
+        }
+    }
 
 private:
     InternalDataContainer m_internalData;

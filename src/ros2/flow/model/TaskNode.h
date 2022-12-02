@@ -171,6 +171,8 @@ public:
 
     void unregisterInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.erase(l); }
 
+    virtual void save(TiXmlElement & elmt) {}
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;

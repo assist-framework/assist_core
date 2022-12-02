@@ -65,7 +65,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 //            std::cout << it->first << "->" << it->second << std::endl;
 //        }
 
-        flow::BaseNode * obj = flow::ObjectFactory::getInstance()->createObject(ctx, &arg);
+        flow::BaseNode * obj = ctx->createObject(&arg);
         if (obj == NULL) {
             std::cerr << "Error cannot create object with type " << arg.className << std::endl;
             continue;
@@ -121,6 +121,8 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 
 
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
+
+#if 0
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
@@ -145,7 +147,10 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         if (! object->getTemplateName().empty())
             component.SetAttribute("template", object->getTemplateName().c_str());
 
-#if 0
+            object->save(component);
+
+
+
         for (auto itd=object->getDataFields().cbegin();itd!=object->getDataFields().cend();itd++) {
             BaseData * d = (*itd);
 
@@ -157,7 +162,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 component.SetAttribute(d->getName(), d->getValueString());
             }
         }
-#endif
+
 
         node.InsertEndChild(component);
     }
@@ -169,6 +174,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     if (! xmlDoc.SaveFile(filename)) return false;
 
     ros2::flow::helper::FileRepository::setScenePath(filename);
+#endif
     return true;
 }
 
