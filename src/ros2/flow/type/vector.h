@@ -16,7 +16,14 @@ inline std::istream& operator >> ( std::istream& in, std::string & v )
 template<class T>
 inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
 {
-    for (unsigned i=0;i<v.size();i++) in >> v[i];
+	std::vector<T> tempVec;
+	T tempVal;
+	while (!in.eof())
+	{
+		in >> tempVal;
+		tempVec.push_back(tempVal);
+	}
+	v = tempVec;
     return in;
 }
 

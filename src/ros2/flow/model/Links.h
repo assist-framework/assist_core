@@ -34,7 +34,7 @@ class BaseDataLinkInOut;
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink {
+class 	BaseDataLink : public virtual Base {
 public:
 
     class InitLink {
@@ -86,7 +86,7 @@ public:
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
-    virtual const std::type_info & getTypeInfo() const = 0;
+//    virtual const std::type_info & getTypeInfo() const = 0;
 
 protected:
     std::string m_name;
@@ -211,7 +211,7 @@ private:
 
 
 
-class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
+class BaseDataLinkInOut :  public BaseDataContainer::Listener, public virtual BaseDataLink, public virtual BaseDataContainer{
 public:
 
     BaseDataLinkInOut(const BaseDataLink::InitLink & init)
@@ -225,6 +225,7 @@ public:
         BaseDataContainer::endEdit();
     };
 
+
 protected:
     void notify_task();
 
@@ -232,11 +233,12 @@ protected:
 
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut, public virtual  BaseTConnectable<T> {
+class DataLinkInOut : public virtual BaseTConnectable<T>, public virtual BaseDataLinkInOut   {
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)
-    : BaseDataLinkInOut(init)
+: BaseDataLink(init)
+, BaseDataLinkInOut(init)
     , m_link(NULL){
         init.registerInOutputLink(this);
     }
@@ -244,24 +246,33 @@ public:
 
     virtual ~DataLinkInOut() {}
 
-    bool canConnect(BaseDataContainer * l) override {
+	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
+
+	bool canConnect(BaseDataContainer * l) override {
         if (l==this) return false;
 
-        return dynamic_cast<BaseTConnectable<T>*>(l);
+        return utils::canCast<T>(l->getTypeInfo());
     }
 
     void connect(BaseDataContainer * l) override {
         disconnect();
 
-        m_link = dynamic_cast<BaseTConnectable<T>*>(l);
+        m_link = reinterpret_cast<BaseTConnectable<T>*>(l);
 
         if (m_link)
             m_link->addListener(this);
     }
 
     bool isSatisfied() const {
-        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
-        return true;
+		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && m_link != NULL);
+
+		if(!satisfied) return false;
+
+		DataLinkInOut<T> * linkPointer = dynamic_cast<DataLinkInOut<T>*> (m_link);
+		if(linkPointer) //If it is a link, check if it itself connected
+			satisfied &= linkPointer->isSatisfied();
+        return satisfied;
     }
 
     void disconnect() override {
@@ -279,50 +290,25 @@ public:
         return m_link;
     }
 
-    const std::type_info & getTypeInfo() const {
-        return typeid(T);
-    }
-
     const BaseTConnectable<T>* operator->() {
         return m_link;
     }
 
-    std::string getValueString() const override {
-        if (m_link == NULL) {
-            std::ostringstream ss;
-            ss << getValue();
-            return ss.str();
-        } else {
-            return m_link->getValueString();
-        }
+	virtual inline T & beginEdit() override {
+		return m_link->beginEdit();
     }
 
-    void setValueString(const char * str) {
-        std::string line(str);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        BaseDataContainer::endEdit();
+    virtual inline const T & getValue() const override {
+        return m_link->getValue();
     }
 
-    inline T & beginEdit() override {
-        disconnect();
-
-        return m_local_value;
-    }
-
-    inline const T & getValue() const override {
-        if (m_link == NULL) return m_local_value;
-        else return m_link->getValue();
-    }
-
-	inline void setValue(const T & v) override {
+	virtual inline void setValue(const T & v) override {
 		beginEdit() = v;
         endEdit();
 	}
 
 private:
 	BaseTConnectable<T>* m_link;
-    T m_local_value;
 };
 
 

@@ -1,0 +1,27 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <iostream>
+
+#include <memory>
+#include <cxxabi.h>
+
+namespace ros2::flow::utils {
+
+template<class T>
+bool canCast(const std::type_info & p)
+{
+	static int s_buffer_upcast_tmp[32];
+
+	const std::type_info & info = typeid(T);
+	const __cxxabiv1::__class_type_info * abi_type = dynamic_cast<const __cxxabiv1::__class_type_info*>(&info);
+
+	if (abi_type)
+		return p.__do_upcast(abi_type,
+							 (void**)&s_buffer_upcast_tmp);
+	else
+		return p == typeid(T);
+}
+
+}

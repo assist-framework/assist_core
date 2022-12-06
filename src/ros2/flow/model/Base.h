@@ -14,8 +14,21 @@
 #include <memory>
 #include <tinyxml.h>
 #include <ros2/flow/helper/NameDecoder.h>
+#include <ros2/flow/Utils.h>
+
+
+
 
 namespace ros2::flow {
+
+class Base
+{
+public:
+	Base() = default;
+	virtual ~Base() = default;
+
+	virtual const std::type_info& getTypeInfo() const = 0;
+};
 
 class BaseNode;
 
@@ -84,7 +97,7 @@ private:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
-class BaseDataContainer {
+class BaseDataContainer : public virtual Base {
 public:
 
     class Listener {
@@ -109,6 +122,7 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
+
 protected:
     std::set<Listener*> m_listener;
 
@@ -119,13 +133,31 @@ class BaseTConnectable : virtual public BaseDataContainer
 {
 public:
 
-	virtual ~BaseTConnectable(){}
+	BaseTConnectable() = default;
+
+	virtual ~BaseTConnectable() = default;
 
 	virtual inline T & beginEdit()  = 0 ;
 
 	virtual inline const T & getValue() const = 0 ;
 
 	virtual inline void setValue(const T & v) = 0;
+
+	void setValueString(const char * v) override {
+		std::string line(v);
+		std::stringstream ss(line);
+		ss >> beginEdit();
+		BaseDataContainer::endEdit();
+	}
+
+	std::string getValueString() const override {
+		std::ostringstream ss;
+		ss << getValue();
+		return ss.str();
+	}
+
+//	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
 };
 
 	/// Base class to access internal parameter of a node
@@ -173,24 +205,12 @@ public:
 
     BaseTDataContainer(const T & v) : m_value(v) {}
 
-    void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-		BaseDataContainer::endEdit();
-    }
 
-    std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
+	virtual inline T & beginEdit() override final { return m_value; }
 
-    inline T & beginEdit() override final { return m_value; }
+	virtual inline const T & getValue() const override final { return m_value; }
 
-    inline const T & getValue() const override final { return m_value; }
-
-    inline void setValue(const T & v) override final {
+	virtual inline void setValue(const T & v) override final {
         beginEdit() = v;
 		BaseDataContainer::endEdit();
     }
@@ -311,7 +331,6 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual const std::type_info & getTypeInfo() const = 0;
 
 };
 

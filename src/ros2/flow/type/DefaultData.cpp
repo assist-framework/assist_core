@@ -1,6 +1,7 @@
 #include <ros2/flow/ObjectFactory.h>
 #include <ros2/flow/model/DataNode.h>
 #include <ros2/flow/type/Vec.h>
+#include <ros2/flow/type/RigidTypes.h>
 
 namespace ros2::flow
 {
@@ -19,6 +20,9 @@ int DataFloatClass = RegisterObject("float")
 
 int DataStringClass = RegisterObject("string")
                            .add < DataNode < std::string > > ();
+
+int DataRigidClass = RegisterObject("Rigid")
+                           .add < DataNode < Rigid3dTypes::Coord > > ();
 
 int DataVec3Class = RegisterObject("Vec3")
                            .add < DataNode < Vec3u > > ()

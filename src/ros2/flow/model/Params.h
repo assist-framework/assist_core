@@ -53,6 +53,9 @@ public:
         m_callbacks.push_back(f);
     }
 
+	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
+
 private:
     InternalDataContainer m_internalData;
     std::vector<std::function<void()> > m_callbacks;
