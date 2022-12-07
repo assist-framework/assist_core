@@ -19,7 +19,7 @@
 namespace ros2::flow {
 
 template<class T>
-class DataNode : public BaseTDataContainer<T>, virtual public BaseDataNode  {
+class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode  {
 public:
 
 
@@ -39,21 +39,10 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
 
-    void save(TiXmlElement & component) override {
-
-        for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
-            auto d = (*itd);
-
-//            if (! d->isModified()) continue;
-//            if (d->hasOption(DataOption::NO_SAVE)) continue;
-
-            component.SetAttribute(d->getName(), d->getValueString());
-        }
-    }
-
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
-	Params<std::string> d_name;
+
+    Params<std::string> d_name;
 
 private:
     InternalDataContainer m_internalData;

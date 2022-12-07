@@ -62,6 +62,8 @@ public:
 
     const std::string & getName() const { return m_name; }
 
+    const TaskNode*  getOwner() const { return m_owner; }
+
     virtual bool isConnected() = 0;
 
     virtual bool canConnect(BaseDataContainer * l) = 0;
@@ -237,9 +239,10 @@ class DataLinkInOut : public virtual BaseTConnectable<T>, public virtual BaseDat
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)
-: BaseDataLink(init)
-, BaseDataLinkInOut(init)
-    , m_link(NULL){
+    : BaseDataLink(init)
+    , BaseDataLinkInOut(init)
+    , m_link(NULL)
+    {
         init.registerInOutputLink(this);
     }
 
@@ -258,7 +261,7 @@ public:
     void connect(BaseDataContainer * l) override {
         disconnect();
 
-        m_link = reinterpret_cast<BaseTConnectable<T>*>(l);
+        m_link = dynamic_cast<BaseTConnectable<T> *>(l);
 
         if (m_link)
             m_link->addListener(this);

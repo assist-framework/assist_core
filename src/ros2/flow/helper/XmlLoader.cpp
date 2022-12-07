@@ -10,13 +10,14 @@
 
 namespace ros2::flow::helper {
 
-
-inline BaseNode * getObjectFromName(std::string name,const std::vector<BaseNode *> & ctx) {
+template<class T>
+inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
     for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
     return NULL;
 }
+
 
 
 bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
@@ -43,91 +44,139 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 
     std::map<ros2::flow::BaseDataLink *, std::string> linkToCreate;
 
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
+    //First pass (creation of every node)
+    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+    {
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
 
-        ros2::flow::BaseObjectDescription arg;
-        arg.className = e->Value();
-        if (e->Attribute("template")) arg.templateName = e->Attribute("template");
+        if(std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+        {
+            ros2::flow::BaseObjectDescription arg;
+            arg.className = "DataNode";
+            if (e->Attribute("template")) arg.templateName = e->Attribute("template");
 
-        std::map<std::string,std::string> datatolink; //dataname->linkpath
-        for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next()) {
-            if (std::string(attr->Name()) == "template") continue;
+            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
+            {
+                if (std::string(attr->Name()) == "template") continue;
+                if (std::string(attr->Name()) == "value") continue;
 
-//            if (attr->Value()[0] == '@') {
-//                datatolink[attr->Name()] = std::string(attr->Value()+1);
-//            } else {
                 arg.setAttribute(attr->Name(),attr->Value());
-//            }
+            }
+
+            flow::BaseNode * obj = ctx->createObject(&arg);
+            if (obj == NULL)
+            {
+                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+                continue;
+            }
+
         }
+        else //It is a Task Node
+        {
+            ros2::flow::BaseObjectDescription arg;
+            arg.className = e->Value();
+            if (e->Attribute("template")) arg.templateName = e->Attribute("template");
 
-//        for (auto it=datatolink.cbegin();it!=datatolink.cend();it++) {
-//            std::cout << it->first << "->" << it->second << std::endl;
-//        }
+            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
+            {
+                if (std::string(attr->Name()) == "template") continue;
+                if (std::string(attr->Name()) == "value") continue;
 
-        flow::BaseNode * obj = ctx->createObject(&arg);
-        if (obj == NULL) {
-            std::cerr << "Error cannot create object with type " << arg.className << std::endl;
-            continue;
+                arg.setAttribute(attr->Name(),attr->Value());
+            }
+
+            flow::BaseNode * obj = ctx->createObject(&arg);
+            if (obj == NULL)
+            {
+                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+                continue;
+            }
         }
-
-//        for (auto it=datatolink.cbegin();it != datatolink.cend(); it++) {
-//            std::string dataName = it->first;
-//            std::string link = it->second;
-
-//            // we create the link later since object may not be already created
-//            ros2::flow::BaseData * d = obj->findData(dataName);
-//            if (d == NULL) {
-//                std::cerr << "Cannot find data " << dataName << " to link in " << obj->getName() << std::endl;
-//            } else {
-//                linkToCreate[d] = link;
-//            }
-//        }
-    }
-#if 0
-    for (auto it=linkToCreate.begin();it!=linkToCreate.end();it++) {
-        std::string link = it->second;
-        std::regex regex("\\.");
-        std::vector<std::string> objdata(std::sregex_token_iterator(link.begin(), link.end(), regex, -1),std::sregex_token_iterator());
-
-        if (objdata.size() != 2) {
-            std::cerr << "mal formated link " << link << std::endl;
-            continue;
-        }
-
-        auto object = ctx->findObject(objdata[0]);
-        if (object == NULL) {
-            std::cerr << "Destination object in link does not exists " << objdata[0] << std::endl;
-            continue;
-        }
-
-        ros2::flow::BaseData * dsrc = object->findData(objdata[1].c_str());
-        if (dsrc == NULL) {
-            std::cerr << "Object " << objdata[0] << " does not have data named " << objdata[1] << std::endl;
-            continue;
-        }
-
-        ros2::flow::BaseData * ddst = it->first;
-
-        dsrc->addOutput(ddst);
     }
 
-    for (auto it=ctx->getObjects().cbegin();it!=ctx->getObjects().cend();it++) {
-        (*it)->init();
+    //Second pass (links creation)
+    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+    {
+        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+        if (std::string(e->Value()) == std::string("DataNode")) continue;
+
+        TaskNode * task = getObjectFromName(std::string( e->Attribute("name")),ctx->getTasks()) ;
+        if(task)
+        {
+            for (TiXmlElement * l = e->FirstChildElement(); l != NULL; l = l->NextSiblingElement())
+            {
+                std::string linked = std::string( l->Attribute("linked"));
+
+                BaseDataLinkIn*       dataLinkIn =  getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks());
+                BaseDataLinkOut*     dataLinkOut =  getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks());
+                BaseDataLinkInOut* dataLinkInOut =  getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks());
+                if(dataLinkIn) //If it is an input link
+                {
+                    flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
+                    if(dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
+                }
+                else if(dataLinkOut) //If it is an output link
+                {
+                    flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
+                    if(dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
+                }
+                else if(dataLinkInOut) //If it is an inout link
+                {
+                    std::string::size_type pointPose = linked.find('.');
+                    if( pointPose != std::string::npos) //If the linked node is another inout link
+                    {
+                        flow::TaskNode* taskTo = getObjectFromName(linked.substr(0,pointPose),ctx->getTasks()); //Find the owner of the linked inout link
+                        if(taskTo)
+                        {
+                            BaseDataLinkInOut* dataLinkInOut_To =  getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
+                            if(dataLinkInOut)
+                            {
+                                if(dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
+                            }
+                        }
+                    }
+                    else //If the linked node is a data
+                    {
+                        flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData());
+                        if(dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
+                    }
+                }
+            }
+        }
     }
-#endif
+
+    //Last pass to initialize the datas
+    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+    {
+        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+        if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+        {
+            std::string dataName = std::string( e->Attribute("name"));
+
+            flow::BaseDataNode* dataNode = getObjectFromName(dataName,ctx->getData());
+            dataNode->setValueString(e->Attribute("value"));
+        }
+    }
+
     return true;
 }
 
+bool XmlLoader::loadView(const std::string & filename,Context * ctx)
+{
+
+}
 
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
-#if 0
+    std::cout <<"Saving xml in : "<<filename<<" ..."<<std::endl;
+
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
 
-    auto objects = ctx->getObjects();
+
+    auto datas = ctx->getData();
+    auto tasks = ctx->getTasks();
 
     //plugins
     std::set<std::string> plugins;
@@ -139,30 +188,114 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         node.InsertEndChild(plugin);
     }
 
-    //First we export component in order to generate uid for connections
-    for (auto it=objects.cbegin();it!=objects.cend();it++) {
-        BaseNode * object = *it;
-        TiXmlElement component(object->getClassName());
+    //First we export datas
+    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+        BaseDataNode * object = *it;
+        TiXmlElement component("DataNode");
+
+
+        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+            auto d = (*itd);
+
+            component.SetAttribute(d->getName(), d->getValueString());
+        }
 
         if (! object->getTemplateName().empty())
             component.SetAttribute("template", object->getTemplateName().c_str());
 
-            object->save(component);
+        component.SetAttribute("value",object->getValueString());
+
+        node.InsertEndChild(component);
+    }
+
+    //Then we export task
+    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+        TaskNode * object = *it;
+        TiXmlElement component(object->getClassName());
 
 
+        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+            auto d = (*itd);
 
-        for (auto itd=object->getDataFields().cbegin();itd!=object->getDataFields().cend();itd++) {
-            BaseData * d = (*itd);
-
-            if (d->isLinked())
-                component.SetAttribute(d->getName(), d->getLinkPath());
-            else {
-                if (! d->isModified()) continue;
-                if (d->hasOption(DataOption::NO_SAVE)) continue;
-                component.SetAttribute(d->getName(), d->getValueString());
-            }
+            component.SetAttribute(d->getName(), d->getValueString());
         }
 
+
+
+        //Do input links
+        for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
+            auto d = (*itd);
+            TiXmlElement inputLink("InputLink");
+
+            inputLink.SetAttribute("name", d->getName());
+
+            if(!(d->isConnected()))
+            {
+                inputLink.SetAttribute("linked","~");
+            }
+            else
+            {
+                BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
+                BaseDataLinkInOut* dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked());
+                if( dataNodePtr)
+                    inputLink.SetAttribute("linked",dataNodePtr->getName());
+                else if( dataLinkInOutPtr)
+                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
+                else
+                    inputLink.SetAttribute("linked","~");
+            }
+            component.InsertEndChild(inputLink);
+        }
+
+        //Do output links
+        for (auto itd=object->getOutputLinks().cbegin();itd!=object->getOutputLinks().cend();itd++) {
+            auto d = (*itd);
+            TiXmlElement inputLink("OutputLink");
+
+            inputLink.SetAttribute("name", d->getName());
+
+            if(!(d->isConnected()))
+            {
+                inputLink.SetAttribute("linked","~");
+            }
+            else
+            {
+                BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
+                if( dataNodePtr)
+                    inputLink.SetAttribute("linked",dataNodePtr->getName());
+                else
+                    inputLink.SetAttribute("linked","~");
+
+            }
+            component.InsertEndChild(inputLink);
+        }
+
+
+        //Do output links
+        for (auto itd=object->getInOutputLinks().cbegin();itd!=object->getInOutputLinks().cend();itd++) {
+            auto d = (*itd);
+            TiXmlElement inputLink("InOutLink");
+
+            inputLink.SetAttribute("name", d->getName());
+
+            if(!(d->isConnected()))
+            {
+                inputLink.SetAttribute("linked","~");
+            }
+            else
+            {
+                BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
+                BaseDataLinkInOut* dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked());
+                if( dataNodePtr)
+                    inputLink.SetAttribute("linked",dataNodePtr->getName());
+                else if( dataLinkInOutPtr)
+                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
+                else
+                    inputLink.SetAttribute("linked","~");
+
+            }
+            component.InsertEndChild(inputLink);
+        }
 
         node.InsertEndChild(component);
     }
@@ -171,11 +304,74 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     TiXmlDeclaration decl( "1.0", "", "" );
     xmlDoc.InsertEndChild(decl);
     xmlDoc.InsertEndChild(node);
-    if (! xmlDoc.SaveFile(filename)) return false;
+    if (! xmlDoc.SaveFile(filename))
+    {
+        std::cout << "WARNING : Failed to save xml file ! "<<std::endl;
+        return false;
+    }
 
+    std::cout << "INFO : xml saving complete ! "<<std::endl;
     ros2::flow::helper::FileRepository::setScenePath(filename);
-#endif
+
     return true;
+}
+
+
+bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
+{
+
+    std::cout << "Saving view in : " << filename << " ... " << std::endl;
+
+    TiXmlDocument xmlDoc;
+
+    TiXmlElement node("Node");
+
+
+    auto datas = ctx->getData();
+    auto tasks = ctx->getTasks();
+
+
+
+    //First we export datas
+    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+        BaseDataNode * object = *it;
+        TiXmlElement component("DataNode");
+        component.SetAttribute("name", object->getName());
+
+
+        for (auto itd=object->internalData().cbegin();itd!=object->internalData().cend();itd++) {
+            auto d = (*itd);
+
+//            component.SetAttribute(d->(), d->getValueString());
+        }
+
+        if (! object->getTemplateName().empty())
+            component.SetAttribute("template", object->getTemplateName().c_str());
+
+        component.SetAttribute("value",object->getValueString());
+
+        node.InsertEndChild(component);
+    }
+
+    //Then we export task
+    for (auto it=tasks.cbegin();it!=tasks.cend();it++)
+    {
+        TaskNode *object = *it;
+        TiXmlElement component(object->getClassName());
+
+    }
+
+
+    TiXmlDeclaration decl( "1.0", "", "" );
+    xmlDoc.InsertEndChild(decl);
+    xmlDoc.InsertEndChild(node);
+    if (! xmlDoc.SaveFile(filename))
+    {
+        std::cout << "WARNING : Failed to save view file ! "<<std::endl;
+        return false;
+    }
+
+    std::cout << "INFO : view saving complete ! "<<std::endl;
 }
 
 }

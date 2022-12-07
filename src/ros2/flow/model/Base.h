@@ -122,7 +122,6 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-
 protected:
     std::set<Listener*> m_listener;
 
@@ -298,7 +297,6 @@ public:
         return m_setParams;
     }
 
-    virtual void save(TiXmlElement & elmt) = 0;
 
 };
 

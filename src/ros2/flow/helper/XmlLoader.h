@@ -14,7 +14,12 @@ public:
 
     static bool loadXML(const std::string & fn, Context *ctx);
 
+    static bool loadView(const std::string & fn, Context* ctx);
+
+
     static bool saveXML(const std::string & fn,const Context* ctx);
+
+    static bool saveView(const std::string & fn,const Context* ctx);
 
 };
 
