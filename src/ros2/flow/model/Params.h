@@ -25,10 +25,10 @@ public:
     public:
         T m_value;
 
-        InitParams(BaseParameter * p, const std::string & name, const std::string & help, BaseNode * o)
+        InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o)
         : BaseParameter::InitParams(p,name,help,o) {}
 
-        InitParams(BaseParameter * p, T v, const std::string & name, const std::string & help, BaseNode * o)
+        InitParams(BaseParameter * p, T v, const std::string & name, const std::string & help, ParametricObject * o)
         : BaseParameter::InitParams(p,name,help,o)
         , m_value(v) {}
     };

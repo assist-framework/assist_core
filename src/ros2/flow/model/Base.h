@@ -30,22 +30,23 @@ public:
 	virtual const std::type_info& getTypeInfo() const = 0;
 };
 
-class BaseNode;
-
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
 ///
+
+class ParametricObject;
+
 class InternalDataContainer {
 public:
     class InternalData {
     public:
         virtual ~InternalData() {}
 
-        inline std::string getName() {
-            return helper::NameDecoder::decodeFullName(typeid(*this));
-        }
+		inline std::string getName() const {
+			return helper::NameDecoder::decodeClassName(typeid(*this));
+		}
     };
 
     template<class KEY,class CLASS = KEY>
@@ -165,15 +166,15 @@ public:
 ///
 class BaseParameter : virtual public BaseDataContainer {
 public:
-    BaseParameter(const std::string & name, const std::string & help, BaseNode * o);
+    BaseParameter(const std::string & name, const std::string & help, ParametricObject * o);
 
     class InitParams {
     public:
         const std::string m_name;
         const std::string m_help;
-        BaseNode * m_owner;
+		ParametricObject * m_owner;
 
-        InitParams(BaseParameter * p, const std::string & name, const std::string & help, BaseNode * o);
+        InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o);
     };
 
     std::string getName() const {
@@ -187,11 +188,8 @@ public:
 private:
     std::string m_name;
     std::string m_help;
-    BaseNode * m_owner;
-
+	ParametricObject * m_owner;
 };
-
-
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -221,28 +219,26 @@ protected:
 template<class T>
 class Params;
 
+
+
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode {
+class ParametricObject {
     friend class BaseData;
     friend class ObjectFactory;
 
 private:
     std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
 
-    std::string m_className;
-    std::string m_templateName;
-
 public:
 
-    virtual ~BaseNode() {}
+    virtual ~ParametricObject() {}
 
-    virtual void setName(const std::string & name) = 0;
+	virtual std::string getName() const = 0;
 
-    virtual std::string getName() const = 0;
 
-    inline void setAttribute(const char * name, const char * value) {
+	inline void setAttribute(const char * name, const char * value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             auto data = *it;
 
@@ -251,31 +247,8 @@ public:
                 return;
             }
         }
+	}
 
-        std::cerr << "Error the data " << name << " does not exist in " << getClassName() << std::endl;
-    }
-
-//    inline BaseParameter * findParams(const std::string & name) {
-//        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-//            BaseParameter * data = *it;
-
-//            if (data->getName() == name) return data;
-//        }
-
-//        return NULL;
-//    }
-
-//    inline const std::set<BaseParameter *> & getParams() const {
-//        return m_setParams;
-//    }
-
-    inline std::string getClassName() const {
-        return m_className;
-    }
-
-    inline std::string getTemplateName() const {
-        return m_templateName;
-    }
 
     template<class T>
     inline typename Params<T>::InitParams initParams(Params<T> * p, const T v, const char * name, const char * help) {
@@ -291,8 +264,6 @@ public:
 
     inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
 
-    virtual InternalDataContainer & internalData() = 0;
-
     const std::set<BaseParameter *> & getParams() {
         return m_setParams;
     }
@@ -300,6 +271,46 @@ public:
 
 };
 
+/// This is the main class for objects in the graph
+/// Nodes can have params but we still do not differentiate between datanode and tasknode
+///
+class BaseNode : public ParametricObject {
+    friend class BaseData;
+    friend class ObjectFactory;
+
+private:
+    std::string m_className;
+    std::string m_templateName;
+
+public:
+
+    virtual ~BaseNode() {}
+
+    virtual void setName(const std::string & name) = 0;
+
+    virtual std::string getName() const = 0;
+
+
+    inline std::string getClassName() const {
+        return m_className;
+    }
+
+    inline std::string getTemplateName() const {
+        return m_templateName;
+    }
+
+	virtual InternalDataContainer & internalData() = 0;
+
+};
+
+
+class InternalDataWithParams : public InternalDataContainer::InternalData, public ParametricObject
+{
+public:
+	virtual ~InternalDataWithParams() = default;
+	virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
+
+};
 
 //class Connectable {
 //public:

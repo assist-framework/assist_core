@@ -310,12 +310,45 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         return false;
     }
 
-    std::cout << "INFO : xml saving complete ! "<<std::endl;
+    std::cout << "Xml saving complete ! "<<std::endl;
     ros2::flow::helper::FileRepository::setScenePath(filename);
 
     return true;
 }
 
+bool saveNodeInternalData(BaseNode * node ,TiXmlElement& globalXmlElem,TiXmlElement& currXmlElem)
+{
+
+	currXmlElem.SetAttribute("name", node->getName());
+
+	bool hasParametricInternalData = false;
+
+	for (auto itd=node->internalData().cbegin();itd!=node->internalData().cend();itd++)
+	{
+		std::shared_ptr<InternalDataContainer::InternalData> d = (*itd).second;
+
+		InternalDataWithParams *intDataWithParams = dynamic_cast<InternalDataWithParams *>(d.get());
+
+		if (intDataWithParams)
+		{
+			hasParametricInternalData = true;
+
+			TiXmlElement internalDataXml(intDataWithParams->getName());
+
+			for (auto itdp = intDataWithParams->getParams().cbegin(); itdp != intDataWithParams->getParams().cend(); itdp++)
+				internalDataXml.SetAttribute((*itdp)->getName(), (*itdp)->getValueString());
+
+			currXmlElem.InsertEndChild(internalDataXml);
+		}
+
+
+	}
+	if(hasParametricInternalData)
+	{
+		globalXmlElem.InsertEndChild(currXmlElem);
+	}
+	return hasParametricInternalData;
+}
 
 bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 {
@@ -333,32 +366,16 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 
 
     //First we export datas
-    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-        BaseDataNode * object = *it;
-        TiXmlElement component("DataNode");
-        component.SetAttribute("name", object->getName());
-
-
-        for (auto itd=object->internalData().cbegin();itd!=object->internalData().cend();itd++) {
-            auto d = (*itd);
-
-//            component.SetAttribute(d->(), d->getValueString());
-        }
-
-        if (! object->getTemplateName().empty())
-            component.SetAttribute("template", object->getTemplateName().c_str());
-
-        component.SetAttribute("value",object->getValueString());
-
-        node.InsertEndChild(component);
-    }
-
+    for (auto it=datas.cbegin();it!=datas.cend();it++)
+	{
+		TiXmlElement elem("DataNode");
+		saveNodeInternalData((*it) ,node,elem);
+	}
     //Then we export task
     for (auto it=tasks.cbegin();it!=tasks.cend();it++)
     {
-        TaskNode *object = *it;
-        TiXmlElement component(object->getClassName());
-
+		TiXmlElement elem((*it)->getClassName());
+		saveNodeInternalData((*it) ,node,elem);
     }
 
 
@@ -371,7 +388,9 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
         return false;
     }
 
-    std::cout << "INFO : view saving complete ! "<<std::endl;
+    std::cout << "View saving complete ! "<<std::endl;
+
+	return true;
 }
 
 }

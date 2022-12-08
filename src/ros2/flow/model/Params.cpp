@@ -2,7 +2,7 @@
 
 namespace ros2::flow {
 
-BaseParameter::BaseParameter(const std::string & name, const std::string & help, BaseNode * o)
+BaseParameter::BaseParameter(const std::string & name, const std::string & help, ParametricObject * o)
 : m_name(name)
 , m_help(help)
 , m_owner(o) {
