@@ -42,8 +42,6 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         }
     }
 
-    std::map<ros2::flow::BaseDataLink *, std::string> linkToCreate;
-
     //First pass (creation of every node)
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
     {
@@ -158,11 +156,44 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         }
     }
 
-    return true;
+    return loadView(filename + ".view",ctx);
 }
 
 bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 {
+
+	TiXmlDocument doc;
+	if (!doc.LoadFile(filename)) {
+		std::cout << "cannot parse view filename = " << filename << std::endl;
+		return false;
+	}
+
+	ros2::flow::helper::FileRepository::setScenePath(filename);
+
+	TiXmlElement * rootElement = doc.RootElement ();
+	//Last pass to initialize the datas
+	for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+	{
+		if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+		if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+		{
+			std::string dataName = std::string( e->Attribute("name"));
+
+			flow::BaseDataNode* dataNode = getObjectFromName(dataName,ctx->getData());
+			dataNode->internalData().setXmlElements(*e);
+		}
+		else //Task node
+		{
+			std::string dataName = std::string( e->Attribute("name"));
+
+			TaskNode * task = getObjectFromName(dataName,ctx->getTasks()) ;
+			task->internalData().setXmlElements(*e);
+
+		}
+
+	}
+
+	return true;
 
 }
 
@@ -235,11 +266,11 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             }
             else
             {
-                BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
-                BaseDataLinkInOut* dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked());
-                if( dataNodePtr)
+                BaseDataNode* dataNodePtr;
+                BaseDataLinkInOut* dataLinkInOutPtr;
+                if( dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if( dataLinkInOutPtr)
+                else if( dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked())) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
                 else
                     inputLink.SetAttribute("linked","~");
@@ -284,11 +315,11 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             }
             else
             {
-                BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
-                BaseDataLinkInOut* dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked());
-                if( dataNodePtr)
+                BaseDataNode* dataNodePtr;
+                BaseDataLinkInOut* dataLinkInOutPtr;
+                if( dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()) ) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if( dataLinkInOutPtr)
+                else if( dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()) ) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
                 else
                     inputLink.SetAttribute("linked","~");

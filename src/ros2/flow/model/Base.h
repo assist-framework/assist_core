@@ -38,6 +38,7 @@ public:
 
 class ParametricObject;
 
+
 class InternalDataContainer {
 public:
     class InternalData {
@@ -47,7 +48,12 @@ public:
 		inline std::string getName() const {
 			return helper::NameDecoder::decodeClassName(typeid(*this));
 		}
+
+
     };
+
+	InternalDataContainer() : m_loadedXMLElements("none") {}
+
 
     template<class KEY,class CLASS = KEY>
     inline CLASS * get() {
@@ -77,6 +83,18 @@ public:
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) {
             CLASS * ptr = new CLASS(args...);
+
+			//Find if internal data has already been loaded from view file
+			ParametricObject*  po;
+			if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
+			{
+				TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
+				if (loadedInternalData)
+				{
+					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
+						po->setAttribute(attr->Name(), attr->Value());
+				}
+			}
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
@@ -90,7 +108,11 @@ public:
 
     std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() { return m_internalData.cend(); }
 
+	inline void setXmlElements(TiXmlElement& elem) { m_loadedXMLElements = elem; }
+
 private:
+
+	TiXmlElement m_loadedXMLElements;
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
 
@@ -238,7 +260,7 @@ public:
 	virtual std::string getName() const = 0;
 
 
-	inline void setAttribute(const char * name, const char * value) {
+	virtual inline void setAttribute(const char * name, const char * value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             auto data = *it;
 
