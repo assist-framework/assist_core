@@ -124,12 +124,16 @@ public:
     inline BaseDataContainer * getLinked() const { return m_link; }
 
     inline bool canConnect(BaseDataContainer * l) {
-        return dynamic_cast<DataNode<T>*>(l);
-    }
+		return utils::canCast<T>(l->getTypeInfo());
+	}
 
-    inline void connect(BaseDataContainer * l) override {
-        m_link = dynamic_cast<DataNode<T>*>(l);
-        m_link->addListener(this);
+	void connect(BaseDataContainer * l) override {
+		disconnect();
+
+		m_link = dynamic_cast<DataNode<T> *>(l);
+
+		if (m_link)
+			m_link->addListener(this);
     }
 
     void disconnect() override {
@@ -235,7 +239,7 @@ protected:
 
 
 template<class T>
-class DataLinkInOut : public virtual BaseTConnectable<T>, public virtual BaseDataLinkInOut   {
+class DataLinkInOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkInOut   {
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)

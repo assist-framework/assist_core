@@ -168,8 +168,6 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 		return false;
 	}
 
-	ros2::flow::helper::FileRepository::setScenePath(filename);
-
 	TiXmlElement * rootElement = doc.RootElement ();
 	//Last pass to initialize the datas
 	for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
