@@ -21,6 +21,16 @@
 
 namespace ros2::flow {
 
+
+//Forward declarations
+
+class InternalDataContainer;
+class ParametricObject;
+
+template<class T>
+class Params;
+
+
 class Base
 {
 public:
@@ -30,15 +40,128 @@ public:
 	virtual const std::type_info& getTypeInfo() const = 0;
 };
 
+/// This is a generic class from which inherits all classes that own data (params, datanode,...)
+/// This is essentially to get a common parent type in order to create component from the factory
+///
+class BaseDataContainer : public virtual Base {
+public:
+
+	class Listener {
+	public:
+		virtual void notify_data_change() = 0;
+	};
+
+	virtual std::string getValueString() const = 0;
+
+	virtual void setValueString(const char * str) = 0;
+
+	virtual ~BaseDataContainer(){}
+
+	inline void addListener(Listener * l) { m_listener.insert(l); }
+
+	inline void delListener(Listener * l) { m_listener.erase(l); }
+
+	virtual void endEdit() {
+		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
+			(*it)->notify_data_change();
+	}
+
+	virtual InternalDataContainer & internalData() = 0;
+
+protected:
+	std::set<Listener*> m_listener;
+
+};
+
+/// Base class to access internal parameter of a node
+/// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
+/// It also inherits from BaseData so that the widget factory can create the associated widget
+///
+class BaseParameter : virtual public BaseDataContainer {
+public:
+	BaseParameter(const std::string & name, const std::string & help, ParametricObject * o);
+
+	class InitParams {
+	public:
+		const std::string m_name;
+		const std::string m_help;
+		ParametricObject * m_owner;
+
+		InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o);
+	};
+
+	std::string getName() const {
+		return m_name;
+	}
+
+	std::string getHelp() const {
+		return m_help;
+	}
+
+private:
+	std::string m_name;
+	std::string m_help;
+	ParametricObject * m_owner;
+};
+
+
+
+/// This is the main class for objects in the graph
+/// Nodes can have params but we still do not differentiate between datanode and tasknode
+///
+class ParametricObject {
+	friend class BaseData;
+	friend class ObjectFactory;
+
+private:
+	std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
+
+public:
+
+	virtual ~ParametricObject() {}
+
+	virtual std::string getName() const = 0;
+
+
+	virtual inline void setAttribute(const char * name, const char * value) {
+		for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
+			auto data = *it;
+
+			if (data->getName() == std::string(name)) {
+				data->setValueString(value);
+				return;
+			}
+		}
+	}
+
+
+	template<class T>
+	inline typename Params<T>::InitParams initParams(Params<T> * p, const T v, const char * name, const char * help) {
+		return typename Params<T>::InitParams(p,v,name,help,this);
+	}
+
+	template<class T>
+	inline typename Params<T>::InitParams initParams(Params<T> * p, const char * name, const char * help) {
+		return typename Params<T>::InitParams(p,name,help,this);
+	}
+
+	inline void registerParam(BaseParameter * p) { m_setParams.insert(p); }
+
+	inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
+
+	const std::set<BaseParameter *> & getParams() {
+		return m_setParams;
+	}
+
+
+};
+
+
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
 ///
-
-class ParametricObject;
-
-
 class InternalDataContainer {
 public:
     class InternalData {
@@ -117,38 +240,6 @@ private:
 };
 
 
-/// This is a generic class from which inherits all classes that own data (params, datanode,...)
-/// This is essentially to get a common parent type in order to create component from the factory
-///
-class BaseDataContainer : public virtual Base {
-public:
-
-    class Listener {
-    public:
-        virtual void notify_data_change() = 0;
-    };
-
-    virtual std::string getValueString() const = 0;
-
-    virtual void setValueString(const char * str) = 0;
-
-    virtual ~BaseDataContainer(){}
-
-    inline void addListener(Listener * l) { m_listener.insert(l); }
-
-    inline void delListener(Listener * l) { m_listener.erase(l); }
-
-    virtual void endEdit() {
-        for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
-            (*it)->notify_data_change();
-    }
-
-    virtual InternalDataContainer & internalData() = 0;
-
-protected:
-    std::set<Listener*> m_listener;
-
-};
 
 template<class T>
 class BaseTConnectable : virtual public BaseDataContainer
@@ -182,36 +273,6 @@ public:
 
 };
 
-	/// Base class to access internal parameter of a node
-/// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
-/// It also inherits from BaseData so that the widget factory can create the associated widget
-///
-class BaseParameter : virtual public BaseDataContainer {
-public:
-    BaseParameter(const std::string & name, const std::string & help, ParametricObject * o);
-
-    class InitParams {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-		ParametricObject * m_owner;
-
-        InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o);
-    };
-
-    std::string getName() const {
-        return m_name;
-    }
-
-    std::string getHelp() const {
-        return m_help;
-    }
-
-private:
-    std::string m_name;
-    std::string m_help;
-	ParametricObject * m_owner;
-};
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -238,60 +299,6 @@ protected:
     T m_value;
 };
 
-template<class T>
-class Params;
-
-
-
-/// This is the main class for objects in the graph
-/// Nodes can have params but we still do not differentiate between datanode and tasknode
-///
-class ParametricObject {
-    friend class BaseData;
-    friend class ObjectFactory;
-
-private:
-    std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
-
-public:
-
-    virtual ~ParametricObject() {}
-
-	virtual std::string getName() const = 0;
-
-
-	virtual inline void setAttribute(const char * name, const char * value) {
-        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-            auto data = *it;
-
-            if (data->getName() == std::string(name)) {
-                data->setValueString(value);
-                return;
-            }
-        }
-	}
-
-
-    template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * p, const T v, const char * name, const char * help) {
-        return typename Params<T>::InitParams(p,v,name,help,this);
-    }
-
-    template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * p, const char * name, const char * help) {
-        return typename Params<T>::InitParams(p,name,help,this);
-    }
-
-    inline void registerParam(BaseParameter * p) { m_setParams.insert(p); }
-
-    inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
-
-    const std::set<BaseParameter *> & getParams() {
-        return m_setParams;
-    }
-
-
-};
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
@@ -333,27 +340,6 @@ public:
 	virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
 
 };
-
-//class Connectable {
-//public:
-//
-//    virtual ~Connectable() {}
-//
-//    virtual InternalDataContainer & internalData() = 0;
-//
-//    virtual const std::type_info & getTypeInfo() const = 0;
-//};
-
-//template<class T>
-//class ConnectableT : public  BaseTDataContainer<T> {
-//public:
-//
-//	ConnectableT() : BaseTDataContainer(T()) {}
-//
-//	ConnectableT(const T & v) : BaseTDataContainer(v) {}
-//
-//};
-
 
 class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
 public:
