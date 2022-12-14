@@ -184,6 +184,7 @@ public:
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) return NULL;
         return reinterpret_cast<CLASS*>(it->second.get());
+//        return dynamic_cast<CLASS*>(it->second.get());
     }
 
     template<class T>
@@ -208,20 +209,20 @@ public:
             CLASS * ptr = new CLASS(args...);
 
 			//Find if internal data has already been loaded from view file
-//			ParametricObject*  po;
-//			if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
-//			{
-//				TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
-//				if (loadedInternalData)
-//				{
-//					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
-//						po->setAttribute(attr->Name(), attr->Value());
-//				}
-//			}
-//            m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+			ParametricObject*  po;
+			if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
+			{
+				TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
+				if (loadedInternalData)
+				{
+					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
+						po->setAttribute(attr->Name(), attr->Value());
+				}
+			}
+            m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
-
+//		return dynamic_cast<CLASS*>(it->second.get());
         return reinterpret_cast<CLASS*>(it->second.get());
     }
 
