@@ -110,11 +110,7 @@ private:
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
 class ParametricObject {
-	friend class BaseData;
 	friend class ObjectFactory;
-
-private:
-	std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
 
 public:
 
@@ -153,6 +149,8 @@ public:
 		return m_setParams;
 	}
 
+private:
+    std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
 
 };
 
@@ -208,11 +206,12 @@ public:
         if (it==m_internalData.cend()) {
             CLASS * ptr = new CLASS(args...);
 
-			//Find if internal data has already been loaded from view file
+
+            //Find if internal data has already been loaded from view file
 			ParametricObject*  po;
 			if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
 			{
-				TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
+              TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
 				if (loadedInternalData)
 				{
 					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
@@ -305,16 +304,12 @@ protected:
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
 class BaseNode : public ParametricObject {
-    friend class BaseData;
     friend class ObjectFactory;
 
-private:
-    std::string m_className;
-    std::string m_templateName;
 
 public:
 
-    virtual ~BaseNode() {}
+    virtual ~BaseNode() = default;
 
     virtual void setName(const std::string & name) = 0;
 
@@ -331,6 +326,11 @@ public:
 
 	virtual InternalDataContainer & internalData() = 0;
 
+
+private:
+    std::string m_className;
+    std::string m_templateName;
+
 };
 
 
@@ -342,10 +342,11 @@ public:
 
 };
 
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer
+{
 public:
 
-    virtual ~BaseDataNode() {}
+    virtual ~BaseDataNode() = default;
 
     virtual InternalDataContainer & internalData() = 0;
 
