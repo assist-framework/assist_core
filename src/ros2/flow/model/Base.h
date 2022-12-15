@@ -51,11 +51,13 @@ public:
 		virtual void notify_data_change() = 0;
 	};
 
+	BaseDataContainer() = default;
+
+	virtual ~BaseDataContainer(){}
+
 	virtual std::string getValueString() const = 0;
 
 	virtual void setValueString(const char * str) = 0;
-
-	virtual ~BaseDataContainer(){}
 
 	inline void addListener(Listener * l) { m_listener.insert(l); }
 
@@ -65,6 +67,8 @@ public:
 		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
 			(*it)->notify_data_change();
 	}
+
+	virtual void * getValueVoid() = 0;
 
 	virtual InternalDataContainer & internalData() = 0;
 
@@ -114,6 +118,7 @@ class ParametricObject {
 
 public:
 
+	ParametricObject() = default;
 	virtual ~ParametricObject() {}
 
 	virtual std::string getName() const = 0;
@@ -164,6 +169,7 @@ class InternalDataContainer {
 public:
     class InternalData {
     public:
+		InternalData() = default;
         virtual ~InternalData() {}
 
 		inline std::string getName() const {
@@ -285,6 +291,7 @@ public:
 
     BaseTDataContainer(const T & v) : m_value(v) {}
 
+	virtual ~BaseTDataContainer() = default;
 
 	virtual inline T & beginEdit() override  { return m_value; }
 
@@ -294,6 +301,12 @@ public:
         beginEdit() = v;
 		BaseDataContainer::endEdit();
     }
+
+	virtual void * getValueVoid()
+	{
+		return (void*) &m_value;
+	}
+
 
 protected:
     T m_value;
@@ -308,6 +321,7 @@ class BaseNode : public ParametricObject {
 
 
 public:
+	BaseNode() = default;
 
     virtual ~BaseNode() = default;
 
@@ -337,7 +351,10 @@ private:
 class InternalDataWithParams : public InternalDataContainer::InternalData, public ParametricObject
 {
 public:
+	InternalDataWithParams() = default;
+
 	virtual ~InternalDataWithParams() = default;
+
 	virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
 
 };
@@ -345,6 +362,7 @@ public:
 class BaseDataNode : public BaseNode, virtual public BaseDataContainer
 {
 public:
+	BaseDataNode() = default;
 
     virtual ~BaseDataNode() = default;
 

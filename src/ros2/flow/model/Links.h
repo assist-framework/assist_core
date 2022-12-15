@@ -265,7 +265,7 @@ public:
     void connect(BaseDataContainer * l) override {
         disconnect();
 
-        m_link = dynamic_cast<BaseTConnectable<T> *>(l);
+        m_link = l;
 
         if (m_link)
             m_link->addListener(this);
@@ -297,16 +297,23 @@ public:
         return m_link;
     }
 
-    const BaseTConnectable<T>* operator->() {
-        return m_link;
+    const DataLinkInOut<T>* operator->() {
+        return this;
     }
 
+	virtual void * getValueVoid()
+	{
+		return m_link->getValueVoid();
+	}
+
+
 	virtual inline T & beginEdit() override {
-		return m_link->beginEdit();
+
+		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
     virtual inline const T & getValue() const override {
-        return m_link->getValue();
+        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
 	virtual inline void setValue(const T & v) override {
@@ -315,7 +322,7 @@ public:
 	}
 
 private:
-	BaseTConnectable<T>* m_link;
+	BaseDataContainer* m_link;
 };
 
 
