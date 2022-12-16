@@ -49,6 +49,9 @@ public:
         }
     }
 
+
+	void notify_data_deleted() {}
+
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
     }

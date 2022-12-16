@@ -49,11 +49,16 @@ public:
 	class Listener {
 	public:
 		virtual void notify_data_change() = 0;
+		virtual void notify_data_deleted() = 0;
 	};
 
 	BaseDataContainer() = default;
 
-	virtual ~BaseDataContainer(){}
+	virtual ~BaseDataContainer()
+	{
+		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
+			(*it)->notify_data_deleted();
+	}
 
 	virtual std::string getValueString() const = 0;
 

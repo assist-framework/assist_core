@@ -74,6 +74,8 @@ public:
 
     virtual void disconnect() = 0;
 
+    virtual void linkDeleted() = 0;
+
     virtual bool isSatisfied() const = 0;
 
     inline LinkOption::LINK_OPTION getOption() { return m_option; }
@@ -105,7 +107,10 @@ public:
     : BaseDataLink(init) {}
 
     void notify_data_change() override;
-
+	void notify_data_deleted() override
+	{
+		linkDeleted();
+	}
 protected:
     void notify_task();
 };
@@ -119,7 +124,10 @@ public:
         init.registerInputLink(this);
     }
 
-    virtual ~DataLinkIn() {}
+    virtual ~DataLinkIn()
+	{
+		disconnect();//Make sure the connected data forgets about me
+	}
 
     inline BaseDataContainer * getLinked() const { return m_link; }
 
@@ -145,6 +153,10 @@ public:
         notify_task();
     }
 
+    void linkDeleted() override {
+        m_link = NULL;
+	}
+
     bool isSatisfied() const {
         if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
         return true;
@@ -163,11 +175,17 @@ private:
 	DataNode<T> * m_link;
 };
 
-class BaseDataLinkOut : public BaseDataLink {
+class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
 public:
 
     BaseDataLinkOut(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
+
+	void notify_data_change() override {};
+	void notify_data_deleted() override
+	{
+		linkDeleted();
+	}
 
 };
 
@@ -180,7 +198,10 @@ public:
         init.registerOutputLink(this);
     }
 
-    virtual ~DataLinkOut() {}
+    virtual ~DataLinkOut()
+	{
+		disconnect();//Make sure the connected data forgets about me
+	}
 
     bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
@@ -188,6 +209,9 @@ public:
 
     void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
+
+		if (m_link)
+			m_link->addListener(this);
     }
 
     bool isSatisfied() const {
@@ -196,8 +220,15 @@ public:
     }
 
     void disconnect() override {
-        m_link = NULL;
+		if (m_link)
+			m_link->delListener(this);
+
+		m_link = NULL;
     }
+
+	void linkDeleted() override {
+		m_link = NULL;
+	}
 
     bool isConnected() override {
         return m_link != NULL;
@@ -231,6 +262,11 @@ public:
         BaseDataContainer::endEdit();
     };
 
+	void notify_data_deleted() override
+	{
+		linkDeleted();
+	}
+
 
 protected:
     void notify_task();
@@ -251,7 +287,10 @@ public:
     }
 
 
-    virtual ~DataLinkInOut() {}
+    virtual ~DataLinkInOut()
+	{
+		disconnect(); //Make sure the connected data forgets about me
+	}
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -289,6 +328,10 @@ public:
         m_link = NULL;
     }
 
+	void linkDeleted() override {
+		m_link = NULL;
+	}
+
     bool isConnected() override {
         return m_link != NULL;
     }
@@ -318,7 +361,6 @@ public:
 
 	virtual inline void setValue(const T & v) override {
 		beginEdit() = v;
-        endEdit();
 	}
 
 private:
