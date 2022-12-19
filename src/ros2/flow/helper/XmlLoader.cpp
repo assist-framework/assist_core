@@ -111,12 +111,14 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
                 if(dataLinkIn) //If it is an input link
                 {
                     flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
-                    if(dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
+//					std::cout<<"Connecting InLink "<<task->getName()<<"."<<l->Attribute("name")<<" to "<<linked<<" which has been found at the adress "<<dataNode<<std::endl;
+                    if(dataNode && dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
                 }
                 else if(dataLinkOut) //If it is an output link
                 {
                     flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
-                    if(dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
+//					std::cout<<"Connecting OutLink "<<task->getName()<<"."<<l->Attribute("name")<<" to "<<linked<<" which has been found at the adress "<<dataNode<<std::endl;
+                    if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
                 }
                 else if(dataLinkInOut) //If it is an inout link
                 {
@@ -127,16 +129,16 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
                         if(taskTo)
                         {
                             BaseDataLinkInOut* dataLinkInOut_To =  getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
-                            if(dataLinkInOut)
-                            {
-                                if(dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
-                            }
+//							std::cout<<"Connecting InOutLink "<<task->getName()<<"."<<l->Attribute("name")<<" to "<<linked<<" which has been found at the adress "<<dataLinkInOut<<std::endl;
+							if(dataLinkInOut && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
+
                         }
                     }
                     else //If the linked node is a data
                     {
                         flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData());
-                        if(dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
+//						std::cout<<"Connecting InOutLink "<<task->getName()<<"."<<l->Attribute("name")<<" to "<<linked<<" which has been found at the adress "<<dataNode<<std::endl;
+						if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
                     }
                 }
             }
