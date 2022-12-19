@@ -253,31 +253,50 @@ private:
 
 
 template<class T>
-class BaseTConnectable : virtual public BaseDataContainer
+class ReadableT : virtual public BaseDataContainer
 {
 public:
 
-	BaseTConnectable() = default;
+	ReadableT() = default;
 
-	virtual ~BaseTConnectable() = default;
-
-	virtual inline T & beginEdit()  = 0 ;
+	virtual ~ReadableT() = default;
 
 	virtual inline const T & getValue() const = 0 ;
 
+	virtual std::string getValueString() const override {
+		std::ostringstream ss;
+		ss << getValue();
+		return ss.str();
+	}
+
+
+	virtual void setValueString(const char * v) override {};
+
+
+//	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
+};
+
+
+template<class T>
+class WritableT : virtual public ReadableT<T>
+{
+public:
+
+	WritableT() = default;
+
+	virtual ~WritableT() = default;
+
+	virtual inline T & beginEdit()  = 0 ;
+
 	virtual inline void setValue(const T & v) = 0;
 
-	void setValueString(const char * v) override {
+
+	virtual void setValueString(const char * v) override {
 		std::string line(v);
 		std::stringstream ss(line);
 		ss >> beginEdit();
 		BaseDataContainer::endEdit();
-	}
-
-	std::string getValueString() const override {
-		std::ostringstream ss;
-		ss << getValue();
-		return ss.str();
 	}
 
 //	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -289,7 +308,7 @@ public:
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public BaseTConnectable<T> {
+class BaseTDataContainer : virtual public WritableT<T> {
 public:
 
     BaseTDataContainer() : m_value( T() ) {}

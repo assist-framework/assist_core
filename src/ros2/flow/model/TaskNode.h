@@ -143,6 +143,10 @@ public:
             if (! (*it)->isSatisfied()) return;
         }
 
+		for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
+            if (! (*it)->isSatisfied()) return;
+        }
+
         m_last_notified_link = l;
         helper::AdvancedTimer::stepBegin(this->getName());
         execute();

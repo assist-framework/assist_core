@@ -9,11 +9,13 @@ void BaseDataLinkIn::notify_data_change() {
 }
 
 void BaseDataLinkIn::notify_task() {
+	if(hasOption(LinkOption::NO_CALLBACK)) return;
     m_owner->notify_link(this);
 }
 
 void BaseDataLinkInOut::notify_task() {
-    m_owner->notify_link(this);
+	if(hasOption(LinkOption::NO_CALLBACK)) return;
+	m_owner->notify_link(this);
 }
 
 void BaseDataLink::InitLink::registerInputLink(BaseDataLinkIn * l) const {

@@ -22,7 +22,14 @@ public:
 
     typedef enum {
         REQUIRED = 1<<0,
+        NO_CALLBACK = 1<<1,
     } LINK_OPTION;
+
+	friend LINK_OPTION operator| (const LinkOption::LINK_OPTION first, const LinkOption::LINK_OPTION second)
+	{
+		return (LinkOption::LINK_OPTION) ((int) first | (int) second);
+	}
+
 };
 
 class TaskNode;
@@ -83,7 +90,7 @@ public:
     inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
 
     inline void addOption(LinkOption::LINK_OPTION op) {
-        m_option = (LinkOption::LINK_OPTION) ((int) m_option | (int) op);
+        m_option =  m_option | op;
     }
 
     inline bool hasOption(LinkOption::LINK_OPTION op) const { return m_option & op; }
@@ -101,12 +108,15 @@ protected:
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener {
+class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
 public:
     BaseDataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
 
-    void notify_data_change() override;
+	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
+
+
+	void notify_data_change() override;
 	void notify_data_deleted() override
 	{
 		linkDeleted();
@@ -116,7 +126,7 @@ protected:
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn {
+class DataLinkIn : public virtual ReadableT<T>, public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLinkIn(init)
@@ -138,7 +148,7 @@ public:
 	void connect(BaseDataContainer * l) override {
 		disconnect();
 
-		m_link = dynamic_cast<DataNode<T> *>(l);
+		m_link = l;
 
 		if (m_link)
 			m_link->addListener(this);
@@ -167,12 +177,24 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    const DataNode<T>* operator->() {
-        return m_link;
+    const DataLinkIn<T>* operator->() {
+        return this;
     }
 
+	virtual void * getValueVoid()
+	{
+		return m_link->getValueVoid();
+	}
+
+
+	virtual inline const T & getValue() const override {
+		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+	}
+
+
 private:
-	DataNode<T> * m_link;
+
+	BaseDataContainer * m_link;
 };
 
 class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
@@ -275,7 +297,7 @@ protected:
 
 
 template<class T>
-class DataLinkInOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkInOut   {
+class DataLinkInOut : public virtual WritableT<T>, public virtual BaseDataLinkInOut   {
 public:
 
     DataLinkInOut(const BaseDataLink::InitLink & init)
@@ -311,11 +333,11 @@ public:
     }
 
     bool isSatisfied() const {
-		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && m_link != NULL);
+		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && (m_link != NULL));
 
 		if(!satisfied) return false;
 
-		DataLinkInOut<T> * linkPointer = dynamic_cast<DataLinkInOut<T>*> (m_link);
+		BaseDataLink * linkPointer = dynamic_cast<BaseDataLink*> (m_link);
 		if(linkPointer) //If it is a link, check if it itself connected
 			satisfied &= linkPointer->isSatisfied();
         return satisfied;
@@ -340,7 +362,7 @@ public:
         return m_link;
     }
 
-    const DataLinkInOut<T>* operator->() {
+    DataLinkInOut<T>* operator->() {
         return this;
     }
 
