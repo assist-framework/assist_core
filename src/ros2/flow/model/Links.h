@@ -63,7 +63,8 @@ public:
     BaseDataLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner) {}
+    , m_owner(init.m_owner)
+	, m_option((LinkOption::LINK_OPTION)  0){}
 
     virtual ~BaseDataLink() {}
 
