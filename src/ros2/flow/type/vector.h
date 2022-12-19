@@ -18,10 +18,12 @@ inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
 {
 	std::vector<T> tempVec;
 	T tempVal;
+
 	while (!in.eof())
 	{
 		in >> tempVal;
-		tempVec.push_back(tempVal);
+		if(!in.fail())
+			tempVec.push_back(tempVal);
 	}
 	v = tempVec;
     return in;
@@ -31,8 +33,13 @@ inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
 template<class T>
 inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
 {
-    for (unsigned i=0;i<v.size();i++) out << v[i] << " ";
-    return out;
+	for (unsigned i=0;i<v.size();i++)
+	{
+		out << v[i] ;
+		if(i<(v.size()-1))
+			out << " ";
+	}
+	return out;
 }
 
 }
