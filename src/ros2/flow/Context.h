@@ -11,6 +11,8 @@ class Context;
 
 typedef typename std::function<void(Context *)> CustomPluginMethods;
 
+
+
 class Context {
 public:
 
@@ -80,7 +82,7 @@ public:
         return obj;
     }
 
-	void addCustomMethod(std::string& tn, CustomPluginMethods& method) {
+	void addCustomMethod(std::string tn, CustomPluginMethods& method) {
 		auto it = m_customPlugin.find(tn);
 		if (it == m_customPlugin.cend())
 		{
@@ -92,6 +94,8 @@ public:
 		}
 	}
 
+	virtual InternalDataContainer & internalData() { return m_internalDatas; };
+
 
 private:
     Context() {}
@@ -99,6 +103,8 @@ private:
     std::set<BaseDataNode* > m_data;
     std::set<TaskNode* > m_tasks;
 	std::map<std::string,CustomPluginMethods> m_customPlugin;
+
+	InternalDataContainer m_internalDatas;
 
     void addObject(BaseNode * obj) {
         if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj)) {
