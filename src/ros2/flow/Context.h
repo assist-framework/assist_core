@@ -6,13 +6,6 @@
 #include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::flow {
-
-class Context;
-
-typedef typename std::function<void(Context *)> CustomPluginMethods;
-
-
-
 class Context {
 public:
 
@@ -37,11 +30,6 @@ public:
         delete tn;
     }
 
-	void delCustomMethod(std::string& tn) {
-		auto it = m_customPlugin.find(tn);
-		if (it == m_customPlugin.cend()) return;
-		m_customPlugin.erase(it);
-	}
 
     BaseNode * findObject(std::string name) {
         for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
@@ -68,7 +56,6 @@ public:
 
     const std::set<TaskNode *> & getTasks() const { return m_tasks; }
 
-    const std::map<std::string,CustomPluginMethods>  & getCustomPluginMethods() const { return m_customPlugin; }
 
     BaseNode * createObject(BaseObjectDescription* arg) {
         BaseNode * obj = flow::ObjectFactory::getInstance()->createObject(arg);
@@ -82,17 +69,6 @@ public:
         return obj;
     }
 
-	void addCustomMethod(std::string tn, CustomPluginMethods& method) {
-		auto it = m_customPlugin.find(tn);
-		if (it == m_customPlugin.cend())
-		{
-			m_customPlugin.insert(std::make_pair(tn,method));
-		}
-		else
-		{
-			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
-		}
-	}
 
 	virtual InternalDataContainer & internalData() { return m_internalDatas; };
 
@@ -102,7 +78,6 @@ private:
 
     std::set<BaseDataNode* > m_data;
     std::set<TaskNode* > m_tasks;
-	std::map<std::string,CustomPluginMethods> m_customPlugin;
 
 	InternalDataContainer m_internalDatas;
 
