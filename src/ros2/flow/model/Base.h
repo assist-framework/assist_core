@@ -238,9 +238,9 @@ public:
 
     unsigned size() const { return m_internalData.size(); }
 
-    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() { return m_internalData.cbegin(); }
+    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() const { return m_internalData.cbegin(); }
 
-    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() { return m_internalData.cend(); }
+    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
 
 	inline void setXmlElements(TiXmlElement& elem) { m_loadedXMLElements = elem; }
 

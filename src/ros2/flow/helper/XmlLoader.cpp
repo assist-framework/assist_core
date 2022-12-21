@@ -175,7 +175,12 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 	for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
 	{
 		if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-		if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+
+		if (std::string(e->Value()) == std::string("Context")) //Context
+		{
+			ctx->internalData().setXmlElements(*e);
+		}
+		else if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
 		{
 			std::string dataName = std::string( e->Attribute("name"));
 
@@ -218,6 +223,8 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         plugin.SetAttribute("plugin",it->c_str());
         node.InsertEndChild(plugin);
     }
+
+
 
     //First we export datas
     for (auto it=datas.cbegin();it!=datas.cend();it++) {
@@ -347,14 +354,13 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     return true;
 }
 
-bool saveNodeInternalData(BaseNode * node ,TiXmlElement& globalXmlElem,TiXmlElement& currXmlElem)
+bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globalXmlElem,TiXmlElement& currXmlElem)
 {
 
-	currXmlElem.SetAttribute("name", node->getName());
 
 	bool hasParametricInternalData = false;
 
-	for (auto itd=node->internalData().cbegin();itd!=node->internalData().cend();itd++)
+	for (auto itd=IDC.cbegin();itd!=IDC.cend();itd++)
 	{
 		std::shared_ptr<InternalDataContainer::InternalData> d = (*itd).second;
 
@@ -394,19 +400,26 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
     auto datas = ctx->getData();
     auto tasks = ctx->getTasks();
 
+	//Save context
+	TiXmlElement elem("Context");
+	saveNodeInternalData(ctx->internalData() ,node,elem);
 
 
     //First we export datas
     for (auto it=datas.cbegin();it!=datas.cend();it++)
 	{
 		TiXmlElement elem("DataNode");
-		saveNodeInternalData((*it) ,node,elem);
+		elem.SetAttribute("name", (*it)->getName());
+
+		saveNodeInternalData((*it)->internalData() ,node,elem);
 	}
     //Then we export task
     for (auto it=tasks.cbegin();it!=tasks.cend();it++)
     {
 		TiXmlElement elem((*it)->getClassName());
-		saveNodeInternalData((*it) ,node,elem);
+		elem.SetAttribute("name", (*it)->getName());
+
+		saveNodeInternalData((*it)->internalData() ,node,elem);
     }
 
 
