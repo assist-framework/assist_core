@@ -366,6 +366,7 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globa
 
 		InternalDataWithParams *intDataWithParams = dynamic_cast<InternalDataWithParams *>(d.get());
 
+		//If internal data is parametric, then it is meaningful to save it;
 		if (intDataWithParams)
 		{
 			hasParametricInternalData = true;
@@ -380,6 +381,14 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globa
 
 
 	}
+
+	//Save back all the unused XML elements
+	for (const TiXmlElement * e = IDC.getXmlElements().FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+	{
+		currXmlElem.InsertEndChild(*e);
+	}
+
+	//If there have been parametrincInternalData, push the node
 	if(hasParametricInternalData)
 	{
 		globalXmlElem.InsertEndChild(currXmlElem);
