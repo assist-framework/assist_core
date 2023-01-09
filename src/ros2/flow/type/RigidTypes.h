@@ -175,5 +175,6 @@ private:
 typedef flow::Rigid<3,double> Rigid3dTypes;
 typedef flow::Rigid<3,float> Rigid3fTypes;
 typedef flow::Rigid<3,double> Rigid;
+typedef flow::Rigid<3,double> Rigid3d;
 
 }

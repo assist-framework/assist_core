@@ -229,7 +229,7 @@ public:
 					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
 						po->setAttribute(attr->Name(), attr->Value());
 
-					m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component
+					m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
 				}
 			}
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
