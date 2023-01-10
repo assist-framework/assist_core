@@ -137,7 +137,8 @@ public:
 
     virtual ~DataLinkIn()
 	{
-		disconnect();//Make sure the connected data forgets about me
+		if (m_link)
+			m_link->delListener(this);//Make sure the connected data forgets about me
 	}
 
     inline BaseDataContainer * getLinked() const { return m_link; }
@@ -223,7 +224,8 @@ public:
 
     virtual ~DataLinkOut()
 	{
-		disconnect();//Make sure the connected data forgets about me
+		if (m_link)
+			m_link->delListener(this);;//Make sure the connected data forgets about me
 	}
 
     bool canConnect(BaseDataContainer * l) {
@@ -312,7 +314,8 @@ public:
 
     virtual ~DataLinkInOut()
 	{
-		disconnect(); //Make sure the connected data forgets about me
+		if (m_link)
+			m_link->delListener(this); //Make sure the connected data forgets about me
 	}
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -349,7 +352,9 @@ public:
             m_link->delListener(this);
 
         m_link = NULL;
-    }
+		notify_task();
+
+	}
 
 	void linkDeleted() override {
 		m_link = NULL;
