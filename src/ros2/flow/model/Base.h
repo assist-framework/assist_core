@@ -200,12 +200,6 @@ public:
     template<class T>
     inline void set(InternalData * ptr) {
         size_t hash = typeid (T).hash_code();
-        m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
-    }
-
-    template<class T>
-    inline void setAndParametrize(InternalData * ptr) {
-        size_t hash = typeid (T).hash_code();
 
 		ParametricObject*  po;
 		if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
