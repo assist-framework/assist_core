@@ -22,15 +22,15 @@ static unsigned m_functions_async_id;
 void Scheduler::lock() {
     if (std::this_thread::get_id() == s_maintThreadId) return;
 
-    s_lock=1;
-    g_update_mutex.lock();
+    s_lock.store(1,std::memory_order_release);
+	g_update_mutex.try_lock();
 }
 
 void Scheduler::unlock() {
     if (std::this_thread::get_id() == s_maintThreadId) return;
 
     g_update_mutex.unlock();
-    s_lock=0;
+	s_lock.store(0,std::memory_order_release);
 }
 
 Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
@@ -79,15 +79,17 @@ void Scheduler::start() {
 //        while (s_lock.load(std::memory_order_seq_cst)) continue;
 //        std::cout << "LOCK:" << s_callbacks.size() << std::endl;
 
-        if (s_lock>0) continue;
+        if (s_lock.load(std::memory_order_acquire)) continue;
         g_update_mutex.lock();
 //        lock();
 
         AdvancedTimer::updateStep();
 
-        for (auto it=s_callbacks.begin(), next_it = it; it!=s_callbacks.end();it = next_it) {
-            ++next_it;
-            auto now = clock();
+        for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
+
+			auto next_it = it; ++next_it;
+
+			auto now = clock();
             auto diff = (now - it->second.m_update_timer) / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
@@ -99,6 +101,7 @@ void Scheduler::start() {
 
                 AdvancedTimer::stepEnd(it->second.m_name);
             }
+			if(next_it == s_callbacks.end()) break;
         }
 
         if (m_functions_async[m_functions_async_id].size()) {

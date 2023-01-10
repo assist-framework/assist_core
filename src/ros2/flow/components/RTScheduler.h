@@ -69,11 +69,9 @@ public:
 
     virtual ~RTScheduler() {
         helper::Scheduler::removeScheduler(this);
-    }
+	}
 
     void execute() override {
-
-
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
@@ -92,7 +90,6 @@ public:
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;
-
 
     }
 
