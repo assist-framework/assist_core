@@ -10,13 +10,6 @@
 
 namespace ros2::flow::helper {
 
-template<class T>
-inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
-    for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-        if ((*it)->getName() == name) return (*it);
-    }
-    return NULL;
-}
 
 
 
@@ -157,6 +150,12 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
             dataNode->setValueString(e->Attribute("value"));
         }
     }
+
+	//Init task that need to be init
+	for (auto taskIt = ctx->getTasks().begin(); taskIt!=ctx->getTasks().end(); ++taskIt)
+	{
+		(*taskIt)->init();
+	}
 
     return loadView(filename + ".view",ctx);
 }

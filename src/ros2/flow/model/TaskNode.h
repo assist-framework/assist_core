@@ -129,6 +129,7 @@ public:
         return d_name.getValue();
     }
 
+	virtual void init() {} //Called after the scene is completely loaded (before the view)
     virtual void execute() = 0;
 
     InternalDataContainer & internalData() override { return m_internalData; }

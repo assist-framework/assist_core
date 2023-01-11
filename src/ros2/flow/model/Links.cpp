@@ -9,12 +9,13 @@ void BaseDataLinkIn::notify_data_change() {
 }
 
 void BaseDataLinkIn::notify_task() {
-	if(m_owner && hasOption(LinkOption::NO_CALLBACK)) return;
+	if(hasOption(LinkOption::NO_CALLBACK)) return;
     m_owner->notify_link(this);
 }
 
+
 void BaseDataLinkInOut::notify_task() {
-	if(m_owner && hasOption(LinkOption::NO_CALLBACK)) return;
+	if(hasOption(LinkOption::NO_CALLBACK)) return;
 	m_owner->notify_link(this);
 }
 

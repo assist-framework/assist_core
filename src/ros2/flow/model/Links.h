@@ -210,7 +210,6 @@ public:
 	{
 		linkDeleted();
 	}
-
 };
 
 template<class T>
@@ -237,7 +236,8 @@ public:
 
 		if (m_link)
 			m_link->addListener(this);
-    }
+
+	}
 
     bool isSatisfied() const {
         if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
