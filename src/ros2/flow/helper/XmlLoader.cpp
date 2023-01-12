@@ -184,14 +184,20 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 			std::string dataName = std::string( e->Attribute("name"));
 
 			flow::BaseDataNode* dataNode = getObjectFromName(dataName,ctx->getData());
-			dataNode->internalData().setXmlElements(*e);
+			if(dataNode)
+				dataNode->internalData().setXmlElements(*e);
+			else
+				std::cout<<"XmlLoader ERROR : could not find data "<<dataName<<" while loading the view."<<std::endl;
 		}
 		else //Task node
 		{
 			std::string dataName = std::string( e->Attribute("name"));
 
 			TaskNode * task = getObjectFromName(dataName,ctx->getTasks()) ;
-			task->internalData().setXmlElements(*e);
+			if(task)
+				task->internalData().setXmlElements(*e);
+			else
+				std::cout<<"XmlLoader ERROR : could not find task "<<dataName<<" while loading the view."<<std::endl;
 
 		}
 
