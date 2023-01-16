@@ -135,23 +135,33 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseDataLink * l = NULL) {
-        for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
-            if (! (*it)->isSatisfied()) return;
-        }
-
-        for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
-            if (! (*it)->isSatisfied()) return;
-        }
-
-		for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
-            if (! (*it)->isSatisfied()) return;
-        }
+    void notify_link(BaseDataLink * l = NULL)
+    {
+        if(!linksSatisfied()) return;
 
         m_last_notified_link = l;
         helper::AdvancedTimer::stepBegin(this->getName());
         execute();
         helper::AdvancedTimer::stepEnd(this->getName());
+    }
+
+    bool linksSatisfied() const
+    {
+        for (auto it = m_links_input.cbegin(); it != m_links_input.cend(); it++)
+        {
+            if (!(*it)->isSatisfied()) return false;
+        }
+
+        for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
+        {
+            if (!(*it)->isSatisfied()) return false;
+        }
+
+        for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
+        {
+            if (!(*it)->isSatisfied()) return false;
+        }
+        return true;
     }
 
     inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {

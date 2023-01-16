@@ -154,6 +154,8 @@ public:
 
 		if (m_link)
 			m_link->addListener(this);
+
+        notify_task();
     }
 
     void disconnect() override {
@@ -334,6 +336,9 @@ public:
 
         if (m_link)
             m_link->addListener(this);
+
+        notify_task();
+
     }
 
     bool isSatisfied() const {
@@ -352,8 +357,8 @@ public:
             m_link->delListener(this);
 
         m_link = NULL;
-		notify_task();
 
+		notify_task();
 	}
 
 	void linkDeleted() override {
