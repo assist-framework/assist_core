@@ -36,10 +36,10 @@ public:
         d_name.setValue(name);
     }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
+	virtual InternalDataContainer & internalData() override { return m_internalData; }
 
 
-	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+	virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
 
 
     Params<std::string> d_name;
