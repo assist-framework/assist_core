@@ -31,6 +31,11 @@ int DataRigidClass = RegisterObject("Rigid")
                            .add < DataNode < Rigid3dTypes::Coord > > ();
 
 
+int DataVec2Class = RegisterObject("Vec2")
+		.add < DataNode < Vec2u > > ()
+		.add < DataNode < Vec2i > > ()
+		.add < DataNode < Vec2f > > ()
+		.add < DataNode < Vec2d > > ();
 
 int DataVec3Class = RegisterObject("Vec3")
                            .add < DataNode < Vec3u > > ()
@@ -38,10 +43,25 @@ int DataVec3Class = RegisterObject("Vec3")
                            .add < DataNode < Vec3f > > ()
                            .add < DataNode < Vec3d > > ();
 
+
+int DataVec4Class = RegisterObject("Vec4")
+		.add < DataNode < Vec4u > > ()
+		.add < DataNode < Vec4i > > ()
+		.add < DataNode < Vec4f > > ()
+		.add < DataNode < Vec4d > > ();
+
 int DataVectorClass = RegisterObject("Vector")
                            .add < DataNode < std::vector<unsigned > > > ()
                            .add < DataNode < std::vector<int > > > ()
                            .add < DataNode < std::vector<float > > > ()
-                           .add < DataNode < std::vector<double > > > ();
+                           .add < DataNode < std::vector<double > > > ()
+						   .add < DataNode < std::vector<Vec3u > > > ()
+                           .add < DataNode < std::vector<Vec3i > > > ()
+                           .add < DataNode < std::vector<Vec3f > > > ()
+                           .add < DataNode < std::vector<Vec3d > > > ()
+						   .add < DataNode < std::vector<Vec4u > > > ()
+                           .add < DataNode < std::vector<Vec4i > > > ()
+                           .add < DataNode < std::vector<Vec2u > > > ()
+                           .add < DataNode < std::vector<Vec3i > > > ();
 
 }
