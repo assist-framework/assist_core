@@ -54,12 +54,17 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-            flow::BaseNode * obj = ctx->createObject(&arg);
-            if (obj == NULL)
-            {
-                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
-                continue;
-            }
+			flow::BaseDataNode* dataNode = getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
+
+			if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
+			{
+				flow::BaseNode *obj = ctx->createObject(&arg);
+				if (obj == NULL)
+				{
+					std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+					continue;
+				}
+			}
 
         }
         else //It is a Task Node

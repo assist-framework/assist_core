@@ -18,6 +18,14 @@ public:
         attributes[name] = val;
      }
 
+	 std::string getAttribute(const std::string name) const {
+		 std::map<std::string, std::string>::const_iterator it;
+	 	if((it = attributes.find(name)) != attributes.cend())
+        	return it->second;
+		 else
+		 	return std::string("");
+     }
+
 };
 
 class ClassEntry{
