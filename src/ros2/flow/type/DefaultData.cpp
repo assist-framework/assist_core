@@ -62,6 +62,6 @@ int DataVectorClass = RegisterObject("Vector")
 						   .add < DataNode < std::vector<Vec4u > > > ()
                            .add < DataNode < std::vector<Vec4i > > > ()
                            .add < DataNode < std::vector<Vec2u > > > ()
-                           .add < DataNode < std::vector<Vec3i > > > ();
+                           .add < DataNode < std::vector<Vec2i > > > ();
 
 }
