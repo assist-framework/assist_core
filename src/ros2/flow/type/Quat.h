@@ -13,12 +13,12 @@ namespace flow {
 
 #define RENORMCOUNT 50
 
-template<class Real>
-class Quater : public fixed_array<Real,4> {
+template<class real>
+class Quater : public fixed_array<real,4> {
 
 public:
 
-    typedef Real value_type;
+    typedef real Real;
     typedef int size_type;
 
 
@@ -75,6 +75,12 @@ public:
 
     /// Cast into a standard C array of elements.
     Real* ptr()
+    {
+        return this->elems;
+    }
+
+    /// Cast into a standard C array of elements.
+    Real* data()
     {
         return this->elems;
     }

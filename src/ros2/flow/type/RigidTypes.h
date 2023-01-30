@@ -11,17 +11,23 @@ namespace ros2 {
 
 namespace flow {
 
-template<int N,class Real>
+template<int N,class real>
 class Rigid {
 public:
-    typedef Vec<N,Real> Pos;
-    typedef Quater<Real> Rot;
+    typedef Vec<N,real> Pos;
+    typedef Quater<real> Rot;
 
-    typedef Rigid<N,Real> Coord;
+    typedef Rigid<N,real> Coord;
 
 public:
 
+    typedef real Real;
+
+    enum { total_size = Pos::total_size + Rot::total_size };
+
     Rigid() {}
+
+
 
     Rigid(const Pos & p, const Rot & q) : m_position(p), m_orientation(q) {}
 
