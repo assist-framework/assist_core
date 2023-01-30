@@ -147,10 +147,18 @@ public:
 
     bool linksSatisfied() const
     {
+        bool noOne = true;
+        bool atLeastOne_bool = false;
         for (auto it = m_links_input.cbegin(); it != m_links_input.cend(); it++)
         {
-            if (!(*it)->isSatisfied()) return false;
+            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+            {
+                noOne &=  !(*it)->isSatisfied();
+                atLeastOne_bool = true;
+            }
+            else if (!(*it)->isSatisfied()) return false;
         }
+
 
         for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
         {
@@ -159,8 +167,15 @@ public:
 
         for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
         {
+            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+            {
+                noOne &=  !(*it)->isSatisfied();
+                atLeastOne_bool = true;
+            }
             if (!(*it)->isSatisfied()) return false;
         }
+        if(atLeastOne_bool&&noOne) return false;
+
         return true;
     }
 

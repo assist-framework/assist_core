@@ -15,6 +15,7 @@ class Mat : public fixed_array<VecNoInit<C,real>,L>
 public:
 
     enum { N = L*C };
+    enum { total_size = N };
 
     typedef real Real;
     typedef Vec<C,real> Line;
@@ -224,6 +225,12 @@ public:
 
     /// Cast into a standard C array of elements (stored per line).
     real* ptr()
+    {
+        return (real *) &this->elems;
+    }
+
+    /// Cast into a standard C array of elements (stored per line).
+    real* data()
     {
         return (real *) &this->elems;
     }

@@ -579,6 +579,7 @@ typedef Vec<2,int> Vec2i;
 typedef Vec<3,int> Vec3i;
 typedef Vec<3,unsigned> Vec3u;
 typedef Vec<4,unsigned> Vec4u;
+typedef Vec<8,unsigned> Vec8u;
 typedef Vec<4,int> Vec4i;
 typedef Vec<2,SReal> Vector2;
 typedef Vec<3,SReal> Vector3;

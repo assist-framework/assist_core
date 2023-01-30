@@ -23,6 +23,7 @@ public:
     typedef enum {
         REQUIRED = 1<<0,
         NO_CALLBACK = 1<<1,
+        AT_LEAST_ONE = 2<<1,
     } LINK_OPTION;
 
 	friend LINK_OPTION operator| (const LinkOption::LINK_OPTION first, const LinkOption::LINK_OPTION second)
@@ -172,7 +173,7 @@ public:
 	}
 
     bool isSatisfied() const {
-        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
+        if (hasOption(LinkOption::REQUIRED|LinkOption::AT_LEAST_ONE) && m_link == NULL) return false;
         return true;
     }
 
