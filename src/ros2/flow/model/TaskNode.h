@@ -153,28 +153,40 @@ public:
         {
             if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
             {
-                noOne &=  !(*it)->isSatisfied();
+                noOne &=  !(*it)->isConnected();
                 atLeastOne_bool = true;
             }
-            else if (!(*it)->isSatisfied()) return false;
+			else if (!(*it)->isSatisfied()) return false;
         }
 
+		for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
+		{
+			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+			{
+				noOne &=  !(*it)->isConnected();
+				atLeastOne_bool = true;
+			}
+			else if (!(*it)->isSatisfied()) return false;
+		}
+		if(atLeastOne_bool&&noOne) return false;
 
+
+
+		noOne = true;
+		atLeastOne_bool = false;
         for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
         {
-            if (!(*it)->isSatisfied()) return false;
+			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+			{
+				noOne &=  !(*it)->isConnected();
+				atLeastOne_bool = true;
+			}
+            else if (!(*it)->isSatisfied()) return false;
         }
+		if(atLeastOne_bool&&noOne) return false;
 
-        for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
-        {
-            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-            {
-                noOne &=  !(*it)->isSatisfied();
-                atLeastOne_bool = true;
-            }
-            if (!(*it)->isSatisfied()) return false;
-        }
-        if(atLeastOne_bool&&noOne) return false;
+
+
 
         return true;
     }
