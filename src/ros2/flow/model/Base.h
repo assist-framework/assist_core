@@ -51,7 +51,7 @@ public:
 		virtual void notify_data_deleted() = 0;
 	};
 
-	BaseDataContainer() = default;
+	BaseDataContainer() : m_modifications(0) {}
 
 	virtual ~BaseDataContainer()
 	{
@@ -70,7 +70,10 @@ public:
 	virtual void endEdit() {
 		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
 			(*it)->notify_data_change();
+		++m_modifications;
 	}
+
+	virtual long getNumberOfModification() const { return m_modifications; }
 
 	virtual void * getValueVoid() = 0;
 
@@ -78,6 +81,7 @@ public:
 
 protected:
 	std::set<Listener*> m_listener;
+	long m_modifications;
 
 };
 
