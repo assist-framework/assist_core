@@ -23,7 +23,7 @@ public:
     typedef enum {
         REQUIRED = 1<<0,
         NO_CALLBACK = 1<<1,
-        AT_LEAST_ONE = 2<<1,
+        AT_LEAST_ONE = 1<<2,
     } LINK_OPTION;
 
 	friend LINK_OPTION operator| (const LinkOption::LINK_OPTION first, const LinkOption::LINK_OPTION second)
@@ -140,6 +140,8 @@ public:
 	{
 		if (m_link)
 			m_link->delListener(this);//Make sure the connected data forgets about me
+
+		m_owner->unregisterInputLink(this);
 	}
 
     inline BaseDataContainer * getLinked() const { return m_link; }
@@ -227,7 +229,10 @@ public:
     virtual ~DataLinkOut()
 	{
 		if (m_link)
-			m_link->delListener(this);;//Make sure the connected data forgets about me
+			m_link->delListener(this);//Make sure the connected data forgets about me
+
+		m_owner->unregisterOutputLink(this);
+
 	}
 
     bool canConnect(BaseDataContainer * l) {
@@ -319,6 +324,8 @@ public:
 	{
 		if (m_link)
 			m_link->delListener(this); //Make sure the connected data forgets about me
+
+		m_owner->unregisterInOutputLink(this);
 	}
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
