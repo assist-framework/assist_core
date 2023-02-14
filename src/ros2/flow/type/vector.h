@@ -42,6 +42,22 @@ inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
 	return out;
 }
 
+/// Read from an input stream
+inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & v )
+{
+	std::vector<std::string> tempVec;
+	std::string tempVal;
+
+	while(std::getline(in, tempVal, ' '))
+	{
+		tempVec.push_back(tempVal);
+	}
+	v = tempVec;
+	return in;
+}
+
+
+
 }
 
 namespace ros2 {
