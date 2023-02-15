@@ -16,6 +16,7 @@
 #include <ros2/flow/model/Params.h>
 #include <ros2/flow/model/Links.h>
 #include <ros2/flow/helper/AdvancedTimer.h>
+#include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::flow {
 
@@ -212,7 +213,6 @@ public:
     void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
 
     void unregisterInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.erase(l); }
-
 
 protected:
     std::stringstream stream;

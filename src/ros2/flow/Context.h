@@ -52,6 +52,10 @@ public:
         m_tasks.clear();
     }
 
+    bool empty() {
+        return !(m_data.size() + m_tasks.size());
+    }
+
     const std::set<BaseDataNode *> & getData() const { return m_data; }
 
     const std::set<TaskNode *> & getTasks() const { return m_tasks; }

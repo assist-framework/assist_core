@@ -42,15 +42,27 @@ inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
 	return out;
 }
 
-/// Read from an input stream
+/// String specialization
+inline std::ostream& operator << ( std::ostream& out, const std::vector<std::string> & v )
+{
+	for (unsigned i=0;i<v.size();i++)
+	{
+		out << v[i] ;
+		if(i<(v.size()-1))
+			out << ", ";
+	}
+	return out;
+}
+
+
 inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & v )
 {
 	std::vector<std::string> tempVec;
 	std::string tempVal;
 
-	while(std::getline(in, tempVal, ' '))
+	while(std::getline(in, tempVal, ','))
 	{
-		tempVec.push_back(tempVal);
+		tempVec.push_back(tempVal.substr(tempVal.find_first_not_of(" ")));
 	}
 	v = tempVec;
 	return in;

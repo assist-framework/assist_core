@@ -386,6 +386,8 @@ public:
 
 	virtual InternalDataContainer & internalData() = 0;
 
+	virtual BaseNode * duplicateToContext();
+
 
 private:
     std::string m_className;
