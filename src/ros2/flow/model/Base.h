@@ -416,6 +416,8 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
+    virtual bool saveValue() = 0;
+
 
 };
 

@@ -24,7 +24,8 @@ public:
 
 
     DataNode()
-    : d_name(initParams(&d_name, "name", "Name of the component")) {}
+    : d_name(initParams(&d_name, "name", "Name of the component"))
+    , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component")) {}
 
     virtual ~DataNode() {}
 
@@ -41,8 +42,10 @@ public:
 
 	virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
 
+	virtual bool saveValue() { return d_saveValue.getValue(); }
 
     Params<std::string> d_name;
+    Params<bool> d_saveValue;
 
 private:
     InternalDataContainer m_internalData;

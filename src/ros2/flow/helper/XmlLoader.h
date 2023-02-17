@@ -9,13 +9,7 @@
 
 namespace ros2::flow::helper {
 
-template<class T>
-inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
-	for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-		if ((*it)->getName() == name) return (*it);
-	}
-	return NULL;
-}
+
 
 
 class XmlLoader {

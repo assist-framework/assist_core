@@ -2,6 +2,7 @@
 
 #include <string>
 #include <vector>
+#include <set>
 #include <iostream>
 
 #include <memory>
@@ -22,6 +23,15 @@ bool canCast(const std::type_info & p)
 							 (void**)&s_buffer_upcast_tmp);
 	else
 		return p == typeid(T);
+}
+
+
+template<class T>
+inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
+	for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+		if ((*it)->getName() == name) return (*it);
+	}
+	return NULL;
 }
 
 }

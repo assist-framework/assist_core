@@ -54,7 +54,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-			flow::BaseDataNode* dataNode = getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
+			flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
 
 			if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
 			{
@@ -96,38 +96,38 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("DataNode")) continue;
 
-        TaskNode * task = getObjectFromName(std::string( e->Attribute("name")),ctx->getTasks()) ;
+        TaskNode * task = flow::utils::getObjectFromName(std::string( e->Attribute("name")),ctx->getTasks()) ;
         if(task)
         {
             for (TiXmlElement * l = e->FirstChildElement(); l != NULL; l = l->NextSiblingElement())
             {
                 std::string linked = std::string( l->Attribute("linked"));
 
-                BaseDataLinkIn*       dataLinkIn =  getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks());
-                BaseDataLinkOut*     dataLinkOut =  getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks());
-                BaseDataLinkInOut* dataLinkInOut =  getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks());
+                BaseDataLinkIn*       dataLinkIn =  flow::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks());
+                BaseDataLinkOut*     dataLinkOut =  flow::utils::getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks());
+                BaseDataLinkInOut* dataLinkInOut =  flow::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks());
                 if(dataLinkIn) //If it is an input link
                 {
 					std::string::size_type pointPose = linked.find('.');
 					if( pointPose != std::string::npos) //If the linked node is an inout link
 					{
-						flow::TaskNode* taskTo = getObjectFromName(linked.substr(0,pointPose),ctx->getTasks()); //Find the owner of the linked inout link
+						flow::TaskNode* taskTo = flow::utils::getObjectFromName(linked.substr(0,pointPose),ctx->getTasks()); //Find the owner of the linked inout link
 						if(taskTo)
 						{
-							BaseDataLinkInOut* dataLinkInOut_To =  getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
+							BaseDataLinkInOut* dataLinkInOut_To =  flow::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
 							if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
 
 						}
 					}
 					else //If the linked node is a data
 					{
-						flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData());
+						flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(linked,ctx->getData());
 						if(dataNode && dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
 					}
                 }
                 else if(dataLinkOut) //If it is an output link
                 {
-                    flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
+                    flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
                     if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
                 }
                 else if(dataLinkInOut) //If it is an inout link
@@ -135,17 +135,17 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
                     std::string::size_type pointPose = linked.find('.');
                     if( pointPose != std::string::npos) //If the linked node is another inout link
                     {
-                        flow::TaskNode* taskTo = getObjectFromName(linked.substr(0,pointPose),ctx->getTasks()); //Find the owner of the linked inout link
+                        flow::TaskNode* taskTo = flow::utils::getObjectFromName(linked.substr(0,pointPose),ctx->getTasks()); //Find the owner of the linked inout link
                         if(taskTo)
                         {
-                            BaseDataLinkInOut* dataLinkInOut_To =  getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
+                            BaseDataLinkInOut* dataLinkInOut_To =  flow::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
 							if(dataLinkInOut && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
 
                         }
                     }
                     else //If the linked node is a data
                     {
-                        flow::BaseDataNode* dataNode = getObjectFromName(linked,ctx->getData());
+                        flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(linked,ctx->getData());
 						if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
                     }
                 }
@@ -159,10 +159,11 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
         {
-            std::string dataName = std::string( e->Attribute("name"));
+			std::string dataName = std::string( e->Attribute("name"));
 
-            flow::BaseDataNode* dataNode = getObjectFromName(dataName,ctx->getData());
-            dataNode->setValueString(e->Attribute("value"));
+            flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(dataName,ctx->getData());
+            if(dataNode->saveValue() && e->Attribute("value"))
+				dataNode->setValueString(e->Attribute("value"));
         }
     }
 
@@ -198,7 +199,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 		{
 			std::string dataName = std::string( e->Attribute("name"));
 
-			flow::BaseDataNode* dataNode = getObjectFromName(dataName,ctx->getData());
+			flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(dataName,ctx->getData());
 			if(dataNode)
 				dataNode->internalData().setXmlElements(*e);
 			else
@@ -208,7 +209,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 		{
 			std::string dataName = std::string( e->Attribute("name"));
 
-			TaskNode * task = getObjectFromName(dataName,ctx->getTasks()) ;
+			TaskNode * task = flow::utils::getObjectFromName(dataName,ctx->getTasks()) ;
 			if(task)
 				task->internalData().setXmlElements(*e);
 			else
@@ -249,6 +250,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     //First we export datas
     for (auto it=datas.cbegin();it!=datas.cend();it++) {
         BaseDataNode * object = *it;
+
         TiXmlElement component("DataNode");
 
 
@@ -260,8 +262,9 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
         if (! object->getTemplateName().empty())
             component.SetAttribute("template", object->getTemplateName().c_str());
+		if(object->saveValue())
+        	component.SetAttribute("value",object->getValueString());
 
-        component.SetAttribute("value",object->getValueString());
 
         node.InsertEndChild(component);
     }
