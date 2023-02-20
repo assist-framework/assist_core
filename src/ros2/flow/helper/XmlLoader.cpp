@@ -162,7 +162,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
 			std::string dataName = std::string( e->Attribute("name"));
 
             flow::BaseDataNode* dataNode = flow::utils::getObjectFromName(dataName,ctx->getData());
-            if(dataNode->saveValue() && e->Attribute("value"))
+            if(dataNode->loadValue() && e->Attribute("value"))
 				dataNode->setValueString(e->Attribute("value"));
         }
     }

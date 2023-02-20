@@ -3,6 +3,7 @@
 #include <set>
 #include <map>
 #include <string>
+#include <list>
 #include <iostream>
 #include <typeinfo>
 #include <limits>
@@ -158,7 +159,7 @@ public:
 
 	inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
 
-	const std::set<BaseParameter *> & getParams() {
+	const std::set<BaseParameter *> & getParams() const {
 		return m_setParams;
 	}
 
@@ -386,7 +387,9 @@ public:
 
 	virtual InternalDataContainer & internalData() = 0;
 
-	virtual BaseNode * duplicateToContext();
+	virtual BaseNode * duplicateToContext(const std::list<std::string>& omit) const final;
+
+	virtual BaseNode * duplicateToContext() const;
 
 
 private:
@@ -417,6 +420,8 @@ public:
     virtual InternalDataContainer & internalData() = 0;
 
     virtual bool saveValue() = 0;
+
+    virtual bool loadValue() = 0;
 
 
 };

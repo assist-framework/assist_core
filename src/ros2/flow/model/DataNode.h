@@ -25,7 +25,8 @@ public:
 
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
-    , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component")) {}
+    , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
+    , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {}
 
     virtual ~DataNode() {}
 
@@ -44,8 +45,11 @@ public:
 
 	virtual bool saveValue() { return d_saveValue.getValue(); }
 
+	virtual bool loadValue() { return d_loadValue.getValue(); }
+
     Params<std::string> d_name;
     Params<bool> d_saveValue;
+    Params<bool> d_loadValue;
 
 private:
     InternalDataContainer m_internalData;
