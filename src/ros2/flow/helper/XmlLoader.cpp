@@ -4,6 +4,7 @@
 #include <string>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/PluginRepository.h>
+#include <ros2/flow/helper/Scheduler.h>
 #include <regex>
 #include <ros2/flow/ObjectFactory.h>
 #include <ros2/flow/model/Links.h>
@@ -167,12 +168,15 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
         }
     }
 
-	//Init task that need to be init
-	for (auto taskIt = ctx->getTasks().begin(); taskIt!=ctx->getTasks().end(); ++taskIt)
+	//Init task that need to be init asynch to avoid segfault for openGL components coming from sofa
+	ros2::flow::helper::Scheduler::executeAsync(
+	[ctx]()
 	{
-		(*taskIt)->init();
-	}
-
+		for (auto taskIt = ctx->getTasks().begin(); taskIt!=ctx->getTasks().end(); ++taskIt)
+		{
+			(*taskIt)->init();
+		}
+	});
     return loadView(filename + ".view",ctx);
 }
 
