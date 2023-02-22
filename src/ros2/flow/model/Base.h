@@ -206,18 +206,7 @@ public:
     inline void set(InternalData * ptr) {
         size_t hash = typeid (T).hash_code();
 
-		ParametricObject*  po;
-		if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
-		{
-			TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
-			if (loadedInternalData)
-			{
-				for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
-					po->setAttribute(attr->Name(), attr->Value());
-
-				m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
-			}
-		}
+		initFromXML(ptr);
 
         m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
     }
@@ -236,26 +225,33 @@ public:
         if (it==m_internalData.cend()) {
             CLASS * ptr = new CLASS(args...);
 
+			initFromXML(ptr);
 
-            //Find if internal data has already been loaded from view file
-			ParametricObject*  po;
-			if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
-			{
-		  		TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
-				if (loadedInternalData)
-				{
-					for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
-						po->setAttribute(attr->Name(), attr->Value());
-
-					m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
-				}
-			}
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
 //		return dynamic_cast<CLASS*>(it->second.get());
         return reinterpret_cast<CLASS*>(it->second.get());
     }
+
+	template<class CLASS>
+	inline void initFromXML(CLASS * ptr)
+	{
+		//Find if internal data has already been loaded from view file
+		ParametricObject*  po;
+		if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
+		{
+			TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
+			if (loadedInternalData)
+			{
+				for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
+					po->setAttribute(attr->Name(), attr->Value());
+
+				m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
+			}
+		}
+	}
+
 
     unsigned size() const { return m_internalData.size(); }
 
