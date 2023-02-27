@@ -14,7 +14,8 @@ namespace ros2::flow::helper {
 
 
 
-bool XmlLoader::loadXML(const std::string & filename,Context * ctx) {
+bool XmlLoader::loadXML(const std::string & filename,Context * ctx)
+{
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
@@ -249,16 +250,13 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         node.InsertEndChild(plugin);
     }
 
-
-
     //First we export datas
     for (auto it=datas.cbegin();it!=datas.cend();it++) {
         BaseDataNode * object = *it;
 
         TiXmlElement component("DataNode");
 
-
-        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
             auto d = (*itd);
 
             component.SetAttribute(d->getName(), d->getValueString());
@@ -277,7 +275,6 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
         TaskNode * object = *it;
         TiXmlElement component(object->getClassName());
-
 
         for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
             auto d = (*itd);
@@ -412,6 +409,7 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globa
 	//Save back all the unused XML elements
 	for (const TiXmlElement * e = IDC.getXmlElements().FirstChildElement(); e != NULL; e = e->NextSiblingElement())
 	{
+		hasParametricInternalData  = true;
 		currXmlElem.InsertEndChild(*e);
 	}
 
@@ -431,7 +429,6 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
     TiXmlDocument xmlDoc;
 
     TiXmlElement node("Node");
-
 
     auto datas = ctx->getData();
     auto tasks = ctx->getTasks();
