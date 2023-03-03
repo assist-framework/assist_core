@@ -62,7 +62,7 @@ public :
             m_call = 0;
             m_ellTotal = 0;
             for (auto it=m_map.begin();it!=m_map.end();it++) {
-                it->second.clear();
+                it->second->clear();
             }
         }
 
@@ -97,7 +97,7 @@ public :
 
 		void print(unsigned level) const
 		{
-			for (std::map<std::string,TimeStat >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
+			for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
 			{
 
 
@@ -114,27 +114,26 @@ public :
 //				std::cout << pcent;
 //				for (unsigned i=0;i<level;i++) std::cout << ".";
 				std::cout << it->first << std::endl;
-				it->second.print(level+1);
+				it->second->print(level+1);
 			}
 		}
 
         TimeStat * beginStep(const std::string & name){
-            std::map<std::string,TimeStat>::iterator it = this->m_map.find(name);
+            std::map<std::string,TimeStat::SPtr>::iterator it = this->m_map.find(name);
 
             if (it == m_map.cend()) {
-                TimeStat stat(this);
-                m_map[name] = stat;
-                return stat.start();
-            } else return it->second.start();
+                m_map[name] = TimeStat::SPtr(new TimeStat(this));
+                return m_map[name]->start();
+            } else return it->second->start();
         }
 
         TimeStat * endStep(const std::string & name) {
             if (this->m_parent == NULL) return NULL;
 
-            std::map<std::string,TimeStat>::iterator it = m_parent->m_map.find(name);
+            std::map<std::string,TimeStat::SPtr>::iterator it = m_parent->m_map.find(name);
 
             if (it != m_parent->m_map.cend()) {
-                long ell = it->second.stop();
+                long ell = it->second->stop();
                 m_parent->m_ell -= ell;
 
                 return m_parent;
@@ -145,11 +144,13 @@ public :
 
         }
 
+        typedef std::shared_ptr<TimeStat> SPtr;
+
 		TimeStat * m_parent;
 		unsigned m_call;
 		long m_ell;
 		long m_ellTotal;
-		std::map<std::string,TimeStat > m_map;
+		std::map<std::string,TimeStat::SPtr > m_map;
 		AdvancedTimer::Time_t m_start;
     };
 

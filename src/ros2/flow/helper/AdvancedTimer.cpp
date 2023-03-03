@@ -10,10 +10,10 @@
 
 namespace ros2::flow::helper {
 
-static AdvancedTimer::TimeStat s_stats;
-static AdvancedTimer::TimeStat s_last_stats;
-static AdvancedTimer::TimeStat * s_curlevel = &s_stats;
+static AdvancedTimer::TimeStat s_stats[2];
+static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
 static unsigned s_curstep = 0;
+static int s_curStat = 0;
 
 void AdvancedTimer::stepBegin(const std::string & name) {
     if (s_curlevel == NULL) return;
@@ -35,7 +35,7 @@ unsigned AdvancedTimer::getStep() {
 }
 
 unsigned AdvancedTimer::getEll() {
-    return s_stats.m_ellTotal;
+    return s_stats[s_curStat].m_ellTotal;
 }
 
 bool AdvancedTimer::isActivated() {
@@ -51,23 +51,23 @@ void AdvancedTimer::deActivate() {
 }
 
 AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
-    return s_stats;
+    return s_stats[s_curStat];
 }
 
 const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
-    return s_last_stats;
+    return s_stats[(s_curStat +1)%2 ];
 }
 
 void AdvancedTimer::clear() {
-    s_stats.clear();
-	s_stats.start();
-    s_curlevel = &s_stats;
+    s_stats[s_curStat].clear();
+    s_stats[s_curStat].start();
+    s_curlevel = &s_stats[s_curStat];
     s_curstep = 0;
 }
 
 void AdvancedTimer::save() {
-	s_stats.stop();
-	s_last_stats = s_stats;
+    s_stats[s_curStat].stop();
+    s_curStat = (s_curStat +1)%2;
 }
 
 }
