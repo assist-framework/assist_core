@@ -49,7 +49,7 @@ Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std:
 
     SchedulingData & d = s_callbacks[key];
     d.m_name = name;
-    d.m_update_timer = clock();
+    d.m_update_timer = std::chrono::high_resolution_clock::now();
     d.m_desiredEllapsedTime = ell;
     d.m_function = f;
 
@@ -72,7 +72,7 @@ void Scheduler::start() {
     s_maintThreadId = std::this_thread::get_id();
 
     for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
-        it->second.m_update_timer = clock();
+        it->second.m_update_timer = std::chrono::high_resolution_clock::now();
     }
 
     while (s_running) {
@@ -89,17 +89,17 @@ void Scheduler::start() {
 
 			auto next_it = it; ++next_it;
 
-			auto now = clock();
-            auto diff = (now - it->second.m_update_timer) / 1000.0;
+			auto now = std::chrono::high_resolution_clock::now();
+            auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
-                AdvancedTimer::stepBegin(it->second.m_name);
+//                AdvancedTimer::stepBegin(it->second.m_name);
 
                 it->second.m_ellapsed = diff;
                 it->second.m_function();
                 it->second.m_update_timer = now;
 
-                AdvancedTimer::stepEnd(it->second.m_name);
+//                AdvancedTimer::stepEnd(it->second.m_name);
             }
 			if(next_it == s_callbacks.end()) break;
         }

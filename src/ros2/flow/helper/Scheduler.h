@@ -15,7 +15,7 @@ public:
         std::string m_name;
         double m_ellapsed;
         double m_desiredEllapsedTime;
-        clock_t m_update_timer;
+		std::chrono::high_resolution_clock::time_point m_update_timer;
         SchedulingFunction m_function;
     } SchedulingData;
 

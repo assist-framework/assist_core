@@ -11,6 +11,7 @@
 namespace ros2::flow::helper {
 
 static AdvancedTimer::TimeStat s_stats;
+static AdvancedTimer::TimeStat s_last_stats;
 static AdvancedTimer::TimeStat * s_curlevel = &s_stats;
 static unsigned s_curstep = 0;
 
@@ -49,14 +50,24 @@ void AdvancedTimer::deActivate() {
     s_curlevel = NULL;
 }
 
-const AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
+AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
     return s_stats;
+}
+
+const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
+    return s_last_stats;
 }
 
 void AdvancedTimer::clear() {
     s_stats.clear();
+	s_stats.start();
     s_curlevel = &s_stats;
     s_curstep = 0;
+}
+
+void AdvancedTimer::save() {
+	s_stats.stop();
+	s_last_stats = s_stats;
 }
 
 }
