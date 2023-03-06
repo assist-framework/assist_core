@@ -13,6 +13,17 @@
 
 namespace ros2::flow::helper {
 
+
+/****************************************/
+/*******************INFO*****************/
+/****************************************/
+/* To visualize the log output of the
+ * timer correctly in every terminal, add
+ * '[[ $- == *i* ]] && tabs -4' in your
+ * bashrc before use (it set the tab
+ * character to be of 4 char width) */
+/****************************************/
+
 class AdvancedTimer {
 public :
 
@@ -82,41 +93,12 @@ public :
 			return *this;
 		}
 
-		void printHeader() const
-		{
-       			 std::cout<<"Level"<<'\t'
-						  <<"Nb call"<<'\t'
-						  <<"Time (ms)"<<'\t'
-						  <<"Chain time (ms)"<<'\t'
-						  <<"Time (/call)"<<'\t'
-						  <<"Percent (total)"<<'\t'
-						  <<"Name"<<std::endl;
-					print(0);
-		}
+		void printHeader(unsigned maxLevel,int additionalTabs) const;
 
+		void print(unsigned level, double total,unsigned maxLevel, double& elapsed, int additionalTabs) const;
 
-		void print(unsigned level) const
-		{
-			for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
-			{
+		unsigned getMaxLevel(unsigned level) const;
 
-
-
-
-				for (unsigned i=0;i<level;i++) std::cout << "|";
-				std::cout.precision(2);
-				std::cout << std::fixed << level << "\t" << ((level < 5) ? "\t" : "");
-//				std::cout << call;
-//				std::cout << avr_call;
-//				std::cout << ell;
-//				std::cout << call_ell;
-//				std::cout << avr_ell;
-//				std::cout << pcent;
-//				for (unsigned i=0;i<level;i++) std::cout << ".";
-				std::cout << it->first << std::endl;
-				it->second->print(level+1);
-			}
-		}
 
         TimeStat * beginStep(const std::string & name){
             std::map<std::string,TimeStat::SPtr>::iterator it = this->m_map.find(name);
@@ -203,16 +185,12 @@ public :
 	};
 
 
-	void execute()
+	void execute();
+
+	void toggleScheduler()
 	{
-		AdvancedTimer::save();
-		if(d_printLog.getValue())
-		{
-			AdvancedTimer::getLast().printHeader();
-		}
-		AdvancedTimer::clear();
-
-
+		if(m_schedulerStarted) stopScheduler();
+		else startScheduler();
 	}
 
 	void startScheduler()
