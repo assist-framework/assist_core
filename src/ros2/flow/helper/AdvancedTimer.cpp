@@ -109,7 +109,7 @@ void AdvancedTimer::TimeStat::printHeader(unsigned maxLevel,int additionalTabs) 
 			 <<"Chain time (ms)"<<'\t'
 			 <<"Time (/call)"<<'\t'
 			 <<"Percent (total)"<<'\t'
-			 <<"Name\t\t\t\t\033[0m"<<std::endl;
+			 <<"Name\t\t\t\t\t \033[0m"<<std::endl;
 }
 
 
