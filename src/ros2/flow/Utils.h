@@ -34,4 +34,13 @@ inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
 	return NULL;
 }
 
+template<class Obj, class T>
+inline Obj * getObjectFromTemplate(const std::set<T *> & ctx) {
+	Obj* test;
+	for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+		if (test = dynamic_cast<Obj*>(*it)) return test;
+	}
+	return NULL;
+}
+
 }
