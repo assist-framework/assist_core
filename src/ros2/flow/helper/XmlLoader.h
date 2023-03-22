@@ -15,7 +15,7 @@ namespace ros2::flow::helper {
 class XmlLoader {
 public:
 
-    static bool loadXML(const std::string & fn, Context *ctx);
+    static bool loadXML(const std::string & fn, Context *ctx, bool initAsynch = false);
 
     static bool loadView(const std::string & fn, Context* ctx);
 

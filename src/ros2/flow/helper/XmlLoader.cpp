@@ -14,7 +14,7 @@ namespace ros2::flow::helper {
 
 
 
-bool XmlLoader::loadXML(const std::string & filename,Context * ctx)
+bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsynch )
 {
     TiXmlDocument doc;
     if (!doc.LoadFile(filename)) {
@@ -169,15 +169,25 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx)
         }
     }
 
-	//Init task that need to be init asynch to avoid segfault for openGL components coming from sofa
-	ros2::flow::helper::Scheduler::executeAsync(
-	[ctx]()
+
+	if(initAsynch)
+	{    //may need to be init asynch to avoid segfault for openGL components coming from sofa
+		ros2::flow::helper::Scheduler::executeAsync(
+		[ctx]()
+		{
+			for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
+			{
+				(*taskIt)->init();
+			}
+		});
+	}
+	else
 	{
-		for (auto taskIt = ctx->getTasks().begin(); taskIt!=ctx->getTasks().end(); ++taskIt)
+		for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
 		{
 			(*taskIt)->init();
 		}
-	});
+	}
     return loadView(filename + ".view",ctx);
 }
 
