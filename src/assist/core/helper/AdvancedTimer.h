@@ -1,0 +1,221 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <map>
+#include <iostream>
+#include <time.h>
+#include <chrono>
+
+#include <assist/core/model/Base.h>
+#include <assist/core/model/Params.h>
+#include <assist/core/helper/Scheduler.h>
+
+namespace assist::core::helper {
+
+
+/****************************************/
+/*******************INFO*****************/
+/****************************************/
+/* To visualize the log output of the
+ * timer correctly in every terminal, add
+ * '[[ $- == *i* ]] && tabs -4' in your
+ * bashrc before use (it set the tab
+ * character to be of 4 char width) */
+/****************************************/
+
+class AdvancedTimer {
+public :
+
+    friend class Scheduler;
+
+    typedef std::chrono::high_resolution_clock::time_point Time_t;
+
+    static inline Time_t getTime() {
+        return std::chrono::high_resolution_clock::now();
+    }
+
+    class TimeStat {
+    public:
+
+
+        TimeStat()
+        : m_parent(this)
+        , m_call(0)
+        , m_ell(0)
+        , m_ellTotal(0)
+		{
+//			m_map.
+		}
+
+        TimeStat(TimeStat * parent)
+        : m_parent(parent)
+        , m_call(0)
+        , m_ell(0)
+        , m_ellTotal(0) {}
+
+        TimeStat * start() {
+            m_start = getTime();
+            m_call++;
+            return this;
+        }
+
+        long stop() { //one more call
+            long ell = std::chrono::duration_cast<std::chrono::microseconds>(getTime() - m_start).count();
+            m_ell += ell;
+			m_ellTotal += ell;
+
+			return ell;
+        }
+
+        void clear() {
+            m_ell = 0;
+            m_call = 0;
+            m_ellTotal = 0;
+            for (auto it=m_map.begin();it!=m_map.end();it++) {
+                it->second->clear();
+            }
+        }
+
+		TimeStat& operator=(const TimeStat& input)
+		{
+			m_map = input.m_map;
+			m_parent = input.m_parent;
+			m_ell = input.m_ell;
+			m_ellTotal = input.m_ellTotal;
+			m_call = input.m_call;
+			m_start = input.m_start;
+//			for(auto & obj : input.m_map)
+//			{
+//				m_map[obj.first] = obj.second;
+//				m_map[obj.first].m_parent = this;
+//			}
+			return *this;
+		}
+
+		void printHeader(unsigned maxLevel,int additionalTabs) const;
+
+		void print(unsigned level, double total,unsigned maxLevel, double& elapsed, int additionalTabs) const;
+
+		unsigned getMaxLevel(unsigned level) const;
+
+
+        TimeStat * beginStep(const std::string & name){
+            std::map<std::string,TimeStat::SPtr>::iterator it = this->m_map.find(name);
+
+            if (it == m_map.cend()) {
+                m_map[name] = TimeStat::SPtr(new TimeStat(this));
+                return m_map[name]->start();
+            } else return it->second->start();
+        }
+
+        TimeStat * endStep(const std::string & name) {
+            if (this->m_parent == NULL) return NULL;
+
+            std::map<std::string,TimeStat::SPtr>::iterator it = m_parent->m_map.find(name);
+
+            if (it != m_parent->m_map.cend()) {
+                long ell = it->second->stop();
+                m_parent->m_ell -= ell;
+
+                return m_parent;
+            } else {
+                std::cout << "ERROR you didn't open the timer " << name << std::endl;
+                return this;
+            }
+
+        }
+
+        typedef std::shared_ptr<TimeStat> SPtr;
+
+		TimeStat * m_parent;
+		unsigned m_call;
+		long m_ell;
+		long m_ellTotal;
+		std::map<std::string,TimeStat::SPtr > m_map;
+		AdvancedTimer::Time_t m_start;
+    };
+
+    static void stepBegin(const std::string & name);
+
+    static void stepEnd(const std::string & name);
+
+    static bool isActivated();
+
+    static void activate();
+
+    static void deActivate();
+
+    static unsigned getStep();
+
+    static unsigned getEll();
+
+    static AdvancedTimer::TimeStat & getStat();
+
+    static const AdvancedTimer::TimeStat & getLast();
+
+    static void save();
+
+    static void clear();
+
+private:
+    static void updateStep();
+
+};
+
+
+class TimerScheduler : public InternalDataWithParams
+{
+public :
+
+	Params<int> d_ellapsed;
+	Params<bool> d_printLog;
+
+
+	TimerScheduler()
+	: d_ellapsed(initParams(&d_ellapsed, 25, "timeIntegration", "Number of ms ellapsed between updates"))
+	, d_printLog(initParams(&d_printLog, false, "printLog", "Number of ms ellapsed between updates"))
+	, m_schedulerStarted(false)
+	{
+
+		d_ellapsed.addCallback([=]() {
+			if(m_schedulerStarted)
+				helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
+		});
+	};
+
+
+	void execute();
+
+	void toggleScheduler()
+	{
+		if(m_schedulerStarted) stopScheduler();
+		else startScheduler();
+	}
+
+	void startScheduler()
+	{
+		if(!m_schedulerStarted)
+		{
+			helper::Scheduler::addScheduler(this, "TimerScheduler", [=]()
+			{ execute(); }, d_ellapsed.getValue());
+			helper::AdvancedTimer::activate();
+			m_schedulerStarted = true;
+		}
+	}
+
+	void stopScheduler()
+	{
+		if(m_schedulerStarted)
+		{
+			helper::Scheduler::removeScheduler(this);
+			helper::AdvancedTimer::deActivate();
+			m_schedulerStarted = false;
+		}
+
+	}
+private:
+	bool m_schedulerStarted;
+};
+
+}

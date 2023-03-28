@@ -1,0 +1,43 @@
+#pragma once
+
+#include <functional>
+#include <mutex>
+#include <iostream>
+
+namespace assist::core::helper {
+
+class Scheduler {
+public:
+
+    typedef std::function<void()> SchedulingFunction;
+
+    typedef struct {
+        std::string m_name;
+        double m_ellapsed;
+        double m_desiredEllapsedTime;
+		std::chrono::high_resolution_clock::time_point m_update_timer;
+        SchedulingFunction m_function;
+    } SchedulingData;
+
+    static void start();
+
+    static void stop();
+
+    static void lock();
+
+    static void unlock();
+
+    static Scheduler::SchedulingData & addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
+
+    static void removeScheduler(const void * key);
+
+    static SchedulingData & getSchedulingData(const void * key);
+
+    static void addCleanup(void * key, std::function<void()> f);
+
+    static void removeCleanup(void *key);
+
+    static void executeAsync(SchedulingFunction f);
+};
+
+}
