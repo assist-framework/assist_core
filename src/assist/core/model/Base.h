@@ -14,13 +14,13 @@
 #include <functional>
 #include <memory>
 #include <tinyxml.h>
-#include <assist/core/helper/NameDecoder.h>
-#include <assist/core/Utils.h>
+#include <ros2/flow/helper/NameDecoder.h>
+#include <ros2/flow/Utils.h>
 
 
 
 
-namespace assist::core {
+namespace ros2::flow {
 
 //Forward declarations
 
@@ -193,23 +193,33 @@ public:
 	InternalDataContainer() : m_loadedXMLElements("none") {}
 
 
+	template<class CLASS>
+	inline CLASS * get(size_t hash) {
+		auto it = m_internalData.find(hash);
+		if (it==m_internalData.cend()) return NULL;
+		return reinterpret_cast<CLASS*>(it->second.get());
+	}
+
     template<class KEY,class CLASS = KEY>
     inline CLASS * get() {
         size_t hash = typeid(KEY).hash_code();
-        auto it = m_internalData.find(hash);
-        if (it==m_internalData.cend()) return NULL;
-        return reinterpret_cast<CLASS*>(it->second.get());
-//        return dynamic_cast<CLASS*>(it->second.get());
+        return get<CLASS>(hash);
     }
+
+
+	inline void set(InternalData * ptr, size_t hash)
+	{
+		initFromXML(ptr);
+		m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+	}
 
     template<class T>
     inline void set(InternalData * ptr) {
         size_t hash = typeid (T).hash_code();
-
-		initFromXML(ptr);
-
-        m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+		set(ptr,hash);
     }
+
+
 
     template<class T>
     inline void clear() {
@@ -230,7 +240,6 @@ public:
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
-//		return dynamic_cast<CLASS*>(it->second.get());
         return reinterpret_cast<CLASS*>(it->second.get());
     }
 
@@ -289,7 +298,7 @@ public:
 	}
 
 
-    virtual void setValueString(const char * /*v*/) override {};
+	virtual void setValueString(const char * v) override {};
 
 
 //	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
