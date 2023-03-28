@@ -1,0 +1,112 @@
+#pragma once
+
+#include <vector>
+#include <iostream>
+
+namespace std {
+
+/// Read from an input stream
+inline std::istream& operator >> ( std::istream& in, std::string & v )
+{
+    while (std::getline(in, v));
+    return in;
+}
+
+/// Read from an input stream
+template<class T>
+inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
+{
+	std::vector<T> tempVec;
+	T tempVal;
+
+	while (!in.eof())
+	{
+		in >> tempVal;
+		if(!in.fail())
+			tempVec.push_back(tempVal);
+	}
+	v = tempVec;
+    return in;
+}
+
+/// Write to an output stream
+template<class T>
+inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
+{
+	for (unsigned i=0;i<v.size();i++)
+	{
+		out << v[i] ;
+		if(i<(v.size()-1))
+			out << " ";
+	}
+	return out;
+}
+
+/// String specialization
+inline std::ostream& operator << ( std::ostream& out, const std::vector<std::string> & v )
+{
+	for (unsigned i=0;i<v.size();i++)
+	{
+		out << v[i] ;
+		if(i<(v.size()-1))
+			out << ", ";
+	}
+	return out;
+}
+
+
+inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & v )
+{
+	std::vector<std::string> tempVec;
+	std::string tempVal;
+
+	while(std::getline(in, tempVal, ','))
+	{
+		tempVec.push_back(tempVal.substr(tempVal.find_first_not_of(" ")));
+	}
+	v = tempVec;
+	return in;
+}
+
+
+
+}
+
+namespace ros2 {
+
+namespace flow {
+
+template<class T>
+class vector : public std::vector<T> {
+public :
+
+    typedef T Data;
+
+    vector() : std::vector<T>() {}
+
+    vector(unsigned sz, T val) : std::vector<T>() {
+        std::vector<T>::resize(sz,val);
+    }
+
+    /// Read from an input stream
+    friend inline std::istream& operator >> ( std::istream& in, vector<T> & /*v*/ )
+    {
+        std::cerr << "ERROR friend inline std::istream& operator >> ( std::istream& in, helper::vector<T> & v ) is not implement in vector.h" << std::endl;
+        return in;
+    }
+
+    /// Write to an output stream
+    friend inline std::ostream& operator << ( std::ostream& out, const vector<T> & v )
+    {
+        for (unsigned i=0;i<v.size();i++) out << v[i] << " ";
+        return out;
+    }
+
+    inline void fastResize(unsigned n) {
+        std::vector<T>::resize(n);
+    }
+};
+
+}
+
+}

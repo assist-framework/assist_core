@@ -1,0 +1,167 @@
+#include <ros2/flow/helper/AdvancedTimer.h>
+#include <string>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sstream>
+#include <vector>
+#include <memory>
+#include <unordered_map>
+
+
+namespace ros2::flow::helper {
+
+static AdvancedTimer::TimeStat s_stats[2];
+static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
+static unsigned s_curstep = 0;
+static int s_curStat = 0;
+
+
+void AdvancedTimer::stepBegin(const std::string & name) {
+    if (s_curlevel == NULL) return;
+    s_curlevel = s_curlevel->beginStep(name);
+}
+
+void AdvancedTimer::stepEnd(const std::string & name) {
+    if (s_curlevel == NULL) return;
+    s_curlevel = s_curlevel->endStep(name);
+}
+
+void AdvancedTimer::updateStep() {
+    if (s_curlevel == NULL) return;
+    s_curstep++;
+}
+
+unsigned AdvancedTimer::getStep() {
+    return s_curstep;
+}
+
+unsigned AdvancedTimer::getEll() {
+    return s_stats[s_curStat].m_ellTotal;
+}
+
+bool AdvancedTimer::isActivated() {
+    return s_curlevel != NULL;
+}
+
+void AdvancedTimer::activate() {
+    clear();
+}
+
+void AdvancedTimer::deActivate() {
+    s_curlevel = NULL;
+}
+
+AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
+    return s_stats[s_curStat];
+}
+
+const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
+    return s_stats[(s_curStat +1)%2 ];
+}
+
+void AdvancedTimer::TimeStat::print(unsigned level, double total, unsigned maxLevel, double& elapsed,int additionalTabs) const
+{
+	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
+	{
+		if (it->second->m_call)
+		{
+			double ell = it->second->m_ell / 1000.0;
+
+			for (unsigned i=0;i<level;i++) std::cout << "|";
+			std::cout.precision(2);
+			std::cout << std::fixed << level ;
+			int additionalTabsHere = additionalTabs;
+			if(level <3) std::cout <<'\t' ;
+			if(level <7) std::cout <<'\t' ;
+			if(level >=7)
+			{
+				int nbCharLevel = (level + ((int) (log(level) / log(10) + 1) /*#digits*/));
+				additionalTabsHere = additionalTabs - ((nbCharLevel - 8) / 4) ;
+			}
+			for(int i=0; i<additionalTabsHere; ++i)
+			{
+				std::cout<<'\t';
+			}
+			std::cout << it->second->m_call<< "\t"<< "\t";
+			std::cout << ell<< "\t"<<((ell >=10000) ? "" : "\t");
+			elapsed += ell;
+
+			std::cout << it->second->m_ellTotal / 1000.0<< "\t\t"<<((it->second->m_ellTotal / 1000.0 >=10000) ? "" : "\t");
+			std::cout << ell / ((double) it->second->m_call)<< "\t\t\t";
+			std::cout << ell * 100.0 / total<< "\t\t\t";
+			std::cout << it->first << std::endl;
+			it->second->print(level+1,total,maxLevel,elapsed,additionalTabs);
+		}
+	}
+}
+
+
+void AdvancedTimer::TimeStat::printHeader(unsigned maxLevel,int additionalTabs) const
+{
+	std::cout<<"\033[30;47mLevel"<<'\t';
+	for(unsigned i=0; i<additionalTabs; ++i)
+	{
+		std::cout<<'\t';
+	}
+
+	std::cout<<"Nb call"<<'\t'
+			 <<"Time (ms)"<<'\t'
+			 <<"Chain time (ms)"<<'\t'
+			 <<"Time (/call)"<<'\t'
+			 <<"Percent (total)"<<'\t'
+			 <<"Name\t\t\t\t\t \033[0m"<<std::endl;
+}
+
+
+
+unsigned AdvancedTimer::TimeStat::getMaxLevel(unsigned currLevel) const
+{
+	unsigned maxLevel = currLevel;
+	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
+	{
+		if (it->second->m_call)
+			maxLevel = std::max(maxLevel,it->second->getMaxLevel(currLevel+1));
+	}
+	return maxLevel;
+}
+
+
+void AdvancedTimer::clear() {
+    s_stats[s_curStat].clear();
+    s_stats[s_curStat].start();
+    s_curlevel = &s_stats[s_curStat];
+    s_curstep = 0;
+}
+
+void AdvancedTimer::save() {
+    s_stats[s_curStat].stop();
+    s_curStat = (s_curStat +1)%2;
+}
+
+
+void TimerScheduler::execute()
+{
+	AdvancedTimer::save();
+	if(d_printLog.getValue())
+	{
+		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl;
+		std::cout<<"|------------------------------------------NEW INTEGRATION------------------------------------------|"<<std::endl;
+		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
+		double elapsed = 0;
+		unsigned maxLevel = AdvancedTimer::getLast().getMaxLevel(0);
+		int nbCharLevel = (maxLevel + ((int) (log(maxLevel)/log(10)  +1) /*#digits*/));
+		int additionalTabs = maxLevel<=3 ? 0 : (nbCharLevel/4+  ((nbCharLevel%4)!=0) -2) ;
+		AdvancedTimer::getLast().printHeader(maxLevel,additionalTabs);
+		AdvancedTimer::getLast().print(0,AdvancedTimer::getLast().m_ellTotal/1000.0,maxLevel,elapsed,additionalTabs);
+		std::cout<<std::endl<<"TOTAL TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0<<"\t";
+		std::cout<<"IDLE TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0 - elapsed<<"\t";
+		std::cout<<"PERCENT IDLE : "<< (1-elapsed/(AdvancedTimer::getLast().m_ellTotal/1000.0))*100<<"\t"<<std::endl<<std::endl;
+		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
+
+	}
+	AdvancedTimer::clear();
+
+
+}
+
+}

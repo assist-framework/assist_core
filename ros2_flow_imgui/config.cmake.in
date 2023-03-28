@@ -1,9 +1,0 @@
-# CMake package configuration file for the plugin
-
-@PACKAGE_GUARD@
-@PACKAGE_INIT@
-
-find_package(ros2_flow REQUIRED)
-find_package(ros2_flow_gui REQUIRED)
-find_package(glfw3 3.3 REQUIRED)
-find_package(GLEW REQUIRED)
