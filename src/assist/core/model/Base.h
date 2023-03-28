@@ -14,13 +14,13 @@
 #include <functional>
 #include <memory>
 #include <tinyxml.h>
-#include <ros2/flow/helper/NameDecoder.h>
-#include <ros2/flow/Utils.h>
+#include <assist/core/helper/NameDecoder.h>
+#include <assist/core/Utils.h>
 
 
 
 
-namespace ros2::flow {
+namespace assist::core {
 
 //Forward declarations
 

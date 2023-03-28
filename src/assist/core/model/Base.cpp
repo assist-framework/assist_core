@@ -1,8 +1,8 @@
-#include <ros2/flow/model/Base.h>
-#include <ros2/flow/Context.h>
+#include <assist/core/model/Base.h>
+#include <assist/core/Context.h>
 #include <cstdarg>
 
-namespace ros2::flow {
+namespace assist::core {
 
 BaseParameter::InitParams::InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o)
 : m_name(name),  m_help(help), m_owner(o) {
@@ -11,7 +11,7 @@ BaseParameter::InitParams::InitParams(BaseParameter * p, const std::string & nam
 
 BaseNode* BaseNode::duplicateToContext(const std::list<std::string>& omit) const
 {
-	flow::BaseObjectDescription currObject;
+    core::BaseObjectDescription currObject;
 	currObject.className = getClassName();
 	currObject.templateName = getTemplateName();
 	for(auto param : getParams())
