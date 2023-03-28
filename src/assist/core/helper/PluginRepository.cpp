@@ -119,7 +119,7 @@ void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
 static int callback_load(struct dl_phdr_info *info, size_t /*size*/, void * /*param*/) {
     std::filesystem::path path(info->dlpi_name);
 
-    if (path.filename().stem() == "libros2_flow") {
+    if (path.filename().stem() == "libassist_core") {
         s_plugin_dir = path.parent_path();
         return 1;
     }

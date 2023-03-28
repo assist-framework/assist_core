@@ -289,7 +289,7 @@ public:
 	}
 
 
-	virtual void setValueString(const char * v) override {};
+    virtual void setValueString(const char * /*v*/) override {};
 
 
 //	virtual const std::type_info & getTypeInfo() const { return typeid(T); }

@@ -72,9 +72,9 @@ inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & 
 
 }
 
-namespace ros2 {
+namespace assist {
 
-namespace flow {
+namespace core {
 
 template<class T>
 class vector : public std::vector<T> {

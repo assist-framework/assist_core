@@ -309,9 +309,9 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             {
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
-                if( dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) //Optimization to avoid doing all the dynamic casts
+                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if( dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked())) //Optimization to avoid doing all the dynamic casts
+                else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
                 else
                     inputLink.SetAttribute("linked","~");
@@ -358,9 +358,9 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             {
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
-                if( dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()) ) //Optimization to avoid doing all the dynamic casts
+                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if( dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()) ) //Optimization to avoid doing all the dynamic casts
+                else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
                 else
                     inputLink.SetAttribute("linked","~");
