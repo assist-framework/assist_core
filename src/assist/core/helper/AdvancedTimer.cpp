@@ -96,11 +96,9 @@ void AdvancedTimer::TimeStat::print(unsigned level, double total, unsigned maxLe
 }
 
 
-void AdvancedTimer::TimeStat::printHeader(unsigned maxLevel,int additionalTabs) const
-{
+void AdvancedTimer::TimeStat::printHeader(unsigned /*maxLevel*/,int additionalTabs) const {
 	std::cout<<"\033[30;47mLevel"<<'\t';
-	for(unsigned i=0; i<additionalTabs; ++i)
-	{
+    for(int i=0; i<additionalTabs; ++i)	{
 		std::cout<<'\t';
 	}
 

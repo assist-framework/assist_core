@@ -23,11 +23,9 @@ public:
 
     typedef real Real;
 
-    enum { total_size = Pos::total_size + Rot::total_size };
+    enum { total_size = (unsigned) Pos::total_size + (unsigned) Rot::total_size };
 
     Rigid() {}
-
-
 
     Rigid(const Pos & p, const Rot & q) : m_position(p), m_orientation(q) {}
 

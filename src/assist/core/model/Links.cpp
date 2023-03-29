@@ -4,6 +4,15 @@
 
 namespace assist::core {
 
+BaseDataLinkIn::~BaseDataLinkIn() {
+    m_owner->unregisterInputLink(this);
+}
+
+BaseDataLinkOut::~BaseDataLinkOut() {
+    m_owner->unregisterOutputLink(this);
+}
+
+
 void BaseDataLinkIn::notify_data_change() {
     notify_task();
 }

@@ -178,11 +178,11 @@ public :
 	, m_schedulerStarted(false)
 	{
 
-        d_ellapsed.addCallback([=]() {
+        d_ellapsed.addCallback([&]() {
 			if(m_schedulerStarted)
 				helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
 		});
-	};
+    }
 
 
 	void execute();
@@ -197,7 +197,7 @@ public :
 	{
 		if(!m_schedulerStarted)
 		{
-			helper::Scheduler::addScheduler(this, "TimerScheduler", [=]()
+            helper::Scheduler::addScheduler(this, "TimerScheduler", [&]()
 			{ execute(); }, d_ellapsed.getValue());
 			helper::AdvancedTimer::activate();
 			m_schedulerStarted = true;

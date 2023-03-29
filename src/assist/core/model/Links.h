@@ -117,6 +117,7 @@ public:
 
 	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
 
+    virtual ~BaseDataLinkIn();
 
 	void notify_data_change() override;
 	void notify_data_deleted() override
@@ -136,12 +137,9 @@ public:
         init.registerInputLink(this);
     }
 
-    virtual ~DataLinkIn()
-	{
+    virtual ~DataLinkIn() {
 		if (m_link)
 			m_link->delListener(this);//Make sure the connected data forgets about me
-
-		m_owner->unregisterInputLink(this);
 	}
 
     inline BaseDataContainer * getLinked() const { return m_link; }
@@ -210,9 +208,11 @@ public:
     BaseDataLinkOut(const BaseDataLink::InitLink & init)
     : BaseDataLink(init) {}
 
-	void notify_data_change() override {};
-	void notify_data_deleted() override
-	{
+    virtual ~BaseDataLinkOut();
+
+    void notify_data_change() override {}
+
+	void notify_data_deleted() override	{
 		linkDeleted();
 	}
 };
@@ -226,13 +226,9 @@ public:
         init.registerOutputLink(this);
     }
 
-    virtual ~DataLinkOut()
-	{
+    virtual ~DataLinkOut() {
 		if (m_link)
-			m_link->delListener(this);//Make sure the connected data forgets about me
-
-		m_owner->unregisterOutputLink(this);
-
+            m_link->delListener(this);//Make sure the connected data forgets about me
 	}
 
     bool canConnect(BaseDataContainer * l) {
@@ -320,12 +316,9 @@ public:
     }
 
 
-    virtual ~DataLinkInOut()
-	{
+    virtual ~DataLinkInOut() {
 		if (m_link)
 			m_link->delListener(this); //Make sure the connected data forgets about me
-
-		m_owner->unregisterInOutputLink(this);
 	}
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }

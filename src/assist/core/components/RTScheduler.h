@@ -60,9 +60,9 @@ public:
 
         d_scheduler.addOption(LinkOption::REQUIRED);
 
-        helper::Scheduler::addScheduler(this, "RTScheduler", [=](){ notify_link(); },d_ellapsed.getValue());
+        helper::Scheduler::addScheduler(this, "RTScheduler", [&](){ notify_link(); },d_ellapsed.getValue());
 
-        d_ellapsed.addCallback([=]() {
+        d_ellapsed.addCallback([&]() {
             helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
         });
     }
