@@ -113,7 +113,8 @@ protected:
 class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
 public:
     BaseDataLinkIn(const BaseDataLink::InitLink & init)
-    : BaseDataLink(init) {}
+    : BaseDataLink(init)
+    , m_callback(std::bind(&BaseDataLinkIn::notify_task,this)) {}
 
 	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
 
@@ -125,7 +126,13 @@ public:
 		linkDeleted();
 	}
 
+    void callback_onChange(std::function<void()> f) {
+        m_callback = f;
+    }
+
+protected:
     void notify_task();
+    std::function<void()> m_callback;
 };
 
 template<class T>
@@ -155,19 +162,18 @@ public:
 
 		m_link = l;
 
-		if (m_link)
+        if (m_link) {
 			m_link->addListener(this);
-
-        m_onConnect();// by default call notify task on new connections
+            m_onConnect();// by default call notify task on new connections
+        }
     }
 
     void disconnect() override {
-        if (m_link)
+        if (m_link) {
             m_link->delListener(this);
-
-        m_link = NULL;
-
-        m_onDisconnect();// by default call notify task on new connections
+            m_link = NULL;
+            m_onDisconnect();// by default call notify task on new connections
+        }
     }
 
     void linkDeleted() override {
@@ -198,11 +204,11 @@ public:
 		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
 	}
 
-    void onConnect(std::function<void()> f) {
+    void callback_onConnect(std::function<void()> f) {
         m_onConnect = f;
     }
 
-    void onDisconnect(std::function<void()> f) {
+    void callback_onDisconnect(std::function<void()> f) {
         m_onDisconnect = f;
     }
 
