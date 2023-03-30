@@ -124,7 +124,7 @@ public:
 	{
 		linkDeleted();
 	}
-protected:
+
     void notify_task();
 };
 
@@ -133,7 +133,9 @@ class DataLinkIn : public virtual ReadableT<T>, public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseDataLink::InitLink & init)
     : BaseDataLinkIn(init)
-    , m_link(NULL) {
+    , m_link(NULL)
+    , m_onConnect(std::bind(&DataLinkIn<T>::notify_task,this))
+    , m_onDisconnect(std::bind(&DataLinkIn<T>::notify_task,this)) {
         init.registerInputLink(this);
     }
 
@@ -156,7 +158,7 @@ public:
 		if (m_link)
 			m_link->addListener(this);
 
-        notify_task();
+        m_onConnect();// by default call notify task on new connections
     }
 
     void disconnect() override {
@@ -165,7 +167,7 @@ public:
 
         m_link = NULL;
 
-        notify_task();
+        m_onDisconnect();// by default call notify task on new connections
     }
 
     void linkDeleted() override {
@@ -196,9 +198,17 @@ public:
 		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
 	}
 
+    void onConnect(std::function<void()> f) {
+        m_onConnect = f;
+    }
+
+    void onDisconnect(std::function<void()> f) {
+        m_onDisconnect = f;
+    }
 
 private:
-
+    std::function<void()> m_onConnect;
+    std::function<void()> m_onDisconnect;
 	BaseDataContainer * m_link;
 };
 
