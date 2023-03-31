@@ -17,21 +17,21 @@
 
 namespace assist::core {
 
-class LinkOption {
-public:
+//class LinkOption {
+//public:
 
-    typedef enum {
-        REQUIRED = 1<<0,
-        NO_CALLBACK = 1<<1,
-        AT_LEAST_ONE = 1<<2,
-    } LINK_OPTION;
+//    typedef enum {
+//        REQUIRED = 1<<0,
+//        NO_CALLBACK = 1<<1,
+//        AT_LEAST_ONE = 1<<2,
+//    } LINK_OPTION;
 
-	friend LINK_OPTION operator| (const LinkOption::LINK_OPTION first, const LinkOption::LINK_OPTION second)
-	{
-		return (LinkOption::LINK_OPTION) ((int) first | (int) second);
-	}
+//	friend LINK_OPTION operator| (const LinkOption::LINK_OPTION first, const LinkOption::LINK_OPTION second)
+//	{
+//		return (LinkOption::LINK_OPTION) ((int) first | (int) second);
+//	}
 
-};
+//};
 
 class TaskNode;
 
@@ -65,7 +65,8 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner)
-	, m_option((LinkOption::LINK_OPTION)  0){}
+//	, m_option((LinkOption::LINK_OPTION)  0)
+    {}
 
     virtual ~BaseDataLink() {}
 
@@ -85,17 +86,17 @@ public:
 
     virtual void linkDeleted() = 0;
 
-    virtual bool isSatisfied() const = 0;
+//    virtual bool isSatisfied() const = 0;
 
-    inline LinkOption::LINK_OPTION getOption() { return m_option; }
+//    inline LinkOption::LINK_OPTION getOption() { return m_option; }
 
-    inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
+//    inline void setOption(int op) { m_option = (LinkOption::LINK_OPTION) op; }
 
-    inline void addOption(LinkOption::LINK_OPTION op) {
-        m_option =  m_option | op;
-    }
+//    inline void addOption(LinkOption::LINK_OPTION op) {
+//        m_option =  m_option | op;
+//    }
 
-    inline bool hasOption(LinkOption::LINK_OPTION op) const { return m_option & op; }
+//    inline bool hasOption(LinkOption::LINK_OPTION op) const { return m_option & op; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
@@ -105,7 +106,7 @@ protected:
     std::string m_name;
     std::string m_help;
     TaskNode * m_owner;
-    LinkOption::LINK_OPTION m_option;
+//    LinkOption::LINK_OPTION m_option;
     InternalDataContainer m_internalData;
 };
 
@@ -180,10 +181,10 @@ public:
         m_link = NULL;
 	}
 
-    bool isSatisfied() const {
-        if (hasOption(LinkOption::REQUIRED|LinkOption::AT_LEAST_ONE) && m_link == NULL) return false;
-        return true;
-    }
+//    bool isSatisfied() const {
+//        if (hasOption(LinkOption::REQUIRED|LinkOption::AT_LEAST_ONE) && m_link == NULL) return false;
+//        return true;
+//    }
 
     inline bool isConnected() override { return m_link != NULL; }
 
@@ -259,10 +260,10 @@ public:
 
 	}
 
-    bool isSatisfied() const {
-        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
-        return true;
-    }
+//    bool isSatisfied() const {
+//        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
+//        return true;
+//    }
 
     void disconnect() override {
 		if (m_link)
@@ -358,16 +359,16 @@ public:
 
     }
 
-    bool isSatisfied() const {
-		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && (m_link != NULL));
+//    bool isSatisfied() const {
+//		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && (m_link != NULL));
 
-		if(!satisfied) return false;
+//		if(!satisfied) return false;
 
-		BaseDataLink * linkPointer = dynamic_cast<BaseDataLink*> (m_link);
-		if(linkPointer) //If it is a link, check if it itself connected
-			satisfied &= linkPointer->isSatisfied();
-        return satisfied;
-    }
+//		BaseDataLink * linkPointer = dynamic_cast<BaseDataLink*> (m_link);
+//		if(linkPointer) //If it is a link, check if it itself connected
+//			satisfied &= linkPointer->isSatisfied();
+//        return satisfied;
+//    }
 
     void disconnect() override {
         if (m_link)

@@ -77,14 +77,6 @@ public:
             m_policy->setup(this);
         }
 
-        void notify_link(BaseDataLink* l) {
-            if (! m_policy->canExecute(l)) return;
-
-            helper::AdvancedTimer::stepBegin(m_name);
-            m_callback();
-            helper::AdvancedTimer::stepEnd(m_name);
-        }
-
         const std::set<BaseDataLink*> & getInputs() const {
             return m_link_input;
         }
@@ -98,6 +90,14 @@ public:
 
         std::set<BaseDataLink*> & getInputs() {
             return m_link_input;
+        }
+
+        void notify_link(BaseDataLink* l) {
+            if (! m_policy->canExecute(l)) return;
+
+            helper::AdvancedTimer::stepBegin(m_name);
+            m_callback();
+            helper::AdvancedTimer::stepEnd(m_name);
         }
     };
 
@@ -249,7 +249,7 @@ public:
     }
 
     LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
-        std::string task_name = this->getClassName();
+        std::string task_name = this->getName();
         if (! sub_name.empty()) task_name += "::" + sub_name;
 
         LocalTask * t = new LocalTask(this, task_name, f); //it is put in a shared point no delete

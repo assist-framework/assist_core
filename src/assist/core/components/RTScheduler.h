@@ -58,7 +58,7 @@ public:
     , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
 //        d_scheduler.setOption(core::DataOption::OUT|core::DataOption::NO_SAVE);
 
-        d_scheduler.addOption(LinkOption::REQUIRED);
+//        d_scheduler.addOption(LinkOption::REQUIRED);
 
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
