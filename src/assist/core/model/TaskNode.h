@@ -28,6 +28,11 @@ private:
 
 public:
 
+    typedef enum {
+        TASK_ONE_NOTIFY,
+        TASK_ALL_NOTIFY
+    } TASK_POLICY;
+
     class InternalStreamOut {
     public:
         InternalStreamOut(TaskNode * owner) : m_object(owner), m_empty(true) {}
@@ -118,7 +123,8 @@ public:
     , sout(this)
     , serr(this)
     , sendl(this)
-    , m_last_notified_link(NULL) {}
+    , m_last_notified_link(NULL)
+    {}
 
     virtual ~TaskNode() {}
 
@@ -131,13 +137,13 @@ public:
     }
 
 	virtual void init() {} //Called after the scene is completely loaded (before the view)
+
     virtual void execute() = 0;
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseDataLink * l = NULL)
-    {
+    void notify_link(BaseDataLink * l = NULL) {
         if(!linksSatisfied()) return;
 
         m_last_notified_link = l;
@@ -157,34 +163,34 @@ public:
                 noOne &=  !(*it)->isConnected();
                 atLeastOne_bool = true;
             }
-			else if (!(*it)->isSatisfied()) return false;
-        }
-
-		for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
-		{
-			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-			{
-				noOne &=  !(*it)->isConnected();
-				atLeastOne_bool = true;
-			}
-			else if (!(*it)->isSatisfied()) return false;
-		}
-		if(atLeastOne_bool&&noOne) return false;
-
-
-
-		noOne = true;
-		atLeastOne_bool = false;
-        for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
-        {
-			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-			{
-				noOne &=  !(*it)->isConnected();
-				atLeastOne_bool = true;
-			}
             else if (!(*it)->isSatisfied()) return false;
         }
-		if(atLeastOne_bool&&noOne) return false;
+
+        for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
+        {
+            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+            {
+                noOne &=  !(*it)->isConnected();
+                atLeastOne_bool = true;
+            }
+            else if (!(*it)->isSatisfied()) return false;
+        }
+        if(atLeastOne_bool&&noOne) return false;
+
+
+
+        noOne = true;
+        atLeastOne_bool = false;
+        for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
+        {
+            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
+            {
+                noOne &=  !(*it)->isConnected();
+                atLeastOne_bool = true;
+            }
+            else if (!(*it)->isSatisfied()) return false;
+        }
+        if(atLeastOne_bool&&noOne) return false;
 
 
 
@@ -213,6 +219,10 @@ public:
     void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
 
     void unregisterInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.erase(l); }
+
+    void installTask(std::string str, TASK_POLICY p, std::list<BaseDataLink*> listening, std::list<BaseDataLink*> required, std::function<void()> f) {}
+
+
 
 protected:
     std::stringstream stream;

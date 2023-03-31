@@ -42,7 +42,7 @@ class BaseDataLinkInOut;
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class 	BaseDataLink : public virtual Base {
+class BaseDataLink : public virtual Base {
 public:
 
     class InitLink {
