@@ -71,7 +71,7 @@ public:
 
         LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
         : m_owner(tn)
-        , m_name(name)
+        , m_sub_task_name(name)
         , m_callback(c) {
             m_policy = TaskPolicy::SPtr(new TaskPolicy());
             m_policy->setup(this);
@@ -83,7 +83,7 @@ public:
 
     private:
         TaskNode * m_owner;
-        std::string m_name;
+        std::string m_sub_task_name;
         std::set<BaseDataLink*> m_link_input;
         std::function<void()> m_callback;
         TaskPolicy::SPtr m_policy;
@@ -95,9 +95,12 @@ public:
         void notify_link(BaseDataLink* l) {
             if (! m_policy->canExecute(l)) return; // the policy is not ok !
 
-            helper::AdvancedTimer::stepBegin(m_name);
+            std::string task_name = m_owner->getName();
+            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+
+            helper::AdvancedTimer::stepBegin(task_name);
             m_callback();
-            helper::AdvancedTimer::stepEnd(m_name);
+            helper::AdvancedTimer::stepEnd(task_name);
         }
     };
 
@@ -250,10 +253,7 @@ public:
     }
 
     LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
-        std::string task_name = this->getName();
-        if (! sub_name.empty()) task_name += "::" + sub_name;
-
-        LocalTask * t = new LocalTask(this, task_name, f); //it is put in a shared point no delete
+        LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
         LocalTask::SPtr sptr(t);
 
         for (auto it = in.begin(); it != in.end(); ++it) {
