@@ -23,8 +23,8 @@ public:
 * \brief Scheduler constructor
 */
 	NotEngine()
-	: d_input(initLink(&d_input, "input", "link to scheduling data")),
-	  d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
+    : d_input(initLink(&d_input, "input", "link to scheduling data"))
+    , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 

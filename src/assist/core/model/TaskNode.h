@@ -93,7 +93,7 @@ public:
         }
 
         void notify_link(BaseDataLink* l) {
-            if (! m_policy->canExecute(l)) return;
+            if (! m_policy->canExecute(l)) return; // the policy is not ok !
 
             helper::AdvancedTimer::stepBegin(m_name);
             m_callback();
@@ -213,7 +213,8 @@ public:
         if (it_task == m_execute_map.cend()) return; //no task on this link
 
         for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
-            (*it)->notify_link(l); // try to execute the task if policy is ok
+            LocalTask::SPtr t = *it;
+            t->notify_link(l); // try to execute the task if policy is ok
         }
     }
 
@@ -294,7 +295,6 @@ protected:
         if (it_link==m_execute_map.end()) return;
 
         std::set<LocalTask::SPtr> & tasks = it_link->second;
-
         for (auto it=tasks.begin();it!=tasks.end();it++) {
             (*it)->getInputs().erase(l);
         }

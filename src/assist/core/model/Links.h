@@ -214,9 +214,9 @@ public:
     }
 
 private:
+    BaseDataContainer * m_link;
     std::function<void()> m_onConnect;
     std::function<void()> m_onDisconnect;
-	BaseDataContainer * m_link;
 };
 
 class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
