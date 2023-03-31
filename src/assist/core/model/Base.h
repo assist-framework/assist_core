@@ -71,8 +71,12 @@ public:
 	virtual void endEdit() {
 		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
 			(*it)->notify_data_change();
+
+        notify_change();
 		++m_modifications;
 	}
+
+    virtual void notify_change() {}
 
 	virtual long getNumberOfModification() const { return m_modifications; }
 

@@ -18,7 +18,7 @@
 namespace assist::core {
 
 //This task policy will execute as soon as all required connection are
-class TaskPolicy_Required : public TaskPolicy {
+class TaskPolicy_Required : public TaskNode::TaskPolicy {
 public:
     TaskPolicy_Required(std::list<BaseDataLink*> l)
     : m_link_required(l) {}
@@ -34,7 +34,7 @@ private:
     std::list<BaseDataLink*> m_link_required;
 };
 
-//class TaskPolicy_Required_and_Once : public TaskPolicy {
+//class TaskPolicy_Required_and_Once : public TaskNode::TaskPolicy {
 //public:
 //    TaskPolicy_Required_Once(LocalTask * t, std::list<BaseDataLink*> l)
 //    : m_link_required(l) {}
