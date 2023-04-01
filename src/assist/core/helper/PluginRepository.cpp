@@ -16,9 +16,7 @@
 namespace assist::core::helper {
 
 static std::string s_plugin_dir = "";
-//static std::set<std::string> s_plugins; //<filename,handle>
-static bool s_load_gl_plugins = false;
-static bool s_load_qt_plugins = false;
+static std::vector<std::string> s_auto_load_regex;
 
 #ifdef __GNUC__
 
@@ -68,29 +66,6 @@ std::string PluginRepository::getPluginDirPath() {
     return s_plugin_dir;
 }
 
-void PluginRepository::load_plugin(std::string fileName) {
-    std::string plugin = os_independent_plugin_name(fileName);
-    std::string absolute = os_plugin_name(plugin);
-
-    if (! FileRepository::exists(absolute)) {
-        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
-        return;
-    }
-
-    void * handle = load_plugin_internal(plugin);
-    if (! handle) return;
-
-    if (s_load_gl_plugins) {
-        load_plugin_internal(plugin + "_gl");
-    }
-
-    if (s_load_qt_plugins) {
-        load_plugin_internal(plugin + "_qt");
-    }
-
-    return ;
-}
-
 static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void * param) {
     std::set<std::string> & set_result = *((std::set<std::string>*)param);
 
@@ -102,19 +77,81 @@ static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void *
     return 0;
 }
 
-void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
-    dl_iterate_phdr(callback_getPlugin, &plugins); // associate library name to creator functions;
+static inline std::set<std::string> getAllLoadedPlugins() {
+    std::set<std::string> all_plugins;
+    dl_iterate_phdr(callback_getPlugin, &all_plugins); // associate library name to creator functions;
+    return all_plugins;
 }
 
-void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
+static inline bool is_auto_loaded_regex(const std::string & plugin,const std::string & regex,const std::set<std::string> & all_plugins) {
+    if (plugin.length() < regex.length()) {
+        return false;
+    }
 
-void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
+    std::string main_plugin = plugin.substr(0,plugin.length() - regex.length());
+    std::string end_plugin = plugin.substr(plugin.length() - regex.length(),plugin.length());
 
+    if (end_plugin == regex) {
+        //make shure there is nother plugin loaded without the regex
+        auto it = all_plugins.find(main_plugin);
+        return it!=all_plugins.cend();
+    }
 
+    return false;
+}
 
+static inline bool is_auto_loaded(const std::string & plugin,const std::set<std::string> & all_plugins) {
+    for (unsigned i=0;i<s_auto_load_regex.size();i++) {
+        if (is_auto_loaded_regex(plugin,s_auto_load_regex[i],all_plugins))
+            return true;
+    }
 
+    return false;
+}
 
+static void auto_load() {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
+        std::string plugin = os_independent_plugin_name(entry.path());
+        if (is_auto_loaded(plugin,all_plugins)) {
+            load_plugin_internal(plugin);
+        }
+    }
+}
 
+void PluginRepository::load_plugin(const std::string &fileName) {
+    std::string plugin = os_independent_plugin_name(fileName);
+    std::string absolute = os_plugin_name(plugin);
+
+    if (! FileRepository::exists(absolute)) {
+        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
+        return;
+    }
+
+    void * handle = load_plugin_internal(plugin);
+    if (handle) auto_load();
+}
+
+void PluginRepository::add_auto_load(const std::string & regex) {
+    s_auto_load_regex.push_back(regex);
+    auto_load();
+}
+
+void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+        if (! is_auto_loaded(*it,all_plugins))
+            plugins.insert(*it);
+    }
+}
+
+void PluginRepository::getAutoLoadedPlugins(std::set<std::string> & plugins) {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+        if (is_auto_loaded(*it,all_plugins))
+            plugins.insert(*it);
+    }
+}
 
 static int callback_load(struct dl_phdr_info *info, size_t /*size*/, void * /*param*/) {
     std::filesystem::path path(info->dlpi_name);
