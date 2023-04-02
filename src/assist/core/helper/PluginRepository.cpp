@@ -113,7 +113,11 @@ static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
     for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
         std::string plugin = os_independent_plugin_name(entry.path());
+        auto it = all_plugins.find(plugin);
+        if (it!=all_plugins.cend()) continue;
+
         if (is_auto_loaded(plugin,all_plugins)) {
+            std::cout << "AUTO LOADING : " << plugin << std::endl;
             load_plugin_internal(plugin);
         }
     }
@@ -134,7 +138,6 @@ void PluginRepository::load_plugin(const std::string &fileName) {
 
 void PluginRepository::add_auto_load(const std::string & regex) {
     s_auto_load_regex.push_back(regex);
-    auto_load();
 }
 
 void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
