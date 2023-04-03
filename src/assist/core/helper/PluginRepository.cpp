@@ -16,7 +16,7 @@
 namespace assist::core::helper {
 
 static std::string s_plugin_dir = "";
-static std::vector<std::string> s_auto_load_regex;
+static std::set<std::string> s_auto_load_regex;
 
 #ifdef __GNUC__
 
@@ -101,9 +101,17 @@ static inline bool is_auto_loaded_regex(const std::string & plugin,const std::st
 }
 
 static inline bool is_auto_loaded(const std::string & plugin,const std::set<std::string> & all_plugins) {
-    for (unsigned i=0;i<s_auto_load_regex.size();i++) {
-        if (is_auto_loaded_regex(plugin,s_auto_load_regex[i],all_plugins))
-            return true;
+    std::vector<std::string> result;
+    std::stringstream ss(plugin);
+    std::string item;
+
+    //split plugin name at '_'
+    while (getline (ss, item, '_')) result.push_back (item);
+
+
+    for (unsigned i=0;i<result.size();i++) {
+        auto it = s_auto_load_regex.find(result[i]);
+        if (it != s_auto_load_regex.cend()) return true;
     }
 
     return false;
@@ -137,7 +145,7 @@ void PluginRepository::load_plugin(const std::string &fileName) {
 }
 
 void PluginRepository::add_auto_load(const std::string & regex) {
-    s_auto_load_regex.push_back(regex);
+    s_auto_load_regex.insert(regex);
 }
 
 void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
