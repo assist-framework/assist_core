@@ -12,6 +12,9 @@
 #include <map>
 #include <assist/core/Context.h>
 #include <filesystem>
+#include <iostream>
+#include <fstream>
+#include <string>
 
 namespace assist::core::helper {
 
@@ -100,6 +103,27 @@ static inline bool is_auto_loaded_regex(const std::string & plugin,const std::st
     return false;
 }
 
+
+
+static bool isAutoload(std::string file, std::string str_to_search) {
+    std::ifstream ifs(file, std::ios::binary);
+
+    std::string str((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+
+    size_t pos = str.find("autoload=[");
+
+    if (pos != std::string::npos) {
+        size_t end = str.find("]",pos);
+        std::string dependencies = str.substr(pos+10, end-pos-10);
+        std::cout << "string found at position: " << dependencies << std::endl;
+        return true;
+    } else
+        std::cout << "could not find string" << std::endl;
+
+    return 0;
+}
+
+
 static inline bool is_auto_loaded(const std::string & plugin,const std::set<std::string> & all_plugins) {
     std::vector<std::string> result;
     std::stringstream ss(plugin);
@@ -119,15 +143,17 @@ static inline bool is_auto_loaded(const std::string & plugin,const std::set<std:
 
 static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
-    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
+    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir+"/../autoload")) {
         std::string plugin = os_independent_plugin_name(entry.path());
-        auto it = all_plugins.find(plugin);
-        if (it!=all_plugins.cend()) continue;
+        std::cout << "SEARCH in " << os_independent_plugin_name(entry.path()) << " : " << isAutoload(entry.path(),"autoload") <<  std::endl;
 
-        if (is_auto_loaded(plugin,all_plugins)) {
-            std::cout << "AUTO LOADING : " << plugin << std::endl;
-            load_plugin_internal(plugin);
-        }
+//        auto it = all_plugins.find(plugin);
+//        if (it!=all_plugins.cend()) continue;
+
+//        if (is_auto_loaded(plugin,all_plugins)) {
+//            std::cout << "AUTO LOADING : " << plugin << std::endl;
+//            load_plugin_internal(plugin);
+//        }
     }
 }
 
