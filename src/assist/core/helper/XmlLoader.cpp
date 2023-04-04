@@ -188,7 +188,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 			(*taskIt)->init();
 		}
 	}
-    return loadView(filename + ".view",ctx);
+    return true;
 }
 
 bool XmlLoader::loadView(const std::string & filename,Context * ctx)
