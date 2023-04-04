@@ -164,7 +164,7 @@ private:
 };
 
 
-class TimerScheduler : public InternalDataWithParams
+class TimerScheduler : public InternalDataContainer::InternalDataWithParams
 {
 public :
 

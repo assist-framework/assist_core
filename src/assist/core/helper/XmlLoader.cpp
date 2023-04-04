@@ -398,21 +398,14 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globa
 	{
 		std::shared_ptr<InternalDataContainer::InternalData> d = (*itd).second;
 
-		InternalDataWithParams *intDataWithParams = dynamic_cast<InternalDataWithParams *>(d.get());
+		InternalDataContainer::InternalDataWithParams *intDataWithParams = dynamic_cast<InternalDataContainer::InternalDataWithParams *>(d.get());
 
 		//If internal data is parametric, then it is meaningful to save it;
 		if (intDataWithParams)
 		{
+			intDataWithParams->saveToXml(currXmlElem);
 			hasParametricInternalData = true;
-
-			TiXmlElement internalDataXml(intDataWithParams->getName());
-
-			for (auto itdp = intDataWithParams->getParams().cbegin(); itdp != intDataWithParams->getParams().cend(); itdp++)
-				internalDataXml.SetAttribute((*itdp)->getName(), (*itdp)->getValueString());
-
-			currXmlElem.InsertEndChild(internalDataXml);
 		}
-
 
 	}
 

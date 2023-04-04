@@ -190,6 +190,34 @@ public:
 
     };
 
+	class InternalDataWithParams : public InternalData, public ParametricObject
+	{
+	public:
+		InternalDataWithParams() = default;
+
+		virtual ~InternalDataWithParams() = default;
+
+		virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
+
+		virtual void loadFromXml(TiXmlElement * loadedInternalData)
+		{
+			for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
+				this->setAttribute(attr->Name(), attr->Value());
+		}
+
+		virtual void saveToXml(TiXmlElement&  currXmlElem)
+		{
+
+			TiXmlElement internalDataXml(this->getName());
+
+			for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
+				internalDataXml.SetAttribute((*itdp)->getName(), (*itdp)->getValueString());
+
+			currXmlElem.InsertEndChild(internalDataXml);
+		}
+
+	};
+
 	InternalDataContainer() : m_loadedXMLElements("none") {}
 
 
@@ -247,15 +275,13 @@ public:
 	inline void initFromXML(CLASS * ptr)
 	{
 		//Find if internal data has already been loaded from view file
-		ParametricObject*  po;
-		if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<ParametricObject*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
+		InternalDataWithParams*  po;
+		if( (std::string(m_loadedXMLElements.Value()) != std::string("none")) && (po = dynamic_cast<InternalDataWithParams*>(ptr))) //Little optim : the dynamic cast only happends for object that where presents in the view file
 		{
 			TiXmlElement *loadedInternalData = m_loadedXMLElements.FirstChildElement(ptr->getName());
 			if (loadedInternalData)
 			{
-				for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())
-					po->setAttribute(attr->Name(), attr->Value());
-
+				po->loadFromXml(loadedInternalData);
 				m_loadedXMLElements.RemoveChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
 			}
 		}
@@ -403,16 +429,7 @@ private:
 };
 
 
-class InternalDataWithParams : public InternalDataContainer::InternalData, public ParametricObject
-{
-public:
-	InternalDataWithParams() = default;
 
-	virtual ~InternalDataWithParams() = default;
-
-	virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
-
-};
 
 class BaseDataNode : public BaseNode, virtual public BaseDataContainer
 {
