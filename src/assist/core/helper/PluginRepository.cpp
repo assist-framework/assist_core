@@ -107,11 +107,15 @@ static void do_auto_load(std::string file,const std::set<std::string> & all_plug
 
 
     for (unsigned i=0;i<dep_list.size();i++) {
-        std::cout << file << " DEPENDENCY = " << dep_list[i] << std::endl;
-
+        auto it=all_plugins.find(dep_list[i]);
+        if (it==all_plugins.cend()) {
+//            std::cout << os_independent_plugin_name(file) << " DEPENDENCY NOT SATISFIED " << dep_list[i] << std::endl;
+            return;
+        }
     }
 
-    //    std::ifstream infile(s_plugin_dir + "/plugins/lib" + os_independent_plugin_name(plugin) + ".so");
+    if (! load_plugin_internal(os_independent_plugin_name(file))) std::cerr << "ERROR autoloading " << file << std::endl;
+    else std::cout << "AUTOLOADING : " << file << std::endl;
 }
 
 
@@ -131,6 +135,10 @@ static inline bool is_auto_loaded(const std::string & filename) {
 
 static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
+//    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+//        std::cout << "LOADED : " << *it << std::endl;
+//    }
+
     for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
         if (! entry.is_regular_file()) continue;
 
