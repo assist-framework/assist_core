@@ -28,6 +28,82 @@ private:
 
 public:
 
+    class LocalTask;
+
+    class TaskPolicy {
+    public:
+        typedef std::shared_ptr<TaskPolicy> SPtr;
+
+        virtual void setup(LocalTask *) {}
+
+        virtual bool canExecute(BaseDataLink* ) { return true; }
+    };
+
+    class LocalTask {
+    friend class TaskNode;
+    public:
+    //    typedef std::shared_ptr<LocalTask> SPtr;
+        class SPtr : public std::shared_ptr<LocalTask> {
+        public:
+            SPtr() : std::shared_ptr<LocalTask>() {}
+
+            SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
+
+            template<class P,class... ARGS>
+            SPtr & setPolicy(ARGS... args){
+                get()->m_policy = TaskPolicy::SPtr(new P(args...));
+                return *this;
+            }
+
+            SPtr & setPolicy(TaskPolicy::SPtr sptr){
+                get()->m_policy = sptr;
+                return *this;
+            }
+
+            void registerInput(BaseDataLink * l) {
+                get()->m_owner->registerTaskLink(l,*this);
+            }
+
+            void unregisterInput(BaseDataLink * l) {
+                get()->m_owner->unregisterTaskLink(l,*this);
+            }
+        };
+
+        LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
+        : m_owner(tn)
+        , m_sub_task_name(name)
+        , m_callback(c) {
+            m_policy = TaskPolicy::SPtr(new TaskPolicy());
+            m_policy->setup(this);
+        }
+
+        const std::set<BaseDataLink*> & getInputs() const {
+            return m_link_input;
+        }
+
+    private:
+        TaskNode * m_owner;
+        std::string m_sub_task_name;
+        std::set<BaseDataLink*> m_link_input;
+        std::function<void()> m_callback;
+        TaskPolicy::SPtr m_policy;
+
+        std::set<BaseDataLink*> & getInputs() {
+            return m_link_input;
+        }
+
+        void notify_link(BaseDataLink* l) {
+            if (! m_policy->canExecute(l)) return; // the policy is not ok !
+
+            std::string task_name = m_owner->getName();
+            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+
+            helper::AdvancedTimer::stepBegin(task_name);
+            m_callback();
+            helper::AdvancedTimer::stepEnd(task_name);
+        }
+    };
+
     class InternalStreamOut {
     public:
         InternalStreamOut(TaskNode * owner) : m_object(owner), m_empty(true) {}
@@ -118,7 +194,7 @@ public:
     , sout(this)
     , serr(this)
     , sendl(this)
-    , m_last_notified_link(NULL) {}
+    {}
 
     virtual ~TaskNode() {}
 
@@ -131,65 +207,18 @@ public:
     }
 
 	virtual void init() {} //Called after the scene is completely loaded (before the view)
-    virtual void execute() = 0;
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseDataLink * l = NULL)
-    {
-        if(!linksSatisfied()) return;
+    void notify_link(BaseDataLink * l = NULL) {
+        auto it_task = m_execute_map.find(l);
+        if (it_task == m_execute_map.cend()) return; //no task on this link
 
-        m_last_notified_link = l;
-        helper::AdvancedTimer::stepBegin(this->getName());
-        execute();
-        helper::AdvancedTimer::stepEnd(this->getName());
-    }
-
-    bool linksSatisfied() const
-    {
-        bool noOne = true;
-        bool atLeastOne_bool = false;
-        for (auto it = m_links_input.cbegin(); it != m_links_input.cend(); it++)
-        {
-            if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-            {
-                noOne &=  !(*it)->isConnected();
-                atLeastOne_bool = true;
-            }
-			else if (!(*it)->isSatisfied()) return false;
+        for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
+            LocalTask::SPtr t = *it;
+            t->notify_link(l); // try to execute the task if policy is ok
         }
-
-		for (auto it = m_links_inoutput.cbegin(); it != m_links_inoutput.cend(); it++)
-		{
-			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-			{
-				noOne &=  !(*it)->isConnected();
-				atLeastOne_bool = true;
-			}
-			else if (!(*it)->isSatisfied()) return false;
-		}
-		if(atLeastOne_bool&&noOne) return false;
-
-
-
-		noOne = true;
-		atLeastOne_bool = false;
-        for (auto it = m_links_output.cbegin(); it != m_links_output.cend(); it++)
-        {
-			if((*it)->hasOption(LinkOption::AT_LEAST_ONE))
-			{
-				noOne &=  !(*it)->isConnected();
-				atLeastOne_bool = true;
-			}
-            else if (!(*it)->isSatisfied()) return false;
-        }
-		if(atLeastOne_bool&&noOne) return false;
-
-
-
-
-        return true;
     }
 
     inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {
@@ -204,20 +233,72 @@ public:
 
     void registerInputLink(BaseDataLinkIn * l) { m_links_input.insert(l); }
 
-    void unregisterInputLink(BaseDataLinkIn * l) { m_links_input.erase(l); }
-
     void registerOutputLink(BaseDataLinkOut * l) { m_links_output.insert(l); }
-
-    void unregisterOutputLink(BaseDataLinkOut * l) { m_links_output.erase(l); }
 
     void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
 
-    void unregisterInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.erase(l); }
+    void unregisterInputLink(BaseDataLinkIn * l) {
+        clearLinkFromTasks(l);
+        m_links_input.erase(l);
+    }
+
+    void unregisterOutputLink(BaseDataLinkOut * l) {
+        clearLinkFromTasks(l);
+        m_links_output.erase(l);
+    }
+
+    void unregisterInOutputLink(BaseDataLinkInOut * l) {
+        clearLinkFromTasks(l);
+        m_links_inoutput.erase(l);
+    }
+
+    LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
+        LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
+        LocalTask::SPtr sptr(t);
+
+        for (auto it = in.begin(); it != in.end(); ++it) {
+            sptr.registerInput(*it);
+        }
+
+        return sptr;
+    }
+
+
+    void uninstallTask(LocalTask::SPtr t) {
+        for (auto it=m_execute_map.begin();it!=m_execute_map.end();it++) {
+            it->second.erase(t);
+        }
+    }
 
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    BaseDataLink * m_last_notified_link;
+    std::map<BaseDataLink*, std::set<LocalTask::SPtr> > m_execute_map;
+
+    void registerTaskLink(BaseDataLink* l, LocalTask::SPtr task) {
+        m_execute_map[l].insert(task);
+        task->getInputs().insert(l);
+    }
+
+    void unregisterTaskLink(BaseDataLink* l, LocalTask::SPtr task) {
+        task->getInputs().erase(l);
+
+        auto it_link=m_execute_map.find(l);
+        if (it_link == m_execute_map.cend()) return;
+
+        it_link->second.erase(task);
+        if (it_link->second.empty()) m_execute_map.erase(it_link);
+    }
+
+    void clearLinkFromTasks(BaseDataLink* l) {
+        auto it_link = m_execute_map.find(l);
+        if (it_link==m_execute_map.end()) return;
+
+        std::set<LocalTask::SPtr> & tasks = it_link->second;
+        for (auto it=tasks.begin();it!=tasks.end();it++) {
+            (*it)->getInputs().erase(l);
+        }
+    }
 };
 
 }

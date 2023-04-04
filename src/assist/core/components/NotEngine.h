@@ -23,16 +23,17 @@ public:
 * \brief Scheduler constructor
 */
 	NotEngine()
-	: d_input(initLink(&d_input, "input", "link to scheduling data")),
-	  d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
+    : d_input(initLink(&d_input, "input", "link to scheduling data"))
+    , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
 	{
-		d_output.addOption(LinkOption::REQUIRED);
+//		d_output.addOption(LinkOption::REQUIRED);
+
+        installTask({ &d_input }, std::bind(&NotEngine::execute,this));
 	}
 
 	virtual ~NotEngine() = default;
 
-	void execute() override
-	{
+    void execute() {
 		d_output->setValue(!(d_input->getValue()));
 	}
 

@@ -12,19 +12,18 @@
 #include <map>
 #include <assist/core/Context.h>
 #include <filesystem>
+#include <iostream>
+#include <fstream>
+#include <string>
 
 namespace assist::core::helper {
 
 static std::string s_plugin_dir = "";
-//static std::set<std::string> s_plugins; //<filename,handle>
-static bool s_load_gl_plugins = false;
-static bool s_load_qt_plugins = false;
 
 #ifdef __GNUC__
 
 #include <dlfcn.h>
 #include <link.h>
-
 
 static std::string os_independent_plugin_name(std::string fileName) {
     std::filesystem::path path(fileName);
@@ -65,30 +64,7 @@ static void * load_plugin_internal(std::string pluginName) {
 #endif
 
 std::string PluginRepository::getPluginDirPath() {
-    return s_plugin_dir;
-}
-
-void PluginRepository::load_plugin(std::string fileName) {
-    std::string plugin = os_independent_plugin_name(fileName);
-    std::string absolute = os_plugin_name(plugin);
-
-    if (! FileRepository::exists(absolute)) {
-        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
-        return;
-    }
-
-    void * handle = load_plugin_internal(plugin);
-    if (! handle) return;
-
-    if (s_load_gl_plugins) {
-        load_plugin_internal(plugin + "_gl");
-    }
-
-    if (s_load_qt_plugins) {
-        load_plugin_internal(plugin + "_qt");
-    }
-
-    return ;
+    return s_plugin_dir + "/plugins";
 }
 
 static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void * param) {
@@ -102,19 +78,104 @@ static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void *
     return 0;
 }
 
-void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
-    dl_iterate_phdr(callback_getPlugin, &plugins); // associate library name to creator functions;
+static inline std::set<std::string> getAllLoadedPlugins() {
+    std::set<std::string> all_plugins;
+    dl_iterate_phdr(callback_getPlugin, &all_plugins); // associate library name to creator functions;
+    return all_plugins;
 }
 
-void PluginRepository::load_gl_plugins(bool b) { s_load_gl_plugins = b; }
+static void do_auto_load(std::string file,const std::set<std::string> & all_plugins) {
+    std::ifstream ifs(file, std::ios::binary);
+    std::string str((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+    size_t pos = str.find("autoload=[");
 
-void PluginRepository::load_qt_plugins(bool b) { s_load_qt_plugins = b; }
+    if (pos == std::string::npos) {
+        std::cout << "Autoload string not found in " << file << std::endl;
+        return;
+    }
+
+    size_t end = str.find("]",pos);
+    std::string dependencies = str.substr(pos+10, end-pos-10);
 
 
+    std::vector<std::string> dep_list;
+    std::stringstream ss(dependencies);
+    std::string item;
+
+    //split plugin name at '_'
+    while (getline (ss, item, ';')) dep_list.push_back(item);
 
 
+    for (unsigned i=0;i<dep_list.size();i++) {
+        std::cout << file << " DEPENDENCY = " << dep_list[i] << std::endl;
+
+    }
+
+    //    std::ifstream infile(s_plugin_dir + "/plugins/lib" + os_independent_plugin_name(plugin) + ".so");
+}
 
 
+static inline bool is_auto_loaded(const std::string & filename) {
+    std::string plugin = os_independent_plugin_name(filename);
+
+    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir + "/plugins")) {
+        if (! entry.is_regular_file()) continue;
+
+        if (plugin == os_independent_plugin_name(entry.path())) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static void auto_load() {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
+        if (! entry.is_regular_file()) continue;
+
+        std::string str = os_independent_plugin_name(entry.path());
+
+        auto it=all_plugins.find(str);
+        if (it!=all_plugins.cend()) continue;
+
+        std::string suffix("_autoload");
+
+        if (str.length() < suffix.length()) continue;
+        if (str.compare(str.length() - suffix.length(), suffix.length(), suffix)) continue;
+
+        do_auto_load(entry.path(),all_plugins);
+    }
+}
+
+void PluginRepository::load_plugin(const std::string &fileName) {
+    std::string plugin = os_independent_plugin_name(fileName);
+    std::string absolute = os_plugin_name(plugin);
+
+    if (! FileRepository::exists(absolute)) {
+        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
+        return;
+    }
+
+    void * handle = load_plugin_internal(plugin);
+    if (handle) auto_load();
+}
+
+void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+        if (! is_auto_loaded(*it))
+            plugins.insert(*it);
+    }
+}
+
+void PluginRepository::getAutoLoadedPlugins(std::set<std::string> & plugins) {
+    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+        if (is_auto_loaded(*it))
+            plugins.insert(*it);
+    }
+}
 
 static int callback_load(struct dl_phdr_info *info, size_t /*size*/, void * /*param*/) {
     std::filesystem::path path(info->dlpi_name);

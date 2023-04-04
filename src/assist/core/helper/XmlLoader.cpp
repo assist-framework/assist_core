@@ -164,6 +164,8 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 			std::string dataName = std::string( e->Attribute("name"));
 
             core::BaseDataNode* dataNode = core::utils::getObjectFromName(dataName,ctx->getData());
+            if (dataNode == NULL) continue;
+
             if(dataNode->loadValue() && e->Attribute("value"))
 				dataNode->setValueString(e->Attribute("value"));
         }
