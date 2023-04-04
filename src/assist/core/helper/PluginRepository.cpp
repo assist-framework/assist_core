@@ -143,9 +143,20 @@ static inline bool is_auto_loaded(const std::string & plugin,const std::set<std:
 
 static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
-    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir+"/../autoload")) {
-        std::string plugin = os_independent_plugin_name(entry.path());
-        std::cout << "SEARCH in " << os_independent_plugin_name(entry.path()) << " : " << isAutoload(entry.path(),"autoload") <<  std::endl;
+    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
+        if (! entry.is_regular_file()) continue;
+
+        std::string str = entry.path().stem();
+        std::string suffix("_autoload");
+
+        if (str.length() < suffix.length()) continue;
+        if (str.compare(str.length() - suffix.length(), suffix.length(), suffix)) continue;
+
+//        std::cout << str << std::endl;
+//        return str.size() >= suffix.size() && 0 == str.compare(str.size()-suffix.size(), suffix.size(), suffix);
+
+//        std::string plugin = os_independent_plugin_name(entry.path());
+        std::cout << "SEARCH in " << os_independent_plugin_name(str) << " : " << isAutoload(entry.path(),"autoload") <<  std::endl;
 
 //        auto it = all_plugins.find(plugin);
 //        if (it!=all_plugins.cend()) continue;
