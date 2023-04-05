@@ -15,7 +15,9 @@ file(GLOB_RECURSE SOURCE_FILES
     "src/*.cpp"
 )
 
+find_package(tinyxml REQUIRED)
+
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} dl)
+target_link_libraries(${PROJECT_NAME} tinyxml)
 
 create_package()
