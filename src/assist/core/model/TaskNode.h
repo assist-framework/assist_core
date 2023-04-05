@@ -209,6 +209,7 @@ public:
 	virtual void init() {} //Called after the scene is completely loaded (before the view)
 
     InternalDataContainer & internalData() override { return m_internalData; }
+    const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
     void notify_link(BaseDataLink * l = NULL) {

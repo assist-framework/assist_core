@@ -5,6 +5,7 @@
 
 #include <assist/core/model/DataNode.h>
 #include <assist/core/model/TaskNode.h>
+#include <assist/core/model/TaskPolicy.h>
 
 
 
@@ -28,7 +29,8 @@ public:
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
-        installTask({ &d_input }, std::bind(&NotEngine::execute,this));
+        installTask({ &d_input }, std::bind(&NotEngine::execute,this))
+        .setPolicy<TaskPolicy_Required>(std::list<BaseDataLink*>{&d_output});
 	}
 
 	virtual ~NotEngine() = default;

@@ -72,7 +72,7 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    const TaskNode*  getOwner() const { return m_owner; }
+    TaskNode*  getOwner() { return m_owner; }
 
     virtual bool isConnected() = 0;
 
