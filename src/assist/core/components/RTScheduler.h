@@ -55,11 +55,8 @@ public:
 	*/
     RTScheduler()
     : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
-    , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates")) {
-//        d_scheduler.setOption(core::DataOption::OUT|core::DataOption::NO_SAVE);
-
-//        d_scheduler.addOption(LinkOption::REQUIRED);
-
+    , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
+    {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
         d_ellapsed.addCallback([&]() {
@@ -72,6 +69,8 @@ public:
 	}
 
     void execute() {
+        if(!d_scheduler.isConnected()) return;
+
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
