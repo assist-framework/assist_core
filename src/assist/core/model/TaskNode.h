@@ -67,6 +67,11 @@ public:
             void unregisterInput(BaseDataLink * l) {
                 get()->m_owner->unregisterTaskLink(l,*this);
             }
+
+            void execute()
+            {
+                get()->notify_link(NULL);
+            }
         };
 
         LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
