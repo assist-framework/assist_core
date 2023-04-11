@@ -7,10 +7,7 @@
 #include <assist/core/model/DataNode.h>
 #include <assist/core/model/TaskNode.h>
 
-
 namespace assist::core {
-
-using namespace std::chrono_literals;
 
 /*!
 * \class OpenCVRTScheduler

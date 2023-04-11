@@ -6,6 +6,7 @@
 #include <assist/core/ObjectFactory.h>
 
 namespace assist::core {
+
 class Context {
 public:
 

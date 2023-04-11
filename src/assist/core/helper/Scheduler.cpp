@@ -23,14 +23,14 @@ void Scheduler::lock() {
     if (std::this_thread::get_id() == s_maintThreadId) return;
 
     s_lock.store(1,std::memory_order_release);
-	g_update_mutex.try_lock();
+    g_update_mutex.try_lock();
 }
 
 void Scheduler::unlock() {
     if (std::this_thread::get_id() == s_maintThreadId) return;
 
     g_update_mutex.unlock();
-	s_lock.store(0,std::memory_order_release);
+    s_lock.store(0,std::memory_order_release);
 }
 
 Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
@@ -87,9 +87,9 @@ void Scheduler::start() {
 
         for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
 
-			auto next_it = it; ++next_it;
+            auto next_it = it; ++next_it;
 
-			auto now = std::chrono::high_resolution_clock::now();
+            auto now = std::chrono::high_resolution_clock::now();
             auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
@@ -101,7 +101,7 @@ void Scheduler::start() {
 
 //                AdvancedTimer::stepEnd(it->second.m_name);
             }
-			if(next_it == s_callbacks.end()) break;
+            if(next_it == s_callbacks.end()) break;
         }
 
         if (m_functions_async[m_functions_async_id].size()) {
