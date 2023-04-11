@@ -14,7 +14,8 @@
 #include <memory>
 
 #include <assist/core/model/Params.h>
-#include <assist/core/model/Links.h>
+#include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/ObjectFactory.h>
 
@@ -25,6 +26,8 @@ private:
     std::set<BaseDataLinkIn*> m_links_input;
     std::set<BaseDataLinkOut*> m_links_output;
     std::set<BaseDataLinkInOut*> m_links_inoutput;
+    std::set<SignalIn*>  m_links_signalInput;
+    std::set<SignalOut*> m_links_signalOutput;
 
 public:
 
@@ -231,17 +234,30 @@ public:
         return typename BaseDataLink::InitLink(name,help,this);
     }
 
+    inline typename BaseDataLink::InitLink initSignal(BaseSignal * /*l*/, const char * name, const char * help) {
+        return typename BaseDataLink::InitLink(name,help,this);
+    }
+
     const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
 
     const std::set<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
 
     const std::set<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
 
+    const std::set<SignalIn*> & getSignaIn() const { return m_links_signalInput; }
+
+    const std::set<SignalOut*> & getSignalOut() const { return m_links_signalOutput; }
+
     void registerInputLink(BaseDataLinkIn * l) { m_links_input.insert(l); }
 
     void registerOutputLink(BaseDataLinkOut * l) { m_links_output.insert(l); }
 
     void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
+
+	void registerSignalIn(SignalIn * l) { m_links_signalInput.insert(l); }
+
+	void registerSignalOut(SignalOut * l) { m_links_signalOutput.insert(l); }
+
 
     void unregisterInputLink(BaseDataLinkIn * l) {
         clearLinkFromTasks(l);
@@ -258,7 +274,18 @@ public:
         m_links_inoutput.erase(l);
     }
 
-    LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
+	void unregisterCallBackInLink(SignalIn * l) {
+//		clearLinkFromTasks(l);
+		m_links_signalInput.erase(l);
+	}
+
+	void unregisterCallBackOutLink(SignalOut * l) {
+//		clearLinkFromTasks(l);
+		m_links_signalOutput.erase(l);
+	}
+
+
+	LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
         LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
         LocalTask::SPtr sptr(t);
 

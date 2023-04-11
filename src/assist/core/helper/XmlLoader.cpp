@@ -7,7 +7,7 @@
 #include <assist/core/helper/Scheduler.h>
 #include <regex>
 #include <assist/core/ObjectFactory.h>
-#include <assist/core/model/Links.h>
+#include <assist/core/model/links/DataLinks.h>
 
 namespace assist::core::helper {
 
