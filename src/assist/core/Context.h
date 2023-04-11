@@ -74,8 +74,9 @@ public:
     }
 
 
-	virtual InternalDataContainer & internalData() { return m_internalDatas; };
-	virtual const InternalDataContainer & internalData() const { return m_internalDatas; };
+    virtual InternalDataContainer & internalData() { return m_internalDatas; }
+
+    virtual const InternalDataContainer & internalData() const { return m_internalDatas; }
 
 
 private:
