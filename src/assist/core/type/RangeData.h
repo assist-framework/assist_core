@@ -9,7 +9,7 @@ namespace assist::core {
 	public:
 		typedef fixed_array<T, C> Value;
 
-		TRange(const Value & val = Value(), T max = 255, T min = 0, T interval = 1)
+        TRange(const Value & val = Value(), T max = 255, T min = 0, T /*interval*/ = 1)
 				: m_max(max), m_min(min), m_val(val) {
 			for (unsigned i=0;i<C;i++) setVal(i,val[i]);
 		}
@@ -63,7 +63,7 @@ namespace assist::core {
 	template <class T>
 	class TRange<1,T> {
 	public:
-		TRange(T val = 0, T max = 255, T min = 0, int interval = 1) : m_max(max), m_min(min), m_val(val) {}
+        TRange(T val = 0, T max = 255, T min = 0, int /*interval*/ = 1) : m_max(max), m_min(min), m_val(val) {}
 
 		void setVal(T v) {
 			if (v < m_min)
