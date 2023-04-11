@@ -8,8 +8,10 @@
 namespace assist::core::helper {
 
 static bool s_running;
-static std::unordered_map<const void*,Scheduler::SchedulingData> s_callbacks;
-static std::unordered_map<const void*,std::function<void()> > s_cleanup;
+static std::map<const void*,Scheduler::SchedulingData> s_callbacks;
+static std::map<const void*,std::function<void()> > s_cleanup;
+static std::set<const void*> s_remove_callback;
+
 static std::vector<Scheduler::SchedulingFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
 
@@ -35,7 +37,7 @@ Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std:
 }
 
 void Scheduler::removeScheduler(const void *key) {
-    s_callbacks.erase(key);
+    s_remove_callback.insert(key);
 }
 
 void Scheduler::start() {
@@ -56,14 +58,11 @@ void Scheduler::start() {
             auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
-//                AdvancedTimer::stepBegin(it->second.m_name);
-
                 it->second.m_ellapsed = diff;
                 it->second.m_function();
                 it->second.m_update_timer = now;
-
-//                AdvancedTimer::stepEnd(it->second.m_name);
             }
+
             if(next_it == s_callbacks.end()) break;
         }
 
@@ -71,12 +70,14 @@ void Scheduler::start() {
             unsigned old_id = m_functions_async_id;
             m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
 
-//            std::vector<Scheduler::SchedulingFunction> copy_function = m_functions_async;
             for (unsigned i=0;i<m_functions_async[old_id].size();i++)
                 m_functions_async[old_id][i]();
 
             m_functions_async[old_id].clear();
         }
+
+        for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++)
+            s_callbacks.erase(*it);
     }
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
