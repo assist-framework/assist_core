@@ -3,12 +3,17 @@
 #include <stdio.h>
 #include <iostream>
 #include <string.h>
-#include <assist/core/Context.h>
+#include <filesystem>
 
 namespace assist::core::helper {
 
 static std::vector<std::string> s_pathDirs;
 static std::string s_scenePath;
+
+std::string FileRepository::fileName_NoExt(const std::string & fn) {
+    std::filesystem::path path(fn);
+    return path.filename().stem();
+}
 
 std::string FileRepository::getParentDirectory(const std::string & fn) {
     if (fn.empty()) return std::string("");

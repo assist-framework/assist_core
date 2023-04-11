@@ -2,9 +2,6 @@
 
 #include <string>
 #include <vector>
-#include <set>
-#include <filesystem>
-#include <map>
 
 namespace assist::core::helper {
 
@@ -27,6 +24,7 @@ public:
 
     static bool exists(std::string fn);
 
+    static std::string fileName_NoExt(const std::string & fn);
 };
 
 }

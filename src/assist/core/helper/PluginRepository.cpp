@@ -10,11 +10,17 @@
 #include <string.h>
 #include <unistd.h>
 #include <map>
-#include <assist/core/Context.h>
-#include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <sstream>
+
+#ifdef __GNUC__
+
+#include <dlfcn.h>
+#include <link.h>
+
+#endif
 
 namespace assist::core::helper {
 
@@ -22,14 +28,8 @@ static std::string s_plugin_dir = "";
 
 #ifdef __GNUC__
 
-#include <dlfcn.h>
-#include <link.h>
-
 static std::string os_independent_plugin_name(std::string fileName) {
-    std::filesystem::path path(fileName);
-
-    fileName = path.filename().stem();
-
+    fileName = FileRepository::fileName_NoExt(fileName);
     if (fileName.substr(0,3) == "lib")
         fileName = fileName.substr(3);
 
@@ -70,7 +70,7 @@ std::string PluginRepository::getPluginDirPath() {
 static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void * param) {
     std::set<std::string> & set_result = *((std::set<std::string>*)param);
 
-    std::string dir = std::filesystem::path(info->dlpi_name).parent_path();
+    std::string dir = FileRepository::getParentDirectory(info->dlpi_name);
     if(dir == s_plugin_dir) {
         set_result.insert(os_independent_plugin_name(info->dlpi_name));
     }
@@ -122,10 +122,13 @@ static void do_auto_load(std::string file,const std::set<std::string> & all_plug
 static inline bool is_auto_loaded(const std::string & filename) {
     std::string plugin = os_independent_plugin_name(filename);
 
-    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir + "/plugins")) {
-        if (! entry.is_regular_file()) continue;
+    std::vector<std::string> files;
+    FileRepository::listDirectory(s_plugin_dir + "/plugins",files);
 
-        if (plugin == os_independent_plugin_name(entry.path())) {
+    for (unsigned i=0;i<files.size();i++) {
+        if (FileRepository::isDirectory(files[i])) continue;
+
+        if (plugin == os_independent_plugin_name(files[i])) {
             return false;
         }
     }
@@ -135,14 +138,14 @@ static inline bool is_auto_loaded(const std::string & filename) {
 
 static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
-//    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
-//        std::cout << "LOADED : " << *it << std::endl;
-//    }
 
-    for (const auto & entry : std::filesystem::directory_iterator(s_plugin_dir)) {
-        if (! entry.is_regular_file()) continue;
+    std::vector<std::string> files;
+    FileRepository::listDirectory(s_plugin_dir + "/plugins",files);
 
-        std::string str = os_independent_plugin_name(entry.path());
+    for (unsigned i=0;i<files.size();i++) {
+        if (FileRepository::isDirectory(files[i])) continue;
+
+        std::string str = os_independent_plugin_name(files[i]);
 
         auto it=all_plugins.find(str);
         if (it!=all_plugins.cend()) continue;
@@ -152,7 +155,7 @@ static void auto_load() {
         if (str.length() < suffix.length()) continue;
         if (str.compare(str.length() - suffix.length(), suffix.length(), suffix)) continue;
 
-        do_auto_load(entry.path(),all_plugins);
+        do_auto_load(files[i],all_plugins);
     }
 }
 
@@ -186,10 +189,8 @@ void PluginRepository::getAutoLoadedPlugins(std::set<std::string> & plugins) {
 }
 
 static int callback_load(struct dl_phdr_info *info, size_t /*size*/, void * /*param*/) {
-    std::filesystem::path path(info->dlpi_name);
-
-    if (path.filename().stem() == "libassist_core") {
-        s_plugin_dir = path.parent_path();
+    if (FileRepository::fileName_NoExt(info->dlpi_name) == "libassist_core") {
+        s_plugin_dir = FileRepository::getParentDirectory(info->dlpi_name);
         return 1;
     }
 

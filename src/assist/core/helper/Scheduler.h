@@ -23,10 +23,6 @@ public:
 
     static void stop();
 
-    static void lock();
-
-    static void unlock();
-
     static Scheduler::SchedulingData & addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
 
     static void removeScheduler(const void * key);
