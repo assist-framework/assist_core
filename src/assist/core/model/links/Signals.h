@@ -56,7 +56,8 @@ public:
 		if(!isConnected(l)) return;
 
 		m_connectedLinks.erase(l);
-		l->disconnect(this);
+		 l->disconnect(this);
+
 	};
 
 

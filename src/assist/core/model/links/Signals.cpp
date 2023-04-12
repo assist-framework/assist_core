@@ -6,12 +6,13 @@ namespace assist::core
 {
 	bool SignalIn::canConnect(assist::core::BaseSignal *l)
 	{
-		return dynamic_cast<SignalOut*>(l)!=NULL;
+
+		return (l->getOwner()!=getOwner()) && (dynamic_cast<SignalOut*>(l)!=NULL);
 	}
 
 	bool SignalOut::canConnect(assist::core::BaseSignal *l)
 	{
-		return dynamic_cast<SignalIn*>(l)!=NULL;
+		return (l->getOwner()!=getOwner()) && (dynamic_cast<SignalIn*>(l)!=NULL);
 	}
 
 }
