@@ -15,4 +15,17 @@ namespace assist::core
 		return (l->getOwner()!=getOwner()) && (dynamic_cast<SignalIn*>(l)!=NULL);
 	}
 
+
+	void SignalIn::signalReceived(assist::core::BaseSignal *l)
+	{
+		m_owner->notify_link(this);
+	}
+
+	void SignalIn::onConnection(assist::core::BaseSignal *l)
+	{
+		m_owner->notify_link(this);
+
+	}
+
+
 }

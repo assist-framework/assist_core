@@ -20,18 +20,19 @@ namespace assist::core {
 //This task policy will execute as soon as all required connection are
 class TaskPolicy_Required : public TaskNode::TaskPolicy {
 public:
-    TaskPolicy_Required(std::list<BaseDataLink*> l)
+    TaskPolicy_Required(std::list<BaseLink*> l)
     : m_link_required(l) {}
 
-    bool canExecute(BaseDataLink* ) override {
+    bool canExecute(BaseLink* ) override {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
-            if(! (*it)->isConnected()) return false;
+			BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
+            if(dataLink && !(dataLink->isConnected())) return false;
         }
         return true;
     }
 
 private:
-    std::list<BaseDataLink*> m_link_required;
+    std::list<BaseLink*> m_link_required;
 };
 
 //class TaskPolicy_Required_and_Once : public TaskNode::TaskPolicy {

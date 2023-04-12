@@ -21,8 +21,6 @@ namespace assist::core {
 
 class TaskNode;
 
-class CallBackLinkIn;
-class CallBackLinkOut;
 
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
@@ -48,6 +46,7 @@ public:
 
 		m_connectedLinks.insert(l);
 		l->connect(this);
+		onConnection(l);
 	}
 
 	virtual void disconnect(BaseSignal * l)
@@ -60,8 +59,9 @@ public:
 
 	};
 
-
 	virtual bool canConnect(BaseSignal * l) = 0;
+
+	virtual void onConnection(assist::core::BaseSignal *l) = 0;
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
@@ -94,6 +94,10 @@ public:
 
 	virtual bool canConnect(BaseSignal * l) override;
 
+	virtual void signalReceived(assist::core::BaseSignal *l);
+
+	virtual void onConnection(assist::core::BaseSignal *l);
+
 };
 
 
@@ -112,6 +116,14 @@ public:
 	};
 
 	virtual bool canConnect(BaseSignal * l) override;
+
+	virtual void sendSignal()
+	{
+		for(auto sig : m_connectedLinks)
+			static_cast<SignalIn*>(sig)->signalReceived(this);
+	};
+
+	virtual void onConnection(assist::core::BaseSignal *l) {}
 
 };
 

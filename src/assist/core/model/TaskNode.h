@@ -39,7 +39,7 @@ public:
 
         virtual void setup(LocalTask *) {}
 
-        virtual bool canExecute(BaseDataLink* ) { return true; }
+        virtual bool canExecute(BaseLink* ) { return true; }
     };
 
     class LocalTask {
@@ -63,11 +63,11 @@ public:
                 return *this;
             }
 
-            void registerInput(BaseDataLink * l) {
+            void registerInput(BaseLink * l) {
                 get()->m_owner->registerTaskLink(l,*this);
             }
 
-            void unregisterInput(BaseDataLink * l) {
+            void unregisterInput(BaseLink * l) {
                 get()->m_owner->unregisterTaskLink(l,*this);
             }
 
@@ -85,22 +85,22 @@ public:
             m_policy->setup(this);
         }
 
-        const std::set<BaseDataLink*> & getInputs() const {
+        const std::set<BaseLink*> & getInputs() const {
             return m_link_input;
         }
 
     private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
-        std::set<BaseDataLink*> m_link_input;
+        std::set<BaseLink*> m_link_input;
         std::function<void()> m_callback;
         TaskPolicy::SPtr m_policy;
 
-        std::set<BaseDataLink*> & getInputs() {
+        std::set<BaseLink*> & getInputs() {
             return m_link_input;
         }
 
-        void notify_link(BaseDataLink* l) {
+        void notify_link(BaseLink* l) {
             if (! m_policy->canExecute(l)) return; // the policy is not ok !
 
             std::string task_name = m_owner->getName();
@@ -220,7 +220,7 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseDataLink * l = NULL) {
+    void notify_link(BaseLink * l = NULL) {
         auto it_task = m_execute_map.find(l);
         if (it_task == m_execute_map.cend()) return; //no task on this link
 
@@ -285,7 +285,7 @@ public:
 	}
 
 
-	LocalTask::SPtr installTask(const std::list<BaseDataLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
+	LocalTask::SPtr installTask(const std::list<BaseLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
         LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
         LocalTask::SPtr sptr(t);
 
@@ -306,14 +306,14 @@ public:
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    std::map<BaseDataLink*, std::set<LocalTask::SPtr> > m_execute_map;
+    std::map<BaseLink*, std::set<LocalTask::SPtr> > m_execute_map;
 
-    void registerTaskLink(BaseDataLink* l, LocalTask::SPtr task) {
+    void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
         m_execute_map[l].insert(task);
         task->getInputs().insert(l);
     }
 
-    void unregisterTaskLink(BaseDataLink* l, LocalTask::SPtr task) {
+    void unregisterTaskLink(BaseLink* l, LocalTask::SPtr task) {
         task->getInputs().erase(l);
 
         auto it_link=m_execute_map.find(l);
@@ -323,7 +323,7 @@ protected:
         if (it_link->second.empty()) m_execute_map.erase(it_link);
     }
 
-    void clearLinkFromTasks(BaseDataLink* l) {
+    void clearLinkFromTasks(BaseLink* l) {
         auto it_link = m_execute_map.find(l);
         if (it_link==m_execute_map.end()) return;
 
