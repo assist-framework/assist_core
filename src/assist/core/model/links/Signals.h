@@ -28,19 +28,16 @@ class TaskNode;
 class BaseSignal : public virtual BaseLink {
 public:
 
-	BaseSignal() = default;
+    BaseSignal(const BaseLink::InitLink & init)
+    : BaseLink(init) {}
 
-    virtual ~BaseSignal() = default;
+    virtual const std::set<BaseSignal*> & getLinked() const { return m_connectedLinks; }
 
-	virtual const std::set<BaseSignal*> & getLinked() const { return m_connectedLinks; };
-
-	virtual bool isConnected(BaseSignal * l)
-	{
+    virtual bool isConnected(BaseSignal * l) {
 		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
-	};
+    }
 
-	virtual void connect(BaseSignal * l)
-	{
+    virtual void connect(BaseSignal * l) {
 		if(!l) return;
 		if(isConnected(l)) return;
 
@@ -49,15 +46,14 @@ public:
 		onConnection(l);
 	}
 
-	virtual void disconnect(BaseSignal * l)
-	{
+    virtual void disconnect(BaseSignal * l) {
 		if(!l) return;
 		if(!isConnected(l)) return;
 
 		m_connectedLinks.erase(l);
 		 l->disconnect(this);
 
-	};
+    }
 
 	virtual bool canConnect(BaseSignal * l) = 0;
 
@@ -79,24 +75,25 @@ protected:
 class SignalIn : public BaseSignal {
 public:
 
-	SignalIn(const BaseSignal::InitLink & init)
-			: BaseLink(init)
-	{
-		init.registerSignalIn(this);
+    SignalIn(const BaseLink::InitLink & init)
+    : BaseSignal(init) {
+        init.m_owner->registerSignalIn(this);
 	}
 
-	virtual ~SignalIn()
-	{
+    virtual ~SignalIn() {
 		for(auto sig : m_connectedLinks)
 			sig->disconnect(this);
-	};
+    }
 
+    virtual bool canConnect(BaseSignal * l) override;
 
-	virtual bool canConnect(BaseSignal * l) override;
+    void signalReceived(assist::core::BaseSignal *) {
+        m_owner->notify_link(this);
+    }
 
-	virtual void signalReceived(assist::core::BaseSignal *l);
-
-	virtual void onConnection(assist::core::BaseSignal *l);
+    void onConnection(assist::core::BaseSignal *) override {
+        m_owner->notify_link(this);
+    }
 
 };
 
@@ -104,26 +101,24 @@ public:
 class SignalOut : public BaseSignal {
 public:
 
-	SignalOut(const BaseSignal::InitLink & init)
-			: BaseLink(init)
-	{
-		init.registerSignalOut(this);
-	}
-	virtual ~SignalOut()
-	{
+    SignalOut(const BaseLink::InitLink & init)
+    : BaseSignal(init) {
+        init.m_owner->registerSignalOut(this);
+    }
+
+    virtual ~SignalOut() {
 		for(auto sig : m_connectedLinks)
 			sig->disconnect(this);
-	};
+    }
 
 	virtual bool canConnect(BaseSignal * l) override;
 
-	virtual void sendSignal()
-	{
+    virtual void sendSignal() {
 		for(auto sig : m_connectedLinks)
 			static_cast<SignalIn*>(sig)->signalReceived(this);
-	};
+    }
 
-	virtual void onConnection(assist::core::BaseSignal *l) {}
+    virtual void onConnection(assist::core::BaseSignal * ) override {}
 
 };
 

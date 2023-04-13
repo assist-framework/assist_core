@@ -31,7 +31,8 @@ class BaseDataLinkInOut;
 class BaseDataLink : public virtual BaseLink {
 public:
 
-    BaseDataLink() = default;
+    BaseDataLink(const BaseLink::InitLink & init)
+    : BaseLink(init) {}
 
     virtual ~BaseDataLink() = default;
 
@@ -52,16 +53,21 @@ public:
 
 class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
 public:
-    BaseDataLinkIn()
-    : m_callback(std::bind(&BaseDataLinkIn::notify_task,this)) {}
+    BaseDataLinkIn(const BaseLink::InitLink & init)
+    : BaseDataLink(init)
+    , m_callback(std::bind(&BaseDataLinkIn::notify_task,this)) {}
 
-	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
+    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
-    virtual ~BaseDataLinkIn();
+    virtual ~BaseDataLinkIn() {
+        m_owner->unregisterInputLink(this);
+    }
 
-	void notify_data_change() override;
-	void notify_data_deleted() override
-	{
+    void notify_data_change() override {
+        m_callback();
+    }
+
+	void notify_data_deleted() override	{
 		linkDeleted();
 	}
 
@@ -70,19 +76,22 @@ public:
     }
 
 protected:
-    void notify_task();
+    void notify_task() {
+        m_owner->notify_link(this);
+    }
+
     std::function<void()> m_callback;
 };
 
 template<class T>
 class DataLinkIn : public virtual ReadableT<T>, public BaseDataLinkIn {
 public:
-    DataLinkIn(const BaseDataLink::InitLink & init)
-    : BaseLink(init)
+    DataLinkIn(const BaseLink::InitLink & init)
+    : BaseDataLinkIn(init)
     , m_link(NULL)
     , m_onConnect(std::bind(&DataLinkIn<T>::notify_task,this))
     , m_onDisconnect(std::bind(&DataLinkIn<T>::notify_task,this)) {
-        init.registerInputLink(this);
+        init.m_owner->registerInputLink(this);
     }
 
     virtual ~DataLinkIn() {
@@ -160,9 +169,12 @@ private:
 class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
 public:
 
-    BaseDataLinkOut() { };
+    BaseDataLinkOut(const BaseLink::InitLink & init)
+    : BaseDataLink(init) {}
 
-    virtual ~BaseDataLinkOut();
+    virtual ~BaseDataLinkOut() {
+        m_owner->unregisterOutputLink(this);
+    }
 
     void notify_data_change() override {}
 
@@ -174,10 +186,10 @@ public:
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
 public:
-    DataLinkOut(const BaseDataLink::InitLink & init)
-    : BaseLink(init)
+    DataLinkOut(const BaseLink::InitLink & init)
+    : BaseDataLinkOut(init)
     , m_link(NULL){
-        init.registerOutputLink(this);
+        init.m_owner->registerOutputLink(this);
     }
 
     virtual ~DataLinkOut() {
@@ -234,10 +246,10 @@ private:
 class BaseDataLinkInOut :  public BaseDataContainer::Listener, public virtual BaseDataLink, public virtual BaseDataContainer{
 public:
 
-    BaseDataLinkInOut(const BaseDataLink::InitLink & init)
-    : BaseLink(init) {}
+    BaseDataLinkInOut(const BaseLink::InitLink & init)
+    : BaseDataLink(init) {}
 
-	inline InternalDataContainer & internalData() { return BaseDataLink::internalData(); }
+    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
     void notify_data_change() override
     {
@@ -252,7 +264,10 @@ public:
 
 
 protected:
-    void notify_task();
+    void notify_task() {
+        m_owner->notify_link(this);
+        endEdit();
+    }
 
 };
 
@@ -261,12 +276,11 @@ template<class T>
 class DataLinkInOut : public virtual WritableT<T>, public virtual BaseDataLinkInOut   {
 public:
 
-    DataLinkInOut(const BaseDataLink::InitLink & init)
-    : BaseLink(init)
-    , BaseDataLinkInOut(init)
+    DataLinkInOut(const BaseLink::InitLink & init)
+    : BaseDataLinkInOut(init)
     , m_link(NULL)
     {
-        init.registerInOutputLink(this);
+        init.m_owner->registerInOutputLink(this);
     }
 
 

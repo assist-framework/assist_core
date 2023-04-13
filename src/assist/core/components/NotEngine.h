@@ -28,8 +28,8 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
-	, d_triggerIn(initSignal(&d_triggerIn,"triggerIn","Trigger in"))
-	, d_triggerOut(initSignal(&d_triggerOut,"triggerOut","Trigger in"))
+    , d_triggerIn(initLink(&d_triggerIn,"triggerIn","Trigger in"))
+    , d_triggerOut(initLink(&d_triggerOut,"triggerOut","Trigger in"))
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 

@@ -17,9 +17,6 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/Utils.h>
 
-
-
-
 namespace assist::core {
 
 //Forward declarations
@@ -30,14 +27,51 @@ class ParametricObject;
 template<class T>
 class Params;
 
-
-class Base
-{
+class Base {
 public:
-	Base() = default;
-	virtual ~Base() = default;
-
 	virtual const std::type_info& getTypeInfo() const = 0;
+};
+
+class BaseLink;
+class BaseDataLinkIn;
+class BaseDataLinkOut;
+class BaseDataLinkInOut;
+class SignalIn;
+class SignalOut;
+
+class BaseLinkContainer {
+public:
+
+    virtual std::string getName() const = 0;
+
+    virtual void notify_link(BaseLink * l = NULL) = 0;
+
+    virtual void registerInputLink(BaseDataLinkIn * l) = 0;
+
+    virtual void registerOutputLink(BaseDataLinkOut * l) = 0;
+
+    virtual void registerInOutputLink(BaseDataLinkInOut * l) = 0;
+
+    virtual void unregisterInputLink(BaseDataLinkIn * l) = 0;
+
+    virtual void unregisterOutputLink(BaseDataLinkOut * l) = 0;
+
+    virtual void unregisterInOutputLink(BaseDataLinkInOut * l) = 0;
+
+    virtual void registerSignalIn(SignalIn * l) = 0;
+
+    virtual void registerSignalOut(SignalOut * l) = 0;
+
+//    virtual const std::set<BaseDataLinkIn*> & getInputLinks() const = 0;
+
+//    virtual const std::set<BaseDataLinkOut*> & getOutputLinks() const = 0;
+
+//    virtual const std::set<BaseDataLinkInOut*> & getInOutputLinks() const = 0;
+
+//    virtual const std::set<SignalIn*> & getSignaIn() const = 0;
+
+//    virtual const std::set<SignalOut*> & getSignalOut() const = 0;
+
 };
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -54,8 +88,7 @@ public:
 
 	BaseDataContainer() : m_modifications(0) {}
 
-	virtual ~BaseDataContainer()
-	{
+    virtual ~BaseDataContainer() {
 		for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
 			(*it)->notify_data_deleted();
 	}
@@ -180,8 +213,6 @@ private:
 ///
 class InternalDataContainer {
 public:
-
-
     class InternalData {
     public:
 		InternalData() = default;
@@ -201,7 +232,7 @@ public:
 
 		virtual ~InternalDataWithParams() = default;
 
-		virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); };
+        virtual std::string getName() const { return InternalDataContainer::InternalData::getName(); }
 
 		virtual void loadFromXml(TiXmlElement * loadedInternalData)
 		{
@@ -250,8 +281,6 @@ public:
         size_t hash = typeid (T).hash_code();
 		set(ptr,hash);
     }
-
-
 
     template<class T>
     inline void clear() {
@@ -336,8 +365,7 @@ public:
 
 
 template<class T>
-class WritableT : virtual public ReadableT<T>
-{
+class WritableT : virtual public ReadableT<T> {
 public:
 
 	WritableT() = default;
@@ -400,7 +428,6 @@ protected:
 class BaseNode : public ParametricObject {
     friend class ObjectFactory;
 
-
 public:
 	BaseNode() = default;
 
@@ -432,11 +459,7 @@ private:
 
 };
 
-
-
-
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer
-{
+class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
 public:
 	BaseDataNode() = default;
 

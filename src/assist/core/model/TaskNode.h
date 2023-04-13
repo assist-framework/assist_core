@@ -21,7 +21,7 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode {
+class TaskNode : public BaseNode, public virtual BaseLinkContainer {
 private:
     std::set<BaseDataLinkIn*> m_links_input;
     std::set<BaseDataLinkOut*> m_links_output;
@@ -230,12 +230,8 @@ public:
         }
     }
 
-    inline typename BaseDataLink::InitLink initLink(BaseDataLink * /*l*/, const char * name, const char * help) {
-        return typename BaseDataLink::InitLink(name,help,this);
-    }
-
-    inline typename BaseDataLink::InitLink initSignal(BaseSignal * /*l*/, const char * name, const char * help) {
-        return typename BaseDataLink::InitLink(name,help,this);
+    inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+        return typename BaseLink::InitLink(name,help,this);
     }
 
     const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
@@ -248,28 +244,28 @@ public:
 
     const std::set<SignalOut*> & getSignalOut() const { return m_links_signalOutput; }
 
-    void registerInputLink(BaseDataLinkIn * l) { m_links_input.insert(l); }
+    void registerInputLink(BaseDataLinkIn * l) override { m_links_input.insert(l); }
 
-    void registerOutputLink(BaseDataLinkOut * l) { m_links_output.insert(l); }
+    void registerOutputLink(BaseDataLinkOut * l) override { m_links_output.insert(l); }
 
-    void registerInOutputLink(BaseDataLinkInOut * l) { m_links_inoutput.insert(l); }
+    void registerInOutputLink(BaseDataLinkInOut * l) override { m_links_inoutput.insert(l); }
 
-	void registerSignalIn(SignalIn * l) { m_links_signalInput.insert(l); }
+    void registerSignalIn(SignalIn * l) override { m_links_signalInput.insert(l); }
 
-	void registerSignalOut(SignalOut * l) { m_links_signalOutput.insert(l); }
+    void registerSignalOut(SignalOut * l) override { m_links_signalOutput.insert(l); }
 
 
-    void unregisterInputLink(BaseDataLinkIn * l) {
+    void unregisterInputLink(BaseDataLinkIn * l) override {
         clearLinkFromTasks(l);
         m_links_input.erase(l);
     }
 
-    void unregisterOutputLink(BaseDataLinkOut * l) {
+    void unregisterOutputLink(BaseDataLinkOut * l) override {
         clearLinkFromTasks(l);
         m_links_output.erase(l);
     }
 
-    void unregisterInOutputLink(BaseDataLinkInOut * l) {
+    void unregisterInOutputLink(BaseDataLinkInOut * l) override {
         clearLinkFromTasks(l);
         m_links_inoutput.erase(l);
     }

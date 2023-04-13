@@ -17,17 +17,6 @@
 
 namespace assist::core {
 
-
-
-class TaskNode;
-
-class BaseDataLinkIn;
-class BaseDataLinkOut;
-class BaseDataLinkInOut;
-
-class SignalIn;
-class SignalOut;
-
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
@@ -38,34 +27,22 @@ public:
     public:
         const std::string m_name;
         const std::string m_help;
-        TaskNode * m_owner;
+        BaseLinkContainer * m_owner;
 
-        InitLink(const std::string & name, const std::string & help, TaskNode * o)
+        InitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
         : m_name(name),  m_help(help), m_owner(o) {}
-
-        void registerInputLink(BaseDataLinkIn * l) const;
-
-        void registerOutputLink(BaseDataLinkOut * l) const;
-
-        void registerInOutputLink(BaseDataLinkInOut * l) const;
-
-		void registerSignalIn(SignalIn * l) const;
-
-		void registerSignalOut(SignalOut * l) const;
-
 	};
+
+    BaseLink() {}
 
 	BaseLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner)
-    {}
-
-    virtual ~BaseLink() = default;
+    , m_owner(init.m_owner) {}
 
     const std::string & getName() const { return m_name; }
 
-    TaskNode*  getOwner() { return m_owner; }
+    BaseLinkContainer*  getOwner() { return m_owner; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
@@ -73,7 +50,7 @@ public:
 protected:
     std::string m_name;
     std::string m_help;
-    TaskNode * m_owner;
+    BaseLinkContainer * m_owner;
 
     InternalDataContainer m_internalData;
 };
