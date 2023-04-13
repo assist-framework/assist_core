@@ -295,6 +295,11 @@ public:
         }
     }
 
+	const std::map<BaseLink*, std::set<LocalTask::SPtr> >& getExecuteMap()
+	{
+		return m_execute_map;
+	}
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;

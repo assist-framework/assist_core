@@ -296,8 +296,7 @@ public:
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
-
-        return reinterpret_cast<CLASS*>(it->second.get());
+        return dynamic_cast<CLASS*>(it->second.get());
     }
 
     template<class CLASS>

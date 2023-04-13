@@ -18,6 +18,7 @@ public:
 
 	DataLinkIn<bool> d_input;
 	DataLinkOut<bool> d_output;
+	DataLinkIn<bool> d_input2;
 	SignalIn d_triggerIn;
 	SignalOut d_triggerOut;
 
@@ -28,6 +29,7 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
+    , d_input2(initLink(&d_input2, "input2", "Number of ms ellapsed between updates"))
     , d_triggerIn(initLink(&d_triggerIn,"triggerIn","Trigger in"))
     , d_triggerOut(initLink(&d_triggerOut,"triggerOut","Trigger in"))
 	{
