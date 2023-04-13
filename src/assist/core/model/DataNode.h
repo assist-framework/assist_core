@@ -19,10 +19,30 @@
 
 namespace assist::core {
 
-template<class T>
-class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode  {
+class DataInitializer {
 public:
+    DataInitializer(BaseCompositeContainer * owner)
+    : m_owner(owner){}
 
+    void registerDataComposite(const BaseDataComposite * c) {
+        m_owner->registerDataComposite((BaseDataComposite*) c);
+    }
+
+private:
+    BaseCompositeContainer * m_owner;
+};
+
+template<class T>
+const T& operator<<(DataInitializer &,const T & v) {
+    return v;
+}
+
+template<class T>
+class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode, public virtual BaseCompositeContainer  {
+private:
+    std::set<BaseDataComposite*> m_composite;
+
+public:
     Params<std::string> d_name;
     Params<bool> d_saveValue;
     Params<bool> d_loadValue;
@@ -30,7 +50,10 @@ public:
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
-    , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {}
+    , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {
+        DataInitializer i(this);
+        i<<this->m_value;
+    }
 
     virtual ~DataNode() {}
 
@@ -45,6 +68,8 @@ public:
     bool saveValue() override { return d_saveValue.getValue(); }
 
     bool loadValue() override { return d_loadValue.getValue(); }
+
+    void registerDataComposite(BaseDataComposite * c) { m_composite.insert(c); }
 
 private:
     InternalDataContainer m_internalData;

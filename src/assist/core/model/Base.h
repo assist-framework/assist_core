@@ -62,18 +62,14 @@ public:
     virtual void registerSignalIn(SignalIn * l) = 0;
 
     virtual void registerSignalOut(SignalOut * l) = 0;
+ };
+
+class BaseCompositeContainer {
+public:
+
+    virtual const std::string & getName() const = 0;
 
     virtual void registerDataComposite(BaseDataComposite * d) = 0;
-
-//    virtual const std::set<BaseDataLinkIn*> & getInputLinks() const = 0;
-
-//    virtual const std::set<BaseDataLinkOut*> & getOutputLinks() const = 0;
-
-//    virtual const std::set<BaseDataLinkInOut*> & getInOutputLinks() const = 0;
-
-//    virtual const std::set<SignalIn*> & getSignaIn() const = 0;
-
-//    virtual const std::set<SignalOut*> & getSignalOut() const = 0;
 
 };
 
@@ -300,6 +296,7 @@ public:
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
             return ptr;
         }
+
         return reinterpret_cast<CLASS*>(it->second.get());
     }
 
@@ -382,41 +379,18 @@ public:
 
 };
 
-class DataInitializer {
-public:
-    DataInitializer(BaseLinkContainer * owner)
-    : m_owner(owner){}
-
-    void registerDataComposite(const BaseDataComposite * c) {
-        m_owner->registerDataComposite((BaseDataComposite*) c);
-    }
-
-private:
-    BaseLinkContainer * m_owner;
-};
-
-template<class T>
-const T& operator<<(DataInitializer &,const T & v) {
-    return v;
-}
-
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public WritableT<T>, public virtual BaseLinkContainer {
+class BaseTDataContainer : virtual public WritableT<T> {
 public:
 
-    const inline T & initDataNodeValue(const T & value) {
-        DataInitializer i(this);
-        return i<<value; // use the << operator to provide the data(value) about which class is the owner
-    }
-
     BaseTDataContainer()
-    : m_value( initDataNodeValue(T()) ) {}
+    : m_value(T()) {}
 
     BaseTDataContainer(const T & v)
-    : m_value( initDataNodeValue(v)) {}
+    : m_value(v) {}
 
     virtual ~BaseTDataContainer() = default;
 
@@ -430,44 +404,6 @@ public:
     }
 
     virtual void * getValueVoid() { return (void*) &m_value; }
-
-    void notify_link(BaseLink * /*l*/ = NULL) override {}
-
-    void registerInputLink(BaseDataLinkIn * ) override {
-        std::cerr << "No BaseDataLinkIn can be registered to Params " << std::endl;
-    }
-
-    void registerOutputLink(BaseDataLinkOut * ) override {
-        std::cerr << "No BaseDataLinkOut can be registered to Params " << std::endl;
-    }
-
-    void registerInOutputLink(BaseDataLinkInOut * ) override {
-        std::cerr << "No BaseDataLinkInOut can be registered to Params " << std::endl;
-    }
-
-    void unregisterInputLink(BaseDataLinkIn * ) override {
-        std::cerr << "No BaseDataLinkIn can be registered to Params " << std::endl;
-    }
-
-    void unregisterOutputLink(BaseDataLinkOut * ) override {
-        std::cerr << "No BaseDataLinkOut can be registered to Params " << std::endl;
-    }
-
-    void unregisterInOutputLink(BaseDataLinkInOut * ) override {
-        std::cerr << "No BaseDataLinkInOut can be registered to Params " << std::endl;
-    }
-
-    void registerSignalIn(SignalIn * ) override {
-        std::cerr << "No SignalIn can be registered to Params " << std::endl;
-    }
-
-    void registerSignalOut(SignalOut * ) override {
-        std::cerr << "No SignalOut can be registered to Params " << std::endl;
-    }
-
-    void registerDataComposite(BaseDataComposite * ) {
-        std::cerr << "No BaseDataComposite can be registered to Params " << std::endl;
-    }
 
 protected:
     T m_value;
