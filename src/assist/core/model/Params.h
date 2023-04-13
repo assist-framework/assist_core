@@ -43,7 +43,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    void notify_data_change() {
+    void notify_data_change() override {
         for (unsigned i=0;i<m_callbacks.size();i++) {
             m_callbacks[i]();
         }

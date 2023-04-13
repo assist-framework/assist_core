@@ -18,9 +18,6 @@
 
 namespace assist::core {
 
-
-class TaskNode;
-
 class BaseDataLinkIn;
 class BaseDataLinkOut;
 class BaseDataLinkInOut;
@@ -28,7 +25,7 @@ class BaseDataLinkInOut;
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public virtual BaseLink {
+class BaseDataLink : public BaseLink {
 public:
 
     BaseDataLink(const BaseLink::InitLink & init)
@@ -51,7 +48,7 @@ public:
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer{
+class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer {
 public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init)
@@ -59,32 +56,24 @@ public:
 
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
-    virtual ~BaseDataLinkIn() {
-        m_owner->unregisterInputLink(this);
-    }
+    const std::string & getName() const override { return m_name; }
 
-    void notify_data_change() override {
-        m_callback();
-    }
+    virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-	void notify_data_deleted() override	{
-		linkDeleted();
-	}
+    void notify_data_change() override { m_callback(); }
 
-    void callback_onChange(std::function<void()> f) {
-        m_callback = f;
-    }
+    void notify_data_deleted() override	{ linkDeleted(); }
+
+    void callback_onChange(std::function<void()> f) { m_callback = f; }
 
 protected:
-    void notify_task() {
-        m_owner->notify_link(this);
-    }
+    void notify_task() { m_owner->notify_link(this); }
 
     std::function<void()> m_callback;
 };
 
 template<class T>
-class DataLinkIn : public virtual ReadableT<T>, public BaseDataLinkIn {
+class DataLinkIn : public BaseDataLinkIn, public virtual ReadableT<T> {
 public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
@@ -128,37 +117,21 @@ public:
         m_link = NULL;
 	}
 
-//    bool isSatisfied() const {
-//        if (hasOption(LinkOption::REQUIRED|LinkOption::AT_LEAST_ONE) && m_link == NULL) return false;
-//        return true;
-//    }
-
     inline bool isConnected() override { return m_link != NULL; }
-
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    const DataLinkIn<T>* operator->() {
-        return this;
-    }
+    const DataLinkIn<T>* operator->() { return this; }
 
-	virtual void * getValueVoid()
-	{
-		return m_link->getValueVoid();
-	}
-
+    virtual void * getValueVoid() { return m_link->getValueVoid(); }
 
 	virtual inline const T & getValue() const override {
 		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
 	}
 
-    void callback_onConnect(std::function<void()> f) {
-        m_onConnect = f;
-    }
+    void callback_onConnect(std::function<void()> f) { m_onConnect = f; }
 
-    void callback_onDisconnect(std::function<void()> f) {
-        m_onDisconnect = f;
-    }
+    void callback_onDisconnect(std::function<void()> f) { m_onDisconnect = f; }
 
 private:
     BaseDataContainer * m_link;
@@ -171,6 +144,8 @@ public:
 
     BaseDataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
+
+    const std::string & getName() const override { return m_name; }
 
     virtual ~BaseDataLinkOut() {
         m_owner->unregisterOutputLink(this);
@@ -243,22 +218,22 @@ private:
 
 
 
-class BaseDataLinkInOut :  public BaseDataContainer::Listener, public virtual BaseDataLink, public virtual BaseDataContainer{
+class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer::Listener,  public virtual BaseDataContainer {
 public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
+    const std::string & getName() const { return m_name; }
+
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
-    void notify_data_change() override
-    {
+    void notify_data_change() override {
         notify_task();
         BaseDataContainer::endEdit();
-    };
+    }
 
-	void notify_data_deleted() override
-	{
+    void notify_data_deleted() override {
 		linkDeleted();
 	}
 
@@ -282,7 +257,6 @@ public:
     {
         init.m_owner->registerInOutputLink(this);
     }
-
 
     virtual ~DataLinkInOut() {
 		if (m_link)

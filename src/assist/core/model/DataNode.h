@@ -30,22 +30,17 @@ public:
 
     virtual ~DataNode() {}
 
-    std::string getName() const override {
-        return d_name.getValue();
-    }
+    const std::string & getName() const override { return d_name.getValue(); }
 
-    void setName(const std::string & name) override {
-        d_name.setValue(name);
-    }
+    void setName(const std::string & name) override { d_name.setValue(name); }
 
-	virtual InternalDataContainer & internalData() override { return m_internalData; }
+    InternalDataContainer & internalData() override { return m_internalData; }
 
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
-	virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
+    bool saveValue() override { return d_saveValue.getValue(); }
 
-	virtual bool saveValue() { return d_saveValue.getValue(); }
-
-	virtual bool loadValue() { return d_loadValue.getValue(); }
+    bool loadValue() override { return d_loadValue.getValue(); }
 
     Params<std::string> d_name;
     Params<bool> d_saveValue;

@@ -206,17 +206,14 @@ public:
 
     virtual ~TaskNode() {}
 
-    void setName(const std::string & name) override {
-        d_name.setValue(name);
-    }
+    void setName(const std::string & name) override { d_name.setValue(name); }
 
-    std::string getName() const override {
-        return d_name.getValue();
-    }
+    const std::string & getName() const override { return d_name.getValue(); }
 
 	virtual void init() {} //Called after the scene is completely loaded (before the view)
 
     InternalDataContainer & internalData() override { return m_internalData; }
+
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called

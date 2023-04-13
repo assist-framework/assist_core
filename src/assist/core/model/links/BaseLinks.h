@@ -33,16 +33,16 @@ public:
         : m_name(name),  m_help(help), m_owner(o) {}
 	};
 
-    BaseLink() {}
+//    BaseLink() {}
 
 	BaseLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-    const std::string & getName() const { return m_name; }
+    virtual const std::string & getName() const = 0;//{ return m_name; }
 
-    BaseLinkContainer*  getOwner() { return m_owner; }
+    BaseLinkContainer * getOwner() { return m_owner; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 

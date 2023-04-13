@@ -18,18 +18,16 @@
 
 namespace assist::core {
 
-
-class TaskNode;
-
-
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseSignal : public virtual BaseLink {
+class BaseSignal : public BaseLink {
 public:
 
     BaseSignal(const BaseLink::InitLink & init)
     : BaseLink(init) {}
+
+    const std::string & getName() const override { return m_name; }
 
     virtual const std::set<BaseSignal*> & getLinked() const { return m_connectedLinks; }
 
@@ -79,6 +77,8 @@ public:
     : BaseSignal(init) {
         init.m_owner->registerSignalIn(this);
 	}
+
+    const std::string & getName() const override { return m_name; }
 
     virtual ~SignalIn() {
 		for(auto sig : m_connectedLinks)
