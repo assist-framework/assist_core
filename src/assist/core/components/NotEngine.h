@@ -36,7 +36,7 @@ public:
 //		d_output.addOption(LinkOption::REQUIRED);
 
         installTask({ &d_input, &d_triggerIn}, std::bind(&NotEngine::execute,this))
-        .setPolicy<TaskPolicy_Required>(std::list<BaseLink*>{&d_output,&d_input});
+        .addPolicy<TaskPolicy_Required>(std::list<BaseLink*>{&d_output,&d_input});
 	}
 
 	virtual ~NotEngine() = default;

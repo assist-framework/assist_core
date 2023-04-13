@@ -53,13 +53,12 @@ public:
             SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
 
             template<class P,class... ARGS>
-            SPtr & setPolicy(ARGS... args){
-                get()->m_policy = TaskPolicy::SPtr(new P(args...));
-                return *this;
+            SPtr & addPolicy(ARGS... args){
+                return addPolicy(TaskPolicy::SPtr(new P(args...)));
             }
 
-            SPtr & setPolicy(TaskPolicy::SPtr sptr){
-                get()->m_policy = sptr;
+            SPtr & addPolicy(TaskPolicy::SPtr sptr){
+                get()->m_policy.push_back(sptr);
                 return *this;
             }
 
@@ -80,10 +79,7 @@ public:
         LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
         : m_owner(tn)
         , m_sub_task_name(name)
-        , m_callback(c) {
-            m_policy = TaskPolicy::SPtr(new TaskPolicy());
-            m_policy->setup(this);
-        }
+        , m_callback(c) {}
 
         const std::set<BaseLink*> & getInputs() const {
             return m_link_input;
@@ -94,14 +90,17 @@ public:
         std::string m_sub_task_name;
         std::set<BaseLink*> m_link_input;
         std::function<void()> m_callback;
-        TaskPolicy::SPtr m_policy;
+        std::vector<TaskPolicy::SPtr> m_policy;
 
         std::set<BaseLink*> & getInputs() {
             return m_link_input;
         }
 
         void notify_link(BaseLink* l) {
-            if (! m_policy->canExecute(l)) return; // the policy is not ok !
+            for (unsigned i=0;i<m_policy.size();i++) {
+                if (! m_policy[i]->canExecute(l))
+                    return; // the policy is not ok !
+            }
 
             std::string task_name = m_owner->getName();
             if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
