@@ -15,6 +15,7 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/Params.h>
+#include <assist/core/model/links/DataComposite.h>
 
 namespace assist::core {
 
@@ -22,6 +23,9 @@ template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode  {
 public:
 
+    Params<std::string> d_name;
+    Params<bool> d_saveValue;
+    Params<bool> d_loadValue;
 
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
@@ -41,10 +45,6 @@ public:
     bool saveValue() override { return d_saveValue.getValue(); }
 
     bool loadValue() override { return d_loadValue.getValue(); }
-
-    Params<std::string> d_name;
-    Params<bool> d_saveValue;
-    Params<bool> d_loadValue;
 
 private:
     InternalDataContainer m_internalData;

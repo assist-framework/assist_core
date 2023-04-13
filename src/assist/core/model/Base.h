@@ -80,7 +80,7 @@ public:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
-class BaseDataContainer : public virtual Base, public virtual BaseLinkContainer {
+class BaseDataContainer : public virtual Base {
 public:
 
     class Listener {
@@ -89,7 +89,8 @@ public:
         virtual void notify_data_deleted() = 0;
     };
 
-    BaseDataContainer() : m_modifications(0) {}
+    BaseDataContainer()
+    : m_modifications(0) {}
 
     virtual ~BaseDataContainer() {
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
@@ -119,44 +120,6 @@ public:
     virtual void * getValueVoid() = 0;
 
     virtual InternalDataContainer & internalData() = 0;
-
-    void notify_link(BaseLink * /*l*/ = NULL) {}
-
-    void registerInputLink(BaseDataLinkIn * ) override {
-        std::cerr << "No BaseDataLinkIn can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void registerOutputLink(BaseDataLinkOut * ) override {
-        std::cerr << "No BaseDataLinkOut can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void registerInOutputLink(BaseDataLinkInOut * ) override {
-        std::cerr << "No BaseDataLinkInOut can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void unregisterInputLink(BaseDataLinkIn * ) override {
-        std::cerr << "No BaseDataLinkIn can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void unregisterOutputLink(BaseDataLinkOut * ) override {
-        std::cerr << "No BaseDataLinkOut can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void unregisterInOutputLink(BaseDataLinkInOut * ) override {
-        std::cerr << "No BaseDataLinkInOut can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void registerSignalIn(SignalIn * ) override {
-        std::cerr << "No SignalIn can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void registerSignalOut(SignalOut * ) override {
-        std::cerr << "No SignalOut can be registered to BaseDataContainer " << std::endl;
-    }
-
-    void registerDataComposite(BaseDataComposite * d) {
-        //TODO
-    }
 
 protected:
     std::set<Listener*> m_listener;
@@ -421,19 +384,19 @@ public:
 
 class DataInitializer {
 public:
-    DataInitializer(BaseDataContainer * owner)
+    DataInitializer(BaseLinkContainer * owner)
     : m_owner(owner){}
 
-    inline void registerDataComposite(BaseDataComposite * d) {
-        m_owner->registerDataComposite(d);
+    void registerDataComposite(const BaseDataComposite * c) {
+        m_owner->registerDataComposite((BaseDataComposite*) c);
     }
 
 private:
-    BaseDataContainer * m_owner;
+    BaseLinkContainer * m_owner;
 };
 
 template<class T>
-const T& operator<<(DataInitializer &,T & v) {
+const T& operator<<(DataInitializer &,const T & v) {
     return v;
 }
 
@@ -441,7 +404,7 @@ const T& operator<<(DataInitializer &,T & v) {
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public WritableT<T> {
+class BaseTDataContainer : virtual public WritableT<T>, public virtual BaseLinkContainer {
 public:
 
     const inline T & initDataNodeValue(const T & value) {
@@ -468,6 +431,43 @@ public:
 
     virtual void * getValueVoid() { return (void*) &m_value; }
 
+    void notify_link(BaseLink * /*l*/ = NULL) override {}
+
+    void registerInputLink(BaseDataLinkIn * ) override {
+        std::cerr << "No BaseDataLinkIn can be registered to Params " << std::endl;
+    }
+
+    void registerOutputLink(BaseDataLinkOut * ) override {
+        std::cerr << "No BaseDataLinkOut can be registered to Params " << std::endl;
+    }
+
+    void registerInOutputLink(BaseDataLinkInOut * ) override {
+        std::cerr << "No BaseDataLinkInOut can be registered to Params " << std::endl;
+    }
+
+    void unregisterInputLink(BaseDataLinkIn * ) override {
+        std::cerr << "No BaseDataLinkIn can be registered to Params " << std::endl;
+    }
+
+    void unregisterOutputLink(BaseDataLinkOut * ) override {
+        std::cerr << "No BaseDataLinkOut can be registered to Params " << std::endl;
+    }
+
+    void unregisterInOutputLink(BaseDataLinkInOut * ) override {
+        std::cerr << "No BaseDataLinkInOut can be registered to Params " << std::endl;
+    }
+
+    void registerSignalIn(SignalIn * ) override {
+        std::cerr << "No SignalIn can be registered to Params " << std::endl;
+    }
+
+    void registerSignalOut(SignalOut * ) override {
+        std::cerr << "No SignalOut can be registered to Params " << std::endl;
+    }
+
+    void registerDataComposite(BaseDataComposite * ) {
+        std::cerr << "No BaseDataComposite can be registered to Params " << std::endl;
+    }
 
 protected:
     T m_value;

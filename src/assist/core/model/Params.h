@@ -41,6 +41,8 @@ public:
 
     virtual ~Params() {}
 
+    const std::string & getName() const { return BaseParameter::getName(); }
+
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void notify_data_change() override {
@@ -57,7 +59,6 @@ public:
     }
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
-
 
 private:
     InternalDataContainer m_internalData;

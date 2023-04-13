@@ -1,6 +1,5 @@
 #pragma once
 
-#include <assist/core/model/DataNode.h>
 #include <assist/core/model/links/BaseLinks.h>
 
 namespace assist::core {

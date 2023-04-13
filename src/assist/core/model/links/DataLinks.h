@@ -56,7 +56,7 @@ public:
 
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
-    const std::string & getName() const override { return m_name; }
+    const std::string & getName() const { return m_name; }
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
