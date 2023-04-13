@@ -40,7 +40,7 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-    virtual const std::string & getName() const = 0;//{ return m_name; }
+    const std::string & getName() const { return m_name; }
 
     BaseLinkContainer * getOwner() { return m_owner; }
 

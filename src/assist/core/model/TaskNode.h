@@ -251,6 +251,9 @@ public:
 
     void registerSignalOut(SignalOut * l) override { m_links_signalOutput.insert(l); }
 
+    void registerDataComposite(BaseDataComposite * ) override {
+        std::cerr << "No data composite can be registered to tasknodes " << std::endl;
+    }
 
     void unregisterInputLink(BaseDataLinkIn * l) override {
         clearLinkFromTasks(l);

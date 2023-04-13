@@ -145,7 +145,7 @@ public:
     BaseDataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
-    const std::string & getName() const override { return m_name; }
+//    const std::string & getName() const override { return m_name; }
 
     virtual ~BaseDataLinkOut() {
         m_owner->unregisterOutputLink(this);

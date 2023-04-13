@@ -38,6 +38,7 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class SignalIn;
 class SignalOut;
+class BaseDataComposite;
 
 class BaseLinkContainer {
 public:
@@ -62,6 +63,8 @@ public:
 
     virtual void registerSignalOut(SignalOut * l) = 0;
 
+    virtual void registerDataComposite(BaseDataComposite * d) = 0;
+
 //    virtual const std::set<BaseDataLinkIn*> & getInputLinks() const = 0;
 
 //    virtual const std::set<BaseDataLinkOut*> & getOutputLinks() const = 0;
@@ -77,7 +80,7 @@ public:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
-class BaseDataContainer : public virtual Base {
+class BaseDataContainer : public virtual Base, public virtual BaseLinkContainer {
 public:
 
     class Listener {
@@ -117,23 +120,43 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual void notify_link(BaseLink * /*l*/ = NULL) {}
+    void notify_link(BaseLink * /*l*/ = NULL) {}
 
-    virtual void registerInputLink(BaseDataLinkIn * ) {}
+    void registerInputLink(BaseDataLinkIn * ) override {
+        std::cerr << "No BaseDataLinkIn can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void registerOutputLink(BaseDataLinkOut * ) {}
+    void registerOutputLink(BaseDataLinkOut * ) override {
+        std::cerr << "No BaseDataLinkOut can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void registerInOutputLink(BaseDataLinkInOut * ) {}
+    void registerInOutputLink(BaseDataLinkInOut * ) override {
+        std::cerr << "No BaseDataLinkInOut can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void unregisterInputLink(BaseDataLinkIn * ) {}
+    void unregisterInputLink(BaseDataLinkIn * ) override {
+        std::cerr << "No BaseDataLinkIn can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void unregisterOutputLink(BaseDataLinkOut * ) {}
+    void unregisterOutputLink(BaseDataLinkOut * ) override {
+        std::cerr << "No BaseDataLinkOut can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void unregisterInOutputLink(BaseDataLinkInOut * ) {}
+    void unregisterInOutputLink(BaseDataLinkInOut * ) override {
+        std::cerr << "No BaseDataLinkInOut can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void registerSignalIn(SignalIn * ) {}
+    void registerSignalIn(SignalIn * ) override {
+        std::cerr << "No SignalIn can be registered to BaseDataContainer " << std::endl;
+    }
 
-    virtual void registerSignalOut(SignalOut * ) {}
+    void registerSignalOut(SignalOut * ) override {
+        std::cerr << "No SignalOut can be registered to BaseDataContainer " << std::endl;
+    }
+
+    void registerDataComposite(BaseDataComposite * d) {
+        //TODO
+    }
 
 protected:
     std::set<Listener*> m_listener;
@@ -178,7 +201,8 @@ class ParametricObject {
 
 public:
 
-    ParametricObject() = default;
+    ParametricObject() {}
+
     virtual ~ParametricObject() {}
 
     virtual const std::string & getName() const = 0;
@@ -372,7 +396,7 @@ public:
 
 
 template<class T>
-class WritableT : virtual public ReadableT<T> {
+class WritableT :  public ReadableT<T> {
 public:
 
     WritableT() = default;
@@ -395,6 +419,23 @@ public:
 
 };
 
+class DataInitializer {
+public:
+    DataInitializer(BaseDataContainer * owner)
+    : m_owner(owner){}
+
+    inline void registerDataComposite(BaseDataComposite * d) {
+        m_owner->registerDataComposite(d);
+    }
+
+private:
+    BaseDataContainer * m_owner;
+};
+
+template<class T>
+const T& operator<<(DataInitializer &,T & v) {
+    return v;
+}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -403,9 +444,16 @@ template<class T>
 class BaseTDataContainer : virtual public WritableT<T> {
 public:
 
-    BaseTDataContainer() : m_value( T() ) {}
+    const inline T & initDataNodeValue(const T & value) {
+        DataInitializer i(this);
+        return i<<value; // use the << operator to provide the data(value) about which class is the owner
+    }
 
-    BaseTDataContainer(const T & v) : m_value(v) {}
+    BaseTDataContainer()
+    : m_value( initDataNodeValue(T()) ) {}
+
+    BaseTDataContainer(const T & v)
+    : m_value( initDataNodeValue(v)) {}
 
     virtual ~BaseTDataContainer() = default;
 
@@ -467,6 +515,8 @@ public:
     virtual bool saveValue() = 0;
 
     virtual bool loadValue() = 0;
+
+    virtual const std::string & getName() const = 0;
 
 
 };

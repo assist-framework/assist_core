@@ -27,7 +27,7 @@ public:
     BaseSignal(const BaseLink::InitLink & init)
     : BaseLink(init) {}
 
-    const std::string & getName() const override { return m_name; }
+//    const std::string & getName() const override { return m_name; }
 
     virtual const std::set<BaseSignal*> & getLinked() const { return m_connectedLinks; }
 
@@ -78,7 +78,7 @@ public:
         init.m_owner->registerSignalIn(this);
 	}
 
-    const std::string & getName() const override { return m_name; }
+//    const std::string & getName() const override { return m_name; }
 
     virtual ~SignalIn() {
 		for(auto sig : m_connectedLinks)
