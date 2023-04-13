@@ -15,7 +15,6 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/Params.h>
-#include <assist/core/model/links/DataComposite.h>
 
 namespace assist::core {
 

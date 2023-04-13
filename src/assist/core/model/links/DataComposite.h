@@ -30,23 +30,23 @@ public:
     }
 
     bool canConnect(BaseDataContainer * l) override {
-        return dynamic_cast<BaseTDataContainer<T>*>(l);
+        return dynamic_cast<DataNode<T>*>(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        auto m_link = dynamic_cast<BaseTDataContainer<T>*>(l);
+        auto m_link = dynamic_cast<DataNode<T>*>(l);
         if (m_link) m_connected.insert(m_link);
     }
 
     void disconnect(BaseDataContainer * l) override {
-        auto m_link = dynamic_cast<BaseTDataContainer<T>*>(l);
+        auto m_link = dynamic_cast<DataNode<T>*>(l);
         if (m_link) m_connected.erase(m_link);
     }
 
-    virtual std::set<BaseTDataContainer<T>*> getLinked() const { return m_connected; }
+    virtual std::set<DataNode<T>*> getLinked() const { return m_connected; }
 
 private:
-    std::set<BaseTDataContainer<T>*> m_connected;
+    std::set<DataNode<T>*> m_connected;
 
 };
 
