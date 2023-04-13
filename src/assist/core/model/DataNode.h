@@ -70,6 +70,23 @@ public:
 
     void registerDataComposite(BaseDataComposite * c) { m_composite.insert(c); }
 
+    template<class R>
+    static inline std::string decodeClassName() {
+        return helper::NameDecoder::decodeClassName(typeid(R));
+    }
+
+    static const std::type_info & getTemplateTypeInfo() { return typeid(T); }
+
+    template<class R>
+    static inline std::string decodeNamespaceName() {
+        return helper::NameDecoder::decodeNamespaceName(R::getTemplateTypeInfo());
+    }
+
+    template<class R>
+    static inline std::string decodeTemplateName() {
+        return helper::NameDecoder::decodeTemplateName(typeid(R));
+    }
+
 private:
     InternalDataContainer m_internalData;
 

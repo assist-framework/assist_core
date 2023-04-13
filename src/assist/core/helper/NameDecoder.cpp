@@ -60,7 +60,7 @@ std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
     }
 
     size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return realname;
+    if (npos==std::string::npos) return "";
     else return realname.substr(0,npos-1);
 }
 

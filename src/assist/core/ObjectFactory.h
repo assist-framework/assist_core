@@ -28,7 +28,7 @@ public:
 
 };
 
-class ClassEntry{
+class ClassEntry {
 public:
     typedef std::function<BaseNode*()> CreatFunc;
 
@@ -150,9 +150,9 @@ public:
 
     template<class RealObject>
     RegisterObject& add() {
-        std::string name = helper::NameDecoder::decodeClassName(typeid(RealObject));
-        std::string name_space = helper::NameDecoder::decodeNamespaceName(typeid(RealObject));
-        std::string templateName = helper::NameDecoder::decodeTemplateName(typeid(RealObject));
+        std::string name = RealObject::template decodeClassName<RealObject>();
+        std::string name_space = RealObject::template decodeNamespaceName<RealObject>();
+        std::string templateName = RealObject::template decodeTemplateName<RealObject>();
 
         ObjectFactory::getInstance()->addEntry(name,name_space,templateName,
                                                &create<RealObject>);

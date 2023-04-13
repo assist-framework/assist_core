@@ -299,6 +299,21 @@ public:
 		return m_execute_map;
 	}
 
+    template<class R>
+    static inline std::string decodeClassName() {
+        return helper::NameDecoder::decodeClassName(typeid(R));
+    }
+
+    template<class R>
+    static inline std::string decodeNamespaceName() {
+        return helper::NameDecoder::decodeNamespaceName(typeid(R));
+    }
+
+    template<class R>
+    static inline std::string decodeTemplateName() {
+        return helper::NameDecoder::decodeTemplateName(typeid(R));
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
