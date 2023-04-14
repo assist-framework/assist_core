@@ -73,6 +73,12 @@ public:
 
 };
 
+class EndDataEdit {};
+
+template<class T>
+void operator<<(const EndDataEdit &,T & ) {}
+
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
@@ -102,6 +108,8 @@ public:
     inline void delListener(Listener * l) { m_listener.erase(l); }
 
     virtual void endEdit() {
+        EndDataEdit()<<(*this);//notify the value that it has been edited
+
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
             (*it)->notify_data_change();
 

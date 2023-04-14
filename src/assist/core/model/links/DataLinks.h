@@ -343,7 +343,18 @@ private:
 	BaseDataContainer* m_link;
 };
 
+}
 
 
+namespace assist {
+
+template<class T>
+using DataLinkIn=core::DataLinkIn<T>;
+
+template<class T>
+using DataLinkOut=core::DataLinkOut<T>;
+
+template<class T>
+using DataLinkInOut=core::DataLinkInOut<T>;
 
 }
