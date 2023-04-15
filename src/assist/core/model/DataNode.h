@@ -20,15 +20,13 @@ namespace assist::core {
 
 class DataInitializer {
 public:
-    DataInitializer(BaseCompositeContainer * owner)
+    DataInitializer(BaseDataNode * owner)
     : m_owner(owner){}
 
-    void registerDataComposite(const BaseDataComposite * c) {
-        m_owner->registerDataComposite((BaseDataComposite*) c);
-    }
+    inline BaseDataNode * getOwner() { return m_owner; }
 
 private:
-    BaseCompositeContainer * m_owner;
+    BaseDataNode * m_owner;
 };
 
 template<class T>
@@ -37,10 +35,7 @@ const T& operator<<(DataInitializer &,const T & v) {
 }
 
 template<class T>
-class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode, public virtual BaseCompositeContainer  {
-private:
-    std::set<BaseDataComposite*> m_composite;
-
+class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
 public:
     Params<std::string> d_name;
     Params<bool> d_saveValue;
@@ -67,8 +62,6 @@ public:
     bool saveValue() override { return d_saveValue.getValue(); }
 
     bool loadValue() override { return d_loadValue.getValue(); }
-
-    void registerDataComposite(BaseDataComposite * c) { m_composite.insert(c); }
 
     template<class R>
     static inline std::string decodeClassName() {

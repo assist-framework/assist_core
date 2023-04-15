@@ -38,7 +38,6 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class SignalIn;
 class SignalOut;
-class BaseDataComposite;
 
 class BaseLinkContainer {
 public:
@@ -62,15 +61,6 @@ public:
     virtual void registerSignalIn(SignalIn * l) = 0;
 
     virtual void registerSignalOut(SignalOut * l) = 0;
- };
-
-class BaseCompositeContainer {
-public:
-
-    virtual const std::string & getName() const = 0;
-
-    virtual void registerDataComposite(BaseDataComposite * d) = 0;
-
 };
 
 class EndDataEdit {};
