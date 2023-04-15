@@ -322,52 +322,6 @@ private:
 
 
 
-template<class T>
-class ReadableT : virtual public BaseDataContainer
-{
-public:
-
-    ReadableT() = default;
-
-    virtual ~ReadableT() = default;
-
-    virtual inline const T & getValue() const = 0 ;
-
-    virtual std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    virtual void setValueString(const char * /*v*/) override {}
-
-};
-
-
-template<class T>
-class WritableT :  public ReadableT<T> {
-public:
-
-    WritableT() = default;
-
-    virtual ~WritableT() = default;
-
-    virtual inline T & beginEdit()  = 0 ;
-
-    virtual inline void setValue(const T & v) = 0;
-
-    virtual void endEdit() = 0;
-
-    virtual void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-//	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
-
-};
 
 class EndDataEdit {
 public:
@@ -382,7 +336,7 @@ void operator<<(EndDataEdit &,T & ) {}
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public WritableT<T> {
+class BaseTDataContainer : virtual public BaseDataContainer {
 public:
 
     BaseTDataContainer()
@@ -395,16 +349,16 @@ public:
 
     virtual ~BaseTDataContainer() = default;
 
-    virtual inline T & beginEdit() override  { return m_value; }
+    inline T & beginEdit() { return m_value; }
 
-    virtual inline const T & getValue() const override  { return m_value; }
+    inline const T & getValue() const { return m_value; }
 
-    virtual inline void setValue(const T & v) override  {
+    inline void setValue(const T & v) {
         beginEdit() = v;
         endEdit();
     }
 
-    void endEdit() override {
+    void endEdit() {
         EndDataEdit edit;
         edit<<m_value;//notify the value that it has been edited
 
@@ -418,6 +372,19 @@ public:
     long getNumberOfModification() const override { return m_modifications; }
 
     virtual void * getValueVoid() { return (void*) &m_value; }
+
+    std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
+
+    void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
+    }
 
 protected:
     T m_value;
@@ -471,5 +438,19 @@ public:
 
 
 };
+
+class DataInitializer {
+public:
+    DataInitializer(BaseDataNode * owner)
+    : m_owner(owner){}
+
+    inline BaseDataNode * getOwner() const { return m_owner; }
+
+private:
+    mutable BaseDataNode * m_owner;
+};
+
+template<class T>
+void operator<<(DataInitializer & ,T & ) {}
 
 }

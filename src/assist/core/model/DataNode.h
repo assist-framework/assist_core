@@ -18,19 +18,7 @@
 
 namespace assist::core {
 
-class DataInitializer {
-public:
-    DataInitializer(BaseDataNode * owner)
-    : m_owner(owner){}
 
-    inline BaseDataNode * getOwner() const { return m_owner; }
-
-private:
-    mutable BaseDataNode * m_owner;
-};
-
-template<class T>
-void operator<<(DataInitializer & ,T & ) {}
 
 template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
