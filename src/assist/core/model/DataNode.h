@@ -30,7 +30,7 @@ private:
 };
 
 template<class T>
-void operator<<(const DataInitializer & ,T & ) {}
+void operator<<(DataInitializer & ,T & ) {}
 
 template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
@@ -43,7 +43,8 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {
-        DataInitializer(this)<<this->m_value;
+        DataInitializer init(this);
+        init<<this->m_value;
     }
 
     virtual ~DataNode() {}

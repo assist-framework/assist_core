@@ -369,10 +369,14 @@ public:
 
 };
 
-class EndDataEdit {};
+class EndDataEdit {
+public:
+    bool notify_listeners = true;
+    bool count_modifications = true;
+};
 
 template<class T>
-void operator<<(const EndDataEdit &,T & ) {}
+void operator<<(EndDataEdit &,T & ) {}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -401,11 +405,14 @@ public:
     }
 
     void endEdit() override {
-        EndDataEdit()<<m_value;//notify the value that it has been edited
+        EndDataEdit edit;
+        edit<<m_value;//notify the value that it has been edited
 
-        this->notify_listeners();
+        if (edit.notify_listeners)
+            this->notify_listeners();
 
-        ++m_modifications;
+        if (edit.count_modifications)
+            ++m_modifications;
     }
 
     long getNumberOfModification() const override { return m_modifications; }

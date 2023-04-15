@@ -35,18 +35,21 @@ public:
 
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
-    , BaseParameter(init) {
+    , BaseParameter(init)
+    , m_owner(NULL) {
         setOwner(init.m_owner);
     }
 
     Params(const std::string & name, const std::string & help)
-    : BaseParameter(BaseInitParams(name,help,NULL)) {
+    : BaseParameter(BaseInitParams(name,help,NULL))
+    , m_owner(NULL) {
         //no registration of the params, the owner is not yet known
     }
 
     Params(T v, const std::string & name, const std::string & help)
     : BaseTDataContainer<T>(v)
-    , BaseParameter(BaseInitParams(name,help,NULL)) {
+    , BaseParameter(BaseInitParams(name,help,NULL))
+    , m_owner(NULL) {
         //no registration of the params, the owner is not yet known
     }
 
@@ -62,9 +65,12 @@ public:
         }
     }
 
-    void setOwner(const ParametricObject * owner) {
-        m_owner = (ParametricObject * ) owner;
+    void setOwner(ParametricObject * owner) {
+        if (m_owner!=NULL) m_owner->unregisterParam(this);
+
+        m_owner = owner;
         m_owner->registerParam(this);
+
         addListener(this);
     }
 
