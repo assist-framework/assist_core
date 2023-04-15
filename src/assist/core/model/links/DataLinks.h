@@ -84,9 +84,9 @@ public:
     }
 
     virtual ~DataLinkIn() {
-		if (m_link)
-			m_link->delListener(this);//Make sure the connected data forgets about me
-	}
+        if (m_link)
+            m_link->delListener(this);//Make sure the connected data forgets about me
+    }
 
     std::string getValueString() const override {
         if (m_link) return m_link->getValueString();
@@ -105,16 +105,16 @@ public:
     inline BaseDataContainer * getLinked() const { return m_link; }
 
     inline bool canConnect(BaseDataContainer * l) {
-		return utils::canCast<T>(l->getTypeInfo());
-	}
+        return utils::canCast<T>(l->getTypeInfo());
+    }
 
-	void connect(BaseDataContainer * l) override {
-		disconnect();
+    void connect(BaseDataContainer * l) override {
+        disconnect();
 
-		m_link = l;
+        m_link = l;
 
         if (m_link) {
-			m_link->addListener(this);
+            m_link->addListener(this);
             m_onConnect();// by default call notify task on new connections
         }
     }
@@ -129,7 +129,7 @@ public:
 
     void linkDeleted() override {
         m_link = NULL;
-	}
+    }
 
     inline bool isConnected() override { return m_link != NULL; }
 
@@ -140,8 +140,8 @@ public:
     virtual void * getValueVoid() { return m_link->getValueVoid(); }
 
     inline const T & getValue() const {
-		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-	}
+        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
 
     void callback_onConnect(std::function<void()> f) { m_onConnect = f; }
 
@@ -167,9 +167,9 @@ public:
 
     void notify_data_change() override {}
 
-	void notify_data_deleted() override	{
-		linkDeleted();
-	}
+    void notify_data_deleted() override	{
+        linkDeleted();
+    }
 };
 
 template<class T>
@@ -182,9 +182,9 @@ public:
     }
 
     virtual ~DataLinkOut() {
-		if (m_link)
+        if (m_link)
             m_link->delListener(this);//Make sure the connected data forgets about me
-	}
+    }
 
     bool canConnect(BaseDataContainer * l) {
         return dynamic_cast<DataNode<T>*>(l);
@@ -193,21 +193,21 @@ public:
     void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
 
-		if (m_link)
-			m_link->addListener(this);
+        if (m_link)
+            m_link->addListener(this);
 
-	}
-
-    void disconnect() override {
-		if (m_link)
-			m_link->delListener(this);
-
-		m_link = NULL;
     }
 
-	void linkDeleted() override {
-		m_link = NULL;
-	}
+    void disconnect() override {
+        if (m_link)
+            m_link->delListener(this);
+
+        m_link = NULL;
+    }
+
+    void linkDeleted() override {
+        m_link = NULL;
+    }
 
     bool isConnected() override {
         return m_link != NULL;
@@ -243,8 +243,8 @@ public:
     }
 
     void notify_data_deleted() override {
-		linkDeleted();
-	}
+        linkDeleted();
+    }
 
 protected:
     void notify_task() {
@@ -266,13 +266,13 @@ public:
     }
 
     virtual ~DataLinkInOut() {
-		if (m_link)
-			m_link->delListener(this); //Make sure the connected data forgets about me
-	}
+        if (m_link)
+            m_link->delListener(this); //Make sure the connected data forgets about me
+    }
 
-	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
-	bool canConnect(BaseDataContainer * l) override {
+    bool canConnect(BaseDataContainer * l) override {
         if (l==this) return false;
 
         return utils::canCast<T>(l->getTypeInfo());
@@ -305,12 +305,12 @@ public:
 
         m_link = NULL;
 
-		notify_task();
-	}
+        notify_task();
+    }
 
-	void linkDeleted() override {
-		m_link = NULL;
-	}
+    void linkDeleted() override {
+        m_link = NULL;
+    }
 
     bool isConnected() override {
         return m_link != NULL;
@@ -327,7 +327,7 @@ public:
     virtual void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
         else return NULL;
-	}
+    }
 
 
 //    inline T & beginEdit() {
@@ -348,7 +348,7 @@ public:
         else
             std::cerr << "Error cannot edit the value as the in/out link is not connected" << std::endl;
 //		beginEdit() = v;
-	}
+    }
 
     inline long getNumberOfModification() const {
         if (m_link) return m_link->getNumberOfModification();
@@ -356,8 +356,54 @@ public:
     }
 
 private:
-	BaseDataContainer* m_link;
+    BaseDataContainer* m_link;
     static T m_non_linked_value;
+};
+
+
+
+
+
+
+template<class T>
+class DataOut : public virtual BaseDataLinkOut,  public BaseTDataContainer<T>    {
+public:
+
+    DataOut(const BaseLink::InitLink & init)
+    : BaseDataLinkOut(init) {
+        init.m_owner->registerOutputLink(this);
+    }
+
+    virtual ~DataOut() {}
+
+    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
+    bool canConnect(BaseDataContainer * ) override {
+        return false;
+    }
+
+    void connect(BaseDataContainer * ) override {
+        std::cerr<<"Cannot connect a dataout connections should be handeled by the datalinkink" << std::endl;
+    }
+
+    void disconnect() override {}
+
+    void linkDeleted() override {}
+
+    bool isConnected() override { return false; }
+
+    inline BaseDataContainer* getLinked() const {
+        //should never be called as it is only needed by save but isconnected return false
+        return (BaseDataContainer*) this;
+    }
+
+    DataOut<T>* operator->() { return this; }
+
+    InternalDataContainer & internalData() override { return m_internalData; }
+
+private:
+    InternalDataContainer m_internalData;
+
 };
 
 }

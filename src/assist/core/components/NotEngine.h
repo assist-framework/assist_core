@@ -7,7 +7,7 @@
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/TaskPolicy.h>
 
-
+#include <assist/core/components/RTScheduler.h>
 
 namespace assist::core
 {
@@ -22,6 +22,10 @@ public:
 	SignalIn d_triggerIn;
 	SignalOut d_triggerOut;
 
+
+    DataLinkIn<DataRTScheduler> d_scheduler_in;
+    DataOut<DataRTScheduler> d_scheduler;
+
 /*!
 * \fn OpenCVScheduler()
 * \brief Scheduler constructor
@@ -32,6 +36,8 @@ public:
     , d_input2(initLink(&d_input2, "input2", "Number of ms ellapsed between updates"))
     , d_triggerIn(initLink(&d_triggerIn,"triggerIn","Trigger in"))
     , d_triggerOut(initLink(&d_triggerOut,"triggerOut","Trigger in"))
+    , d_scheduler_in(initLink(&d_scheduler_in,"scheduler_in","Trigger in"))
+    , d_scheduler(initLink(&d_scheduler,"scheduler","Trigger in"))
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
