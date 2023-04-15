@@ -21,22 +21,33 @@ template<class T>
 class Params : public BaseParameter, virtual public BaseTDataContainer<T>, public BaseDataContainer::Listener  {
 public:
 
-    class InitParams : public BaseParameter::InitParams {
+    class InitParams : public BaseParameter::BaseInitParams {
     public:
         T m_value;
 
-        InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o)
-        : BaseParameter::InitParams(p,name,help,o) {}
+        InitParams(const std::string & name, const std::string & help, ParametricObject * o)
+        : BaseParameter::BaseInitParams(name,help,o) {}
 
-        InitParams(BaseParameter * p, T v, const std::string & name, const std::string & help, ParametricObject * o)
-        : BaseParameter::InitParams(p,name,help,o)
+        InitParams(T v, const std::string & name, const std::string & help, ParametricObject * o)
+        : BaseParameter::BaseInitParams(name,help,o)
         , m_value(v) {}
     };
 
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
-    , BaseParameter(init.m_name, init.m_help,init.m_owner) {
-        addListener(this);
+    , BaseParameter(init) {
+        setOwner(init.m_owner);
+    }
+
+    Params(const std::string & name, const std::string & help)
+    : BaseParameter(BaseInitParams(name,help,NULL)) {
+        //no registration of the params, the owner is not yet known
+    }
+
+    Params(T v, const std::string & name, const std::string & help)
+    : BaseTDataContainer<T>(v)
+    , BaseParameter(BaseInitParams(name,help,NULL)) {
+        //no registration of the params, the owner is not yet known
     }
 
     virtual ~Params() {}
@@ -51,6 +62,11 @@ public:
         }
     }
 
+    void setOwner(const ParametricObject * owner) {
+        m_owner = (ParametricObject * ) owner;
+        m_owner->registerParam(this);
+        addListener(this);
+    }
 
 	void notify_data_deleted() {}
 
@@ -63,7 +79,15 @@ public:
 private:
     InternalDataContainer m_internalData;
     std::vector<std::function<void()> > m_callbacks;
+    ParametricObject * m_owner;
 };
 
+
+}
+
+namespace assist {
+
+template<class T>
+using Params=core::Params<T>;
 
 }

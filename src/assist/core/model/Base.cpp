@@ -4,11 +4,6 @@
 
 namespace assist::core {
 
-BaseParameter::InitParams::InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o)
-: m_name(name),  m_help(help), m_owner(o) {
-    m_owner->registerParam(p);
-}
-
 BaseNode* BaseNode::duplicateToContext(const std::list<std::string>& omit) const
 {
     core::BaseObjectDescription currObject;

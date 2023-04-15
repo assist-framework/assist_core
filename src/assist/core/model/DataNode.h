@@ -23,16 +23,14 @@ public:
     DataInitializer(BaseDataNode * owner)
     : m_owner(owner){}
 
-    inline BaseDataNode * getOwner() { return m_owner; }
+    inline BaseDataNode * getOwner() const { return m_owner; }
 
 private:
-    BaseDataNode * m_owner;
+    mutable BaseDataNode * m_owner;
 };
 
 template<class T>
-const T& operator<<(DataInitializer &,const T & v) {
-    return v;
-}
+void operator<<(const DataInitializer & ,T & ) {}
 
 template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
@@ -45,8 +43,7 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {
-        DataInitializer i(this);
-        i<<this->m_value;
+        DataInitializer(this)<<this->m_value;
     }
 
     virtual ~DataNode() {}

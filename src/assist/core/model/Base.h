@@ -63,11 +63,6 @@ public:
     virtual void registerSignalOut(SignalOut * l) = 0;
 };
 
-class EndDataEdit {};
-
-template<class T>
-void operator<<(const EndDataEdit &,T & ) {}
-
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
@@ -81,8 +76,7 @@ public:
         virtual void notify_data_deleted() = 0;
     };
 
-    BaseDataContainer()
-    : m_modifications(0) {}
+    BaseDataContainer() {}
 
     virtual ~BaseDataContainer() {
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
@@ -97,27 +91,20 @@ public:
 
     inline void delListener(Listener * l) { m_listener.erase(l); }
 
-    virtual void endEdit() {
-        EndDataEdit()<<(*this);//notify the value that it has been edited
-
-        for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
-            (*it)->notify_data_change();
-
-        notify_change();
-        ++m_modifications;
-    }
-
-    virtual void notify_change() {}
-
-    virtual long getNumberOfModification() const { return m_modifications; }
-
     virtual void * getValueVoid() = 0;
 
     virtual InternalDataContainer & internalData() = 0;
 
+    virtual long getNumberOfModification() const = 0;
+
+    inline void notify_listeners() {
+        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
+            (*it)->notify_data_change();
+    }
+
 protected:
     std::set<Listener*> m_listener;
-    long m_modifications;
+
 
 };
 
@@ -127,16 +114,22 @@ protected:
 ///
 class BaseParameter : virtual public BaseDataContainer {
 public:
-    BaseParameter(const std::string & name, const std::string & help, ParametricObject * o);
 
-    class InitParams {
+    class BaseInitParams {
     public:
         const std::string m_name;
         const std::string m_help;
         ParametricObject * m_owner;
 
-        InitParams(BaseParameter * p, const std::string & name, const std::string & help, ParametricObject * o);
+        BaseInitParams(const std::string & name, const std::string & help, ParametricObject * o)
+        : m_name(name)
+        , m_help(help)
+        , m_owner(o) {}
     };
+
+    BaseParameter(const BaseInitParams & init)
+    : m_name(init.m_name)
+    , m_help(init.m_help) {}
 
     const std::string & getName() const { return m_name; }
 
@@ -145,7 +138,6 @@ public:
 private:
     std::string m_name;
     std::string m_help;
-    ParametricObject * m_owner;
 };
 
 
@@ -177,13 +169,13 @@ public:
 
 
     template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * p, const T v, const char * name, const char * help) {
-        return typename Params<T>::InitParams(p,v,name,help,this);
+    inline typename Params<T>::InitParams initParams(Params<T> * , const T v, const char * name, const char * help) {
+        return typename Params<T>::InitParams(v,name,help,this);
     }
 
     template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * p, const char * name, const char * help) {
-        return typename Params<T>::InitParams(p,name,help,this);
+    inline typename Params<T>::InitParams initParams(Params<T> * , const char * name, const char * help) {
+        return typename Params<T>::InitParams(name,help,this);
     }
 
     inline void registerParam(BaseParameter * p) { m_setParams.insert(p); }
@@ -364,17 +356,23 @@ public:
 
     virtual inline void setValue(const T & v) = 0;
 
+    virtual void endEdit() = 0;
 
     virtual void setValueString(const char * v) override {
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();
-        BaseDataContainer::endEdit();
+        endEdit();
     }
 
 //	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
 };
+
+class EndDataEdit {};
+
+template<class T>
+void operator<<(const EndDataEdit &,T & ) {}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -384,10 +382,12 @@ class BaseTDataContainer : virtual public WritableT<T> {
 public:
 
     BaseTDataContainer()
-    : m_value(T()) {}
+    : m_value(T())
+    , m_modifications(0) {}
 
     BaseTDataContainer(const T & v)
-    : m_value(v) {}
+    : m_value(v)
+    , m_modifications(0) {}
 
     virtual ~BaseTDataContainer() = default;
 
@@ -397,13 +397,24 @@ public:
 
     virtual inline void setValue(const T & v) override  {
         beginEdit() = v;
-        BaseDataContainer::endEdit();
+        endEdit();
     }
+
+    void endEdit() override {
+        EndDataEdit()<<m_value;//notify the value that it has been edited
+
+        this->notify_listeners();
+
+        ++m_modifications;
+    }
+
+    long getNumberOfModification() const override { return m_modifications; }
 
     virtual void * getValueVoid() { return (void*) &m_value; }
 
 protected:
     T m_value;
+    long m_modifications;
 };
 
 

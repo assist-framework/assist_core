@@ -73,7 +73,7 @@ protected:
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn, public virtual ReadableT<T> {
+class DataLinkIn : public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
@@ -87,6 +87,20 @@ public:
 		if (m_link)
 			m_link->delListener(this);//Make sure the connected data forgets about me
 	}
+
+    std::string getValueString() const override {
+        if (m_link) return m_link->getValueString();
+        return "";
+    }
+
+    void setValueString(const char * ) override {
+        //nothing to do the value will never be saved here
+    }
+
+    long getNumberOfModification() const {
+        if (m_link) return m_link->getNumberOfModification();
+        return 0;
+    }
 
     inline BaseDataContainer * getLinked() const { return m_link; }
 
@@ -125,7 +139,7 @@ public:
 
     virtual void * getValueVoid() { return m_link->getValueVoid(); }
 
-	virtual inline const T & getValue() const override {
+    inline const T & getValue() const {
 		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
 	}
 
@@ -184,11 +198,6 @@ public:
 
 	}
 
-//    bool isSatisfied() const {
-//        if (hasOption(LinkOption::REQUIRED) && m_link == NULL) return false;
-//        return true;
-//    }
-
     void disconnect() override {
 		if (m_link)
 			m_link->delListener(this);
@@ -230,31 +239,29 @@ public:
 
     void notify_data_change() override {
         notify_task();
-        BaseDataContainer::endEdit();
+//        this->notify_listeners(); //why twice ?
     }
 
     void notify_data_deleted() override {
 		linkDeleted();
 	}
 
-
 protected:
     void notify_task() {
         m_owner->notify_link(this);
-        endEdit();
+        this->notify_listeners();
     }
 
 };
 
 
 template<class T>
-class DataLinkInOut : public virtual WritableT<T>, public virtual BaseDataLinkInOut   {
+class DataLinkInOut : public BaseDataLinkInOut   {
 public:
 
     DataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLinkInOut(init)
-    , m_link(NULL)
-    {
+    , m_link(NULL) {
         init.m_owner->registerInOutputLink(this);
     }
 
@@ -264,7 +271,6 @@ public:
 	}
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
-
 
 	bool canConnect(BaseDataContainer * l) override {
         if (l==this) return false;
@@ -284,16 +290,14 @@ public:
 
     }
 
-//    bool isSatisfied() const {
-//		bool satisfied = !hasOption(LinkOption::REQUIRED) || (hasOption(LinkOption::REQUIRED) && (m_link != NULL));
+    std::string getValueString() const override {
+        if (m_link) return m_link->getValueString();
+        return "";
+    }
 
-//		if(!satisfied) return false;
-
-//		BaseDataLink * linkPointer = dynamic_cast<BaseDataLink*> (m_link);
-//		if(linkPointer) //If it is a link, check if it itself connected
-//			satisfied &= linkPointer->isSatisfied();
-//        return satisfied;
-//    }
+    void setValueString(const char * ) override {
+        //nothing to do the value will never be saved here
+    }
 
     void disconnect() override {
         if (m_link)
@@ -320,27 +324,40 @@ public:
         return this;
     }
 
-	virtual void * getValueVoid()
-	{
-		return m_link->getValueVoid();
+    virtual void * getValueVoid() {
+        if (m_link) return m_link->getValueVoid();
+        else return NULL;
 	}
 
 
-	virtual inline T & beginEdit() override {
+//    inline T & beginEdit() {
+//        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+//        return m_non_linked_value;
+//    }
 
-		return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+    inline const T & getValue() const {
+        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+        else m_non_linked_value;
     }
 
-    virtual inline const T & getValue() const override {
-        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-    }
-
-	virtual inline void setValue(const T & v) override {
-		beginEdit() = v;
+    //the value is currently edited all the links will be notified by the (initial) data modification
+    //here we can modify the data while executing task but the is no need to perform another endedit
+    inline void setValue(const T & v) {
+        if (m_link)
+            *reinterpret_cast<T*>(m_link->getValueVoid()) = v;
+        else
+            std::cerr << "Error cannot edit the value as the in/out link is not connected" << std::endl;
+//		beginEdit() = v;
 	}
+
+    inline long getNumberOfModification() const {
+        if (m_link) return m_link->getNumberOfModification();
+        return 0;
+    }
 
 private:
 	BaseDataContainer* m_link;
+    static T m_non_linked_value;
 };
 
 }
