@@ -25,6 +25,8 @@ public:
     virtual const std::string & getName() const = 0;
 
     virtual std::string getHelp() const = 0;
+
+    virtual BaseLinkContainer * getOwner() const = 0;
 };
 
 //this class is to add the init constructor for dataout
@@ -59,6 +61,8 @@ public:
     const std::string & getName() const { return m_name; }
 
     std::string getHelp() const { return m_help; }
+
+    BaseLinkContainer * getOwner() const { return m_owner; }
 
 private:
     std::string m_name;

@@ -121,8 +121,10 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 						if(taskTo)
 						{
                             BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
-							if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
+                            BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getOutputData());
 
+							if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
+                            if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To)) dataLinkIn->connect(dataContainerOut_To);
 						}
 					}
 					else //If the linked node is a data
@@ -380,10 +382,13 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             {
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
+                BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataNodePtr->getName());
                 else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
                     inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
+                else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataLinkContainerPtr->getOwner()->getName() + "." + dataLinkContainerPtr->getName());
                 else
                     inputLink.SetAttribute("linked","~");
             }
