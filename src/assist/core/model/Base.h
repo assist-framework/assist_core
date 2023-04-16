@@ -442,9 +442,9 @@ public:
 
 };
 
-class DataInitializer {
+class DataNodeInitializer {
 public:
-    DataInitializer(BaseDataNode * owner)
+    DataNodeInitializer(BaseDataNode * owner)
     : m_owner(owner){}
 
     inline BaseDataNode * getOwner() const { return m_owner; }
@@ -454,6 +454,6 @@ private:
 };
 
 template<class T>
-void operator<<(DataInitializer & ,T & ) {}
+void operator<<(DataNodeInitializer & ,T & ) {}
 
 }

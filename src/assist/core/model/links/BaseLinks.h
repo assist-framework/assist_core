@@ -369,13 +369,11 @@ public:
     //modification of data in in/out do not trigger any child as it is supposed to be initiated by the initial data
     //we then provide access to the data but with a different API
     inline T & getEditingValue() {
-        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-        return m_non_linked_value;
+        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
     inline const T & getValue() const {
-        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-        else return m_non_linked_value;
+        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
 //    //the value is currently edited all the links will be notified by the (initial) data modification
@@ -395,7 +393,6 @@ public:
 
 private:
     BaseDataContainer* m_link;
-    static T m_non_linked_value;
 };
 
 
