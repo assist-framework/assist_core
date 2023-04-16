@@ -140,7 +140,7 @@ static void auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
 
     std::vector<std::string> files;
-    FileRepository::listDirectory(s_plugin_dir + "/plugins",files);
+    FileRepository::listDirectory(s_plugin_dir,files);
 
     for (unsigned i=0;i<files.size();i++) {
         if (FileRepository::isDirectory(files[i])) continue;
