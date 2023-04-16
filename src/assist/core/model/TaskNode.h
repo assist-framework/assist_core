@@ -13,7 +13,7 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/Params.h>
+#include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
@@ -26,6 +26,8 @@ private:
     std::set<BaseDataLinkIn*> m_links_input;
     std::set<BaseDataLinkOut*> m_links_output;
     std::set<BaseDataLinkInOut*> m_links_inoutput;
+    std::set<BaseDataLinkContainer*> m_data_output;
+
     std::set<SignalIn*>  m_links_signalInput;
     std::set<SignalOut*> m_links_signalOutput;
 
@@ -230,11 +232,23 @@ public:
         return typename BaseLink::InitLink(name,help,this);
     }
 
+    template<class T>
+    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * d, const T v, const char * name, const char * help) {
+        return typename DataLinkContainer<T>::InitData(d,v,name,help,this);
+    }
+
+    template<class T>
+    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * d, const char * name, const char * help) {
+        return typename DataLinkContainer<T>::InitData(d,name,help,this);
+    }
+
     const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
 
     const std::set<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
 
     const std::set<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
+
+    const std::set<BaseDataLinkContainer*> & getOutputData() const { return m_data_output; }
 
     const std::set<SignalIn*> & getSignaIn() const { return m_links_signalInput; }
 
@@ -243,6 +257,8 @@ public:
     void registerInputLink(BaseDataLinkIn * l) override { m_links_input.insert(l); }
 
     void registerOutputLink(BaseDataLinkOut * l) override { m_links_output.insert(l); }
+
+    void registerOutputData(BaseDataLinkContainer * l) override { m_data_output.insert(l); }
 
     void registerInOutputLink(BaseDataLinkInOut * l) override { m_links_inoutput.insert(l); }
 
@@ -263,6 +279,10 @@ public:
     void unregisterInOutputLink(BaseDataLinkInOut * l) override {
         clearLinkFromTasks(l);
         m_links_inoutput.erase(l);
+    }
+
+    void unregisterOutputData(BaseDataLinkContainer * l) override {
+        m_data_output.erase(l);
     }
 
 	void unregisterCallBackInLink(SignalIn * l) {

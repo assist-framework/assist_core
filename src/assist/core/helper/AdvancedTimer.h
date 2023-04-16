@@ -8,7 +8,7 @@
 #include <chrono>
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/Params.h>
+#include <assist/core/model/links/Params.h>
 #include <assist/core/helper/Scheduler.h>
 
 namespace assist::core::helper {

@@ -38,6 +38,8 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class SignalIn;
 class SignalOut;
+class BaseDataLinkContainer;
+
 
 class BaseLinkContainer {
 public:
@@ -52,15 +54,20 @@ public:
 
     virtual void registerInOutputLink(BaseDataLinkInOut * l) = 0;
 
+    virtual void registerOutputData(BaseDataLinkContainer * l) = 0;
+
     virtual void unregisterInputLink(BaseDataLinkIn * l) = 0;
 
     virtual void unregisterOutputLink(BaseDataLinkOut * l) = 0;
 
     virtual void unregisterInOutputLink(BaseDataLinkInOut * l) = 0;
 
+    virtual void unregisterOutputData(BaseDataLinkContainer * l) = 0;
+
     virtual void registerSignalIn(SignalIn * l) = 0;
 
     virtual void registerSignalOut(SignalOut * l) = 0;
+
 };
 
 
@@ -105,7 +112,6 @@ public:
 protected:
     std::set<Listener*> m_listener;
 
-
 };
 
 /// Base class to access internal parameter of a node
@@ -139,7 +145,6 @@ private:
     std::string m_name;
     std::string m_help;
 };
-
 
 
 /// This is the main class for objects in the graph
@@ -319,8 +324,6 @@ private:
     TiXmlElement m_loadedXMLElements;
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
-
-
 
 
 class EndDataEdit {

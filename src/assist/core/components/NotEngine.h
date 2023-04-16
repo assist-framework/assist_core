@@ -37,7 +37,7 @@ public:
     , d_triggerIn(initLink(&d_triggerIn,"triggerIn","Trigger in"))
     , d_triggerOut(initLink(&d_triggerOut,"triggerOut","Trigger in"))
     , d_scheduler_in(initLink(&d_scheduler_in,"scheduler_in","Trigger in"))
-    , d_scheduler(initLink(&d_scheduler,"scheduler","Trigger in"))
+    , d_scheduler(initData(&d_scheduler,"scheduler","Trigger in"))
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
