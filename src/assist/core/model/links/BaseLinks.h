@@ -366,26 +366,27 @@ public:
         else return NULL;
     }
 
-
-//    inline T & beginEdit() {
-//        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-//        return m_non_linked_value;
-//    }
+    //modification of data in in/out do not trigger any child as it is supposed to be initiated by the initial data
+    //we then provide access to the data but with a different API
+    inline T & getEditingValue() {
+        if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+        return m_non_linked_value;
+    }
 
     inline const T & getValue() const {
         if (m_link) return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-        else m_non_linked_value;
+        else return m_non_linked_value;
     }
 
-    //the value is currently edited all the links will be notified by the (initial) data modification
-    //here we can modify the data while executing task but the is no need to perform another endedit
-    inline void setValue(const T & v) {
-        if (m_link)
-            *reinterpret_cast<T*>(m_link->getValueVoid()) = v;
-        else
-            std::cerr << "Error cannot edit the value as the in/out link is not connected" << std::endl;
-//		beginEdit() = v;
-    }
+//    //the value is currently edited all the links will be notified by the (initial) data modification
+//    //here we can modify the data while executing task but the is no need to perform another endedit
+//    inline void setValue(const T & v) {
+//        if (m_link)
+//            *reinterpret_cast<T*>(m_link->getValueVoid()) = v;
+//        else
+//            std::cerr << "Error cannot edit the value as the in/out link is not connected" << std::endl;
+////		beginEdit() = v;
+//    }
 
     inline long getNumberOfModification() const {
         if (m_link) return m_link->getNumberOfModification();
