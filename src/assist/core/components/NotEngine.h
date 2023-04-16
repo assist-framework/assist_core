@@ -43,6 +43,9 @@ public:
 
         installTask({ &d_input, &d_triggerIn}, std::bind(&NotEngine::execute,this))
         .addPolicy<TaskPolicy_Required>(std::list<BaseLink*>{&d_output,&d_input});
+
+
+        installTask({ &d_scheduler_in}, std::bind(&NotEngine::test_data_out,this));
 	}
 
 	virtual ~NotEngine() = default;
@@ -51,6 +54,13 @@ public:
 		d_output->setValue(!(d_input->getValue()));
 		d_triggerOut.sendSignal();
 	}
+
+    void test_data_out() {
+        std::cout << this->getName() << " is called !!! " << std::endl;
+        DataRTScheduler & val = d_scheduler.beginEdit();
+        val.update();
+        d_scheduler.endEdit();
+    }
 
 };
 }
