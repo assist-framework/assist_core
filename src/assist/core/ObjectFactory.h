@@ -71,6 +71,18 @@ public:
 
     const EntryMap & getEntries() { return m_entries; }
 
+
+    BaseNode * createObject(const ClassEntry & entry) {
+        BaseNode *  res = entry._creatorFunc();
+        if (res == NULL) return NULL;
+
+        res->m_className = entry._classname;
+        res->m_templateName = entry._templateName;
+        res->setName(entry._classname + std::to_string((long)res));
+
+        return res;
+    }
+
 private:
     void addEntry(const std::string & class_name,const std::string & name_space,const std::string & templateName,ClassEntry::CreatFunc creatorFunc) {
         auto it = m_entries.find(class_name);
@@ -110,16 +122,6 @@ private:
         return createObject(it_template->second,arg);
     }
 
-    BaseNode * createObject(const ClassEntry & entry) {
-        BaseNode *  res = entry._creatorFunc();
-        if (res == NULL) return NULL;
-
-        res->m_className = entry._classname;
-        res->m_templateName = entry._templateName;
-        res->setName(entry._classname + std::to_string((long)res));
-
-        return res;
-    }
 
     BaseNode * createObject(const ClassEntry & entry, BaseObjectDescription * desc) {
         BaseNode *  res = createObject(entry);

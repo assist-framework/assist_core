@@ -79,6 +79,22 @@ public:
 
     virtual const InternalDataContainer & internalData() const { return m_internalDatas; }
 
+	bool isObjectInContext(BaseNode * obj)
+	{
+		if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj)) {
+			return m_data.find(bd) != m_data.cend();
+		} else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) {
+			return m_tasks.find(tn) != m_tasks.cend();
+		}
+	}
+
+	void addObject(BaseNode * obj) {
+		if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj)) {
+			m_data.insert(bd);
+		} else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) {
+			m_tasks.insert(tn);
+		}
+	}
 
 private:
     Context() {}
@@ -88,13 +104,6 @@ private:
 
 	InternalDataContainer m_internalDatas;
 
-    void addObject(BaseNode * obj) {
-        if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj)) {
-            m_data.insert(bd);
-        } else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) {
-            m_tasks.insert(tn);
-        }
-    }
 };
 
 }
