@@ -21,16 +21,18 @@ namespace assist::core {
 
 
 template<class T>
+class DataLinkOut;
+
+template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
 public:
     Params<std::string> d_name;
     Params<bool> d_saveValue;
-    Params<bool> d_loadValue;
 
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
-    , d_loadValue(initParams(&d_loadValue,d_saveValue.getValue(), "loadValue", "Name of the component")) {
+    {
         DataNodeInitializer init(this);
         init<<this->m_value;
     }
@@ -47,7 +49,11 @@ public:
 
     bool saveValue() override { return d_saveValue.getValue(); }
 
-    bool loadValue() override { return d_loadValue.getValue(); }
+    void addWriter(DataLinkOut<T>* link ){ m_writer.insert(link); }
+
+    void delWriter(DataLinkOut<T>* link ) { m_writer.erase(link); }
+
+    bool hasWriter() const override { return !m_writer.empty(); }
 
     template<class R>
     static inline std::string decodeClassName() {
@@ -68,6 +74,7 @@ public:
 
 private:
     InternalDataContainer m_internalData;
+    std::set<DataLinkOut<T>*> m_writer;
 
 };
 

@@ -439,7 +439,7 @@ public:
 
     virtual bool saveValue() = 0;
 
-    virtual bool loadValue() = 0;
+    virtual bool hasWriter() const = 0;
 
     virtual const std::string & getName() const = 0;
 

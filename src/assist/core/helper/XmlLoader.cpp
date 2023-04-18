@@ -240,7 +240,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
             core::BaseDataNode* dataNode = core::utils::getObjectFromName(dataName,ctx->getData());
             if (dataNode == NULL) continue;
 
-            if(dataNode->loadValue() && e->Attribute("value"))
+            if(!(dataNode->hasWriter()) && e->Attribute("value") && e->Attribute("value"))
 				dataNode->setValueString(e->Attribute("value"));
         }
     }

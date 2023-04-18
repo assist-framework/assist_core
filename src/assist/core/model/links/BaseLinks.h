@@ -225,7 +225,10 @@ public:
 
     virtual ~DataLinkOut() {
         if (m_link)
+        {
             m_link->delListener(this);//Make sure the connected data forgets about me
+            m_link->delWriter(this);
+        }
     }
 
     bool canConnect(BaseDataContainer * l) {
@@ -237,6 +240,7 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
+            m_link->addWriter(this);
             notify_task();
             m_onConnect();
         }
@@ -245,6 +249,7 @@ public:
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
+            m_link->delWriter(this);
             m_link = NULL;
             notify_task();
             m_onDisconnect();
