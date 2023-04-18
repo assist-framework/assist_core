@@ -7,7 +7,7 @@
 
 namespace assist::core::helper {
 
-static std::vector<std::string> s_pathDirs;
+//static std::vector<std::string> s_pathDirs;
 static std::string s_scenePath;
 
 std::string FileRepository::fileName_NoExt(const std::string & fn) {
@@ -36,10 +36,10 @@ std::string FileRepository::getFullPath(const std::string & fn) {
 
     if (exists(fn)) return std::filesystem::absolute(fn);
 
-    for (auto it = s_pathDirs.cbegin();it != s_pathDirs.cend();it++) {
-        std::filesystem::path path_search(*it + "/" + fn);
-        if (exists(path_search)) return std::filesystem::absolute(path_search);
-    }
+//    for (auto it = s_pathDirs.cbegin();it != s_pathDirs.cend();it++) {
+//        std::filesystem::path path_search(*it + "/" + fn);
+//        if (exists(path_search)) return std::filesystem::absolute(path_search);
+//    }
 
     std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
     if (exists(path_scene)) return std::filesystem::absolute(path_scene);

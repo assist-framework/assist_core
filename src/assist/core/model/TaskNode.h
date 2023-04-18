@@ -87,6 +87,20 @@ public:
             return m_link_input;
         }
 
+        void notify_link(BaseLink* l = NULL) {
+            for (unsigned i=0;i<m_policy.size();i++) {
+                if (! m_policy[i]->canExecute(l)) {
+                    return; // the policy is not ok !
+                }
+            }
+
+            std::string task_name = m_owner->getName();
+            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+
+            helper::AdvancedTimer::stepBegin(task_name);
+            m_callback();
+            helper::AdvancedTimer::stepEnd(task_name);
+        }
     private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
@@ -96,20 +110,6 @@ public:
 
         std::set<BaseLink*> & getInputs() {
             return m_link_input;
-        }
-
-        void notify_link(BaseLink* l) {
-            for (unsigned i=0;i<m_policy.size();i++) {
-                if (! m_policy[i]->canExecute(l))
-                    return; // the policy is not ok !
-            }
-
-            std::string task_name = m_owner->getName();
-            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
-
-            helper::AdvancedTimer::stepBegin(task_name);
-            m_callback();
-            helper::AdvancedTimer::stepEnd(task_name);
         }
     };
 

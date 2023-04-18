@@ -66,7 +66,9 @@ class BaseDataLink : public BaseLink {
 public:
 
     BaseDataLink(const BaseLink::InitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init)
+    , m_onConnect(std::bind(&BaseDataLink::default_callback_connection,this))
+    , m_onDisconnect(std::bind(&BaseDataLink::default_callback_connection,this)) {}
 
     virtual ~BaseDataLink() = default;
 
@@ -82,6 +84,16 @@ public:
 
     virtual void linkDeleted() = 0;
 
+    void set_callback_onConnect(std::function<void()> f) { m_onConnect = f; }
+
+    void set_callback_onDisconnect(std::function<void()> f) { m_onDisconnect = f; }
+
+protected:
+    void notify_task() { m_owner->notify_link(this); }
+
+    void default_callback_connection() {}
+    std::function<void()> m_onConnect;
+    std::function<void()> m_onDisconnect;
 };
 
 
@@ -104,7 +116,6 @@ public:
     void callback_onChange(std::function<void()> f) { m_callback = f; }
 
 protected:
-    void notify_task() { m_owner->notify_link(this); }
 
     std::function<void()> m_callback;
 };
@@ -114,9 +125,7 @@ class DataLinkIn : public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
-    , m_link(NULL)
-    , m_onConnect(std::bind(&DataLinkIn<T>::notify_task,this))
-    , m_onDisconnect(std::bind(&DataLinkIn<T>::notify_task,this)) {
+    , m_link(NULL) {
         init.m_owner->registerInputLink(this);
     }
 
@@ -152,7 +161,8 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            m_onConnect();// by default call notify task on new connections
+            notify_task();
+            m_onConnect();
         }
     }
 
@@ -160,7 +170,8 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link = NULL;
-            m_onDisconnect();// by default call notify task on new connections
+            notify_task();
+            m_onDisconnect();
         }
     }
 
@@ -180,14 +191,8 @@ public:
         return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
-    void callback_onConnect(std::function<void()> f) { m_onConnect = f; }
-
-    void callback_onDisconnect(std::function<void()> f) { m_onDisconnect = f; }
-
 private:
     BaseDataContainer * m_link;
-    std::function<void()> m_onConnect;
-    std::function<void()> m_onDisconnect;
 };
 
 class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
@@ -214,7 +219,7 @@ class DataLinkOut : public BaseDataLinkOut {
 public:
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
-    , m_link(NULL){
+    , m_link(NULL) {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -230,16 +235,20 @@ public:
     void connect(BaseDataContainer * l) override {
         m_link = dynamic_cast<DataNode<T>*>(l);
 
-        if (m_link)
+        if (m_link) {
             m_link->addListener(this);
-
+            notify_task();
+            m_onConnect();
+        }
     }
 
     void disconnect() override {
-        if (m_link)
+        if (m_link) {
             m_link->delListener(this);
-
-        m_link = NULL;
+            m_link = NULL;
+            notify_task();
+            m_onDisconnect();
+        }
     }
 
     void linkDeleted() override {
@@ -320,11 +329,11 @@ public:
 
         m_link = l;
 
-        if (m_link)
+        if (m_link) {
             m_link->addListener(this);
-
-        notify_task();
-
+            notify_task();
+            m_onConnect();
+        }
     }
 
     std::string getValueString() const override {
@@ -337,12 +346,12 @@ public:
     }
 
     void disconnect() override {
-        if (m_link)
+        if (m_link) {
             m_link->delListener(this);
-
-        m_link = NULL;
-
-        notify_task();
+            m_link = NULL;
+            notify_task();
+            m_onDisconnect();
+        }
     }
 
     void linkDeleted() override {

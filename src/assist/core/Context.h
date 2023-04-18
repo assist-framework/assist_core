@@ -86,6 +86,8 @@ public:
 		} else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) {
 			return m_tasks.find(tn) != m_tasks.cend();
 		}
+
+        return false;
 	}
 
 	void addObject(BaseNode * obj) {
