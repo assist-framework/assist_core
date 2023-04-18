@@ -29,6 +29,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
     TiXmlElement * rootElement = doc.RootElement ();
 
     ctx->clear();
+    ctx->internalData().clear();
 
     //load plugins
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {

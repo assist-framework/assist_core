@@ -54,6 +54,11 @@ public:
 
             SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
 
+            const std::string & getName() const
+            {
+                return get()->m_sub_task_name;
+            }
+
             template<class P,class... ARGS>
             SPtr & addPolicy(ARGS... args){
                 return addPolicy(TaskPolicy::SPtr(new P(args...)));
@@ -314,9 +319,18 @@ public:
         }
     }
 
-	const std::map<BaseLink*, std::set<LocalTask::SPtr> >& getExecuteMap()
+	const std::map<BaseLink*, std::set<LocalTask::SPtr> >& getExecuteMap() const
 	{
 		return m_execute_map;
+	}
+
+	const std::set<LocalTask::SPtr> * getRegisteredTask( BaseLink * link) const
+	{
+        std::map<BaseLink*, std::set<LocalTask::SPtr> >::const_iterator it;
+		if((it = m_execute_map.find(link)) != m_execute_map.cend() )
+            return &(it->second);
+        else
+            return NULL;
 	}
 
     template<class R>

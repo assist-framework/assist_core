@@ -41,11 +41,11 @@ public:
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
-        installTask({ &d_input, &d_triggerIn}, std::bind(&NotEngine::execute,this))
+        installTask({ &d_input, &d_triggerIn, &d_scheduler_in}, std::bind(&NotEngine::execute,this),"Not engine")
         .addPolicy<TaskPolicy_Required>(std::list<BaseLink*>{&d_output,&d_input});
 
 
-        installTask({ &d_scheduler_in}, std::bind(&NotEngine::test_data_out,this));
+        installTask({ &d_scheduler_in}, std::bind(&NotEngine::test_data_out,this),"Test data out");
 	}
 
 	virtual ~NotEngine() = default;

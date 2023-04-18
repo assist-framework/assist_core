@@ -278,6 +278,10 @@ public:
         m_internalData.erase(hash);
     }
 
+    inline void clear() {
+        m_internalData.clear();
+    }
+
     template<class KEY,class CLASS = KEY, class... ARGS>
     inline CLASS * get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
