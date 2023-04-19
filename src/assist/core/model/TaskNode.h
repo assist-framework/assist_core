@@ -12,6 +12,7 @@
 #include <vector>
 #include <functional>
 #include <memory>
+#include <unordered_set>
 
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
@@ -33,23 +34,20 @@ private:
 
 public:
 
-    class LocalTask;
-
-    class TaskPolicy {
-    public:
-        typedef std::shared_ptr<TaskPolicy> SPtr;
-
-        virtual void setup(LocalTask *) {}
-
-        virtual bool canExecute(BaseLink* ) { return true; }
-    };
-
     class LocalTask {
     friend class TaskNode;
     public:
     //    typedef std::shared_ptr<LocalTask> SPtr;
         class SPtr : public std::shared_ptr<LocalTask> {
         public:
+
+            class TaskPolicy {
+            public:
+                virtual void setup(SPtr ) {}
+
+                virtual bool canExecute(BaseLink* ) { return true; }
+            };
+
             SPtr() : std::shared_ptr<LocalTask>() {}
 
             SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
@@ -61,11 +59,12 @@ public:
 
             template<class P,class... ARGS>
             SPtr & addPolicy(ARGS... args){
-                return addPolicy(TaskPolicy::SPtr(new P(args...)));
+                return addPolicy(std::shared_ptr<TaskPolicy>(new P(args...)));
             }
 
-            SPtr & addPolicy(TaskPolicy::SPtr sptr){
+            SPtr & addPolicy(std::shared_ptr<TaskPolicy> sptr){
                 get()->m_policy.push_back(sptr);
+                sptr->setup(*this);//this is to add new dependencies in the task
                 return *this;
             }
 
@@ -106,12 +105,13 @@ public:
             m_callback();
             helper::AdvancedTimer::stepEnd(task_name);
         }
+
     private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
         std::set<BaseLink*> m_link_input;
         std::function<void()> m_callback;
-        std::vector<TaskPolicy::SPtr> m_policy;
+        std::vector<std::shared_ptr<SPtr::TaskPolicy> > m_policy;
 
         std::set<BaseLink*> & getInputs() {
             return m_link_input;
@@ -227,6 +227,8 @@ public:
         auto it_task = m_execute_map.find(l);
         if (it_task == m_execute_map.cend()) return; //no task on this link
 
+//        std::cout << "I HAVE call link " << l->getName() << " : with " << it_task->second.size() << "tasks" << std::endl;
+
         for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
             LocalTask::SPtr t = *it;
             t->notify_link(l); // try to execute the task if policy is ok
@@ -312,22 +314,19 @@ public:
         return sptr;
     }
 
-
     void uninstallTask(LocalTask::SPtr t) {
         for (auto it=m_execute_map.begin();it!=m_execute_map.end();it++) {
-            it->second.erase(t);
+            erase_tasks(t,it->second);
         }
     }
 
-	const std::map<BaseLink*, std::set<LocalTask::SPtr> >& getExecuteMap() const
-	{
+    const std::map<BaseLink*, std::vector<LocalTask::SPtr> >& getExecuteMap() const {
 		return m_execute_map;
 	}
 
-	const std::set<LocalTask::SPtr> * getRegisteredTask( BaseLink * link) const
-	{
-        std::map<BaseLink*, std::set<LocalTask::SPtr> >::const_iterator it;
-		if((it = m_execute_map.find(link)) != m_execute_map.cend() )
+    const std::vector<LocalTask::SPtr> * getRegisteredTask( BaseLink * link) const {
+        std::map<BaseLink*, std::vector<LocalTask::SPtr> >::const_iterator it;
+        if((it = m_execute_map.find(link)) != m_execute_map.cend() )
             return &(it->second);
         else
             return NULL;
@@ -351,10 +350,10 @@ public:
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    std::map<BaseLink*, std::set<LocalTask::SPtr> > m_execute_map;
+    std::map<BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
 
     void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
-        m_execute_map[l].insert(task);
+        m_execute_map[l].push_back(task);
         task->getInputs().insert(l);
     }
 
@@ -364,7 +363,7 @@ protected:
         auto it_link=m_execute_map.find(l);
         if (it_link == m_execute_map.cend()) return;
 
-        it_link->second.erase(task);
+        erase_tasks(task, it_link->second);
         if (it_link->second.empty()) m_execute_map.erase(it_link);
     }
 
@@ -372,11 +371,23 @@ protected:
         auto it_link = m_execute_map.find(l);
         if (it_link==m_execute_map.end()) return;
 
-        std::set<LocalTask::SPtr> & tasks = it_link->second;
+        std::vector<LocalTask::SPtr> & tasks = it_link->second;
         for (auto it=tasks.begin();it!=tasks.end();it++) {
             (*it)->getInputs().erase(l);
         }
     }
+
+
+private:
+    inline void erase_tasks(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
+        for (int i=tasks.size()-1;i>=0;i--) {
+            if (tasks[i] == t) {
+                tasks.erase(tasks.cbegin()+i);
+            }
+        }
+    }
+
 };
+
 
 }
