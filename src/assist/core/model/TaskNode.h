@@ -76,8 +76,7 @@ public:
                 get()->m_owner->unregisterTaskLink(l,*this);
             }
 
-            void execute()
-            {
+            void execute() {
                 get()->notify_link(NULL);
             }
         };
@@ -106,16 +105,16 @@ public:
             helper::AdvancedTimer::stepEnd(task_name);
         }
 
+        std::set<BaseLink*> & getInputs() {
+            return m_link_input;
+        }
+
     private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
         std::set<BaseLink*> m_link_input;
         std::function<void()> m_callback;
         std::vector<std::shared_ptr<SPtr::TaskPolicy> > m_policy;
-
-        std::set<BaseLink*> & getInputs() {
-            return m_link_input;
-        }
     };
 
     class InternalStreamOut {

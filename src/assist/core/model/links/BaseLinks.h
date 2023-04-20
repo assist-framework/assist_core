@@ -100,8 +100,7 @@ protected:
 class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer {
 public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
-    : BaseDataLink(init)
-    , m_callback(std::bind(&BaseDataLinkIn::notify_task,this)) {}
+    : BaseDataLink(init) {}
 
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
@@ -109,15 +108,9 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data_change() override { m_callback(); }
+    void notify_data_change() override { m_owner->notify_link(this); }
 
     void notify_data_deleted() override	{ linkDeleted(); }
-
-    void callback_onChange(std::function<void()> f) { m_callback = f; }
-
-protected:
-
-    std::function<void()> m_callback;
 };
 
 template<class T>
@@ -161,8 +154,8 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_task();
             m_onConnect();
+            notify_task();
         }
     }
 
@@ -170,8 +163,8 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link = NULL;
-            notify_task();
             m_onDisconnect();
+            notify_task();
         }
     }
 
@@ -241,8 +234,8 @@ public:
         if (m_link) {
             m_link->addListener(this);
             m_link->addWriter(this);
-            notify_task();
             m_onConnect();
+            notify_task();
         }
     }
 
@@ -251,8 +244,8 @@ public:
             m_link->delListener(this);
             m_link->delWriter(this);
             m_link = NULL;
-            notify_task();
             m_onDisconnect();
+            notify_task();
         }
     }
 
@@ -336,8 +329,8 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_task();
             m_onConnect();
+            notify_task();
         }
     }
 
@@ -354,8 +347,8 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link = NULL;
-            notify_task();
             m_onDisconnect();
+            notify_task();
         }
     }
 
