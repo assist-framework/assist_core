@@ -316,7 +316,7 @@ public:
 
     void uninstallTask(LocalTask::SPtr t) {
         for (auto it=m_execute_map.begin();it!=m_execute_map.end();it++) {
-            erase_tasks(t,it->second);
+            erase_task(t,it->second);
         }
     }
 
@@ -353,7 +353,7 @@ protected:
     std::map<BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
 
     void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
-        m_execute_map[l].push_back(task);
+        push_task(task,m_execute_map[l]);
         task->getInputs().insert(l);
     }
 
@@ -363,7 +363,7 @@ protected:
         auto it_link=m_execute_map.find(l);
         if (it_link == m_execute_map.cend()) return;
 
-        erase_tasks(task, it_link->second);
+        erase_task(task, it_link->second);
         if (it_link->second.empty()) m_execute_map.erase(it_link);
     }
 
@@ -379,12 +379,20 @@ protected:
 
 
 private:
-    inline void erase_tasks(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
+    inline void erase_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
         for (int i=tasks.size()-1;i>=0;i--) {
             if (tasks[i] == t) {
                 tasks.erase(tasks.cbegin()+i);
             }
         }
+    }
+
+
+    inline void push_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
+        for (unsigned i=0;i<tasks.size();i++) {
+            if (tasks[i] == t) return; // task is already in the list
+        }
+        tasks.push_back(t);
     }
 
 };
