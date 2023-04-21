@@ -200,7 +200,7 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data_change() override {}
+    void notify_data_change() override {m_owner->notify_link(this);}
 
     void notify_data_deleted() override	{
         linkDeleted();
