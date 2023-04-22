@@ -114,8 +114,9 @@ static void do_auto_load(std::string file,const std::set<std::string> & all_plug
         }
     }
 
-    if (! load_plugin_internal(os_independent_plugin_name(file))) std::cerr << "ERROR autoloading " << file << std::endl;
-    else std::cout << "AUTOLOADING : " << file << std::endl;
+    std::cout << "Autoloading " << file << std::endl;
+    if (! load_plugin_internal(os_independent_plugin_name(file)))
+        std::cerr << "ERROR autoloading " << file << std::endl;
 }
 
 
