@@ -36,20 +36,23 @@ public:
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init)
-    , m_owner(NULL) {
+    , m_owner(NULL)
+    , m_internalData(this) {
         setOwner(init.m_owner);
     }
 
     Params(const std::string & name, const std::string & help)
     : BaseParameter(BaseInitParams(name,help,NULL))
-    , m_owner(NULL) {
+    , m_owner(NULL)
+    , m_internalData(this) {
         //no registration of the params, the owner is not yet known
     }
 
     Params(T v, const std::string & name, const std::string & help)
     : BaseTDataContainer<T>(v)
     , BaseParameter(BaseInitParams(name,help,NULL))
-    , m_owner(NULL) {
+    , m_owner(NULL)
+    , m_internalData(this) {
         //no registration of the params, the owner is not yet known
     }
 
@@ -83,9 +86,9 @@ public:
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
 private:
-    InternalDataContainer m_internalData;
     std::vector<std::function<void()> > m_callbacks;
     ParametricObject * m_owner;
+    InternalDataContainer m_internalData;
 };
 
 

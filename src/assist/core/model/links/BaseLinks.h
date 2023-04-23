@@ -20,7 +20,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseLink : public virtual Base {
+class BaseLink : public virtual Base, public virtual InternalDataOwner {
 public:
 
     class InitLink {
@@ -38,7 +38,8 @@ public:
 	BaseLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner) {}
+    , m_owner(init.m_owner)
+    , m_internalData(this) {}
 
     const std::string & getName() const { return m_name; }
 

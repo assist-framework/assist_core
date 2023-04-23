@@ -7,7 +7,7 @@
 
 namespace assist::core {
 
-class Context {
+class Context : public virtual InternalDataOwner {
 public:
 
 	static Context * getRootContext();
@@ -96,15 +96,16 @@ public:
 		} else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) {
 			m_tasks.insert(tn);
 		}
-	}
+    }
 
 private:
-    Context() {}
+    Context()
+    : m_internalDatas(this) {}
 
     std::set<BaseDataNode* > m_data;
     std::set<TaskNode* > m_tasks;
 
-	InternalDataContainer m_internalDatas;
+    InternalDataContainer m_internalDatas;
 
 };
 

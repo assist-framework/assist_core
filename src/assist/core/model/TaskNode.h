@@ -207,6 +207,7 @@ public:
     , sout(this)
     , serr(this)
     , sendl(this)
+    , m_internalData(this)
     {}
 
     virtual ~TaskNode() {}

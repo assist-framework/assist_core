@@ -77,7 +77,8 @@ public:
 
     DataOut(const typename DataLinkContainer<T>::InitData & init)
     : DataLinkContainer<T>(init)
-    , BaseTDataContainer<T>(init.m_value) {
+    , BaseTDataContainer<T>(init.m_value)
+    , m_internalData(this) {
         init.m_owner->registerOutputData(this);
     }
 

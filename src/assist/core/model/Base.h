@@ -32,6 +32,14 @@ public:
     virtual const std::type_info& getTypeInfo() const = 0;
 };
 
+
+class InternalDataOwner {
+public:
+
+    virtual InternalDataContainer & internalData() = 0;
+
+};
+
 class BaseLink;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
@@ -41,7 +49,7 @@ class SignalOut;
 class BaseDataLinkContainer;
 
 
-class BaseLinkContainer {
+class BaseLinkContainer : public virtual InternalDataOwner {
 public:
 
     virtual const std::string & getName() const = 0;
@@ -74,7 +82,7 @@ public:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
-class BaseDataContainer : public virtual Base {
+class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
 public:
 
     class Listener {
@@ -99,8 +107,6 @@ public:
     inline void delListener(Listener * l) { m_listener.erase(l); }
 
     virtual void * getValueVoid() = 0;
-
-    virtual InternalDataContainer & internalData() = 0;
 
     virtual long getNumberOfModification() const = 0;
 
@@ -201,14 +207,15 @@ private:
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
-///
+
+
 class InternalDataContainer {
 public:
 
     class InternalData {
         friend class InternalDataContainer;
     public:
-        virtual ~InternalData() {}
+        virtual ~InternalData(){}
 
         const std::string & getName() const { return m_name; }
 
@@ -217,7 +224,7 @@ public:
 
         void initName() { m_name = helper::NameDecoder::decodeClassName(typeid(*this)); }
 
-        InternalData() {}
+        InternalData(){}
     };
 
     class InternalDataWithParams : public InternalData, public ParametricObject {
@@ -244,7 +251,9 @@ public:
         InternalDataWithParams() {}
     };
 
-    InternalDataContainer() : m_loadedXMLElements("none") {}
+    InternalDataContainer(InternalDataOwner * o);
+
+    virtual ~InternalDataContainer();
 
     template<class CLASS>
     inline CLASS * get(size_t hash) {
@@ -323,8 +332,12 @@ public:
 
     inline const TiXmlElement& getXmlElements() const  { return m_loadedXMLElements; }
 
-private:
+    static const std::set<InternalDataContainer*> & getRegisteredInternalData();
 
+    InternalDataOwner * getOwner() { return m_owner; }
+
+private:
+    InternalDataOwner * m_owner;
     TiXmlElement m_loadedXMLElements;
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
