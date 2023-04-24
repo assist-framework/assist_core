@@ -38,15 +38,17 @@ public :
     class TimeStat {
     public:
 
+        typedef struct {
+            float start;
+            float end;
+        } Start_End;
 
         TimeStat()
         : m_parent(this)
         , m_call(0)
         , m_ell(0)
         , m_ellTotal(0)
-		{
-//			m_map.
-		}
+        {}
 
         TimeStat(TimeStat * parent)
         : m_parent(parent)
@@ -62,6 +64,7 @@ public :
 
         long stop() { //one more call
             long ell = std::chrono::duration_cast<std::chrono::microseconds>(getTime() - m_start).count();
+
             m_ell += ell;
 			m_ellTotal += ell;
 
@@ -72,6 +75,8 @@ public :
             m_ell = 0;
             m_call = 0;
             m_ellTotal = 0;
+            m_start_end.clear();
+
             for (auto it=m_map.begin();it!=m_map.end();it++) {
                 it->second->clear();
             }
@@ -85,6 +90,8 @@ public :
 			m_ellTotal = input.m_ellTotal;
 			m_call = input.m_call;
 			m_start = input.m_start;
+            m_start_end = input.m_start_end;
+
 //			for(auto & obj : input.m_map)
 //			{
 //				m_map[obj.first] = obj.second;
@@ -118,6 +125,11 @@ public :
                 long ell = it->second->stop();
                 m_parent->m_ell -= ell;
 
+                Start_End data;
+                data.start = std::chrono::duration_cast<std::chrono::microseconds>(m_start - AdvancedTimer::getStat().m_start).count();
+                data.end = data.start+ell;
+                m_start_end.push_back(data);
+
                 return m_parent;
             } else {
                 std::cout << "ERROR you didn't open the timer " << name << std::endl;
@@ -133,22 +145,25 @@ public :
 		long m_ell;
 		long m_ellTotal;
 		std::map<std::string,TimeStat::SPtr > m_map;
-		AdvancedTimer::Time_t m_start;
+        AdvancedTimer::Time_t m_start;
+
+
+        std::vector<Start_End> m_start_end;
     };
 
     static void stepBegin(const std::string & name);
 
     static void stepEnd(const std::string & name);
 
-    static bool isActivated();
+//    static bool isActivated();
 
-    static void activate();
+//    static void activate();
 
-    static void deActivate();
+//    static void deActivate();
 
-    static unsigned getStep();
+//    static unsigned getStep();
 
-    static unsigned getEll();
+//    static unsigned getEll();
 
     static AdvancedTimer::TimeStat & getStat();
 
@@ -158,63 +173,67 @@ public :
 
     static void clear();
 
+    static void setFrequencyUpdate(double f);
+
+    static double getFrequencyUpdate();
+
 private:
     static void updateStep();
 
 };
 
 
-class TimerScheduler : public InternalDataContainer::InternalDataWithParams
-{
-public :
+//class TimerScheduler : public InternalDataContainer::InternalDataWithParams
+//{
+//public :
 
-	Params<int> d_ellapsed;
-	Params<bool> d_printLog;
+//	Params<int> d_ellapsed;
+//	Params<bool> d_printLog;
 
 
-	TimerScheduler()
-	: d_ellapsed(initParams(&d_ellapsed, 25, "timeIntegration", "Number of ms ellapsed between updates"))
-	, d_printLog(initParams(&d_printLog, false, "printLog", "Number of ms ellapsed between updates"))
-	, m_schedulerStarted(false)
-	{
+//	TimerScheduler()
+//	: d_ellapsed(initParams(&d_ellapsed, 25, "timeIntegration", "Number of ms ellapsed between updates"))
+//	, d_printLog(initParams(&d_printLog, false, "printLog", "Number of ms ellapsed between updates"))
+//	, m_schedulerStarted(false)
+//	{
 
-        d_ellapsed.addCallback([&]() {
-			if(m_schedulerStarted)
-				helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
-		});
-    }
+//        d_ellapsed.addCallback([&]() {
+//			if(m_schedulerStarted)
+//				helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
+//		});
+//    }
 
-	void execute();
+//	void execute();
 
-	void toggleScheduler()
-	{
-		if(m_schedulerStarted) stopScheduler();
-		else startScheduler();
-	}
+//	void toggleScheduler()
+//	{
+//		if(m_schedulerStarted) stopScheduler();
+//		else startScheduler();
+//	}
 
-	void startScheduler()
-	{
-		if(!m_schedulerStarted)
-		{
-            helper::Scheduler::addScheduler(this, "TimerScheduler", [&]()
-			{ execute(); }, d_ellapsed.getValue());
-			helper::AdvancedTimer::activate();
-			m_schedulerStarted = true;
-		}
-	}
+//	void startScheduler()
+//	{
+//		if(!m_schedulerStarted)
+//		{
+//            helper::Scheduler::addScheduler(this, "TimerScheduler", [&]()
+//			{ execute(); }, d_ellapsed.getValue());
+//			helper::AdvancedTimer::activate();
+//			m_schedulerStarted = true;
+//		}
+//	}
 
-	void stopScheduler()
-	{
-		if(m_schedulerStarted)
-		{
-			helper::Scheduler::removeScheduler(this);
-			helper::AdvancedTimer::deActivate();
-			m_schedulerStarted = false;
-		}
+//	void stopScheduler()
+//	{
+//		if(m_schedulerStarted)
+//		{
+//			helper::Scheduler::removeScheduler(this);
+//			helper::AdvancedTimer::deActivate();
+//			m_schedulerStarted = false;
+//		}
 
-	}
-private:
-	bool m_schedulerStarted;
-};
+//	}
+//private:
+//	bool m_schedulerStarted;
+//};
 
 }

@@ -14,42 +14,71 @@ static AdvancedTimer::TimeStat s_stats[2];
 static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
 static unsigned s_curstep = 0;
 static int s_curStat = 0;
+static bool s_activated = false;
 
+void AdvancedTimer::setFrequencyUpdate(double f) {
+    if (f <= 0) {
+        s_activated = false;
+        helper::Scheduler::removeScheduler(&s_activated);
+    } else {
+        if (s_activated) {
+            helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = f;
+        } else {
+            helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
+                AdvancedTimer::save();
+                AdvancedTimer::clear();
+            }, f);
+            s_activated = true;
+        }
+    }
+}
+
+double AdvancedTimer::getFrequencyUpdate() {
+    if (! s_activated) return 0.0;
+
+    return helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime;
+}
 
 void AdvancedTimer::stepBegin(const std::string & name) {
+    if (!s_activated) return;
     if (s_curlevel == NULL) return;
     s_curlevel = s_curlevel->beginStep(name);
 }
 
 void AdvancedTimer::stepEnd(const std::string & name) {
+    if (!s_activated) return;
     if (s_curlevel == NULL) return;
     s_curlevel = s_curlevel->endStep(name);
 }
 
 void AdvancedTimer::updateStep() {
+    if (!s_activated) return;
     if (s_curlevel == NULL) return;
     s_curstep++;
 }
 
-unsigned AdvancedTimer::getStep() {
-    return s_curstep;
-}
+//unsigned AdvancedTimer::getStep() {
+//    return s_curstep;
+//}
 
-unsigned AdvancedTimer::getEll() {
-    return s_stats[s_curStat].m_ellTotal;
-}
+//unsigned AdvancedTimer::getEll() {
+//    return s_stats[s_curStat].m_ellTotal;
+//}
 
-bool AdvancedTimer::isActivated() {
-    return s_curlevel != NULL;
-}
+//bool AdvancedTimer::isActivated() {
+////    return s_activated;
+//    return s_curlevel != NULL;
+//}
 
-void AdvancedTimer::activate() {
-    clear();
-}
+//void AdvancedTimer::activate() {
+//    clear();
+////    s_activated = true;
+//}
 
-void AdvancedTimer::deActivate() {
-    s_curlevel = NULL;
-}
+//void AdvancedTimer::deActivate() {
+//    s_curlevel = NULL;
+////    s_activated = false;
+//}
 
 AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
     return s_stats[s_curStat];
@@ -137,29 +166,29 @@ void AdvancedTimer::save() {
 }
 
 
-void TimerScheduler::execute()
-{
-	AdvancedTimer::save();
-	if(d_printLog.getValue())
-	{
-		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl;
-		std::cout<<"|------------------------------------------NEW INTEGRATION------------------------------------------|"<<std::endl;
-		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
-		double elapsed = 0;
-		unsigned maxLevel = AdvancedTimer::getLast().getMaxLevel(0);
-		int nbCharLevel = (maxLevel + ((int) (log(maxLevel)/log(10)  +1) /*#digits*/));
-		int additionalTabs = maxLevel<=3 ? 0 : (nbCharLevel/4+  ((nbCharLevel%4)!=0) -2) ;
-		AdvancedTimer::getLast().printHeader(maxLevel,additionalTabs);
-		AdvancedTimer::getLast().print(0,AdvancedTimer::getLast().m_ellTotal/1000.0,maxLevel,elapsed,additionalTabs);
-		std::cout<<std::endl<<"TOTAL TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0<<"\t";
-		std::cout<<"IDLE TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0 - elapsed<<"\t";
-		std::cout<<"PERCENT IDLE : "<< (1-elapsed/(AdvancedTimer::getLast().m_ellTotal/1000.0))*100<<"\t"<<std::endl<<std::endl;
-		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
+//void TimerScheduler::execute()
+//{
+//	AdvancedTimer::save();
+//	if(d_printLog.getValue())
+//	{
+//		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl;
+//		std::cout<<"|------------------------------------------NEW INTEGRATION------------------------------------------|"<<std::endl;
+//		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
+//		double elapsed = 0;
+//		unsigned maxLevel = AdvancedTimer::getLast().getMaxLevel(0);
+//		int nbCharLevel = (maxLevel + ((int) (log(maxLevel)/log(10)  +1) /*#digits*/));
+//		int additionalTabs = maxLevel<=3 ? 0 : (nbCharLevel/4+  ((nbCharLevel%4)!=0) -2) ;
+//		AdvancedTimer::getLast().printHeader(maxLevel,additionalTabs);
+//		AdvancedTimer::getLast().print(0,AdvancedTimer::getLast().m_ellTotal/1000.0,maxLevel,elapsed,additionalTabs);
+//		std::cout<<std::endl<<"TOTAL TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0<<"\t";
+//		std::cout<<"IDLE TIME : "<< AdvancedTimer::getLast().m_ellTotal/1000.0 - elapsed<<"\t";
+//		std::cout<<"PERCENT IDLE : "<< (1-elapsed/(AdvancedTimer::getLast().m_ellTotal/1000.0))*100<<"\t"<<std::endl<<std::endl;
+//		std::cout<<"|---------------------------------------------------------------------------------------------------|"<<std::endl<<std::endl;
 
-	}
-	AdvancedTimer::clear();
+//	}
+//	AdvancedTimer::clear();
 
 
-}
+//}
 
 }

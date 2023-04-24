@@ -76,8 +76,10 @@ void Scheduler::start() {
             m_functions_async[old_id].clear();
         }
 
-        for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++)
+        for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++) {
             s_callbacks.erase(*it);
+        }
+        s_remove_callback.clear();
     }
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
