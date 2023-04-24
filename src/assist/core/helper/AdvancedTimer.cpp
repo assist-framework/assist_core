@@ -15,6 +15,9 @@ static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
 static unsigned s_curstep = 0;
 static int s_curStat = 0;
 static bool s_activated = false;
+static AdvancedTimer::Time_t s_scheduler_timer;
+static unsigned s_scheduler_fps = 0;
+static unsigned s_scheduler_count = 0;
 
 void AdvancedTimer::setFrequencyUpdate(double f) {
     if (f <= 0) {
@@ -52,9 +55,22 @@ void AdvancedTimer::stepEnd(const std::string & name) {
 }
 
 void AdvancedTimer::updateStep() {
+    s_scheduler_count++;
+
+    AdvancedTimer::Time_t current = getTime();
+    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count()>1000) {
+        s_scheduler_timer = current;
+        s_scheduler_fps = s_scheduler_count;
+        s_scheduler_count = 0;
+    }
+
     if (!s_activated) return;
     if (s_curlevel == NULL) return;
     s_curstep++;
+}
+
+unsigned AdvancedTimer::getSchedulerFPS() {
+    return s_scheduler_fps;
 }
 
 //unsigned AdvancedTimer::getStep() {

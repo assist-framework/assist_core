@@ -177,6 +177,9 @@ public :
 
     static double getFrequencyUpdate();
 
+    static unsigned getSchedulerFPS();
+
+
 private:
     static void updateStep();
 
