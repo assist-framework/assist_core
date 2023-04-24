@@ -2,7 +2,8 @@
 
 #include <functional>
 #include <assist/core/type/fixed_array.h>
-
+#include <istream>
+#include <iostream>
 
 namespace assist {
 
@@ -491,8 +492,18 @@ public:
     /// Read from an input stream
     friend std::istream& operator >> ( std::istream& in, Vec<N,real> & v )
     {
-        for( int i=0; i<N; ++i )
-                in>>v[i];
+        std::string str;
+        for (int i=0;i<N && std::getline(in, str, ' ');i++) {
+            if (str.empty()) {
+                i--;
+                continue;
+            }
+
+
+            std::stringstream ss(str);
+            ss>>v[i];
+        }
+
         return in;
     }
 

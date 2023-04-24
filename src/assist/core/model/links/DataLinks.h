@@ -19,6 +19,7 @@
 namespace assist::core {
 
 
+
 class BaseDataLinkContainer : public virtual BaseDataContainer {
 public:
 

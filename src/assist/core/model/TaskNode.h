@@ -45,7 +45,7 @@ public:
             public:
                 virtual void setup(SPtr ) {}
 
-                virtual bool canExecute(BaseLink* ) { return true; }
+                virtual bool canExecute(BaseLinkContainer::Task_Event , BaseLink* ) { return true; }
             };
 
             SPtr() : std::shared_ptr<LocalTask>() {}
@@ -77,7 +77,7 @@ public:
             }
 
             void execute() {
-                get()->notify_link(NULL);
+                get()->notify_link(BaseLinkContainer::Task_Event::DEFAULT, NULL);
             }
         };
 
@@ -90,9 +90,9 @@ public:
             return m_link_input;
         }
 
-        void notify_link(BaseLink* l = NULL) {
+        void notify_link(BaseLinkContainer::Task_Event e, BaseLink* l = NULL) {
             for (unsigned i=0;i<m_policy.size();i++) {
-                if (! m_policy[i]->canExecute(l)) {
+                if (! m_policy[i]->canExecute(e, l)) {
                     return; // the policy is not ok !
                 }
             }
@@ -201,6 +201,7 @@ public:
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
+
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
@@ -223,7 +224,7 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseLink * l = NULL) {
+    void notify_link(BaseLinkContainer::Task_Event e, BaseLink * l = NULL) override {
         auto it_task = m_execute_map.find(l);
         if (it_task == m_execute_map.cend()) return; //no task on this link
 
@@ -231,7 +232,7 @@ public:
 
         for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
             LocalTask::SPtr t = *it;
-            t->notify_link(l); // try to execute the task if policy is ok
+            t->notify_link(e, l); // try to execute the task if policy is ok
         }
     }
 

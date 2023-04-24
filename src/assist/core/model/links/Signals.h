@@ -88,11 +88,11 @@ public:
     virtual bool canConnect(BaseSignal * l) override;
 
     void signalReceived(assist::core::BaseSignal *) {
-        m_owner->notify_link(this);
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
     void onConnection(assist::core::BaseSignal *) override {
-        m_owner->notify_link(this);
+        m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
     }
 
 };

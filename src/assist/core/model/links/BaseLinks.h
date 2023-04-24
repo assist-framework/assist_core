@@ -23,6 +23,7 @@ namespace assist::core {
 class BaseLink : public virtual Base, public virtual InternalDataOwner {
 public:
 
+
     class InitLink {
     public:
         const std::string m_name;
@@ -67,9 +68,7 @@ class BaseDataLink : public BaseLink {
 public:
 
     BaseDataLink(const BaseLink::InitLink & init)
-    : BaseLink(init)
-    , m_onConnect(std::bind(&BaseDataLink::default_callback_connection,this))
-    , m_onDisconnect(std::bind(&BaseDataLink::default_callback_connection,this)) {}
+    : BaseLink(init) {}
 
     virtual ~BaseDataLink() = default;
 
@@ -85,16 +84,12 @@ public:
 
     virtual void linkDeleted() = 0;
 
-    void set_callback_onConnect(std::function<void()> f) { m_onConnect = f; }
-
-    void set_callback_onDisconnect(std::function<void()> f) { m_onDisconnect = f; }
-
 protected:
-    void notify_task() { m_owner->notify_link(this); }
+    inline void notify_task(BaseLinkContainer::Task_Event e) {
+        m_owner->notify_link(e, this);
+    }
 
     void default_callback_connection() {}
-    std::function<void()> m_onConnect;
-    std::function<void()> m_onDisconnect;
 };
 
 
@@ -109,7 +104,7 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data_change() override { m_owner->notify_link(this); }
+    void notify_data_change() override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
 
     void notify_data_deleted() override	{ linkDeleted(); }
 };
@@ -155,8 +150,7 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            m_onConnect();
-            notify_task();
+            notify_task(BaseLinkContainer::CONNECTION);
         }
     }
 
@@ -164,8 +158,7 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link = NULL;
-            m_onDisconnect();
-            notify_task();
+            notify_task(BaseLinkContainer::DISCONNECTION);
         }
     }
 
@@ -202,8 +195,7 @@ public:
     }
 
     void notify_data_change() override {
-        //
-//        m_owner->notify_link(this);
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
     void notify_data_deleted() override	{
@@ -238,8 +230,7 @@ public:
         if (m_link) {
             m_link->addListener(this);
             m_link->addWriter(this);
-            m_onConnect();
-            notify_task();
+            notify_task(BaseLinkContainer::CONNECTION);
         }
     }
 
@@ -248,8 +239,7 @@ public:
             m_link->delListener(this);
             m_link->delWriter(this);
             m_link = NULL;
-            m_onDisconnect();
-            notify_task();
+            notify_task(BaseLinkContainer::DISCONNECTION);
         }
     }
 
@@ -286,8 +276,7 @@ public:
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
     void notify_data_change() override {
-        notify_task();
-//        this->notify_listeners(); //why twice ?
+        notify_task(BaseLinkContainer::MODIFICATION);
     }
 
     void notify_data_deleted() override {
@@ -295,8 +284,8 @@ public:
     }
 
 protected:
-    void notify_task() {
-        m_owner->notify_link(this);
+    void notify_task(BaseLinkContainer::Task_Event e) {
+        m_owner->notify_link(e, this);
         this->notify_listeners();
     }
 
@@ -333,8 +322,7 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            m_onConnect();
-            notify_task();
+            notify_task(BaseLinkContainer::CONNECTION);
         }
     }
 
@@ -351,8 +339,7 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link = NULL;
-            m_onDisconnect();
-            notify_task();
+            notify_task(BaseLinkContainer::DISCONNECTION);
         }
     }
 
