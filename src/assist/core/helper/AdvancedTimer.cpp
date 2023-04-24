@@ -27,11 +27,13 @@ void AdvancedTimer::setFrequencyUpdate(double f) {
         if (s_activated) {
             helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = f;
         } else {
-            helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
-                AdvancedTimer::save();
-                AdvancedTimer::clear();
-            }, f);
-            s_activated = true;
+            helper::Scheduler::executeAsync([=](){
+                helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
+                    s_activated = true;
+                    AdvancedTimer::save();
+                    AdvancedTimer::clear();
+                }, f);
+            });
         }
     }
 }
