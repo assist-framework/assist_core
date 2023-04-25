@@ -128,6 +128,8 @@ public :
                 Start_End data;
                 data.start = std::chrono::duration_cast<std::chrono::microseconds>(m_start - AdvancedTimer::getStat().m_start).count();
                 data.end = data.start+ell;
+                data.start*=1.0/1000.0;
+                data.end*=1.0/1000.0;
                 m_start_end.push_back(data);
 
                 return m_parent;
@@ -146,7 +148,7 @@ public :
 		long m_ellTotal;
 		std::map<std::string,TimeStat::SPtr > m_map;
         AdvancedTimer::Time_t m_start;
-
+        long m_time_since_start; //only updated in the root
 
         std::vector<Start_End> m_start_end;
     };
@@ -155,15 +157,9 @@ public :
 
     static void stepEnd(const std::string & name);
 
-//    static bool isActivated();
+    static bool isUpdated();
 
-//    static void activate();
-
-//    static void deActivate();
-
-//    static unsigned getStep();
-
-//    static unsigned getEll();
+    static void setUpdate(bool b);
 
     static AdvancedTimer::TimeStat & getStat();
 

@@ -12,25 +12,28 @@ namespace assist::core::helper {
 
 static AdvancedTimer::TimeStat s_stats[2];
 static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
-static unsigned s_curstep = 0;
+//static unsigned s_curstep = 0;
 static int s_curStat = 0;
 static bool s_activated = false;
 static AdvancedTimer::Time_t s_scheduler_timer;
 static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
+static bool s_update = false;
 
 void AdvancedTimer::setFrequencyUpdate(double f) {
     if (f <= 0) {
+        s_update = false;
         s_activated = false;
         helper::Scheduler::removeScheduler(&s_activated);
     } else {
+        s_update = true;
         if (s_activated) {
             helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = f;
         } else {
             helper::Scheduler::executeAsync([=](){
                 helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
                     s_activated = true;
-                    AdvancedTimer::save();
+                    if (s_update) AdvancedTimer::save();
                     AdvancedTimer::clear();
                 }, f);
             });
@@ -68,7 +71,10 @@ void AdvancedTimer::updateStep() {
 
     if (!s_activated) return;
     if (s_curlevel == NULL) return;
-    s_curstep++;
+
+    getStat().m_time_since_start = std::chrono::duration_cast<std::chrono::microseconds>(current - getStat().m_start).count() * 1.0/1000;//
+
+//    s_curstep++;
 }
 
 unsigned AdvancedTimer::getSchedulerFPS() {
@@ -83,20 +89,16 @@ unsigned AdvancedTimer::getSchedulerFPS() {
 //    return s_stats[s_curStat].m_ellTotal;
 //}
 
-//bool AdvancedTimer::isActivated() {
-////    return s_activated;
-//    return s_curlevel != NULL;
-//}
+bool AdvancedTimer::isUpdated() {
+    return s_update;
+}
 
-//void AdvancedTimer::activate() {
-//    clear();
-////    s_activated = true;
-//}
+void AdvancedTimer::setUpdate(bool b) {
+    if (!s_activated) b=false;
+    s_update = b;
 
-//void AdvancedTimer::deActivate() {
-//    s_curlevel = NULL;
-////    s_activated = false;
-//}
+    if (!b) save();
+}
 
 AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
     return s_stats[s_curStat];
@@ -175,7 +177,7 @@ void AdvancedTimer::clear() {
     s_stats[s_curStat].clear();
     s_stats[s_curStat].start();
     s_curlevel = &s_stats[s_curStat];
-    s_curstep = 0;
+//    s_curstep = 0;
 }
 
 void AdvancedTimer::save() {
