@@ -72,6 +72,7 @@ int DataVectorClass = RegisterObject("Vector")
                            .add < DataNode < std::vector<Vec2i > > > ()
                            .add < DataNode < std::vector< Rigid3dTypes::Coord>> > ()
                            .add < DataNode < std::vector< Rigid3fTypes::Coord>> > ()
+                           .add < DataNode < std::vector<std::vector<double> > > > ()
                            ;
 
 }
