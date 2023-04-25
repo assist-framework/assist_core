@@ -41,40 +41,48 @@ public :
         typedef struct {
             float start;
             float end;
+            inline float ell() const { return end-start; }
         } Start_End;
 
         TimeStat()
         : m_parent(this)
-        , m_call(0)
-        , m_ell(0)
-        , m_ellTotal(0)
+//        , m_call(0)
+//        , m_ell(0)
+//        , m_ellTotal(0)
         {}
 
         TimeStat(TimeStat * parent)
         : m_parent(parent)
-        , m_call(0)
-        , m_ell(0)
-        , m_ellTotal(0) {}
+//        , m_call(0)
+//        , m_ell(0)
+//        , m_ellTotal(0)
+        {}
 
         TimeStat * start() {
             m_start = getTime();
-            m_call++;
+//            m_call++;
             return this;
         }
 
-        long stop() { //one more call
+        void stop() { //one more call
             long ell = std::chrono::duration_cast<std::chrono::microseconds>(getTime() - m_start).count();
 
-            m_ell += ell;
-			m_ellTotal += ell;
+//            m_ell += ell;
+//			m_ellTotal += ell;
 
-			return ell;
+            Start_End data;
+            data.start = std::chrono::duration_cast<std::chrono::microseconds>(m_start - AdvancedTimer::getStat().m_start).count();
+            data.end = data.start+ell;
+            data.start*=1.0/1000.0;
+            data.end*=1.0/1000.0;
+            m_start_end.push_back(data);
+//            return ell;
         }
 
         void clear() {
-            m_ell = 0;
-            m_call = 0;
-            m_ellTotal = 0;
+//            m_ell = 0;
+//            m_call = 0;
+//            m_ellTotal = 0;
             m_start_end.clear();
 
             for (auto it=m_map.begin();it!=m_map.end();it++) {
@@ -86,17 +94,9 @@ public :
 		{
 			m_map = input.m_map;
 			m_parent = input.m_parent;
-			m_ell = input.m_ell;
-			m_ellTotal = input.m_ellTotal;
-			m_call = input.m_call;
 			m_start = input.m_start;
             m_start_end = input.m_start_end;
-
-//			for(auto & obj : input.m_map)
-//			{
-//				m_map[obj.first] = obj.second;
-//				m_map[obj.first].m_parent = this;
-//			}
+//            m_time_since_start  = input.m_time_since_start;
 			return *this;
 		}
 
@@ -122,16 +122,7 @@ public :
             std::map<std::string,TimeStat::SPtr>::iterator it = m_parent->m_map.find(name);
 
             if (it != m_parent->m_map.cend()) {
-                long ell = it->second->stop();
-                m_parent->m_ell -= ell;
-
-                Start_End data;
-                data.start = std::chrono::duration_cast<std::chrono::microseconds>(m_start - AdvancedTimer::getStat().m_start).count();
-                data.end = data.start+ell;
-                data.start*=1.0/1000.0;
-                data.end*=1.0/1000.0;
-                m_start_end.push_back(data);
-
+                it->second->stop();
                 return m_parent;
             } else {
                 std::cout << "ERROR you didn't open the timer " << name << std::endl;
@@ -140,15 +131,24 @@ public :
 
         }
 
+        float ellTotal() const {
+            if (m_parent==this)
+                return std::chrono::duration_cast<std::chrono::microseconds>(getTime() - m_start).count() * 1.0/1000;
+//            return m_time_since_start;
+
+            double ellTotal = 0.0;
+            for (unsigned i=0;i<m_start_end.size();i++) {
+                ellTotal+=m_start_end[i].end-m_start_end[i].start;
+            }
+            return ellTotal;
+        }
+
         typedef std::shared_ptr<TimeStat> SPtr;
 
 		TimeStat * m_parent;
-		unsigned m_call;
-		long m_ell;
-		long m_ellTotal;
 		std::map<std::string,TimeStat::SPtr > m_map;
         AdvancedTimer::Time_t m_start;
-        long m_time_since_start; //only updated in the root
+//        float m_time_since_start; //only updated in the root
 
         std::vector<Start_End> m_start_end;
     };
@@ -165,10 +165,6 @@ public :
 
     static const AdvancedTimer::TimeStat & getLast();
 
-    static void save();
-
-    static void clear();
-
     static void setFrequencyUpdate(double f);
 
     static double getFrequencyUpdate();
@@ -178,6 +174,10 @@ public :
 
 private:
     static void updateStep();
+
+    static void save();
+
+    static void clear();
 
 };
 

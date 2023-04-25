@@ -72,7 +72,7 @@ void AdvancedTimer::updateStep() {
     if (!s_activated) return;
     if (s_curlevel == NULL) return;
 
-    getStat().m_time_since_start = std::chrono::duration_cast<std::chrono::microseconds>(current - getStat().m_start).count() * 1.0/1000;//
+//    getStat().m_time_since_start = //
 
 //    s_curstep++;
 }
@@ -110,38 +110,38 @@ const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
 
 void AdvancedTimer::TimeStat::print(unsigned level, double total, unsigned maxLevel, double& elapsed,int additionalTabs) const
 {
-	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
-	{
-		if (it->second->m_call)
-		{
-			double ell = it->second->m_ell / 1000.0;
+//	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
+//	{
+//		if (it->second->m_call)
+//		{
+//			double ell = it->second->m_ell / 1000.0;
 
-			for (unsigned i=0;i<level;i++) std::cout << "|";
-			std::cout.precision(2);
-			std::cout << std::fixed << level ;
-			int additionalTabsHere = additionalTabs;
-			if(level <3) std::cout <<'\t' ;
-			if(level <7) std::cout <<'\t' ;
-			if(level >=7)
-			{
-				int nbCharLevel = (level + ((int) (log(level) / log(10) + 1) /*#digits*/));
-				additionalTabsHere = additionalTabs - ((nbCharLevel - 8) / 4) ;
-			}
-			for(int i=0; i<additionalTabsHere; ++i)
-			{
-				std::cout<<'\t';
-			}
-			std::cout << it->second->m_call<< "\t"<< "\t";
-			std::cout << ell<< "\t"<<((ell >=10000) ? "" : "\t");
-			elapsed += ell;
+//			for (unsigned i=0;i<level;i++) std::cout << "|";
+//			std::cout.precision(2);
+//			std::cout << std::fixed << level ;
+//			int additionalTabsHere = additionalTabs;
+//			if(level <3) std::cout <<'\t' ;
+//			if(level <7) std::cout <<'\t' ;
+//			if(level >=7)
+//			{
+//				int nbCharLevel = (level + ((int) (log(level) / log(10) + 1) /*#digits*/));
+//				additionalTabsHere = additionalTabs - ((nbCharLevel - 8) / 4) ;
+//			}
+//			for(int i=0; i<additionalTabsHere; ++i)
+//			{
+//				std::cout<<'\t';
+//			}
+//			std::cout << it->second->m_call<< "\t"<< "\t";
+//			std::cout << ell<< "\t"<<((ell >=10000) ? "" : "\t");
+//			elapsed += ell;
 
-			std::cout << it->second->m_ellTotal / 1000.0<< "\t\t"<<((it->second->m_ellTotal / 1000.0 >=10000) ? "" : "\t");
-			std::cout << ell / ((double) it->second->m_call)<< "\t\t\t";
-			std::cout << ell * 100.0 / total<< "\t\t\t";
-			std::cout << it->first << std::endl;
-			it->second->print(level+1,total,maxLevel,elapsed,additionalTabs);
-		}
-	}
+//			std::cout << it->second->m_ellTotal / 1000.0<< "\t\t"<<((it->second->m_ellTotal / 1000.0 >=10000) ? "" : "\t");
+//			std::cout << ell / ((double) it->second->m_call)<< "\t\t\t";
+//			std::cout << ell * 100.0 / total<< "\t\t\t";
+//			std::cout << it->first << std::endl;
+//			it->second->print(level+1,total,maxLevel,elapsed,additionalTabs);
+//		}
+//	}
 }
 
 
@@ -166,7 +166,7 @@ unsigned AdvancedTimer::TimeStat::getMaxLevel(unsigned currLevel) const
 	unsigned maxLevel = currLevel;
 	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
 	{
-		if (it->second->m_call)
+        if (it->second->m_start_end.size())
 			maxLevel = std::max(maxLevel,it->second->getMaxLevel(currLevel+1));
 	}
 	return maxLevel;
@@ -177,12 +177,14 @@ void AdvancedTimer::clear() {
     s_stats[s_curStat].clear();
     s_stats[s_curStat].start();
     s_curlevel = &s_stats[s_curStat];
+    s_curlevel->m_start=getTime();
 //    s_curstep = 0;
 }
 
 void AdvancedTimer::save() {
-    s_stats[s_curStat].stop();
-    s_curStat = (s_curStat +1)%2;
+//    s_stats[s_curStat].stop();
+    s_curStat = (s_curStat+1)%2;
+    clear();
 }
 
 
