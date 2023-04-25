@@ -133,8 +133,7 @@ public :
 
         float ellTotal() const {
             if (m_parent==this)
-                return std::chrono::duration_cast<std::chrono::microseconds>(getTime() - m_start).count() * 1.0/1000;
-//            return m_time_since_start;
+                return m_time_since_start;
 
             double ellTotal = 0.0;
             for (unsigned i=0;i<m_start_end.size();i++) {
@@ -148,7 +147,7 @@ public :
 		TimeStat * m_parent;
 		std::map<std::string,TimeStat::SPtr > m_map;
         AdvancedTimer::Time_t m_start;
-//        float m_time_since_start; //only updated in the root
+        float m_time_since_start; //only updated in the root
 
         std::vector<Start_End> m_start_end;
     };

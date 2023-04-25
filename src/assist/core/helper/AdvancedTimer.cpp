@@ -30,11 +30,12 @@ void AdvancedTimer::setFrequencyUpdate(double f) {
         if (s_activated) {
             helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = f;
         } else {
-            helper::Scheduler::executeAsync([=](){
+            helper::Scheduler::executeLater([=](){
                 helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
-                    s_activated = true;
+                    s_activated = true;                    
                     if (s_update) AdvancedTimer::save();
                     AdvancedTimer::clear();
+                    AdvancedTimer::stepBegin("TimerScheduler");
                 }, f);
             });
         }
@@ -63,7 +64,7 @@ void AdvancedTimer::updateStep() {
     s_scheduler_count++;
 
     AdvancedTimer::Time_t current = getTime();
-    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count()>1000) {
+    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count()/1000.0>1000) {
         s_scheduler_timer = current;
         s_scheduler_fps = s_scheduler_count;
         s_scheduler_count = 0;
@@ -72,9 +73,7 @@ void AdvancedTimer::updateStep() {
     if (!s_activated) return;
     if (s_curlevel == NULL) return;
 
-//    getStat().m_time_since_start = //
-
-//    s_curstep++;
+    getStat().m_time_since_start = std::chrono::duration_cast<std::chrono::microseconds>(getTime() - getStat().m_start).count() * 1.0/1000;
 }
 
 unsigned AdvancedTimer::getSchedulerFPS() {
@@ -178,11 +177,11 @@ void AdvancedTimer::clear() {
     s_stats[s_curStat].start();
     s_curlevel = &s_stats[s_curStat];
     s_curlevel->m_start=getTime();
-//    s_curstep = 0;
+    s_curlevel->m_time_since_start=0;
 }
 
 void AdvancedTimer::save() {
-//    s_stats[s_curStat].stop();
+    s_stats[s_curStat].stop();
     s_curStat = (s_curStat+1)%2;
     clear();
 }

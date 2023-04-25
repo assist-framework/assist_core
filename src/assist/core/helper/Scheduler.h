@@ -33,7 +33,7 @@ public:
 
     static void removeCleanup(void *key);
 
-    static void executeAsync(SchedulingFunction f);
+    static void executeLater(SchedulingFunction f);
 };
 
 }

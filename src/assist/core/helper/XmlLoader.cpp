@@ -248,7 +248,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 
 	if(initAsynch)
 	{    //may need to be init asynch to avoid segfault for openGL components coming from sofa
-		assist::core::helper::Scheduler::executeAsync(
+		assist::core::helper::Scheduler::executeLater(
 		[ctx]()
 		{
 			for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)

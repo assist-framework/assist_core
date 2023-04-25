@@ -204,7 +204,7 @@ public:
 
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
-    , d_printLog(initParams(&d_printLog, true, "printLog", "Print the log of the component on terminal"))
+    , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
     , sout(this)
     , serr(this)
     , sendl(this)
