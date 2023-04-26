@@ -126,7 +126,7 @@ protected:
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseDataContainer {
+class BaseParameter : virtual public BaseDataContainer, public BaseDataContainer::Listener {
 public:
 
     class BaseInitParams {
@@ -143,15 +143,28 @@ public:
 
     BaseParameter(const BaseInitParams & init)
     : m_name(init.m_name)
-    , m_help(init.m_help) {}
+    , m_help(init.m_help)
+	, m_owner(NULL)
+	{ setOwner(init.m_owner); }
 
-    const std::string & getName() const { return m_name; }
+
+	void setOwner(ParametricObject * owner) ;
+
+
+	virtual void notify_data_change() override = 0;
+
+	virtual void notify_data_deleted() override = 0;
+
+
+	const std::string & getName() const { return m_name; }
 
     std::string getHelp() const { return m_help; }
 
 private:
     std::string m_name;
     std::string m_help;
+	ParametricObject * m_owner;
+
 };
 
 
@@ -474,5 +487,8 @@ private:
 
 template<class T>
 void operator<<(DataNodeInitializer & ,T & ) {}
+
+
+
 
 }

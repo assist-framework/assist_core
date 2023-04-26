@@ -37,4 +37,18 @@ BaseNode* BaseNode::duplicateToContext() const
 	return duplicateToContext(empty);
 }
 
+void BaseParameter::setOwner(assist::core::ParametricObject *owner)
+{
+	if(owner == NULL)
+		return;
+	if (m_owner!=NULL) m_owner->unregisterParam(this);
+
+	m_owner = owner;
+
+
+	m_owner->registerParam(this);
+
+	addListener(this);
+}
+
 }

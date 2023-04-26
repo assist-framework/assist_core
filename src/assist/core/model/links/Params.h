@@ -18,7 +18,7 @@
 namespace assist::core {
 
 template<class T>
-class Params : public BaseParameter, virtual public BaseTDataContainer<T>, public BaseDataContainer::Listener  {
+class Params : public BaseParameter, virtual public BaseTDataContainer<T>  {
 public:
 
     class InitParams : public BaseParameter::BaseInitParams {
@@ -36,14 +36,12 @@ public:
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init)
-    , m_owner(NULL)
     , m_internalData(this) {
-        setOwner(init.m_owner);
+//        setOwner(init.m_owner);
     }
 
     Params(const std::string & name, const std::string & help)
     : BaseParameter(BaseInitParams(name,help,NULL))
-    , m_owner(NULL)
     , m_internalData(this) {
         //no registration of the params, the owner is not yet known
     }
@@ -51,7 +49,6 @@ public:
     Params(T v, const std::string & name, const std::string & help)
     : BaseTDataContainer<T>(v)
     , BaseParameter(BaseInitParams(name,help,NULL))
-    , m_owner(NULL)
     , m_internalData(this) {
         //no registration of the params, the owner is not yet known
     }
@@ -68,15 +65,6 @@ public:
         }
     }
 
-    void setOwner(ParametricObject * owner) {
-        if (m_owner!=NULL) m_owner->unregisterParam(this);
-
-        m_owner = owner;
-        m_owner->registerParam(this);
-
-        addListener(this);
-    }
-
 	void notify_data_deleted() {}
 
     void addCallback(std::function<void()> f) {
@@ -87,7 +75,6 @@ public:
 
 private:
     std::vector<std::function<void()> > m_callbacks;
-    ParametricObject * m_owner;
     InternalDataContainer m_internalData;
 };
 
