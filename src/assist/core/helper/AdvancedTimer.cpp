@@ -107,7 +107,7 @@ const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
     return s_stats[(s_curStat +1)%2 ];
 }
 
-void AdvancedTimer::TimeStat::print(unsigned level, double total, unsigned maxLevel, double& elapsed,int additionalTabs) const
+void AdvancedTimer::TimeStat::print(unsigned /*level*/, double /*total*/, unsigned /*maxLevel*/, double& /*elapsed*/,int /*additionalTabs*/) const
 {
 //	for (std::map<std::string,TimeStat::SPtr >::const_iterator it = m_map.cbegin();it != m_map.cend();it++)
 //	{

@@ -5,6 +5,7 @@
 #include <assist/core/type/RigidTypes.h>
 #include <assist/core/type/vector.h>
 #include <assist/core/type/DataListOption.h>
+#include <assist/core/type/TextFile.h>
 
 namespace assist::core
 {
@@ -75,4 +76,7 @@ int DataVectorClass = RegisterObject("Vector")
                            .add < DataNode < std::vector<std::vector<double> > > > ()
                            ;
 
+int DataFilename = RegisterObject("Filename")
+.add< DataNode <Filename> >()
+.add< DataNode <TextFile> >();
 }

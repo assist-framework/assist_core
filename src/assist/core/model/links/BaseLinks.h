@@ -93,7 +93,7 @@ protected:
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public BaseDataContainer::Listener, public virtual BaseDataContainer {
+class BaseDataLinkIn : public BaseDataLink, public DataListener, public virtual BaseDataContainer {
 public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
@@ -182,7 +182,7 @@ private:
     BaseDataContainer * m_link;
 };
 
-class BaseDataLinkOut : public BaseDataLink, public BaseDataContainer::Listener {
+class BaseDataLinkOut : public BaseDataLink, public DataListener {
 public:
 
     BaseDataLinkOut(const BaseLink::InitLink & init)
@@ -265,7 +265,7 @@ private:
 
 
 
-class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer::Listener,  public virtual BaseDataContainer {
+class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
 public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
