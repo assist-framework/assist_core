@@ -2,6 +2,7 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/type/FileName.h>
+#include <assist/core/model/links/Params.h>
 
 namespace assist::core {
 
@@ -33,6 +34,9 @@ public:
 //        m_path = helper::FileRepository::getFullPath(str);
 //    }
 
+    std::string getPath() const {
+        return p_filename.getValue().getPath();
+    }
 };
 
 }

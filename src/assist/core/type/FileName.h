@@ -20,7 +20,8 @@ public:
         return out;
     }
 
-    Filename() {}
+    Filename()
+        : m_path(std::string("")){}
 
     Filename(std::string str) {
         m_path = helper::FileRepository::getFullPath(str);
