@@ -498,7 +498,6 @@ public:
     static void inline init(DataNodeInitializer & init,T * v) {
         if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
             std::set<BaseParameter*> params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
-
             for (auto it=params.cbegin();it!=params.cend();++it)
                 (*it)->setOwner(init.getOwner());
         } else {

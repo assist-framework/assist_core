@@ -41,20 +41,20 @@ public:
         addListener(&m_callbacks);
     }
 
-    Params(const std::string & name, const std::string & help)
-    : BaseParameter(BaseInitParams(name,help,NULL))
-    , m_internalData(this) {
-        //no registration of the params, the owner is not yet known
-        addListener(&m_callbacks);
-    }
+//    Params(const std::string & name, const std::string & help)
+//    : BaseParameter(BaseInitParams(name,help,NULL))
+//    , m_internalData(this) {
+//        //no registration of the params, the owner is not yet known
+//        addListener(&m_callbacks);
+//    }
 
-    Params(T v, const std::string & name, const std::string & help)
-    : BaseTDataContainer<T>(v)
-    , BaseParameter(BaseInitParams(name,help,NULL))
-    , m_internalData(this) {
-        //no registration of the params, the owner is not yet known
-        addListener(&m_callbacks);
-    }
+//    Params(T v, const std::string & name, const std::string & help)
+//    : BaseTDataContainer<T>(v)
+//    , BaseParameter(BaseInitParams(name,help,NULL))
+//    , m_internalData(this) {
+//        //no registration of the params, the owner is not yet known
+//        addListener(&m_callbacks);
+//    }
 
     virtual ~Params() {}
 

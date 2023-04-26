@@ -19,8 +19,11 @@ public:
     }
 
     /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const TextFile & /*d*/) {
-//			out << helper::FileRepository::getRelativePath(d.m_path);
+    friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
+        out << "THE VALUE IS : " << d.getParams().size();
+//        for (auto it=d.getParams().cbegin();it!=d.getParams().cend();it++)
+//            std::cout << "- " << (*it)->getName() << std::endl;
+
         return out;
     }
 
@@ -28,6 +31,7 @@ public:
     : p_filename(initParams(&p_filename,"filename","file to load")){
 //        p_filename.addCallback([=]{
 //        });
+        std::cout << "CONSTRUCT VALUE IS : " << getParams().size() << std::endl;
     }
 
 //    TextFile(std::string str) {
