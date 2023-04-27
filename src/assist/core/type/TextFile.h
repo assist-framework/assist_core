@@ -23,7 +23,7 @@ public:
         out << "THE VALUE IS : " << d.getParams().size();
 //        for (auto it=d.getParams().cbegin();it!=d.getParams().cend();it++)
 //            std::cout << "- " << (*it)->getName() << std::endl;
-
+//        out << d.p_filename.getValue().getPath();
         return out;
     }
 
@@ -31,7 +31,7 @@ public:
     : p_filename(initParams(&p_filename,"filename","file to load")){
 //        p_filename.addCallback([=]{
 //        });
-        std::cout << "CONSTRUCT VALUE IS : " << getParams().size() << std::endl;
+//        std::cout << "CONSTRUCT VALUE IS : " << getParams().size() << std::endl;
     }
 
 //    TextFile(std::string str) {
@@ -39,7 +39,11 @@ public:
 //    }
 
     std::string getPath() const {
-        return p_filename.getValue().getPath();
+        return " ";//p_filename.getValue().getPath();
+    }
+
+    void setPath(const char * path) {
+        std::cout << "THE VALUE HAS : " << getParams().size() << " PARAMS " << std::endl;;
     }
 };
 
