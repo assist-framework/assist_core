@@ -137,7 +137,7 @@ static inline bool is_auto_loaded(const std::string & filename) {
     return true;
 }
 
-static void auto_load() {
+void PluginRepository::auto_load() {
     std::set<std::string> all_plugins = getAllLoadedPlugins();
 
     std::vector<std::string> files;

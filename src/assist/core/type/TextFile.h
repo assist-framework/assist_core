@@ -11,19 +11,15 @@ public:
 
     Params<Filename> p_filename;
 
-    friend std::istream& operator >> ( std::istream& in, TextFile & /*d*/) {
-//			std::string read;
-//			in >> read;
-//			d.setPath(read);
+    friend std::istream& operator >> ( std::istream& in, TextFile & d) {
+        in >> d.p_filename.beginEdit();
+        d.p_filename.endEdit();
         return in;
     }
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
-        out << "THE VALUE IS : " << d.getParams().size();
-//        for (auto it=d.getParams().cbegin();it!=d.getParams().cend();it++)
-//            std::cout << "- " << (*it)->getName() << std::endl;
-//        out << d.p_filename.getValue().getPath();
+        out << d.p_filename.getValue();
         return out;
     }
 
@@ -34,16 +30,13 @@ public:
 //        std::cout << "CONSTRUCT VALUE IS : " << getParams().size() << std::endl;
     }
 
-//    TextFile(std::string str) {
-//        m_path = helper::FileRepository::getFullPath(str);
-//    }
-
     std::string getPath() const {
-        return " ";//p_filename.getValue().getPath();
+        return p_filename.getValue().getPath();
     }
 
     void setPath(const char * path) {
-        std::cout << "THE VALUE HAS : " << getParams().size() << " PARAMS " << std::endl;;
+        p_filename.beginEdit().setPath(path);
+        p_filename.endEdit();
     }
 };
 
