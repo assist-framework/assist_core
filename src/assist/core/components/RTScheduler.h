@@ -43,9 +43,7 @@ private:
 class RTScheduler : virtual public TaskNode {
 public:
 
-    DataLinkOut<DataRTScheduler> d_scheduler; // temporary link to not break previous files
     DataOut<DataRTScheduler> d_signal;
-    DataLinkInOut<DataRTScheduler> d_inout;
     Params<double> d_ellapsed;
 
 	/*!
@@ -53,9 +51,7 @@ public:
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
-    , d_inout(initLink(&d_inout,"inout","link to scheduling data"))
-    , d_signal(initData(&d_signal,"signal","link to scheduling data"))
+    : d_signal(initData(&d_signal,"signal","link to scheduling data"))
     , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
     {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
