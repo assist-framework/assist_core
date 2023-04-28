@@ -15,54 +15,66 @@ public:
     Params<Filename> p_filename;
 
     friend std::istream& operator >> ( std::istream& in, TextFile & d) {
-        in >> d.p_filename.beginEdit();
+        std::string filename;
+        in >> filename;
+        d.p_filename.beginEdit().setPath(filename);
         d.p_filename.endEdit();
         return in;
     }
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
-        out << d.p_filename.getValue();
+        out << d.p_filename.getValue().getPath();
         return out;
     }
 
     TextFile()
-    : p_filename(initParams(&p_filename,"filename","file to load")){}
+    : p_filename(initParams(&p_filename,"filename","file to load"))
+    , m_modified(false)
+    , m_loaded(false) {
+        p_filename.addCallback([=](){
+            readFile(p_filename.getValue().getPath().c_str());
+        });
+    }
 
     std::string getPath() const {
         return p_filename.getValue().getPath();
     }
 
     void setPath(const char * path) {
-        if (readFile(path)) {
-            p_filename.beginEdit().setPath(path);
-            p_filename.endEdit();
-        }
+        p_filename.beginEdit().setPath(path);
+        p_filename.endEdit();
     }
 
     const std::string & getText() const {
-        return m_file;
+        return m_file_content;
     }
 
     bool isLoaded() const {
         return m_loaded;
     }
 
+    inline void setText(const std::string & str) {
+        m_file_content = str;
+        m_modified = true;
+    }
 
 private:
-    std::string m_file;
+    std::string m_file_content;
+    bool m_modified;
     bool m_loaded;
 
-
     bool readFile(const char * fn) {
-        m_file.clear();
+        std::cout << "READ FILE " << fn << std::endl;
+        m_file_content.clear();
         m_loaded=false;
+        m_modified = false;
 
         std::ifstream file(fn);
         if (file.is_open()) {
             std::stringstream buffer;
             buffer << file.rdbuf();
-            m_file = buffer.str();
+            m_file_content = buffer.str();
             m_loaded = true;
             return true;
         }
