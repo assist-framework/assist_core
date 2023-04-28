@@ -19,9 +19,7 @@ public:
 	DataLinkIn<bool> d_input;
 	DataLinkOut<bool> d_output;
 	DataLinkIn<bool> d_input2;
-	SignalIn d_triggerIn;
-	SignalOut d_triggerOut;
-
+    Signal d_triggerIn;
 
     DataLinkIn<DataRTScheduler> d_scheduler_in;
     DataOut<DataRTScheduler> d_scheduler;
@@ -35,7 +33,6 @@ public:
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
     , d_input2(initLink(&d_input2, "input2", "Number of ms ellapsed between updates"))
     , d_triggerIn(initLink(&d_triggerIn,"triggerIn","Trigger in"))
-    , d_triggerOut(initLink(&d_triggerOut,"triggerOut","Trigger in"))
     , d_scheduler_in(initLink(&d_scheduler_in,"scheduler_in","Trigger in"))
     , d_scheduler(initData(&d_scheduler,"scheduler","Trigger in"))
 	{
@@ -52,7 +49,6 @@ public:
 
     void execute() {
 		d_output->setValue(!(d_input->getValue()));
-		d_triggerOut.sendSignal();
 	}
 
     void test_data_out() {

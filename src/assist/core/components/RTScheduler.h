@@ -43,7 +43,9 @@ private:
 class RTScheduler : virtual public TaskNode {
 public:
 
-    DataOut<DataRTScheduler> d_scheduler;
+    DataLinkOut<DataRTScheduler> d_scheduler; // temporary link to not break previous files
+    DataOut<DataRTScheduler> d_signal;
+    DataLinkInOut<DataRTScheduler> d_inout;
     Params<double> d_ellapsed;
 
 	/*!
@@ -51,7 +53,9 @@ public:
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_scheduler(initData(&d_scheduler,"scheduler","link to scheduling data"))
+    : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
+    , d_inout(initLink(&d_inout,"inout","link to scheduling data"))
+    , d_signal(initData(&d_signal,"signal","link to scheduling data"))
     , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
     {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
@@ -66,8 +70,6 @@ public:
 	}
 
     void execute() {
-        if(!d_scheduler.isConnected()) return;
-
         double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
@@ -80,9 +82,9 @@ public:
 //            d_scheduler.endEdit();
 //        }
 
-        DataRTScheduler & s = d_scheduler.beginEdit();
+        DataRTScheduler & s = d_signal.beginEdit();
         s.update();
-        d_scheduler.endEdit();
+        d_signal.endEdit();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;

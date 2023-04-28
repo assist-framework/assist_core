@@ -111,8 +111,7 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                 BaseDataLinkIn*       dataLinkIn =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks());
                 BaseDataLinkOut*     dataLinkOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks());
                 BaseDataLinkInOut* dataLinkInOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks());
-                SignalIn*               signalIn =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getSignaIn());
-				SignalOut*             signalOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getSignalOut());
+                Signal*               signal =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getSignal());
                 if(dataLinkIn) //If it is an input link
                 {
 					std::string::size_type pointPose = linked.find('.');
@@ -160,71 +159,48 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 						if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
                     }
                 }
-				else if(signalIn)
-				{
-					std::stringstream ss(linked);
-					std::vector<std::string> tokens;
-					ss >> tokens;
-					for (auto token : tokens)
-					{
+                else if(signal)
+                {
+                    std::stringstream ss(linked);
+                    std::vector<std::string> tokens;
+                    ss >> tokens;
+                    for (auto token : tokens)
+                    {
 //						std::string token = s.substr(0, pos);
 //						s.erase(0, pos + 1);
 
 
-						token = token.substr(token.find_first_not_of(' '));
-						token = token.substr(0,token.find_first_of(' '));
+                        token = token.substr(token.find_first_not_of(' '));
+                        token = token.substr(0,token.find_first_of(' '));
 
 
-						std::string::size_type pointPose = token.find('.');
-						if (pointPose != std::string::npos) //If the linked node is another inout link
-						{
-							core::TaskNode *taskTo = core::utils::getObjectFromName(token.substr(0, pointPose),
-																					ctx->getTasks()); //Find the owner of the linked inout link
-							if (taskTo)
-							{
-								SignalOut *signalLink_Out = core::utils::getObjectFromName(token.substr(pointPose + 1),
-																						   taskTo->getSignalOut());
-								if (signalLink_Out && signalIn->canConnect(signalLink_Out))
-									signalIn->connect(signalLink_Out);
+                        std::string::size_type pointPose = token.find('.');
+                        if (pointPose != std::string::npos) //If the linked node is another inout link
+                        {
+                            core::TaskNode *taskTo = core::utils::getObjectFromName(token.substr(0, pointPose),
+                                                                                    ctx->getTasks()); //Find the owner of the linked inout link
+                            if (taskTo) {
+                                BaseDataContainer  * data_Out = core::utils::getObjectFromName(token.substr(pointPose + 1),
+                                                                                                    taskTo->getOutputData());
+                                if (data_Out && signal->canConnect(data_Out)) {
+                                    signal->connect(data_Out);
+                                } else {
+                                    std::cout << "Signal link in '" << token << "' invalid." << std::endl;
+                                }
+                            } else {
+                                std::cout << "Signal link in '" << token << "' invalid." << std::endl;
+                            }
+                        } else {
+                            core::BaseDataNode * dataTo = core::utils::getObjectFromName(token.substr(0, pointPose),ctx->getData());
 
-							}
-						}
-						else if(token!="~")
-						{
-							std::cout << "Signal link in '" << token << "' invalid." << std::endl;
-						}
-					}
-				}
-				else if(signalOut)
-				{
-					std::stringstream ss(linked);
-					std::vector<std::string> tokens;
-					ss >> tokens;
-					for (auto token : tokens)
-					{
-
-						token = token.substr(token.find_first_not_of(' '));
-						token = token.substr(0, token.find_first_of(' '));
-						std::string::size_type pointPose = token.find('.');
-						if (pointPose != std::string::npos) //If the linked node is another inout link
-						{
-							core::TaskNode *taskTo = core::utils::getObjectFromName(token.substr(0, pointPose),
-																					ctx->getTasks()); //Find the owner of the linked inout link
-							if (taskTo)
-							{
-								SignalIn *signalLink_In = core::utils::getObjectFromName(token.substr(pointPose + 1),
-																						 taskTo->getSignaIn());
-								if (signalLink_In && signalOut->canConnect(signalLink_In))
-									signalOut->connect(signalLink_In);
-
-							}
-						}
-						else if(token!="~")
-						{
-							std::cout << "Signal link out '" << token << "' invalid." << std::endl;
-						}
-					}
-				}
+                            if (dataTo && signal->canConnect(dataTo)) {
+                                signal->connect(dataTo);
+                            } else {
+                                std::cout << "Signal link in '" << token << "' invalid." << std::endl;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -452,9 +428,9 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         }
 
 		//Do signalIn links
-		for (auto itd=object->getSignaIn().cbegin();itd!=object->getSignaIn().cend();itd++) {
+        for (auto itd=object->getSignal().cbegin();itd!=object->getSignal().cend();itd++) {
 			auto d = (*itd);
-			TiXmlElement sigInputLink("SignalIn");
+            TiXmlElement sigInputLink("Signal");
 
 			sigInputLink.SetAttribute("name", d->getName());
 
@@ -466,9 +442,14 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 			{
 				std::stringstream linked;
 				unsigned id = 0;
-				for(BaseSignal* sig : d->getLinked())
+                for(BaseDataContainer* sig : d->getLinked())
 				{
-					linked<<sig->getOwner()->getName()<<'.'<<sig->getName();
+                    if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+                        linked << dc->getOwner()->getName() << '.' << sig->getName();
+                    } else {
+                        linked << sig->getName();
+                    }
+
 					if(id < d->getLinked().size()-1)
 						linked<<", ";
 					++id;
@@ -477,34 +458,6 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
 			}
 			component.InsertEndChild(sigInputLink);
-		}
-
-		//Do signalOut links
-		for (auto itd=object->getSignalOut().cbegin();itd!=object->getSignalOut().cend();itd++) {
-			auto d = (*itd);
-			TiXmlElement sigOutputLink("SignalOut");
-
-			sigOutputLink.SetAttribute("name", d->getName());
-
-			if(!(d->getLinked().size()))
-			{
-				sigOutputLink.SetAttribute("linked","~");
-			}
-			else
-			{
-				std::stringstream linked;
-				unsigned id = 0;
-				for(BaseSignal* sig : d->getLinked())
-				{
-					linked<<sig->getOwner()->getName()<<'.'<<sig->getName();
-					if(id < d->getLinked().size()-1)
-						linked<<", ";
-					++id;
-				}
-				sigOutputLink.SetAttribute("linked",linked.str());
-
-			}
-			component.InsertEndChild(sigOutputLink);
 		}
 
         node.InsertEndChild(component);

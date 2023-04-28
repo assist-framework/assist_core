@@ -44,10 +44,9 @@ class BaseLink;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
 class BaseDataLinkInOut;
-class SignalIn;
-class SignalOut;
+class Signal;
 class BaseDataLinkContainer;
-
+class BaseDataContainer;
 
 class BaseLinkContainer : public virtual InternalDataOwner {
 public:
@@ -66,6 +65,8 @@ public:
 
     virtual void registerOutputData(BaseDataLinkContainer * l) = 0;
 
+    virtual void registerSignal(Signal * l) = 0;
+
     virtual void unregisterInputLink(BaseDataLinkIn * l) = 0;
 
     virtual void unregisterOutputLink(BaseDataLinkOut * l) = 0;
@@ -74,16 +75,14 @@ public:
 
     virtual void unregisterOutputData(BaseDataLinkContainer * l) = 0;
 
-    virtual void registerSignalIn(SignalIn * l) = 0;
-
-    virtual void registerSignalOut(SignalOut * l) = 0;
-
+    virtual void unregisterSignal(Signal * l) = 0;
 };
 
 class DataListener {
 public:
-    virtual void notify_data_change() = 0;
-    virtual void notify_data_deleted() = 0;
+    virtual void notify_data_change(BaseDataContainer * d) = 0;
+
+    virtual void notify_data_deleted(BaseDataContainer * d) = 0;
 };
 
 
@@ -92,13 +91,14 @@ public:
 ///
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
 public:
-    BaseDataContainer()
-    : m_modifications(0) {}
+    BaseDataContainer() {}
 
     virtual ~BaseDataContainer() {
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
-            (*it)->notify_data_deleted();
+            (*it)->notify_data_deleted(this);
     }
+
+    virtual const std::string & getName() const = 0;
 
     virtual std::string getValueString() const = 0;
 
@@ -110,18 +110,16 @@ public:
 
     virtual void * getValueVoid() = 0;
 
-    virtual long getNumberOfModification() const { return m_modifications; }
+    virtual long getNumberOfModification() const = 0;
 
     inline void notify_listeners() {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-            (*it)->notify_data_change();
+            (*it)->notify_data_change(this);
     }
 
 protected:
     std::set<DataListener*> m_listener;
-    long m_modifications;
 
-    void inline modify_data() { m_modifications++; }
 };
 
 /// Base class to access internal parameter of a node
@@ -152,7 +150,7 @@ public:
 
     void setOwner(ParametricContainer * owner) ;
 
-	const std::string & getName() const { return m_name; }
+    const std::string & getName() const { return m_name; }
 
     std::string getHelp() const { return m_help; }
 
@@ -374,10 +372,11 @@ public:
 
     BaseTDataContainer()
     : m_value(T())
-    {}
+    , m_modifications(0) {}
 
     BaseTDataContainer(const T & v)
-    : m_value(v) {}
+    : m_value(v)
+    , m_modifications(0) {}
 
     virtual ~BaseTDataContainer() = default;
 
@@ -398,8 +397,10 @@ public:
             this->notify_listeners();
 
         if (edit.count_modifications)
-            modify_data();
+            ++m_modifications;
     }
+
+    long getNumberOfModification() const override { return m_modifications; }
 
     virtual void * getValueVoid() override { return (void*) &m_value; }
 
@@ -418,7 +419,7 @@ public:
 
 protected:
     T m_value;
-
+    long m_modifications;
 };
 
 
@@ -520,13 +521,13 @@ public:
         m_callbacks.push_back(f);
     }
 
-    void notify_data_change() override {
+    void notify_data_change(BaseDataContainer * ) override {
         for (unsigned i=0;i<m_callbacks.size();i++) {
             m_callbacks[i]();
         }
     }
 
-    void notify_data_deleted() {}
+    void notify_data_deleted(BaseDataContainer * ) {}
 
 private:
     std::vector<std::function<void()> > m_callbacks;

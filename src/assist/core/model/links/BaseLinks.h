@@ -104,9 +104,9 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data_change() override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
+    void notify_data_change(BaseDataContainer* ) override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
 
-    void notify_data_deleted() override	{ linkDeleted(); }
+    void notify_data_deleted(BaseDataContainer* ) override	{ linkDeleted(); }
 };
 
 template<class T>
@@ -194,11 +194,11 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data_change() override {
+    void notify_data_change(BaseDataContainer* ) override {
         m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
-    void notify_data_deleted() override	{
+    void notify_data_deleted(BaseDataContainer* ) override	{
         linkDeleted();
     }
 };
@@ -275,11 +275,11 @@ public:
 
     inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
 
-    void notify_data_change() override {
+    void notify_data_change(BaseDataContainer* ) override {
         notify_task(BaseLinkContainer::MODIFICATION);
     }
 
-    void notify_data_deleted() override {
+    void notify_data_deleted(BaseDataContainer* ) override {
         linkDeleted();
     }
 

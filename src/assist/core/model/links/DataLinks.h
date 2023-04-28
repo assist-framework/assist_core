@@ -20,7 +20,7 @@ namespace assist::core {
 
 
 
-class BaseDataLinkContainer : public BaseDataContainer, public virtual BaseDataLink {
+class BaseDataLinkContainer : public virtual BaseDataContainer {
 public:
 
     virtual const std::string & getName() const = 0;
@@ -73,125 +73,24 @@ private:
 
 
 template<class T>
-class DataOut : public DataLinkContainer<T>, public DataListener {
+class DataOut : public BaseTDataContainer<T>, public virtual DataLinkContainer<T> {
 public:
 
     DataOut(const typename DataLinkContainer<T>::InitData & init)
-    : BaseDataLink(BaseLink::InitLink(init.m_name,init.m_help,init.m_owner))
-    , DataLinkContainer<T>(init)
-    , m_internalData(this)
-    , m_value(init.m_value)
-    , m_link(NULL) {
+    : DataLinkContainer<T>(init)
+    , BaseTDataContainer<T>(init.m_value)
+    , m_internalData(this) {
         init.m_owner->registerOutputData(this);
     }
 
     virtual ~DataOut() {}
 
-    bool isConnected() override { return true; }
-
-    bool canConnect(BaseDataContainer * l) override {
-        return dynamic_cast<DataNode<T>*>(l);
-    }
-
-    void connect(BaseDataContainer * l) override {
-        m_link = dynamic_cast<DataNode<T>*>(l);
-        if (m_link) {
-            m_link->addListener(this);
-        }
-//        m_link->setValue(m_value);
-
-    }
-
-    BaseDataContainer * getLinked() const override {
-        return m_link;
-    }
-
-    void disconnect() override {
-//        if (m_link) {
-//            m_value = m_link->getValue();
-//        }
-        m_link = NULL;
-    }
-
-    void linkDeleted() override {
-//        if (m_link) this->m_listener.erase(m_link);
-        m_link = NULL;
-    }
-
-    long getNumberOfModification() const {
-        if (m_link) return m_link->getNumberOfModification();
-        return this->m_modifications;
-    }
-
-    void notify_data_change() override {}
-
-    void notify_data_deleted() override {
-        std::cout << "DATA DELETE" << std::endl;
-        disconnect();
-    }
-
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
+    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-
-    std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-    void * getValueVoid() {
-        if (m_link) return m_link;
-
-        return &m_value;
-    }
-
-    inline T & beginEdit() {
-        if (m_link) return m_link->beginEdit();
-        return m_value;
-    }
-
-    inline const T & getValue() const {
-        if (m_link) return m_link->getValue();
-        return m_value;
-    }
-
-    inline void setValue(const T & v) {
-        beginEdit() = v;
-        endEdit();
-    }
-
-    void endEdit() {
-        if (m_link) {
-            m_link->endEdit();
-            this->notify_listeners();
-            return;
-        }
-
-        EndDataEdit edit;
-        edit<<m_value;//notify the value that it has been edited
-
-        if (edit.notify_listeners)
-            this->notify_listeners();
-
-        if (edit.count_modifications)
-            this->modify_data();
-
-        std::cout << "LISTENERS = " << this->m_listener.size() << std::endl;
-    }
-
 private:
     InternalDataContainer m_internalData;
-    T m_value;
-    BaseTDataContainer<T> * m_link;
 
 };
 
