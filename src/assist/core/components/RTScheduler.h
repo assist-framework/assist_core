@@ -43,7 +43,7 @@ private:
 class RTScheduler : virtual public TaskNode {
 public:
 
-    DataLinkOut<DataRTScheduler> d_scheduler;
+    DataOut<DataRTScheduler> d_scheduler;
     Params<double> d_ellapsed;
 
 	/*!
@@ -51,7 +51,7 @@ public:
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_scheduler(initLink(&d_scheduler,"scheduler","link to scheduling data"))
+    : d_scheduler(initData(&d_scheduler,"scheduler","link to scheduling data"))
     , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
     {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
@@ -80,9 +80,9 @@ public:
 //            d_scheduler.endEdit();
 //        }
 
-        DataRTScheduler & s = d_scheduler->beginEdit();
+        DataRTScheduler & s = d_scheduler.beginEdit();
         s.update();
-        d_scheduler->endEdit();
+        d_scheduler.endEdit();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;

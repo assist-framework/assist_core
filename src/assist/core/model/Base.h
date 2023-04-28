@@ -92,7 +92,8 @@ public:
 ///
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
 public:
-    BaseDataContainer() {}
+    BaseDataContainer()
+    : m_modifications(0) {}
 
     virtual ~BaseDataContainer() {
         for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
@@ -109,7 +110,7 @@ public:
 
     virtual void * getValueVoid() = 0;
 
-    virtual long getNumberOfModification() const = 0;
+    virtual long getNumberOfModification() const { return m_modifications; }
 
     inline void notify_listeners() {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
@@ -118,7 +119,9 @@ public:
 
 protected:
     std::set<DataListener*> m_listener;
+    long m_modifications;
 
+    void inline modify_data() { m_modifications++; }
 };
 
 /// Base class to access internal parameter of a node
@@ -371,11 +374,10 @@ public:
 
     BaseTDataContainer()
     : m_value(T())
-    , m_modifications(0) {}
+    {}
 
     BaseTDataContainer(const T & v)
-    : m_value(v)
-    , m_modifications(0) {}
+    : m_value(v) {}
 
     virtual ~BaseTDataContainer() = default;
 
@@ -396,10 +398,8 @@ public:
             this->notify_listeners();
 
         if (edit.count_modifications)
-            ++m_modifications;
+            modify_data();
     }
-
-    long getNumberOfModification() const override { return m_modifications; }
 
     virtual void * getValueVoid() override { return (void*) &m_value; }
 
@@ -418,7 +418,7 @@ public:
 
 protected:
     T m_value;
-    long m_modifications;
+
 };
 
 
