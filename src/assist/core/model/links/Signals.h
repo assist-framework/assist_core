@@ -25,7 +25,8 @@ class Signal : public BaseLink, public DataListener {
 public:
 
     Signal(const BaseLink::InitLink & init)
-    : BaseLink(init) {
+    : BaseLink(init)
+    , m_last_data_change(NULL) {
         init.m_owner->registerSignal(this);
     }
 
@@ -59,11 +60,13 @@ public:
         m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
     }
 
-    void notify_data_change(BaseDataContainer *) override {
+    void notify_data_change(BaseDataContainer * d) override {
+        m_last_data_change = d;
         m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
+        m_last_data_change = d;
         disconnect(d);
     }
 
@@ -72,12 +75,16 @@ public:
         return it == m_connectedLinks.cend();
     }
 
+    BaseDataContainer * getLastDataChange() {
+        return m_last_data_change;
+    }
+
     inline InternalDataContainer & internalData() { return m_internalData; }
 
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
 protected:
-
+    BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
 };
 
