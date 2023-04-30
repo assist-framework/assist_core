@@ -32,7 +32,7 @@ public:
     : p_filename(initParams(&p_filename,"filename","file to load"))
     , m_modified(false)
     , m_loaded(false) {
-        p_filename.addCallback([=](){
+        p_filename.addCallback([&](){
             readFile(p_filename.getValue().getPath().c_str());
         });
     }
