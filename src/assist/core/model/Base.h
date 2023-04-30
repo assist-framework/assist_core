@@ -94,7 +94,9 @@ public:
     BaseDataContainer() {}
 
     virtual ~BaseDataContainer() {
-        for (auto it=m_listener.cbegin();it!=m_listener.cend();it++)
+        std::set<DataListener*> listener_copy = m_listener;
+
+        for (auto it=listener_copy.cbegin();it!=listener_copy.cend();it++)
             (*it)->notify_data_deleted(this);
     }
 

@@ -57,7 +57,7 @@ public:
         l->delListener(this);
 		m_connectedLinks.erase(l);
 
-        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
+//        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
     }
 
     void notify_data_change(BaseDataContainer * d) override {

@@ -82,14 +82,12 @@ public:
 
     virtual void disconnect() = 0;
 
-    virtual void linkDeleted() = 0;
-
 protected:
     inline void notify_task(BaseLinkContainer::Task_Event e) {
         m_owner->notify_link(e, this);
     }
 
-    void default_callback_connection() {}
+
 };
 
 
@@ -106,7 +104,7 @@ public:
 
     void notify_data_change(BaseDataContainer* ) override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
 
-    void notify_data_deleted(BaseDataContainer* ) override	{ linkDeleted(); }
+    void notify_data_deleted(BaseDataContainer* ) override	{ disconnect(); }
 };
 
 template<class T>
@@ -162,10 +160,6 @@ public:
         }
     }
 
-    void linkDeleted() override {
-        m_link = NULL;
-    }
-
     inline bool isConnected() override { return m_link != NULL; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -199,7 +193,7 @@ public:
     }
 
     void notify_data_deleted(BaseDataContainer* ) override	{
-        linkDeleted();
+        disconnect();
     }
 };
 
@@ -243,10 +237,6 @@ public:
         }
     }
 
-    void linkDeleted() override {
-        m_link = NULL;
-    }
-
     bool isConnected() override {
         return m_link != NULL;
     }
@@ -280,7 +270,7 @@ public:
     }
 
     void notify_data_deleted(BaseDataContainer* ) override {
-        linkDeleted();
+        disconnect();
     }
 
 protected:
@@ -341,10 +331,6 @@ public:
             m_link = NULL;
             notify_task(BaseLinkContainer::DISCONNECTION);
         }
-    }
-
-    void linkDeleted() override {
-        m_link = NULL;
     }
 
     bool isConnected() override {

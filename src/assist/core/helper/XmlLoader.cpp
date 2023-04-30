@@ -168,7 +168,8 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                     {
 //						std::string token = s.substr(0, pos);
 //						s.erase(0, pos + 1);
-
+                        if (token=="~")
+                            continue;
 
                         token = token.substr(token.find_first_not_of(' '));
                         token = token.substr(0,token.find_first_of(' '));

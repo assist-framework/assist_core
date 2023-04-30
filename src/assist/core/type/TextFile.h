@@ -65,7 +65,6 @@ private:
     bool m_loaded;
 
     bool readFile(const char * fn) {
-        std::cout << "READ FILE " << fn << std::endl;
         m_file_content.clear();
         m_loaded=false;
         m_modified = false;

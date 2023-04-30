@@ -22,13 +22,17 @@ using TaskPolicy=TaskNode::LocalTask::SPtr::TaskPolicy;
 //This task policy will execute as soon as all required connection are
 class TaskPolicy_Required : public TaskPolicy {
 public:
-    TaskPolicy_Required(std::list<BaseLink*> l)
-    : m_link_required(l) {}
+    TaskPolicy_Required(const std::list<BaseLink*> & l) {
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+            BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
+            if (dataLink) m_link_required.insert(dataLink);
+            else std::cerr << "Cannot add link " << (*it)->getName() << " in TaskPolicy_Required as it is not a datalink" << std::endl;
+        }
+    }
 
     bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
-			BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
-            if(dataLink && !(dataLink->isConnected())) return false;
+            if(! (*it)->isConnected()) return false;
         }
         return true;
     }
@@ -40,7 +44,7 @@ public:
 //    }
 
 private:
-    std::list<BaseLink*> m_link_required;
+    std::set<BaseDataLink*> m_link_required;
 };
 
 //This task policy will execute as soon as all required connection are
