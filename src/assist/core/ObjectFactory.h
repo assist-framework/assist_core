@@ -71,7 +71,6 @@ public:
 
     const EntryMap & getEntries() { return m_entries; }
 
-
     BaseNode * createObject(const ClassEntry & entry) {
         BaseNode *  res = entry._creatorFunc();
         if (res == NULL) return NULL;
