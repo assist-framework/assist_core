@@ -59,6 +59,10 @@ public:
         m_modified = true;
     }
 
+    void reload() {
+        readFile(p_filename.getValue().getPath().c_str());
+    }
+
 private:
     std::string m_file_content;
     bool m_modified;
