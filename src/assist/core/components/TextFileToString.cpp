@@ -4,6 +4,6 @@
 namespace assist::core {
 
 int TextFileToStringClass = assist::core::RegisterObject("Simple component embedding a DataTerminal. All commands are redirected to python interpretor")
-.add<TextFileToString>();
+.add_task<TextFileToString>();
 
 }

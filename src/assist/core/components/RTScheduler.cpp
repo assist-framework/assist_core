@@ -4,9 +4,9 @@
 namespace assist::core {
 
 int RTSchedulerClass = RegisterObject("RTScheduler")
-.add<RTScheduler>();
+.add_task<RTScheduler>();
 
 int DataSchedulerClass = RegisterObject("RTScheduler")
-.add<DataNode<DataRTScheduler> >();
+.add_data<DataRTScheduler>();
 
 }

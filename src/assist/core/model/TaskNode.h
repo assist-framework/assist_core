@@ -18,7 +18,6 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
-#include <assist/core/ObjectFactory.h>
 
 namespace assist::core {
 

@@ -14,7 +14,27 @@
 namespace assist::core::helper {
 
 
+/// Decode the template name (removing namespaces and class name)
+std::string decodeClassName(std::string realname) {
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        realname = realname.substr(0,ntemplate);
+    }
 
+    size_t npos = realname.find_last_of(':');
+    if (npos==std::string::npos) return realname;
+    else return realname.substr(npos+1,realname.size());
+}
+
+/// Decode the template name (removing namespaces and class name)
+std::string decodeTemplateName(std::string realname) {
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        return realname.substr(ntemplate,realname.size()-1);
+    }
+
+    return "";
+}
 
 bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsynch )
 {
@@ -48,11 +68,19 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
         if(std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
         {
             assist::core::BaseObjectDescription arg;
-            arg.className = "DataNode";
-            if (e->Attribute("template")) arg.templateName = e->Attribute("template");
+
+            if (e->Attribute("classname")) {
+                arg.className = e->Attribute("classname");
+                if (e->Attribute("template")) arg.templateName = e->Attribute("template");
+            } else {
+                std::cerr << "ERROR I didnt' find attribute classname !!! I USE THE TEMPLATE FOR COMPATIBILITY" << std::endl;
+                arg.className = decodeClassName(e->Attribute("template"));
+                arg.templateName = decodeTemplateName(e->Attribute("template"));
+            }
 
             for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
             {
+                if (std::string(attr->Name()) == "classname") continue;
                 if (std::string(attr->Name()) == "template") continue;
                 if (std::string(attr->Name()) == "value") continue;
 
@@ -61,15 +89,15 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 
             core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
 
-			if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
-			{
-                core::BaseNode *obj = ctx->createObject(&arg);
-				if (obj == NULL)
-				{
-					std::cerr << "Error cannot create object with type " << arg.className << std::endl;
-					continue;
-				}
-			}
+            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
+            {
+                core::BaseNode *obj = ctx->createData(&arg);
+                if (obj == NULL)
+                {
+                    std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+                    continue;
+                }
+            }
 
         }
         else //It is a Task Node
@@ -212,13 +240,13 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
         {
-			std::string dataName = std::string( e->Attribute("name"));
+            std::string dataName = std::string( e->Attribute("name"));
 
             core::BaseDataNode* dataNode = core::utils::getObjectFromName(dataName,ctx->getData());
             if (dataNode == NULL) continue;
 
             if(!(dataNode->hasWriter()) && e->Attribute("value") && e->Attribute("value"))
-				dataNode->setValueString(e->Attribute("value"));
+                dataNode->setValueString(e->Attribute("value"));
         }
     }
 
@@ -318,6 +346,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         BaseDataNode * object = *it;
 
         TiXmlElement component("DataNode");
+        component.SetAttribute("classname", object->getClassName().c_str());
 
 		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
             auto d = (*itd);

@@ -4,6 +4,6 @@
 namespace assist::core {
 
 int NotEngineClass = RegisterObject("NotEngine")
-.add<NotEngine>();
+.add_task<NotEngine>();
 
 }

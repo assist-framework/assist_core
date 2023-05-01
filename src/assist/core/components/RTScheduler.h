@@ -40,7 +40,7 @@ private:
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class RTScheduler : virtual public TaskNode {
+class RTScheduler : public TaskNode {
 public:
 
     DataOut<DataRTScheduler> d_signal;

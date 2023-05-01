@@ -63,17 +63,22 @@ public:
 
 
     BaseNode * createObject(BaseObjectDescription* arg) {
-        BaseNode * obj = core::ObjectFactory::getInstance()->createObject(arg);
-        addObject(obj);
+        BaseNode * obj = core::ObjectFactory::createObject(arg);
+        if (obj) addObject(obj);
         return obj;
     }
 
-    BaseNode * createObject(const ClassEntry & entry) {
-        BaseNode * obj = core::ObjectFactory::getInstance()->createObject(entry);
-        addObject(obj);
+    BaseDataNode * createData(BaseObjectDescription* arg) {
+        BaseDataNode * obj = core::ObjectFactory::createData(arg);
+        if (obj) addObject(obj);
         return obj;
     }
 
+    TaskNode * createTask(BaseObjectDescription* arg) {
+        TaskNode * obj = core::ObjectFactory::createTask(arg);
+        if (obj) addObject(obj);
+        return obj;
+    }
 
     virtual InternalDataContainer & internalData() { return m_internalDatas; }
 
