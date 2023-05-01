@@ -240,13 +240,13 @@ public:
     }
 
     template<class T>
-    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * d, const T v, const char * name, const char * help) {
-        return typename DataLinkContainer<T>::InitData(d,v,name,help,this);
+    inline typename DataLinkContainer<T>::TInitData initData(DataLinkContainer<T> * , const T v, const char * name, const char * help) {
+        return typename DataLinkContainer<T>::TInitData(v,name,help,this);
     }
 
     template<class T>
-    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * d, const char * name, const char * help) {
-        return typename DataLinkContainer<T>::InitData(d,name,help,this);
+    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * , const char * name, const char * help) {
+        return typename DataLinkContainer<T>::InitData(name,help,this);
     }
 
     const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
