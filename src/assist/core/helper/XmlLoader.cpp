@@ -28,9 +28,10 @@ std::string decodeClassName(std::string realname) {
 
 /// Decode the template name (removing namespaces and class name)
 std::string decodeTemplateName(std::string realname) {
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        return realname.substr(ntemplate,realname.size()-1);
+    size_t ntemplate_begin = realname.find_first_of('<');
+    size_t ntemplate_end = realname.find_last_of('>');
+    if (ntemplate_begin!=std::string::npos && ntemplate_end!=std::string::npos) {
+        return realname.substr(ntemplate_begin+1,ntemplate_end-ntemplate_begin-1);
     }
 
     return "";

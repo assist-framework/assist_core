@@ -55,17 +55,8 @@ public:
 
     typedef std::map<std::string, std::map<std::string, ClassEntry> > EntryMap;
 
-    static NamespaceMapEntries::SPtr getEntries() {
-        NamespaceMapEntries::SPtr sptr(new NamespaceMapEntries());
-
-        for (auto it=getInstance()->m_data_entries.cbegin();it!=getInstance()->m_data_entries.cend();it++) {
-            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-                const core::factory::DataFactory::ClassEntry & entry = it2->second;
-                sptr->add(entry._namespace,entry._classname,entry._templateName);
-            }
-        }
-
-        return sptr;
+    static const EntryMap & getEntries() {
+        return getInstance()->m_data_entries;
     }
 
     static ClassEntry * getEntry(core::BaseObjectDescription * arg) {

@@ -44,6 +44,8 @@ public:
 
     const std::string & getName() const { return m_name; }
 
+    void setName(const char * n) { m_name = std::string(n); }
+
     BaseLinkContainer * getOwner() { return m_owner; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
