@@ -404,7 +404,7 @@ public:
 
     long getNumberOfModification() const override { return m_modifications; }
 
-    virtual void * getValueVoid() override { return (void*) &m_value; }
+    void * getValueVoid() override { return (void*) &m_value; }
 
     std::string getValueString() const override {
         std::ostringstream ss;
