@@ -48,12 +48,12 @@ private:
 };
 
 //This task policy will execute as soon as all required connection are
-class TaskPolicy_AllInputRequired : public TaskPolicy {
+class TaskPolicy_AllNodeInputRequired : public TaskPolicy {
 public:
-    TaskPolicy_AllInputRequired() {}
+    TaskPolicy_AllNodeInputRequired() {}
 
     bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
-        for (auto it=m_task->getInputs().cbegin();it!=m_task->getInputs().cend();it++) {
+        for (auto it=m_task->getNode()->getInputLinks().cbegin();it!=m_task->getNode()->getInputLinks().cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
             if(dataLink && !(dataLink->isConnected())) return false;
         }

@@ -107,6 +107,8 @@ public:
             return m_link_input;
         }
 
+        TaskNode * getNode() { return m_owner;}
+
     private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
