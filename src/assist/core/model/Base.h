@@ -90,6 +90,9 @@ public:
 /// This is essentially to get a common parent type in order to create component from the factory
 ///
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
+private:
+    std::set<DataListener*> m_listener;
+
 public:
     BaseDataContainer() {}
 
@@ -119,8 +122,6 @@ public:
             (*it)->notify_data_change(this);
     }
 
-protected:
-    std::set<DataListener*> m_listener;
 
 };
 
