@@ -24,7 +24,7 @@ public:
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
-        out << d.p_filename.getValue().getPath();
+        out << d.p_filename.getValue().getRelativePath();
         return out;
     }
 
