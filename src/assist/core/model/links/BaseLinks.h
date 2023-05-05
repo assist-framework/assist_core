@@ -84,6 +84,8 @@ public:
 
     virtual void disconnect() = 0;
 
+	virtual void dataDeleted() = 0;
+
 protected:
     inline void notify_task(BaseLinkContainer::Task_Event e) {
         m_owner->notify_link(e, this);
@@ -106,7 +108,7 @@ public:
 
     void notify_data_change(BaseDataContainer* ) override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
 
-    void notify_data_deleted(BaseDataContainer* ) override	{ disconnect(); }
+    void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
 };
 
 template<class T>
@@ -142,6 +144,12 @@ public:
     inline bool canConnect(BaseDataContainer * l) {
         return utils::canCast<T>(l->getTypeInfo());
     }
+
+	virtual void dataDeleted() override final
+	{
+		m_link = NULL;
+		notify_task(BaseLinkContainer::DISCONNECTION);
+	}
 
     void connect(BaseDataContainer * l) override {
         disconnect();
@@ -190,13 +198,17 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data_change(BaseDataContainer* ) override {
+
+
+
+	void notify_data_change(BaseDataContainer* ) override {
         m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
-    void notify_data_deleted(BaseDataContainer* ) override	{
-        disconnect();
+    void notify_data_deleted(BaseDataContainer* l ) override	{
+		dataDeleted();
     }
+
 };
 
 template<class T>
@@ -229,6 +241,12 @@ public:
             notify_task(BaseLinkContainer::CONNECTION);
         }
     }
+
+	virtual void dataDeleted() override final
+	{
+		m_link = NULL;
+		notify_task(BaseLinkContainer::DISCONNECTION);
+	}
 
     void disconnect() override {
         if (m_link) {
@@ -272,7 +290,7 @@ public:
     }
 
     void notify_data_deleted(BaseDataContainer* ) override {
-        disconnect();
+		dataDeleted();
     }
 
 protected:
@@ -334,6 +352,12 @@ public:
             notify_task(BaseLinkContainer::DISCONNECTION);
         }
     }
+
+	virtual void dataDeleted() override final
+	{
+		m_link = NULL;
+		notify_task(BaseLinkContainer::DISCONNECTION);
+	}
 
     bool isConnected() override {
         return m_link != NULL;
