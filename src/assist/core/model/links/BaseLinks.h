@@ -205,7 +205,7 @@ public:
         m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
     }
 
-    void notify_data_deleted(BaseDataContainer* l ) override	{
+    void notify_data_deleted(BaseDataContainer* ) override	{
 		dataDeleted();
     }
 
