@@ -95,5 +95,13 @@ public:
         return e == BaseLinkContainer::Task_Event::MODIFICATION;
     }
 };
+//This task policy will execute as soon as all required connection are
+class TaskPolicy_OnConnectionAndModification : public TaskPolicy {
+public:
+
+    bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
+        return (e == BaseLinkContainer::Task_Event::MODIFICATION)||(e == BaseLinkContainer::Task_Event::CONNECTION);
+    }
+};
 
 }
