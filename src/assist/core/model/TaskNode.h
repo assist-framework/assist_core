@@ -60,6 +60,16 @@ public:
                 return addPolicy(std::shared_ptr<TaskPolicy>(new P(args...)));
             }
 
+            template<class P>
+            SPtr & addPolicy(){
+                return addPolicy(std::shared_ptr<TaskPolicy>(new P()));
+            }
+
+            template<class P>
+            SPtr & addPolicy(const std::list<BaseLink*> & list){
+                return addPolicy(std::shared_ptr<TaskPolicy>(new P(list)));
+            }
+
             SPtr & addPolicy(std::shared_ptr<TaskPolicy> sptr){
                 get()->m_policy.push_back(sptr);
                 sptr->setup(*this);//this is to add new dependencies in the task

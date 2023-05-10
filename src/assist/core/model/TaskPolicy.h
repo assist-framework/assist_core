@@ -22,6 +22,7 @@ using TaskPolicy=TaskNode::LocalTask::SPtr::TaskPolicy;
 //This task policy will execute as soon as all required connection are
 class TaskPolicy_Required : public TaskPolicy {
 public:
+
     TaskPolicy_Required(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);

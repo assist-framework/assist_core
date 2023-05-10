@@ -277,6 +277,12 @@ public:
         return m;
     }
 
+    Mat<L,C,real> inverse() {
+        Mat<L,C,real> res;
+        invertMatrix(res,*this);
+        return res;
+    }
+
     /// Transpose the square matrix.
     void transpose()
     {
@@ -785,5 +791,8 @@ typedef core::Mat<4,4,double> Mat4x4d;
 typedef core::Mat<3,4,SReal> Mat3x4;
 typedef core::Mat<3,4,SReal> Mat3x4d;
 typedef core::Mat<4,3,SReal> Mat4x3;
+typedef core::Mat<6,6,double> Mat6x6;
+typedef core::Mat<12,12,double> Mat12x12;
+typedef core::Mat<6,12,double> Mat6x12;
 
 }
