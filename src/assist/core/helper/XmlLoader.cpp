@@ -89,6 +89,8 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
             }
 
             core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
+            if (e->Attribute("id")) dataNode->setId(e->Attribute("id"));
+            else dataNode->setId(dataNode->getName());
 
             if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
             {
@@ -115,7 +117,10 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-            core::BaseNode * obj = ctx->createObject(&arg);
+            core::TaskNode * obj = ctx->createTask(&arg);
+            if (e->Attribute("id")) obj->setId(e->Attribute("id"));
+            else obj->setId(obj->getName());
+
             if (obj == NULL)
             {
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
@@ -360,6 +365,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 		if(object->saveValue())
         	component.SetAttribute("value",object->getValueString());
 
+        component.SetAttribute("id",object->getId());
 
         node.InsertEndChild(component);
     }
@@ -375,6 +381,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             component.SetAttribute(d->getName(), d->getValueString());
         }
 
+        component.SetAttribute("id",object->getId());
 
 
         //Do input links
@@ -394,12 +401,14 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
-                else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataLinkContainerPtr->getOwner()->getName() + "." + dataLinkContainerPtr->getName());
-                else
+                    inputLink.SetAttribute("linked",dataNodePtr->getId());
+                else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink.SetAttribute("pin",dataLinkInOutPtr->getName());
+                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink.SetAttribute("pin",dataLinkContainerPtr->getName());
+                } else
                     inputLink.SetAttribute("linked","~");
             }
             component.InsertEndChild(inputLink);
@@ -420,7 +429,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             {
                 BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked());
                 if( dataNodePtr)
-                    inputLink.SetAttribute("linked",dataNodePtr->getName());
+                    inputLink.SetAttribute("linked",dataNodePtr->getId());
                 else
                     inputLink.SetAttribute("linked","~");
 
@@ -445,15 +454,17 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
-                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataNodePtr->getName());
-                else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getName() + "." + dataLinkInOutPtr->getName());
-                else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("linked",dataLinkContainerPtr->getOwner()->getName() + "." + dataLinkContainerPtr->getName());
-                else
+                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataNodePtr->getId());
+                } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink.SetAttribute("pin",dataLinkInOutPtr->getName());
+                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+                    inputLink.SetAttribute("linked",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink.SetAttribute("pin",dataLinkContainerPtr->getName());
+                } else {
                     inputLink.SetAttribute("linked","~");
-
+                }
             }
             component.InsertEndChild(inputLink);
         }
@@ -461,34 +472,44 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 		//Do signalIn links
         for (auto itd=object->getSignal().cbegin();itd!=object->getSignal().cend();itd++) {
 			auto d = (*itd);
-            TiXmlElement sigInputLink("Signal");
 
-			sigInputLink.SetAttribute("name", d->getName());
 
-			if(!(d->getLinked().size()))
-			{
-				sigInputLink.SetAttribute("linked","~");
-			}
-			else
-			{
-				std::stringstream linked;
-				unsigned id = 0;
+//			if(!(d->getLinked().size()))
+//			{
+//				sigInputLink.SetAttribute("linked","~");
+//			}
+//			else
+//			{
+//				std::stringstream linked;
+//				unsigned id = 0;
                 for(BaseDataContainer* sig : d->getLinked())
 				{
+                    TiXmlElement sigInputLink("Signal");
+                    sigInputLink.SetAttribute("name", d->getName());
                     if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                        linked << dc->getOwner()->getName() << '.' << sig->getName();
-                    } else {
-                        linked << sig->getName();
+                        sigInputLink.SetAttribute("linked",dc->getOwner()->getId());
+                        sigInputLink.SetAttribute("pin",sig->getName());
+                    } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
+                        sigInputLink.SetAttribute("linked",dc->getId());
                     }
 
-					if(id < d->getLinked().size()-1)
-						linked<<", ";
-					++id;
-				}
-				sigInputLink.SetAttribute("linked",linked.str());
 
-			}
-			component.InsertEndChild(sigInputLink);
+                    component.InsertEndChild(sigInputLink);
+
+//                    if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+//                        linked << dc->getOwner()->getId() << '.' << sig->getName();
+//                    } else {
+//                        linked << sig->getName();
+//                    }
+
+//					if(id < d->getLinked().size()-1)
+//						linked<<", ";
+//					++id;
+				}
+//				sigInputLink.SetAttribute("linked",linked.str());
+
+//			}
+
 		}
 
         node.InsertEndChild(component);
