@@ -33,7 +33,7 @@ public:
 
     bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
-            if(! (*it)->isConnected()) return false;
+            if(! (*it)->isConnectedToData()) return false;
         }
         return true;
     }
@@ -56,7 +56,7 @@ public:
     bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
         for (auto it=m_task->getNode()->getInputLinks().cbegin();it!=m_task->getNode()->getInputLinks().cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
-            if(dataLink && !(dataLink->isConnected())) return false;
+            if(dataLink && !(dataLink->isConnectedToData())) return false;
         }
         return true;
     }
@@ -103,6 +103,24 @@ public:
     bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
         return (e == BaseLinkContainer::Task_Event::MODIFICATION)||(e == BaseLinkContainer::Task_Event::CONNECTION);
     }
+};
+
+
+
+//This task policy will execute as soon as all required connection are
+class TaskPolicy_Function: public TaskPolicy {
+public:
+
+    TaskPolicy_Function(std::function<bool()> f)
+    : m_function(f) {}
+
+    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+        return m_function();
+    }
+
+
+private:
+    std::function<bool()> m_function;
 };
 
 }

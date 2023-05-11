@@ -74,7 +74,10 @@ public:
 
     virtual ~BaseDataLink() = default;
 
-    virtual bool isConnected() = 0;
+    virtual bool isConnected() const = 0;
+
+    //test is the link is actually linked to a real data. This is usefull for inout that may be connected to another inout but not yet to a data
+    virtual bool isConnectedToData() const = 0;
 
     virtual bool canConnect(BaseDataContainer * l) = 0;
 
@@ -110,6 +113,58 @@ public:
 
     void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
 };
+
+class BaseDataLinkOut : public BaseDataLink, public DataListener {
+public:
+
+    BaseDataLinkOut(const BaseLink::InitLink & init)
+    : BaseDataLink(init) {}
+
+//    const std::string & getName() const override { return m_name; }
+
+    virtual ~BaseDataLinkOut() {
+        m_owner->unregisterOutputLink(this);
+    }
+
+    void notify_data_change(BaseDataContainer* ) override {
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+    }
+
+    void notify_data_deleted(BaseDataContainer* ) override	{
+        dataDeleted();
+    }
+
+};
+
+class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
+public:
+
+    BaseDataLinkInOut(const BaseLink::InitLink & init)
+    : BaseDataLink(init) {}
+
+    const std::string & getName() const { return m_name; }
+
+    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
+
+    void notify_data_change(BaseDataContainer* ) override {
+        notify_task(BaseLinkContainer::MODIFICATION);
+    }
+
+    void notify_data_deleted(BaseDataContainer* ) override {
+        dataDeleted();
+    }
+
+protected:
+    void notify_task(BaseLinkContainer::Task_Event e) {
+        m_owner->notify_link(e, this);
+        this->notify_listeners();
+    }
+
+};
+
+
+
+
 
 template<class T>
 class DataLinkIn : public BaseDataLinkIn {
@@ -170,7 +225,15 @@ public:
         }
     }
 
-    inline bool isConnected() override { return m_link != NULL; }
+    inline bool isConnected() const override { return m_link != NULL; }
+
+    bool isConnectedToData() const override {
+        if (m_link == NULL) return false;
+        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
+            return data->isConnectedToData();
+        }
+        return true;
+    }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -186,30 +249,7 @@ private:
     BaseDataContainer * m_link;
 };
 
-class BaseDataLinkOut : public BaseDataLink, public DataListener {
-public:
 
-    BaseDataLinkOut(const BaseLink::InitLink & init)
-    : BaseDataLink(init) {}
-
-//    const std::string & getName() const override { return m_name; }
-
-    virtual ~BaseDataLinkOut() {
-        m_owner->unregisterOutputLink(this);
-    }
-
-
-
-
-	void notify_data_change(BaseDataContainer* ) override {
-        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
-    }
-
-    void notify_data_deleted(BaseDataContainer* ) override	{
-		dataDeleted();
-    }
-
-};
 
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
@@ -257,8 +297,12 @@ public:
         }
     }
 
-    bool isConnected() override {
+    bool isConnected() const override {
         return m_link != NULL;
+    }
+
+    bool isConnectedToData() const override {
+        return isConnected();
     }
 
     inline BaseDataContainer * getLinked() const { return m_link; }
@@ -274,32 +318,6 @@ private:
 };
 
 
-
-class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
-public:
-
-    BaseDataLinkInOut(const BaseLink::InitLink & init)
-    : BaseDataLink(init) {}
-
-    const std::string & getName() const { return m_name; }
-
-    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
-
-    void notify_data_change(BaseDataContainer* ) override {
-        notify_task(BaseLinkContainer::MODIFICATION);
-    }
-
-    void notify_data_deleted(BaseDataContainer* ) override {
-		dataDeleted();
-    }
-
-protected:
-    void notify_task(BaseLinkContainer::Task_Event e) {
-        m_owner->notify_link(e, this);
-        this->notify_listeners();
-    }
-
-};
 
 
 template<class T>
@@ -333,6 +351,7 @@ public:
         if (m_link) {
             m_link->addListener(this);
             notify_task(BaseLinkContainer::CONNECTION);
+            notify_listeners();
         }
     }
 
@@ -359,8 +378,16 @@ public:
 		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
-    bool isConnected() override {
+    bool isConnected() const override {
         return m_link != NULL;
+    }
+
+    bool isConnectedToData() const override {
+        if (m_link == NULL) return false;
+        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
+            return data->isConnectedToData();
+        }
+        return true;
     }
 
     inline BaseDataContainer* getLinked() const {
