@@ -381,13 +381,8 @@ public:
 		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
-<<<<<<< HEAD
     bool isConnected() const override {
         return m_link != NULL;
-=======
-    bool isConnected() override {
-        return getSourceData() != NULL;
->>>>>>> refs/remotes/origin/master
     }
 
     bool isConnectedToData() const override {
