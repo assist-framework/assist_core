@@ -347,6 +347,8 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(R));
     }
 
+    size_t getId() const override { return BaseNode::getId();}
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
@@ -376,7 +378,6 @@ protected:
             (*it)->getInputs().erase(l);
         }
     }
-
 
 private:
     inline void erase_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {

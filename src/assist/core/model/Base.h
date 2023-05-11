@@ -76,6 +76,8 @@ public:
     virtual void unregisterOutputData(BaseDataLinkContainer * l) = 0;
 
     virtual void unregisterSignal(Signal * l) = 0;
+
+    virtual size_t getId() const = 0;
 };
 
 class DataListener {
@@ -433,7 +435,7 @@ class BaseNode : public ParametricObject {
     friend class ObjectFactory;
 
 public:
-    BaseNode() = default;
+    BaseNode() : m_id(((size_t) this)) {}
 
     virtual ~BaseNode() = default;
 
@@ -449,11 +451,14 @@ public:
 
     virtual BaseNode * duplicateToContext() const;
 
+    inline size_t getId() const { return m_id;}
+
+    inline void setId(size_t s) { m_id = s;}
 
 private:
     std::string m_className;
     std::string m_templateName;
-
+    size_t m_id;
 };
 
 class BaseDataNode : public BaseNode, virtual public BaseDataContainer {

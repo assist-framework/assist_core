@@ -103,6 +103,27 @@ public:
 		}
     }
 
+    BaseDataNode * getData(size_t id) {
+        for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
+            if ((*it)->getId() == id) return *it;
+        }
+        return NULL;
+    }
+
+    TaskNode * getTask(size_t id) {
+        for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
+            if ((*it)->getId() == id) return *it;
+        }
+        return NULL;
+    }
+
+    BaseNode * getObject(size_t id) {
+        BaseNode * res;
+        if ((res = getData(id))) return res;
+        else if ((res = getTask(id))) return res;
+        return NULL;
+    }
+
 private:
     Context()
     : m_internalDatas(this) {}

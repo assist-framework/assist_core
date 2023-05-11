@@ -40,6 +40,7 @@ public:
     virtual std::string getHelp() const = 0;
 
     virtual BaseLinkContainer * getOwner() const = 0;
+
 };
 
 //this class is to add the init constructor for dataout
