@@ -37,11 +37,11 @@ std::string decodeTemplateName(std::string realname) {
     return "";
 }
 
-void load_link_with_id(TiXmlElement * l,TaskNode * task,Context * ctx) {
+void load_link_with_task_id(TiXmlElement * l,TaskNode * task,Context * ctx) {
     size_t linked_id;
-    std::stringstream ss(l->Attribute("node_id"));
+    std::stringstream ss(l->Attribute("task_id"));
     ss>>linked_id;
-    BaseNode * linked = ctx->getObject(linked_id);
+    TaskNode * linked = ctx->getTask(linked_id);
 
     if (linked==NULL) {
         std::cerr << "Cannot find object with id = " << l->Attribute("node_id") << std::endl;
@@ -49,66 +49,64 @@ void load_link_with_id(TiXmlElement * l,TaskNode * task,Context * ctx) {
     }
 
     if (BaseDataLinkIn* dataLinkIn =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks())) { //If it is an input link
-        if (core::TaskNode* taskTo = dynamic_cast<core::TaskNode*>(linked)) {
-            if (l->Attribute("pin")) {
-                BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(l->Attribute("pin"),taskTo->getInOutputLinks());
-                BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(l->Attribute("pin"),taskTo->getOutputData());
-
-                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
-                else if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To)) dataLinkIn->connect(dataContainerOut_To);
-                else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("pin") << std::endl;
-            } else {
-                std::cerr << "Cannot connect " << dataLinkIn->getName() << " to task without pin attribute " << std::endl;
-            }
-        } else if (core::BaseDataNode* dataNode = dynamic_cast<core::BaseDataNode*>(linked)){ //If the linked node is a data
-            if (dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
-            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to data " << dataNode->getName() << std::endl;
+        if (l->Attribute("link_inout")) {
+            BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(l->Attribute("link_inout"),linked->getInOutputLinks());
+            if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
+            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_inout") << std::endl;
+        } else if (l->Attribute("link_out")) {
+            BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(l->Attribute("link_out"),linked->getOutputData());
+            if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To)) dataLinkIn->connect(dataContainerOut_To);
+            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_out") << std::endl;
         } else {
-            std::cerr << "Cannot cast the object " << linked->getName() << std::endl;
+            std::cerr << "Cannot connect " << dataLinkIn->getName() << " to task without link_inout or link_out attribute " << std::endl;
         }
-    } else if(BaseDataLinkOut* dataLinkOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks())) { //If it is an output link
-        if (core::BaseDataNode* dataNode = dynamic_cast<core::BaseDataNode*>(linked)){ //If the linked node is a data
-            if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
-            else std::cerr << "Cannot connect " << dataLinkOut->getName() << " to data " << dataNode->getName() << std::endl;
+    } else if(BaseDataLinkInOut* dataLinkInOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks())) {//If it is an inout link
+        if (l->Attribute("link_inout")) {
+            BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(l->Attribute("link_inout"),linked->getInOutputLinks());
+            if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
+            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_inout") << std::endl;
+        } else if (l->Attribute("link_out")) {
+            BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(l->Attribute("link_out"),linked->getOutputData());
+            if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To)) dataLinkInOut->connect(dataContainerOut_To);
+            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_out") << std::endl;
         } else {
-            std::cerr << "The object is not a data" << std::endl;
-        }
-    }
-    else if(BaseDataLinkInOut* dataLinkInOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks())) {//If it is an inout link
-        if (core::TaskNode* taskTo = dynamic_cast<core::TaskNode*>(linked)) {
-            if (l->Attribute("pin")) {
-                BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(l->Attribute("pin"),taskTo->getInOutputLinks());
-                BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(l->Attribute("pin"),taskTo->getOutputData());
-
-                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
-                else if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To)) dataLinkInOut->connect(dataContainerOut_To);
-                else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("pin") << std::endl;
-            } else {
-                std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to task without pin attribute " << std::endl;
-            }
-        } else if (core::BaseDataNode* dataNode = dynamic_cast<core::BaseDataNode*>(linked)){ //If the linked node is a data
-            if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
-            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot cast the object " << linked->getName() << std::endl;
+            std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to task without link_inout or link_out attribute " << std::endl;
         }
     } else if(Signal* signal =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getSignal())) {
-        if (core::TaskNode* taskTo = dynamic_cast<core::TaskNode*>(linked)) {
-            if (l->Attribute("pin")) {
-                BaseDataContainer  * data_Out = core::utils::getObjectFromName(l->Attribute("pin"),taskTo->getOutputData());
-                if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
-                else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("pin") << std::endl;
-            } else {
-                std::cerr << "Cannot connect " << signal->getName() << " to task without pin attribute " << std::endl;
-            }
-        } else if (core::BaseDataNode* dataNode = dynamic_cast<core::BaseDataNode*>(linked)){ //If the linked node is a data
-            if (dataNode && signal->canConnect(dataNode)) signal->connect(dataNode);
-            else std::cerr << "Cannot connect " << signal->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot cast the object " << linked->getName() << std::endl;
-        }
+        if (l->Attribute("link_out")) {
+            BaseDataContainer  * data_Out = core::utils::getObjectFromName(l->Attribute("link_out"),linked->getOutputData());
+            if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
+            else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_out") << std::endl;
+        } else std::cerr << "Cannot connect " << signal->getName() << " to task without link_out attribute " << std::endl;
     }
 }
+
+void load_link_with_data_id(TiXmlElement * l,TaskNode * task,Context * ctx) {
+    size_t linked_id;
+    std::stringstream ss(l->Attribute("data_id"));
+    ss>>linked_id;
+    BaseDataNode * dataNode = ctx->getData(linked_id);
+
+    if (dataNode==NULL) {
+        std::cerr << "Cannot find object with id = " << l->Attribute("node_id") << std::endl;
+        return;
+    }
+
+    if (BaseDataLinkIn* dataLinkIn =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInputLinks())) { //If it is an input link
+        if (dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
+        else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to data " << dataNode->getName() << std::endl;
+    } else if(BaseDataLinkOut* dataLinkOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getOutputLinks())) { //If it is an output link
+        if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
+        else std::cerr << "Cannot connect " << dataLinkOut->getName() << " to data " << dataNode->getName() << std::endl;
+    } else if(BaseDataLinkInOut* dataLinkInOut =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getInOutputLinks())) {//If it is an inout link
+        if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
+        else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to data " << dataNode->getName() << std::endl;
+    } else if(Signal* signal =  core::utils::getObjectFromName(std::string( l->Attribute("name")),task->getSignal())) {
+        if (dataNode && signal->canConnect(dataNode)) signal->connect(dataNode);
+        else std::cerr << "Cannot connect " << signal->getName() << " to data " << dataNode->getName() << std::endl;
+    }
+}
+
 
 void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
     std::cerr << "Warning use linked as key word (no id) resave your scene, soon, it will not be supported. " << std::endl;
@@ -325,8 +323,10 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
         {
             for (TiXmlElement * l = e->FirstChildElement(); l != NULL; l = l->NextSiblingElement())
             {
-                if (l->Attribute("node_id")) {
-                    load_link_with_id(l,task,ctx);
+                if (l->Attribute("task_id")) {
+                    load_link_with_task_id(l,task,ctx);
+                } else if (l->Attribute("data_id")) {
+                    load_link_with_data_id(l,task,ctx);
                 } else if (l->Attribute("linked")) {
                     load_link_with_link(l,task,ctx);
                 }
@@ -486,12 +486,10 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
         for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
             auto d = (*itd);
-
             component.SetAttribute(d->getName(), d->getValueString());
         }
 
         component.SetAttribute("id",object->getId());
-
 
         //Do input links
         for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
@@ -505,16 +503,18 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataNodePtr->getId());
+                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
+                    component.InsertEndChild(inputLink);
                 } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataLinkInOutPtr->getOwner()->getId());
-                    inputLink.SetAttribute("pin",dataLinkInOutPtr->getName());
+                    inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
+                    component.InsertEndChild(inputLink);
                 } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataLinkContainerPtr->getOwner()->getId());
-                    inputLink.SetAttribute("pin",dataLinkContainerPtr->getName());
+                    inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
+                    component.InsertEndChild(inputLink);
                 }
             }
-            component.InsertEndChild(inputLink);
         }
 
         //Do output links
@@ -526,10 +526,10 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
             if(d->isConnected()) {
                 if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
-                    inputLink.SetAttribute("node_id",dataNodePtr->getId());
+                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
+                    component.InsertEndChild(inputLink);
                 }
             }
-            component.InsertEndChild(inputLink);
         }
 
 
@@ -545,16 +545,19 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataNodePtr->getId());
+                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
+                    component.InsertEndChild(inputLink);
                 } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataLinkInOutPtr->getOwner()->getId());
-                    inputLink.SetAttribute("pin",dataLinkInOutPtr->getName());
+                    inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
+                    component.InsertEndChild(inputLink);
                 } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("node_id",dataLinkContainerPtr->getOwner()->getId());
-                    inputLink.SetAttribute("pin",dataLinkContainerPtr->getName());
+                    inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
+                    component.InsertEndChild(inputLink);
                 }
+
             }
-            component.InsertEndChild(inputLink);
         }
 
 		//Do signalIn links
@@ -566,13 +569,14 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
                 TiXmlElement sigInputLink("Signal");
                 sigInputLink.SetAttribute("name", d->getName());
                 if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    sigInputLink.SetAttribute("linked",dc->getOwner()->getId());
-                    sigInputLink.SetAttribute("pin",sig->getName());
+                    sigInputLink.SetAttribute("task_id",dc->getOwner()->getId());
+                    sigInputLink.SetAttribute("link_out",sig->getName());
+                    component.InsertEndChild(sigInputLink);
                 } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    sigInputLink.SetAttribute("linked",dc->getId());
+                    sigInputLink.SetAttribute("data_id",dc->getId());
+                    component.InsertEndChild(sigInputLink);
                 }
 
-                component.InsertEndChild(sigInputLink);
             }
         }
 
