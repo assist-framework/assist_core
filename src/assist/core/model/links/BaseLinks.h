@@ -42,7 +42,10 @@ public:
     , m_owner(init.m_owner)
     , m_internalData(this) {}
 
-    const std::string & getName() const { return m_name; }
+	virtual ~BaseLink() = default;
+
+
+	const std::string & getName() const { return m_name; }
 
     void setName(const char * n) { m_name = std::string(n); }
 
