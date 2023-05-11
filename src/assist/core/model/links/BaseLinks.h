@@ -42,7 +42,10 @@ public:
     , m_owner(init.m_owner)
     , m_internalData(this) {}
 
-    const std::string & getName() const { return m_name; }
+	virtual ~BaseLink() = default;
+
+
+	const std::string & getName() const { return m_name; }
 
     void setName(const char * n) { m_name = std::string(n); }
 
@@ -378,8 +381,13 @@ public:
 		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
+<<<<<<< HEAD
     bool isConnected() const override {
         return m_link != NULL;
+=======
+    bool isConnected() override {
+        return getSourceData() != NULL;
+>>>>>>> refs/remotes/origin/master
     }
 
     bool isConnectedToData() const override {
@@ -407,6 +415,15 @@ public:
     //we then provide access to the data but with a different API
     inline T & getEditingValue() {
         return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
+
+
+	inline BaseDataContainer*  getSourceData()
+	{
+		if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
+			return dlio->getSourceData();
+        else
+			return m_link;
     }
 
     inline const T & getValue() const {
