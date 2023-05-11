@@ -347,7 +347,7 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(R));
     }
 
-    const std::string & getId() const override { return BaseNode::getId();}
+    size_t getId() const override { return BaseNode::getId();}
 
 protected:
     std::stringstream stream;
