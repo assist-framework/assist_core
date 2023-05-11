@@ -92,8 +92,7 @@ public:
 
 	virtual void dataDeleted() = 0;
 
-protected:
-    inline void notify_task(BaseLinkContainer::Task_Event e) {
+    virtual void notify_task(BaseLinkContainer::Task_Event e) {
         m_owner->notify_link(e, this);
     }
 
@@ -137,6 +136,7 @@ public:
         dataDeleted();
     }
 
+
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
@@ -157,11 +157,17 @@ public:
         dataDeleted();
     }
 
-protected:
-    void notify_task(BaseLinkContainer::Task_Event e) {
+    virtual void notify_task(BaseLinkContainer::Task_Event e) override
+	{
         m_owner->notify_link(e, this);
-        this->notify_listeners();
-    }
+		for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
+		{
+			if(BaseDataLink* inol = dynamic_cast<BaseDataLink*>(*it))
+				inol->notify_task(e);
+			else
+				(*it)->notify_data_change(this);
+		}
+	}
 
 };
 
@@ -354,7 +360,7 @@ public:
         if (m_link) {
             m_link->addListener(this);
             notify_task(BaseLinkContainer::CONNECTION);
-            notify_listeners();
+//            notify_listeners();
         }
     }
 
