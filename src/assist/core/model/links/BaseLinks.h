@@ -360,7 +360,7 @@ public:
 	}
 
     bool isConnected() override {
-        return m_link != NULL;
+        return getSourceData() != NULL;
     }
 
     inline BaseDataContainer* getLinked() const {
@@ -380,6 +380,15 @@ public:
     //we then provide access to the data but with a different API
     inline T & getEditingValue() {
         return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
+
+
+	inline BaseDataContainer*  getSourceData()
+	{
+		if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
+			return dlio->getSourceData();
+        else
+			return m_link;
     }
 
     inline const T & getValue() const {
