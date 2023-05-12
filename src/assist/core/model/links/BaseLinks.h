@@ -218,6 +218,8 @@ public:
     void connect(BaseDataContainer * l) override {
         disconnect();
 
+        if (!canConnect(l)) return;
+
         m_link = l;
 
         if (m_link) {
@@ -356,7 +358,8 @@ public:
 
     DataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLinkInOut(init)
-    , m_link(NULL) {
+    , m_link(NULL)
+    , m_caster(CanCast::create(typeid(T))) {
         init.m_owner->registerInOutputLink(this);
     }
 
@@ -369,12 +372,13 @@ public:
 
     bool canConnect(BaseDataContainer * l) override {
         if (l==this) return false;
-
-        return utils::canCast<T>(l->getTypeInfo());
+        return m_caster->canCast(l->getTypeInfo());
     }
 
     void connect(BaseDataContainer * l) override {
         disconnect();
+
+        if (!canConnect(l)) return;
 
         m_link = l;
 
@@ -420,6 +424,10 @@ public:
         return true;
     }
 
+    T & edit() {
+        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
+
     inline BaseDataContainer* getLinked() const {
         return m_link;
     }
@@ -458,6 +466,7 @@ public:
 
 private:
     BaseDataContainer* m_link;
+    CanCast::UPtr m_caster;
 };
 
 
