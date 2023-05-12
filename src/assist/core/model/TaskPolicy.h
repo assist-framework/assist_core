@@ -127,10 +127,11 @@ private:
 class TaskPolicy_OneModificationEach : public TaskPolicy {
 public:
 
-    TaskPolicy_OneModificationEach(const std::list<BaseDataLink*> & l) {
+    TaskPolicy_OneModificationEach(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            auto link = *it;
-            m_link_required[link] = link->getNumberOfModification();
+            BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
+            if (dataLink) addInput(dataLink);//link->getNumberOfModification();
+            else std::cerr << "Cannot add link " << (*it)->getName() << " in TaskPolicy_Required as it is not a datalink" << std::endl;
         }
     }
 

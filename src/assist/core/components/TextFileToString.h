@@ -18,7 +18,7 @@ public:
     : d_texfile(initLink(&d_texfile,"texfile","Signal To trigger"))
     , d_string(initData(&d_string,"script","Script data")) {
         installTask({&d_texfile}, std::bind(&TextFileToString::execute,this))
-        .addPolicy<core::TaskPolicy_Required>(std::list<core::BaseLink*>{&d_texfile});
+        .addPolicy<core::TaskPolicy_Required>({&d_texfile});
     }
 
     void execute() {
