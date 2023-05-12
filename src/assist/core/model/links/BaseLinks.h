@@ -96,6 +96,7 @@ public:
         m_owner->notify_link(e, this);
     }
 
+    virtual long getNumberOfModification() const = 0;
 
 };
 
@@ -136,7 +137,6 @@ public:
         dataDeleted();
     }
 
-
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
@@ -168,7 +168,6 @@ public:
 				(*it)->notify_data_change(this);
 		}
 	}
-
 };
 
 
@@ -198,7 +197,7 @@ public:
         //nothing to do the value will never be saved here
     }
 
-    long getNumberOfModification() const {
+    long getNumberOfModification() const override {
         if (m_link) return m_link->getNumberOfModification();
         return 0;
     }
@@ -322,6 +321,11 @@ public:
         return m_link;
     }
 
+    long getNumberOfModification() const override {
+        if (m_link) return m_link->getNumberOfModification();
+        return 0;
+    }
+
 private:
     DataNode<T>* m_link;
 };
@@ -441,7 +445,7 @@ public:
 ////		beginEdit() = v;
 //    }
 
-    inline long getNumberOfModification() const {
+    long getNumberOfModification() const override {
         if (m_link) return m_link->getNumberOfModification();
         return 0;
     }

@@ -33,7 +33,7 @@ private:
 public:
 
     class LocalTask {
-    friend class TaskNode;
+        friend class TaskNode;
     public:
     //    typedef std::shared_ptr<LocalTask> SPtr;
         class SPtr : public std::shared_ptr<LocalTask> {
@@ -113,9 +113,13 @@ public:
             helper::AdvancedTimer::stepEnd(task_name);
         }
 
-        std::set<BaseLink*> & getInputs() {
-            return m_link_input;
-        }
+//        const std::set<BaseLink*> & getInputs() const {
+//            return m_link_input;
+//        }
+
+//        inline void removeInput(BaseLink* l) {
+//            m_link_input.erase(l);
+//        }
 
         TaskNode * getNode() { return m_owner;}
 
@@ -356,11 +360,11 @@ protected:
 
     void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
         push_task(task,m_execute_map[l]);
-        task->getInputs().insert(l);
+        task->m_link_input.insert(l);
     }
 
     void unregisterTaskLink(BaseLink* l, LocalTask::SPtr task) {
-        task->getInputs().erase(l);
+        task->m_link_input.erase(l);
 
         auto it_link=m_execute_map.find(l);
         if (it_link == m_execute_map.cend()) return;
@@ -375,7 +379,7 @@ protected:
 
         std::vector<LocalTask::SPtr> & tasks = it_link->second;
         for (auto it=tasks.begin();it!=tasks.end();it++) {
-            (*it)->getInputs().erase(l);
+            (*it)->m_link_input.erase(l);
         }
     }
 

@@ -38,11 +38,13 @@ public:
         return true;
     }
 
-//    void setup(TaskNode::LocalTask::SPtr task) override {
-//        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
-//            task.registerInput(*it);
-//        }
-//    }
+    void addInput(BaseDataLink * l) {
+        m_link_required.insert(l);
+    }
+
+    void removeInput(BaseDataLink * l) {
+        m_link_required.erase(l);
+    }
 
 private:
     std::set<BaseDataLink*> m_link_required;
@@ -105,8 +107,6 @@ public:
     }
 };
 
-
-
 //This task policy will execute as soon as all required connection are
 class TaskPolicy_Function: public TaskPolicy {
 public:
@@ -121,6 +121,46 @@ public:
 
 private:
     std::function<bool()> m_function;
+};
+
+//This task policy will execute as soon as all required connection are
+class TaskPolicy_OneModificationEach : public TaskPolicy {
+public:
+
+    TaskPolicy_OneModificationEach(const std::list<BaseDataLink*> & l) {
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+            auto link = *it;
+            m_link_required[link] = link->getNumberOfModification();
+        }
+    }
+
+    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+
+        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
+            BaseDataLink* link = it->first;
+
+            if(link->getNumberOfModification() == it->second) {
+                return false;
+            }
+        }
+
+        for (auto it=m_link_required.begin();it!=m_link_required.end();it++) {
+            it->second = it->first->getNumberOfModification();
+        }
+        return true;
+    }
+
+    inline void addInput(BaseDataLink * l) {
+        m_link_required[l] = l->getNumberOfModification();
+    }
+
+    inline void removeInput(BaseDataLink * l) {
+        m_link_required.erase(l);
+    }
+
+private:
+    std::map<BaseDataLink*,long> m_link_required;
+
 };
 
 }
