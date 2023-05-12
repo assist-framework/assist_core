@@ -211,8 +211,8 @@ public:
 
 	virtual void dataDeleted() override final
 	{
+        notify_task(BaseLinkContainer::DISCONNECTION);
 		m_link = NULL;
-		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
     void connect(BaseDataContainer * l) override {
@@ -231,8 +231,8 @@ public:
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
-            m_link = NULL;
             notify_task(BaseLinkContainer::DISCONNECTION);
+            m_link = NULL;
         }
     }
 
@@ -297,16 +297,16 @@ public:
 
 	virtual void dataDeleted() override final
 	{
+        notify_task(BaseLinkContainer::DISCONNECTION);
 		m_link = NULL;
-		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
             m_link->delWriter(this);
-            m_link = NULL;
             notify_task(BaseLinkContainer::DISCONNECTION);
+            m_link = NULL;
         }
     }
 
@@ -401,15 +401,15 @@ public:
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
-            m_link = NULL;
             notify_task(BaseLinkContainer::DISCONNECTION);
+            m_link = NULL;
         }
     }
 
 	virtual void dataDeleted() override final
 	{
+        notify_task(BaseLinkContainer::DISCONNECTION);
 		m_link = NULL;
-		notify_task(BaseLinkContainer::DISCONNECTION);
 	}
 
     bool isConnected() const override {
