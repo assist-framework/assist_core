@@ -100,7 +100,7 @@ CanCast::UPtr CanCast::create(const std::type_info & p) {
     if (abi_type) caster = CanCast::UPtr(new CanCast_abi(abi_type));
     else caster = CanCast::UPtr(new CanCast_default(info));
 
-    return std::move(caster);
+    return caster;
 }
 
 }
