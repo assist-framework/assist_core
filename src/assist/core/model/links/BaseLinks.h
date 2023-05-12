@@ -424,21 +424,10 @@ public:
         return m_link;
     }
 
-    DataLinkInOut<T>* operator->() {
-        return this;
-    }
-
     virtual void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
         else return NULL;
     }
-
-    //modification of data in in/out do not trigger any child as it is supposed to be initiated by the initial data
-    //we then provide access to the data but with a different API
-    inline T & getEditingValue() {
-        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
-    }
-
 
 	inline BaseDataContainer*  getSourceData()
 	{
