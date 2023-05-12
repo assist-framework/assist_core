@@ -179,7 +179,8 @@ class DataLinkIn : public BaseDataLinkIn {
 public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
-    , m_link(NULL) {
+    , m_link(NULL)
+    , m_caster(CanCast::create(typeid(T))) {
         init.m_owner->registerInputLink(this);
     }
 
@@ -205,7 +206,7 @@ public:
     inline BaseDataContainer * getLinked() const { return m_link; }
 
     inline bool canConnect(BaseDataContainer * l) {
-        return utils::canCast<T>(l->getTypeInfo());
+        return m_caster->canCast(l->getTypeInfo());
     }
 
 	virtual void dataDeleted() override final
@@ -245,8 +246,6 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    const DataLinkIn<T>* operator->() { return this; }
-
     virtual void * getValueVoid() { return m_link->getValueVoid(); }
 
     inline const T & getValue() const {
@@ -255,6 +254,7 @@ public:
 
 private:
     BaseDataContainer * m_link;
+    CanCast::UPtr m_caster;
 };
 
 
@@ -264,7 +264,8 @@ class DataLinkOut : public BaseDataLinkOut {
 public:
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
-    , m_link(NULL) {
+    , m_link(NULL)
+    , m_caster(CanCast::create(typeid(T))) {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -277,11 +278,13 @@ public:
     }
 
     bool canConnect(BaseDataContainer * l) {
-        return dynamic_cast<DataNode<T>*>(l);
+        return m_caster->canCast(l->getTypeInfo());
     }
 
     void connect(BaseDataContainer * l) override {
-        m_link = dynamic_cast<DataNode<T>*>(l);
+        if (!canConnect(l)) return;
+
+        m_link = l;
 
         if (m_link) {
             m_link->addListener(this);
@@ -317,8 +320,21 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    DataNode<T>* operator->() {
-        return m_link;
+    T & beginEdit() {
+        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
+
+    const T & getValue() const {
+        return *(reinterpret_cast<const T*>(m_link->getValueVoid()));
+    }
+
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+    void endEdit() {
+        return m_link->endEdit();
     }
 
     long getNumberOfModification() const override {
@@ -327,7 +343,8 @@ public:
     }
 
 private:
-    DataNode<T>* m_link;
+    BaseDataContainer * m_link;
+    CanCast::UPtr m_caster;
 };
 
 

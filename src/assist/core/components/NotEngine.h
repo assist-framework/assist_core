@@ -48,7 +48,7 @@ public:
 	virtual ~NotEngine() = default;
 
     void execute() {
-		d_output->setValue(!(d_input->getValue()));
+        d_output.setValue(!(d_input.getValue()));
 	}
 
     void test_data_out() {

@@ -49,9 +49,9 @@ public:
 
     bool saveValue() override { return d_saveValue.getValue(); }
 
-    void addWriter(DataLinkOut<T>* link ){ m_writer.insert(link); }
+    void addWriter(BaseDataLinkOut* link ) override { m_writer.insert(link); }
 
-    void delWriter(DataLinkOut<T>* link ) { m_writer.erase(link); }
+    void delWriter(BaseDataLinkOut* link ) override { m_writer.erase(link); }
 
     bool hasWriter() const override { return !m_writer.empty(); }
 
@@ -74,8 +74,7 @@ public:
 
 private:
     InternalDataContainer m_internalData;
-    std::set<DataLinkOut<T>*> m_writer;
-
+    std::set<BaseDataLinkOut*> m_writer;
 };
 
 

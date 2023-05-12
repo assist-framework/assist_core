@@ -87,6 +87,16 @@ public:
     virtual void notify_data_deleted(BaseDataContainer * d) = 0;
 };
 
+class CanCast {
+public:
+    typedef std::unique_ptr<CanCast> UPtr;
+
+    virtual bool canCast(const std::type_info &) = 0;
+
+    virtual bool isEq(const std::type_info & p) = 0;
+
+    static UPtr create(const std::type_info & p);
+};
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
@@ -119,11 +129,16 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
+    virtual void addWriter(BaseDataLinkOut * ) {}
+
+    virtual void delWriter(BaseDataLinkOut * ) {}
+
+    virtual void endEdit() {}
+
     inline void notify_listeners() {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
             (*it)->notify_data_change(this);
     }
-
 
 };
 
@@ -425,6 +440,7 @@ public:
 protected:
     T m_value;
     long m_modifications;
+
 };
 
 
