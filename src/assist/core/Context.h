@@ -124,6 +124,10 @@ public:
         return NULL;
     }
 
+    const std::type_info& getTypeInfo() const {
+        return typeid(Context);
+    }
+
 private:
     Context()
     : m_internalDatas(this) {}

@@ -33,7 +33,7 @@ public:
 };
 
 
-class InternalDataOwner {
+class InternalDataOwner : public virtual Base {
 public:
 
     virtual InternalDataContainer & internalData() = 0;

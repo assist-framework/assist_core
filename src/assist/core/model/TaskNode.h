@@ -353,6 +353,10 @@ public:
 
     size_t getId() const override { return BaseNode::getId();}
 
+    const std::type_info& getTypeInfo() const {
+        return typeid(*this);
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
