@@ -23,7 +23,6 @@ namespace assist::core {
 class BaseLink : public virtual Base, public virtual InternalDataOwner {
 public:
 
-
     class InitLink {
     public:
         const std::string m_name;
@@ -34,16 +33,10 @@ public:
         : m_name(name),  m_help(help), m_owner(o) {}
 	};
 
-//    BaseLink() {}
-
 	BaseLink(const InitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner)
-    , m_internalData(this) {}
-
-	virtual ~BaseLink() = default;
-
+    , m_owner(init.m_owner) {}
 
 	const std::string & getName() const { return m_name; }
 
@@ -51,20 +44,11 @@ public:
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
-    inline InternalDataContainer & internalData() { return m_internalData; }
-
-
 protected:
     std::string m_name;
     std::string m_help;
     BaseLinkContainer * m_owner;
-
-    InternalDataContainer m_internalData;
 };
-
-class BaseDataLinkIn;
-class BaseDataLinkOut;
-class BaseDataLinkInOut;
 
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
@@ -97,7 +81,6 @@ public:
     }
 
     virtual long getNumberOfModification() const = 0;
-
 };
 
 
@@ -106,13 +89,13 @@ public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
-    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
-
     const std::string & getName() const { return m_name; }
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data_change(BaseDataContainer* ) override { m_owner->notify_link(BaseLinkContainer::MODIFICATION, this); }
+    void notify_data_change(BaseDataContainer* ) override {
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+    }
 
     void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
 };
@@ -147,8 +130,6 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    inline InternalDataContainer & internalData() { return BaseLink::internalData(); }
-
     void notify_data_change(BaseDataContainer* ) override {
         notify_task(BaseLinkContainer::MODIFICATION);
     }
@@ -158,7 +139,7 @@ public:
     }
 
     virtual void notify_task(BaseLinkContainer::Task_Event e) override
-	{
+    {
         m_owner->notify_link(e, this);
 		for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
 		{
@@ -180,7 +161,8 @@ public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T))) {
+    , m_caster(CanCast::create(typeid(T)))
+    , m_internalData(this) {
         init.m_owner->registerInputLink(this);
     }
 
@@ -254,9 +236,12 @@ public:
         return (*reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
 private:
     BaseDataContainer * m_link;
     CanCast::UPtr m_caster;
+    InternalDataContainer m_internalData;
 };
 
 
@@ -267,7 +252,8 @@ public:
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T))) {
+    , m_caster(CanCast::create(typeid(T)))
+    , m_internalData(this) {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -344,9 +330,12 @@ public:
         return 0;
     }
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
 private:
     BaseDataContainer * m_link;
     CanCast::UPtr m_caster;
+    InternalDataContainer m_internalData;
 };
 
 
@@ -359,7 +348,8 @@ public:
     DataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T))) {
+    , m_caster(CanCast::create(typeid(T)))
+    , m_internalData(this) {
         init.m_owner->registerInOutputLink(this);
     }
 
@@ -464,9 +454,12 @@ public:
         return 0;
     }
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
 private:
     BaseDataContainer* m_link;
     CanCast::UPtr m_caster;
+    InternalDataContainer m_internalData;
 };
 
 

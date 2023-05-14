@@ -26,7 +26,8 @@ public:
 
     Signal(const BaseLink::InitLink & init)
     : BaseLink(init)
-    , m_last_data_change(NULL) {
+    , m_last_data_change(NULL)
+    , m_internalData(this) {
         init.m_owner->registerSignal(this);
     }
 
@@ -83,9 +84,11 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
+
 protected:
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
+    InternalDataContainer m_internalData;
 };
 
 }

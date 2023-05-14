@@ -18,79 +18,40 @@
 
 namespace assist::core {
 
-
-
-class BaseDataLinkContainer : public virtual BaseDataContainer {
+class BaseDataLinkContainer : public BaseLink, public virtual BaseDataContainer {
 public:
 
-    class InitData {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        BaseLinkContainer * m_owner;
+    BaseDataLinkContainer(const BaseLink::InitLink & init)
+    : BaseLink(init) {}
 
-        InitData(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : m_name(name)
-        , m_help(help)
-        , m_owner(o) {}
-    };
-
-    virtual const std::string & getName() const = 0;
-
-    virtual std::string getHelp() const = 0;
-
-    virtual BaseLinkContainer * getOwner() const = 0;
-
+    const std::string & getName() const { return BaseLink::getName(); }
 };
 
-//this class is to add the init constructor for dataout
 template<class T>
-class DataLinkContainer : public BaseDataLinkContainer {
+class DataOut : public BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
 public:
 
-    class TInitData : public BaseDataLinkContainer::InitData {
+    class InitData : public BaseLink::InitLink {
     public:
         T m_value;
 
-        TInitData(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : BaseDataLinkContainer::InitData(name,help,o)
+        InitData(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : InitLink(name,help,o)
         , m_value(v){}
 
-        TInitData(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : BaseDataLinkContainer::InitData(name,help,o) {}
+        InitData(const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : InitLink(name,help,o) {}
     };
 
-    DataLinkContainer(const InitData & init)
-    : m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_owner(init.m_owner) {}
-
-    const std::string & getName() const { return m_name; }
-
-    std::string getHelp() const { return m_help; }
-
-    BaseLinkContainer * getOwner() const { return m_owner; }
-
-private:
-    std::string m_name;
-    std::string m_help;
-    BaseLinkContainer * m_owner;
-};
-
-
-template<class T>
-class DataOut : public BaseTDataContainer<T>, public virtual DataLinkContainer<T> {
-public:
-
-    DataOut(const BaseDataLinkContainer::InitData & init)
-    : DataLinkContainer<T>(init)
+    DataOut(const BaseLink::InitLink & init)
+    : BaseDataLinkContainer(init)
     , BaseTDataContainer<T>()
     , m_internalData(this) {
         init.m_owner->registerOutputData(this);
     }
 
-    DataOut(const typename DataLinkContainer<T>::TInitData & init)
-    : DataLinkContainer<T>(init)
+    DataOut(const InitData & init)
+    : BaseDataLinkContainer(init)
     , BaseTDataContainer<T>(init.m_value)
     , m_internalData(this) {
         init.m_owner->registerOutputData(this);
@@ -101,6 +62,11 @@ public:
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
+
+    void endEdit() override {
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION,this);
+        BaseTDataContainer<T>::endEdit();
+    }
 
 private:
     InternalDataContainer m_internalData;

@@ -18,7 +18,7 @@ private:
         typedef std::function<core::BaseDataLinkIn*(const core::BaseLink::InitLink &)> CreatFunc_BaseDataLinkIn;
         typedef std::function<core::BaseDataLinkOut*(const core::BaseLink::InitLink &)> CreatFunc_BaseDataLinkOut;
         typedef std::function<core::BaseDataLinkInOut*(const core::BaseLink::InitLink &)> CreatFunc_BaseDataLinkInOut;
-        typedef std::function<core::BaseDataLinkContainer*(const core::BaseDataLinkContainer::InitData &)> CreatFunc_BaseDataDataOut;
+        typedef std::function<core::BaseDataLinkContainer*(const core::BaseLink::InitLink &)> CreatFunc_BaseDataDataOut;
 
         LinkClassEntry() {}
 
@@ -112,9 +112,9 @@ public:
             return NULL;
         }
 
-        return entry->_creatorFuncDataOut(core::BaseDataLinkContainer::InitData(args->getAttribute("name"),
-                                                                                args->getAttribute("help"),
-                                                                                owner));
+        return entry->_creatorFuncDataOut(core::BaseLink::InitLink(args->getAttribute("name"),
+                                                                   args->getAttribute("help"),
+                                                                   owner));
     }
 
 
@@ -150,7 +150,7 @@ private:
     }
 
     template<class T>
-    static core::BaseDataLinkContainer * create_data_out(const core::BaseDataLinkContainer::InitData & init) {
+    static core::BaseDataLinkContainer * create_data_out(const core::BaseLink::InitLink & init) {
         return new DataOut<T>(init);
     }
 

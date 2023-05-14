@@ -255,13 +255,13 @@ public:
     }
 
     template<class T>
-    inline typename DataLinkContainer<T>::TInitData initData(DataLinkContainer<T> * , const T v, const char * name, const char * help) {
-        return typename DataLinkContainer<T>::TInitData(v,name,help,this);
+    inline typename DataOut<T>::InitData initData(DataOut<T> * , const T v, const char * name, const char * help) {
+        return typename DataOut<T>::InitData(v,name,help,this);
     }
 
     template<class T>
-    inline typename DataLinkContainer<T>::InitData initData(DataLinkContainer<T> * , const char * name, const char * help) {
-        return typename DataLinkContainer<T>::InitData(name,help,this);
+    inline typename BaseLink::InitLink initData(DataOut<T> * , const char * name, const char * help) {
+        return typename BaseLink::InitLink(name,help,this);
     }
 
     const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
