@@ -385,7 +385,7 @@ public:
             for (auto it=params.cbegin();it!=params.cend();++it)
                 (*it)->setOwner(init.getOwner());
         } else {
-            std::cerr << "Canno cast the data as a Parametric Container " << std::endl;
+            std::cerr << "Cannot cast the data as a Parametric Container " << std::endl;
         }
     }
 };
