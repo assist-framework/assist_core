@@ -244,7 +244,23 @@ private:
     InternalDataContainer m_internalData;
 };
 
+template<class T>
+struct DataEvent_Connection {
+    DataEvent_Connection(DataLinkOut<T> * l) : m_link(l){}
+    DataLinkOut<T> * m_link;
+};
 
+template<class T>
+struct DataEvent_DisConnection {
+    DataEvent_DisConnection(DataLinkOut<T> * l) : m_link(l){}
+    DataLinkOut<T> * m_link;
+};
+
+template<class T>
+void operator<<(const DataEvent_Connection<T> &,T & ) {}
+
+template<class T>
+void operator<<(const DataEvent_DisConnection<T> &,T & ) {}
 
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
@@ -278,6 +294,8 @@ public:
             m_link->addListener(this);
             m_link->addWriter(this);
             notify_task(BaseLinkContainer::CONNECTION);
+            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
+            DataEvent_Connection(this)<<value;
         }
     }
 
@@ -292,6 +310,8 @@ public:
             m_link->delListener(this);
             m_link->delWriter(this);
             notify_task(BaseLinkContainer::DISCONNECTION);
+            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
+            DataEvent_DisConnection(this)<<value;
             m_link = NULL;
         }
     }

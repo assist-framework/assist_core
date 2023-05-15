@@ -33,7 +33,7 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , m_internalData(this) {
-        DataNodeInitializer init(this);
+        DataEvent_Init init(this);
         init<<this->m_value;
     }
 

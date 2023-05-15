@@ -234,14 +234,13 @@ public:
     }
 };
 
-//class EndDataEdit {
-//public:
-//    bool notify_listeners = true;
-//    bool count_modifications = true;
-//};
+struct DataEvent_EndDataEdit {
+    bool notify_listeners = true;
+    bool count_modifications = true;
+};
 
-//template<class T>
-//void operator<<(EndDataEdit &,T & ) {}
+template<class T>
+void operator<<(DataEvent_EndDataEdit &,T & ) {}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -270,13 +269,13 @@ public:
     }
 
     virtual void endEdit() {
-//        EndDataEdit edit;
-//        edit<<m_value;//notify the value that it has been edited
+        DataEvent_EndDataEdit edit;
+        edit<<m_value;//notify the value that it has been edited
 
-//        if (edit.notify_listeners)
+        if (edit.notify_listeners)
             this->notify_listeners();
 
-//        if (edit.count_modifications)
+        if (edit.count_modifications)
             ++m_modifications;
     }
 
@@ -354,9 +353,9 @@ public:
 
 };
 
-class DataNodeInitializer {
+class DataEvent_Init {
 public:
-    DataNodeInitializer(BaseDataNode * owner)
+    DataEvent_Init(BaseDataNode * owner)
     : m_owner(owner){}
 
     inline BaseDataNode * getOwner() const { return m_owner; }
@@ -373,14 +372,14 @@ template<>
 class InitParametric<false> {
 public:
     template<class T>
-    static void inline init(DataNodeInitializer & ,T *) {}
+    static void inline init(DataEvent_Init & ,T *) {}
 };
 
 template<>
 class InitParametric<true> {
 public:
     template<class T>
-    static void inline init(DataNodeInitializer & init,T * v) {
+    static void inline init(DataEvent_Init & init,T * v) {
         if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
             std::set<BaseParameter*> params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
             for (auto it=params.cbegin();it!=params.cend();++it)
@@ -392,7 +391,7 @@ public:
 };
 
 template<class T>
-void operator<<(DataNodeInitializer & init,T & v) {
+void operator<<(DataEvent_Init & init,T & v) {
     InitParametric<std::is_base_of<ParametricContainer,T>::value>::init(init,&v);
 }
 
