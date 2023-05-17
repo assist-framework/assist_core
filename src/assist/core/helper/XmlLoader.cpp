@@ -300,17 +300,17 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
+//            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
 
-            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
-            {
-                dataNode = ctx->createData(&arg);
+//            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
+//            {
+                core::BaseDataNode* dataNode = ctx->createData(&arg);
                 if (dataNode == NULL)
                 {
                     std::cerr << "Error cannot create object with type " << arg.className << std::endl;
                     continue;
                 }
-            }
+//            }
 
             size_t id;
             if (e->Attribute("id")) {
