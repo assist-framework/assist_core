@@ -521,6 +521,10 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
         TaskNode * object = *it;
         TiXmlElement component(object->getClassName());
 
+        if (! object->getTemplateName().empty()) {
+            component.SetAttribute("template", object->getTemplateName());
+        }
+
         for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
             auto d = (*itd);
             component.SetAttribute(d->getName(), d->getValueString());
