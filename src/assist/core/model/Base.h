@@ -193,7 +193,7 @@ public:
     virtual ~ParametricContainer() {}
 
     template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * , const T v, const char * name, const char * help) {
+    inline typename Params<T>::InitParams initParams(Params<T> * , const T & v, const char * name, const char * help) {
         return typename Params<T>::InitParams(v,name,help,this);
     }
 
