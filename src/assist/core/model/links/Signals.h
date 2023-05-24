@@ -40,8 +40,7 @@ public:
     }
 
     virtual void connect(BaseDataContainer * l) {
-		if(!l) return;
-		if(isConnected(l)) return;
+        if (! canConnect(l)) return;
 
 		m_connectedLinks.insert(l);
         l->addListener(this);
@@ -58,7 +57,7 @@ public:
         l->delListener(this);
 		m_connectedLinks.erase(l);
 
-//        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
+        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
     }
 
     void notify_data_change(BaseDataContainer * d) override {
@@ -91,11 +90,111 @@ protected:
     InternalDataContainer m_internalData;
 };
 
+
+class BaseDataListInput : public BaseLink, public DataListener {
+public:
+    BaseDataListInput(const BaseLink::InitLink & init)
+    : BaseLink(init) {}
+
+    virtual const std::set<BaseDataContainer*> & getLinked() const = 0;
+
+    virtual void connect(BaseDataContainer * l) = 0;
+
+    virtual void disconnect(BaseDataContainer * l) = 0;
+
+    virtual bool isConnected(BaseDataContainer * l) = 0;
+
+    virtual bool canConnect(BaseDataContainer * l) = 0;
+};
+
+/// Base class for links
+/// Note that a DataNodes do not have internal pointers to BaseDataLink
+/// Instead they know which link they have to notify to warn they have been modified
+template<class T>
+class DataListInput : public BaseDataListInput {
+public:
+
+    DataListInput(const BaseLink::InitLink & init)
+    : BaseDataListInput(init)
+    , m_last_data_change(NULL)
+    , m_internalData(this)
+    , m_caster(CanCast::create(typeid(T))) {
+        init.m_owner->registerListInput(this);
+    }
+
+//    const std::string & getName() const override { return m_name; }
+
+    const std::set<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
+
+    bool isConnected(BaseDataContainer * l) override {
+        return (m_connectedLinks.find(l)!=m_connectedLinks.end());
+    }
+
+    void connect(BaseDataContainer * l) override {
+        if(!canConnect(l)) return;
+
+        m_connectedLinks.insert(l);
+        l->addListener(this);
+//		l->connect(this);
+//		onConnection(l);
+
+        m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
+    }
+
+    void disconnect(BaseDataContainer * l) override {
+        if(!l) return;
+
+        l->delListener(this);
+        m_connectedLinks.erase(l);
+
+        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
+    }
+
+    void notify_data_change(BaseDataContainer * d) override {
+        m_last_data_change = d;
+        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+    }
+
+    void notify_data_deleted(BaseDataContainer * d) override {
+        m_last_data_change = d;
+        disconnect(d);
+    }
+
+    bool canConnect(BaseDataContainer * l) override {
+        if(!l) return false;
+
+        auto it = m_connectedLinks.find(l);
+        if (it != m_connectedLinks.cend()) return false;;
+
+        return m_caster->canCast(l->getTypeInfo());
+    }
+
+    BaseDataContainer * getLastDataChange() {
+        return m_last_data_change;
+    }
+
+    inline InternalDataContainer & internalData() { return m_internalData; }
+
+    const std::type_info & getTypeInfo() const { return typeid(T); }
+
+
+protected:
+    BaseDataContainer * m_last_data_change;
+    std::set<BaseDataContainer*> m_connectedLinks;
+    InternalDataContainer m_internalData;
+    CanCast::UPtr m_caster;
+};
+
+
 }
 
 
 namespace assist {
 
 using Signal=core::Signal;
+using BaseDataListInput=core::BaseDataListInput;
+
+template<class T>
+using DataListInput=core::DataListInput<T>;
 
 }

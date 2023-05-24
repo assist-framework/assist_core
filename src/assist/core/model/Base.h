@@ -47,6 +47,7 @@ class BaseDataLinkInOut;
 class Signal;
 class BaseDataLinkContainer;
 class BaseDataContainer;
+class BaseDataListInput;
 
 class BaseLinkContainer : public virtual InternalDataOwner {
 public:
@@ -67,6 +68,8 @@ public:
 
     virtual void registerSignal(Signal * l) = 0;
 
+    virtual void registerListInput(BaseDataListInput * l) = 0;
+
     virtual void unregisterInputLink(BaseDataLinkIn * l) = 0;
 
     virtual void unregisterOutputLink(BaseDataLinkOut * l) = 0;
@@ -76,6 +79,8 @@ public:
     virtual void unregisterOutputData(BaseDataLinkContainer * l) = 0;
 
     virtual void unregisterSignal(Signal * l) = 0;
+
+    virtual void unregisterListInput(BaseDataListInput * l) = 0;
 
     virtual size_t getId() const = 0;
 };

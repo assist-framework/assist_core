@@ -80,6 +80,16 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
         } else {
             std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
         }
+    } else if (l->Attribute("ListInput")) {
+        if(BaseDataListInput* list =  core::utils::getObjectFromName(std::string( l->Attribute("ListInput")),task_from->getDataListInput())) {
+            if (l->Attribute("link_out")) {
+                BaseDataContainer  * data_Out = core::utils::getObjectFromName(l->Attribute("link_out"),task_to->getOutputData());
+                if (data_Out && list->canConnect(data_Out)) list->connect(data_Out);
+                else std::cerr << "Cannot connect " << list->getName() << " to " << l->Attribute("link_out") << std::endl;
+            } else std::cerr << "Cannot connect " << list->getName() << " to task without link_out attribute " << std::endl;
+        } else {
+            std::cerr << "Cannot find DataListInput with name " << l->Attribute("ListInput") << std::endl;
+        }
     } else {
         std::cerr << "No in/inout/signal attribut in the connection of task" << std::endl;
     }
@@ -113,6 +123,13 @@ void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode * data
             else std::cerr << "Cannot connect " << signal->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
+        }
+    } else if (l->Attribute("ListInput")) {
+        if(BaseDataListInput* list =  core::utils::getObjectFromName(std::string( l->Attribute("ListInput")),task->getDataListInput())) {
+            if (dataNode && list->canConnect(dataNode)) list->connect(dataNode);
+            else std::cerr << "Cannot connect " << list->getName() << " to data " << dataNode->getName() << std::endl;
+        } else {
+            std::cerr << "Cannot find list with name " << l->Attribute("ListInput") << std::endl;
         }
     }
 }
@@ -609,6 +626,27 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
             {
                 TiXmlElement sigInputLink("Connection");
                 sigInputLink.SetAttribute("signal", d->getName());
+                if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+                    sigInputLink.SetAttribute("task_id",dc->getOwner()->getId());
+                    sigInputLink.SetAttribute("link_out",sig->getName());
+                    component.InsertEndChild(sigInputLink);
+                } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
+                    sigInputLink.SetAttribute("data_id",dc->getId());
+                    component.InsertEndChild(sigInputLink);
+                }
+
+            }
+        }
+
+
+        //Do datalist links
+        for (auto itd=object->getDataListInput().cbegin();itd!=object->getDataListInput().cend();itd++) {
+            auto d = (*itd);
+
+            for(BaseDataContainer* sig : d->getLinked())
+            {
+                TiXmlElement sigInputLink("Connection");
+                sigInputLink.SetAttribute("ListInput", d->getName());
                 if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
                     sigInputLink.SetAttribute("task_id",dc->getOwner()->getId());
                     sigInputLink.SetAttribute("link_out",sig->getName());

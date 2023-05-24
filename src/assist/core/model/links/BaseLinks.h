@@ -358,9 +358,6 @@ private:
     InternalDataContainer m_internalData;
 };
 
-
-
-
 template<class T>
 class DataLinkInOut : public BaseDataLinkInOut   {
 public:

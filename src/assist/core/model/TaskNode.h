@@ -27,6 +27,7 @@ private:
     std::set<BaseDataLinkOut*> m_links_output;
     std::set<BaseDataLinkInOut*> m_links_inoutput;
     std::set<BaseDataLinkContainer*> m_data_output;
+    std::set<BaseDataListInput *> m_links_listinput;
 
     std::set<Signal*>  m_links_signal;
 
@@ -274,6 +275,8 @@ public:
 
     const std::set<Signal*> & getSignal() const { return m_links_signal; }
 
+    const std::set<BaseDataListInput*> & getDataListInput() const { return m_links_listinput; }
+
     void registerInputLink(BaseDataLinkIn * l) override { m_links_input.insert(l); }
 
     void registerOutputLink(BaseDataLinkOut * l) override { m_links_output.insert(l); }
@@ -283,6 +286,8 @@ public:
     void registerInOutputLink(BaseDataLinkInOut * l) override { m_links_inoutput.insert(l); }
 
     void registerSignal(Signal* l) override { m_links_signal.insert(l); }
+
+    void registerListInput(BaseDataListInput * l) override { m_links_listinput.insert(l); }
 
     void unregisterInputLink(BaseDataLinkIn * l) override {
         clearLinkFromTasks(l);
@@ -303,9 +308,15 @@ public:
         m_data_output.erase(l);
     }
 
-    void unregisterSignal(Signal * l) {
+    void unregisterSignal(Signal * l) override {
+        clearLinkFromTasks(l);
         m_links_signal.erase(l);
 	}
+
+    void unregisterListInput(BaseDataListInput * l) override {
+        clearLinkFromTasks(l);
+        m_links_listinput.erase(l);
+    }
 
 	LocalTask::SPtr installTask(const std::list<BaseLink*> & in, std::function<void()> f, const std::string & sub_name = "") {
         LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
