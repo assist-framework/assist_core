@@ -76,6 +76,8 @@ public :
             data.start*=1.0/1000.0;
             data.end*=1.0/1000.0;
             m_start_end.push_back(data);
+            m_ell_total += data.end-data.start;
+            m_max = std::max(data.end-data.start,m_max);
 //            return ell;
         }
 
@@ -84,6 +86,8 @@ public :
 //            m_call = 0;
 //            m_ellTotal = 0;
             m_start_end.clear();
+            m_ell_total = 0.0;
+            m_max = 0.0;
 
             for (auto it=m_map.begin();it!=m_map.end();it++) {
                 it->second->clear();
@@ -93,9 +97,11 @@ public :
 		TimeStat& operator=(const TimeStat& input)
 		{
 			m_map = input.m_map;
-			m_parent = input.m_parent;
+            m_parent = input.m_parent;
 			m_start = input.m_start;
             m_start_end = input.m_start_end;
+            m_ell_total = input.m_ell_total;
+            m_max = input.m_max;
 //            m_time_since_start  = input.m_time_since_start;
 			return *this;
 		}
@@ -135,12 +141,18 @@ public :
             if (m_parent==this)
                 return m_time_since_start;
 
-            double ellTotal = 0.0;
-            for (unsigned i=0;i<m_start_end.size();i++) {
-                ellTotal+=m_start_end[i].end-m_start_end[i].start;
-            }
-            return ellTotal;
+//            double ellTotal = 0.0;
+//            for (unsigned i=0;i<m_start_end.size();i++) {
+//                ellTotal+=m_start_end[i].end-m_start_end[i].start;
+//            }
+//            return ellTotal;
+            return m_ell_total;
         }
+
+        float max() const {
+            return m_max;
+        }
+
 
         typedef std::shared_ptr<TimeStat> SPtr;
 
@@ -148,7 +160,8 @@ public :
 		std::map<std::string,TimeStat::SPtr > m_map;
         AdvancedTimer::Time_t m_start;
         float m_time_since_start; //only updated in the root
-
+        double m_ell_total;
+        float m_max;
         std::vector<Start_End> m_start_end;
     };
 
@@ -158,7 +171,11 @@ public :
 
     static bool isUpdated();
 
+    static bool isUpdatedPrevious();
+
     static void setUpdate(bool b);
+
+    static void setUpdatePrevious(bool b);
 
     static AdvancedTimer::TimeStat & getStat();
 

@@ -19,6 +19,7 @@ static AdvancedTimer::Time_t s_scheduler_timer;
 static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
 static bool s_update = false;
+static bool s_update_prev = true;
 
 void AdvancedTimer::setFrequencyUpdate(double f) {
     if (f <= 0) {
@@ -92,12 +93,22 @@ bool AdvancedTimer::isUpdated() {
     return s_update;
 }
 
+bool AdvancedTimer::isUpdatedPrevious() {
+    return s_update_prev;
+}
+
 void AdvancedTimer::setUpdate(bool b) {
     if (!s_activated) b=false;
     s_update = b;
+    s_update_prev =true;
 
     if (!b) save();
 }
+
+void AdvancedTimer::setUpdatePrevious(bool b) {
+    s_update_prev = b;
+}
+
 
 AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
     return s_stats[s_curStat];
@@ -181,6 +192,8 @@ void AdvancedTimer::clear() {
 }
 
 void AdvancedTimer::save() {
+    if (!s_update_prev) return;
+
     s_stats[s_curStat].stop();
     s_curStat = (s_curStat+1)%2;
     clear();
