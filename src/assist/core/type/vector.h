@@ -2,8 +2,12 @@
 
 #include <vector>
 #include <iostream>
+#include <set>
 
 namespace std {
+
+
+
 
 /// Read from an input stream
 inline std::istream& operator >> ( std::istream& in, std::string & v )
@@ -70,6 +74,35 @@ inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & 
 }
 
 
+/// String specialization
+inline std::ostream& operator << ( std::ostream& out, const std::set<std::string> & v )
+{
+
+    auto it=v.cbegin();
+    while (it!=v.cend()) {
+        out << (*it);
+        it++;
+        if (it!=v.cend())
+            out << ", ";
+    }
+
+    return out;
+}
+
+
+inline std::istream& operator >> ( std::istream& in, std::set<std::string> & v )
+{
+    std::set<std::string> tempVec;
+    std::string tempVal;
+
+    while(std::getline(in, tempVal, ','))
+    {
+        std::string val = tempVal.substr(tempVal.find_first_not_of(" "));
+        if (! val.empty()) tempVec.insert(val);
+    }
+    v = tempVec;
+    return in;
+}
 
 }
 
