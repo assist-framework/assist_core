@@ -18,35 +18,25 @@ static bool s_activated = false;
 static AdvancedTimer::Time_t s_scheduler_timer;
 static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
-static bool s_update = false;
-static bool s_update_prev = true;
+//static bool s_update = false;
+//static bool s_update_prev = true;
+static double s_frequency=500;
 
 void AdvancedTimer::setFrequencyUpdate(double f) {
     if (f <= 0) {
-        s_update = false;
-        s_activated = false;
-        helper::Scheduler::removeScheduler(&s_activated);
+        setActivate(false);
     } else {
-        s_update = true;
-        if (s_activated) {
-            helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = f;
-        } else {
-            helper::Scheduler::executeLater([=](){
-                helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
-                    s_activated = true;                    
-                    if (s_update) AdvancedTimer::save();
-                    AdvancedTimer::clear();
-                    AdvancedTimer::stepBegin("TimerScheduler");
-                }, f);
-            });
-        }
+        s_frequency = f;
+
+        if (helper::Scheduler::hasSchedulingData(&s_activated))
+            helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = s_frequency;
+        else
+            setActivate(true);
     }
 }
 
 double AdvancedTimer::getFrequencyUpdate() {
-    if (! s_activated) return 0.0;
-
-    return helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime;
+    return s_frequency;
 }
 
 void AdvancedTimer::stepBegin(const std::string & name) {
@@ -89,25 +79,41 @@ unsigned AdvancedTimer::getSchedulerFPS() {
 //    return s_stats[s_curStat].m_ellTotal;
 //}
 
-bool AdvancedTimer::isUpdated() {
-    return s_update;
+bool AdvancedTimer::isActivated() {
+    return s_activated;
 }
 
-bool AdvancedTimer::isUpdatedPrevious() {
-    return s_update_prev;
+//bool AdvancedTimer::isUpdatedPrevious() {
+//    return s_update_prev;
+//}
+
+void AdvancedTimer::setActivate(bool b) {
+    s_activated = b;
+//    if (!s_activated) b=false;
+//    s_update = b;
+//    s_update_prev =true;
+//    if (!b) save();
+
+    if (s_activated) {
+        if (! helper::Scheduler::hasSchedulingData(&s_activated)) {
+            AdvancedTimer::clear();
+
+            helper::Scheduler::executeLater([=](){
+                helper::Scheduler::addScheduler(&s_activated, "TimerScheduler", [&]() {
+                    AdvancedTimer::save();
+                    AdvancedTimer::clear();
+                    AdvancedTimer::stepBegin("TimerScheduler");
+                }, s_frequency);
+            });
+        }
+    } else {
+        helper::Scheduler::removeScheduler(&s_activated);
+    }
 }
 
-void AdvancedTimer::setUpdate(bool b) {
-    if (!s_activated) b=false;
-    s_update = b;
-    s_update_prev =true;
-
-    if (!b) save();
-}
-
-void AdvancedTimer::setUpdatePrevious(bool b) {
-    s_update_prev = b;
-}
+//void AdvancedTimer::setUpdatePrevious(bool b) {
+//    s_update_prev = b;
+//}
 
 
 AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
@@ -192,7 +198,7 @@ void AdvancedTimer::clear() {
 }
 
 void AdvancedTimer::save() {
-    if (!s_update_prev) return;
+//    if (!s_update_prev) return;
 
     s_stats[s_curStat].stop();
     s_curStat = (s_curStat+1)%2;

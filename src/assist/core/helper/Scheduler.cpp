@@ -15,6 +15,11 @@ static std::set<const void*> s_remove_callback;
 static std::vector<Scheduler::SchedulingFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
 
+bool Scheduler::hasSchedulingData(const void * key) {
+    auto it = s_callbacks.find(key);
+    return it != s_callbacks.cend();
+}
+
 Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
     if (it == s_callbacks.cend()) {

@@ -169,13 +169,13 @@ public :
 
     static void stepEnd(const std::string & name);
 
-    static bool isUpdated();
+    static bool isActivated();
 
-    static bool isUpdatedPrevious();
+//    static bool isUpdatedPrevious();
 
-    static void setUpdate(bool b);
+    static void setActivate(bool b);
 
-    static void setUpdatePrevious(bool b);
+//    static void setUpdatePrevious(bool b);
 
     static AdvancedTimer::TimeStat & getStat();
 

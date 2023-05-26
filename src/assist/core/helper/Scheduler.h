@@ -29,6 +29,8 @@ public:
 
     static SchedulingData & getSchedulingData(const void * key);
 
+    static bool hasSchedulingData(const void * key);
+
     static void addCleanup(void * key, std::function<void()> f);
 
     static void removeCleanup(void *key);
