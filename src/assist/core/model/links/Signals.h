@@ -47,6 +47,7 @@ public:
 //		l->connect(this);
 //		onConnection(l);
 
+        m_last_data_change = l;
         m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
 	}
 
@@ -57,6 +58,7 @@ public:
         l->delListener(this);
 		m_connectedLinks.erase(l);
 
+        m_last_data_change = l;
         m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
     }
 
@@ -138,6 +140,7 @@ public:
 //		l->connect(this);
 //		onConnection(l);
 
+        m_last_data_change = l;
         m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
     }
 
@@ -147,6 +150,7 @@ public:
         l->delListener(this);
         m_connectedLinks.erase(l);
 
+        m_last_data_change = l;
         m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
     }
 
@@ -173,10 +177,31 @@ public:
         return m_last_data_change;
     }
 
+    const T & getLastValueChange() {
+        return (*reinterpret_cast<T*>(m_last_data_change->getValueVoid()));
+    }
+
+
     inline InternalDataContainer & internalData() { return m_internalData; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
+    class ConstListIterator {
+    public:
+        inline ConstListIterator(const std::set<BaseDataContainer*>::const_iterator & it) : m_iterator(it) {}
+
+        inline bool operator!=(const ConstListIterator & it) const { return m_iterator!=it.m_iterator; }
+
+        inline const T & operator*() const { return (*reinterpret_cast<T*>((*m_iterator)->getValueVoid())); }
+
+        inline void operator++(int) { m_iterator++; }
+    private:
+        std::set<BaseDataContainer*>::const_iterator m_iterator;
+    };
+
+    ConstListIterator cbegin() const { return ConstListIterator(m_connectedLinks.cbegin()); }
+
+    ConstListIterator cend() const { return ConstListIterator(m_connectedLinks.cend()); }
 
 protected:
     BaseDataContainer * m_last_data_change;
