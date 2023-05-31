@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/core/helper/FileRepository.h>
+#include <assist/core/type/Pair.h>
 
 namespace assist::core {
 
@@ -10,7 +11,7 @@ public:
 
     friend std::istream& operator >> ( std::istream& in, ListOption & d) {
         std::string read;
-        in >> read;
+        std::getline(in,read);
         d.setSelected(read);
         return in;
     }
@@ -20,8 +21,6 @@ public:
         out << d.toString();
         return out;
     }
-
-    static CONTAINER s_empty;
 
     ListOption()
     : m_vector(NULL)
@@ -47,7 +46,7 @@ public:
         return (*m_vector)[m_selected];
     }
 
-    void setSelected(typename CONTAINER::const_iterator it) {
+    void setSelected(typename std::vector<CONTAINER>::const_iterator it) {
         m_selected = it;
     }
 
