@@ -70,6 +70,7 @@ public:
         BaseTDataContainer<T>::endEdit();
     }
 
+protected:
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
     }

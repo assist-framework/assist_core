@@ -44,12 +44,12 @@ public:
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
-    virtual void notify_event(TaskEvent::SPtr e)  = 0;
-
 protected:
     std::string m_name;
     std::string m_help;
     BaseLinkContainer * m_owner;
+
+    virtual void notify_event(TaskEvent::SPtr e)  = 0;
 };
 
 /// Base class for links
@@ -78,11 +78,12 @@ public:
 
 	virtual void dataDeleted() = 0;
 
+    virtual long getNumberOfModification() const = 0;
+
+protected:
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
     }
-
-    virtual long getNumberOfModification() const = 0;
 };
 
 
@@ -95,8 +96,8 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data_change(BaseDataContainer* ) override {
-        m_owner->notify_link(TaskEvent_Modification::create(),this);
+    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* ) override {
+        m_owner->notify_link(ev,this);
     }
 
     void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
@@ -114,8 +115,8 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data_change(BaseDataContainer* ) override {
-        m_owner->notify_link(TaskEvent_Modification::create(),this);
+    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* ) override {
+        notify_event(ev);
     }
 
     void notify_data_deleted(BaseDataContainer* ) override	{
@@ -132,25 +133,19 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    void notify_data_change(BaseDataContainer* ) override {
-        notify_event(TaskEvent_Modification::create());
+    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* d) override {
+        notify_event(ev);
+
+        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
+            (*it)->notify_data(ev,d);
+        }
     }
 
     void notify_data_deleted(BaseDataContainer* ) override {
         dataDeleted();
     }
 
-    virtual void notify_event(TaskEvent::SPtr e) override
-    {
-        m_owner->notify_link(e,this);
-        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-        {
-            if(BaseDataLink* inol = dynamic_cast<BaseDataLink*>(*it))
-                inol->notify_event(e);
-            else
-                (*it)->notify_data_change(this);
-        }
-    }
+
 };
 
 

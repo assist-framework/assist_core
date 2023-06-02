@@ -86,7 +86,7 @@ public:
 
 class DataListener {
 public:
-    virtual void notify_data_change(BaseDataContainer * d) = 0;
+    virtual void notify_data(TaskEvent::SPtr ev, BaseDataContainer * d) = 0;
 
     virtual void notify_data_deleted(BaseDataContainer * d) = 0;
 };
@@ -139,9 +139,9 @@ public:
 
     virtual void endEdit() {}
 
-    inline void notify_listeners() {
+    inline void notify_listeners(TaskEvent::SPtr ev) {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-            (*it)->notify_data_change(this);
+            (*it)->notify_data(ev,this);
     }
 
 };
@@ -277,7 +277,7 @@ public:
         edit<<m_value;//notify the value that it has been edited
 
         if (edit.notify_listeners)
-            this->notify_listeners();
+            this->notify_listeners(TaskEvent_Modification::create());
 
         if (edit.count_modifications)
             ++m_modifications;
@@ -398,26 +398,5 @@ template<class T>
 void operator<<(DataEvent_Init & init,T & v) {
     InitParametric<std::is_base_of<ParametricContainer,T>::value>::init(init,&v);
 }
-
-class CallbackListener : public virtual DataListener {
-public:
-
-    CallbackListener() {}
-
-    inline void push_back(std::function<void()> f) {
-        m_callbacks.push_back(f);
-    }
-
-    void notify_data_change(BaseDataContainer * ) override {
-        for (unsigned i=0;i<m_callbacks.size();i++) {
-            m_callbacks[i]();
-        }
-    }
-
-    void notify_data_deleted(BaseDataContainer * ) {}
-
-private:
-    std::vector<std::function<void()> > m_callbacks;
-};
 
 }

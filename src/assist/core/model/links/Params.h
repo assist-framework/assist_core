@@ -37,25 +37,7 @@ public:
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init)
-    , m_internalData(this) {
-//        setOwner(init.m_owner);
-        addListener(&m_callbacks);
-    }
-
-//    Params(const std::string & name, const std::string & help)
-//    : BaseParameter(BaseInitParams(name,help,NULL))
-//    , m_internalData(this) {
-//        //no registration of the params, the owner is not yet known
-//        addListener(&m_callbacks);
-//    }
-
-//    Params(T v, const std::string & name, const std::string & help)
-//    : BaseTDataContainer<T>(v)
-//    , BaseParameter(BaseInitParams(name,help,NULL))
-//    , m_internalData(this) {
-//        //no registration of the params, the owner is not yet known
-//        addListener(&m_callbacks);
-//    }
+    , m_internalData(this) {}
 
     virtual ~Params() {}
 
@@ -63,29 +45,22 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-//    virtual void notify_listeners() {
-//        BaseDataContainer::notify_listeners();
-//        for (unsigned i=0;i<m_callbacks.size();i++) {
-//            m_callbacks[i]();
-//        }
-//    }
-
-//    void notify_data_change() override {
-//        for (unsigned i=0;i<m_callbacks.size();i++) {
-//            m_callbacks[i]();
-//        }
-//    }
-
-//    void notify_data_deleted() {}
-
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
     }
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
+    void endEdit() override {
+        BaseTDataContainer<T>::endEdit();
+
+        for (unsigned i=0;i<m_callbacks.size();i++) {
+            m_callbacks[i]();
+        }
+    }
+
 private:
-    CallbackListener m_callbacks;
+    std::vector<std::function<void()> > m_callbacks;
     InternalDataContainer m_internalData;
 };
 

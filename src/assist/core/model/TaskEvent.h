@@ -28,10 +28,10 @@ public:
     static inline SPtr create() { return SPtr(new TaskEvent_Modification()); }
 };
 
-class TaskEvent_Delete : public TaskEvent {
-public:
-    static inline SPtr create() { return SPtr(new TaskEvent_Delete()); }
-};
+//class TaskEvent_Delete : public TaskEvent {
+//public:
+//    static inline SPtr create() { return SPtr(new TaskEvent_Delete()); }
+//};
 
 
 }

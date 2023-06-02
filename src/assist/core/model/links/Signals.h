@@ -62,9 +62,9 @@ public:
         notify_event(TaskEvent_Disconnection::create());
     }
 
-    void notify_data_change(BaseDataContainer * d) override {
+    void notify_data(TaskEvent::SPtr ev, BaseDataContainer * d) override {
         m_last_data_change = d;
-        notify_event(TaskEvent_Modification::create());
+        notify_event(ev);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
@@ -85,11 +85,11 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
+protected:
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
     }
 
-protected:
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;
@@ -157,13 +157,9 @@ public:
         notify_event(TaskEvent_Disconnection::create());
     }
 
-    void notify_data_change(BaseDataContainer * d) override {
+    void notify_data(TaskEvent::SPtr ev, BaseDataContainer * d) override {
         m_last_data_change = d;
-        notify_event(TaskEvent_Modification::create());
-    }
-
-    void notify_event(TaskEvent::SPtr e) override {
-        m_owner->notify_link(e,this);
+        notify_event(ev);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
@@ -211,6 +207,10 @@ public:
     ConstListIterator cend() const { return ConstListIterator(m_connectedLinks.cend()); }
 
 protected:
+    void notify_event(TaskEvent::SPtr e) override {
+        m_owner->notify_link(e,this);
+    }
+
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;
