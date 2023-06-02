@@ -336,6 +336,10 @@ public:
         return *(reinterpret_cast<const T*>(m_link->getValueVoid()));
     }
 
+    const T * getValuePtr() const {
+        return reinterpret_cast<const T*>(m_link->getValueVoid());
+    }
+
     void setValue(const T & v) {
         beginEdit() = v;
         endEdit();
