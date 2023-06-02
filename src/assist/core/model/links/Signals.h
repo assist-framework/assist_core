@@ -48,7 +48,7 @@ public:
 //		onConnection(l);
 
         m_last_data_change = l;
-        m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
+        notify_event(TaskEvent_Connection::create());
 	}
 
     virtual void disconnect(BaseDataContainer * l) {
@@ -59,12 +59,12 @@ public:
 		m_connectedLinks.erase(l);
 
         m_last_data_change = l;
-        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
+        notify_event(TaskEvent_Disconnection::create());
     }
 
     void notify_data_change(BaseDataContainer * d) override {
         m_last_data_change = d;
-        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+        notify_event(TaskEvent_Modification::create());
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
@@ -85,6 +85,9 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
+    void notify_event(TaskEvent::SPtr e) override {
+        m_owner->notify_link(e,this);
+    }
 
 protected:
     BaseDataContainer * m_last_data_change;
@@ -141,7 +144,7 @@ public:
 //		onConnection(l);
 
         m_last_data_change = l;
-        m_owner->notify_link(BaseLinkContainer::CONNECTION, this);
+        notify_event(TaskEvent_Connection::create());
     }
 
     void disconnect(BaseDataContainer * l) override {
@@ -151,12 +154,16 @@ public:
         m_connectedLinks.erase(l);
 
         m_last_data_change = l;
-        m_owner->notify_link(BaseLinkContainer::DISCONNECTION, this);
+        notify_event(TaskEvent_Disconnection::create());
     }
 
     void notify_data_change(BaseDataContainer * d) override {
         m_last_data_change = d;
-        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+        notify_event(TaskEvent_Modification::create());
+    }
+
+    void notify_event(TaskEvent::SPtr e) override {
+        m_owner->notify_link(e,this);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {

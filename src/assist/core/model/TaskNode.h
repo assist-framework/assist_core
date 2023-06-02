@@ -44,7 +44,7 @@ public:
             public:
                 virtual void setup(SPtr ) {}
 
-                virtual bool canExecute(BaseLinkContainer::Task_Event , BaseLink* ) { return true; }
+                virtual bool canExecute(TaskEvent::SPtr ,const BaseLink * ) { return true; }
             };
 
             SPtr() : std::shared_ptr<LocalTask>() {}
@@ -85,9 +85,7 @@ public:
                 get()->m_owner->unregisterTaskLink(l,*this);
             }
 
-            void execute() {
-                get()->notify_link(BaseLinkContainer::Task_Event::DEFAULT, NULL);
-            }
+            inline void execute() { get()->execute(); }
         };
 
         LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
@@ -99,19 +97,13 @@ public:
             return m_link_input;
         }
 
-        void notify_link(BaseLinkContainer::Task_Event e, BaseLink* l = NULL) {
+        void notify_link(TaskEvent::SPtr e,const BaseLink * l) {
             for (unsigned i=0;i<m_policy.size();i++) {
-                if (! m_policy[i]->canExecute(e, l)) {
+                if (! m_policy[i]->canExecute(e,l)) {
                     return; // the policy is not ok !
                 }
             }
-
-            std::string task_name = m_owner->getName();
-            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
-
-            helper::AdvancedTimer::stepBegin(task_name);
-            m_callback();
-            helper::AdvancedTimer::stepEnd(task_name);
+            execute();
         }
 
 //        const std::set<BaseLink*> & getInputs() const {
@@ -130,6 +122,15 @@ public:
         std::set<BaseLink*> m_link_input;
         std::function<void()> m_callback;
         std::vector<std::shared_ptr<SPtr::TaskPolicy> > m_policy;
+
+        void execute() {
+            std::string task_name = m_owner->getName();
+            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+
+            helper::AdvancedTimer::stepBegin(task_name);
+            m_callback();
+            helper::AdvancedTimer::stepEnd(task_name);
+        }
     };
 
     class InternalStreamOut {
@@ -239,7 +240,7 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(BaseLinkContainer::Task_Event e, BaseLink * l = NULL) override {
+    void notify_link(TaskEvent::SPtr e,const BaseLink * l = NULL) override {
         auto it_task = m_execute_map.find(l);
         if (it_task == m_execute_map.cend()) return; //no task on this link
 
@@ -247,7 +248,7 @@ public:
 
         for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
             LocalTask::SPtr t = *it;
-            t->notify_link(e, l); // try to execute the task if policy is ok
+            t->notify_link(e,l); // try to execute the task if policy is ok
         }
     }
 
@@ -335,12 +336,12 @@ public:
         }
     }
 
-    const std::map<BaseLink*, std::vector<LocalTask::SPtr> >& getExecuteMap() const {
+    const std::map<const BaseLink*, std::vector<LocalTask::SPtr> >& getExecuteMap() const {
 		return m_execute_map;
 	}
 
     const std::vector<LocalTask::SPtr> * getRegisteredTask( BaseLink * link) const {
-        std::map<BaseLink*, std::vector<LocalTask::SPtr> >::const_iterator it;
+        std::map<const BaseLink*, std::vector<LocalTask::SPtr> >::const_iterator it;
         if((it = m_execute_map.find(link)) != m_execute_map.cend() )
             return &(it->second);
         else
@@ -371,7 +372,7 @@ public:
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    std::map<BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
+    std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
 
     void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
         push_task(task,m_execute_map[l]);

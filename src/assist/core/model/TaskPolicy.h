@@ -31,7 +31,7 @@ public:
         }
     }
 
-    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
             if(! (*it)->isConnectedToData()) return false;
         }
@@ -55,7 +55,7 @@ class TaskPolicy_AllNodeInputRequired : public TaskPolicy {
 public:
     TaskPolicy_AllNodeInputRequired() {}
 
-    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+    bool canExecute(TaskEvent::SPtr ,const BaseLink *) override {
         for (auto it=m_task->getNode()->getInputLinks().cbegin();it!=m_task->getNode()->getInputLinks().cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
@@ -76,8 +76,8 @@ private:
 class TaskPolicy_OnConnection : public TaskPolicy {
 public:
 
-    bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
-        return e == BaseLinkContainer::Task_Event::CONNECTION;
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink *) override {
+        return std::dynamic_pointer_cast<TaskEvent_Connection>(ev)!=NULL;
     }
 };
 
@@ -85,8 +85,8 @@ public:
 class TaskPolicy_OnDisconnection : public TaskPolicy {
 public:
 
-    bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
-        return e == BaseLinkContainer::Task_Event::DISCONNECTION;
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink *) override {
+        return std::dynamic_pointer_cast<TaskEvent_Disconnection>(ev)!=NULL;
     }
 };
 
@@ -94,16 +94,27 @@ public:
 class TaskPolicy_OnModification : public TaskPolicy {
 public:
 
-    bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
-        return e == BaseLinkContainer::Task_Event::MODIFICATION;
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
+        return std::dynamic_pointer_cast<TaskEvent_Modification>(ev)!=NULL;
     }
 };
+
+template<class EVENT>
+class TaskPolicy_OnEvent : public TaskPolicy {
+public:
+
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
+        return std::dynamic_pointer_cast<EVENT>(ev)!=NULL;
+    }
+};
+
 //This task policy will execute as soon as all required connection are
 class TaskPolicy_OnConnectionAndModification : public TaskPolicy {
 public:
 
-    bool canExecute(BaseLinkContainer::Task_Event e,BaseLink* ) override {
-        return (e == BaseLinkContainer::Task_Event::MODIFICATION)||(e == BaseLinkContainer::Task_Event::CONNECTION);
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
+        return std::dynamic_pointer_cast<TaskEvent_Modification>(ev)!=NULL ||
+               std::dynamic_pointer_cast<TaskEvent_Connection>(ev)!=NULL;
     }
 };
 
@@ -114,7 +125,7 @@ public:
     TaskPolicy_Function(std::function<bool()> f)
     : m_function(f) {}
 
-    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
         return m_function();
     }
 
@@ -135,7 +146,7 @@ public:
         }
     }
 
-    bool canExecute(BaseLinkContainer::Task_Event ,BaseLink* ) override {
+    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
 
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
             BaseDataLink* link = it->first;

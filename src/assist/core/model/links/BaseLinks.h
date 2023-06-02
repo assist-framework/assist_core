@@ -44,6 +44,8 @@ public:
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
+    virtual void notify_event(TaskEvent::SPtr e)  = 0;
+
 protected:
     std::string m_name;
     std::string m_help;
@@ -76,8 +78,8 @@ public:
 
 	virtual void dataDeleted() = 0;
 
-    virtual void notify_task(BaseLinkContainer::Task_Event e) {
-        m_owner->notify_link(e, this);
+    void notify_event(TaskEvent::SPtr e) override {
+        m_owner->notify_link(e,this);
     }
 
     virtual long getNumberOfModification() const = 0;
@@ -94,7 +96,7 @@ public:
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
     void notify_data_change(BaseDataContainer* ) override {
-        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+        m_owner->notify_link(TaskEvent_Modification::create(),this);
     }
 
     void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
@@ -113,7 +115,7 @@ public:
     }
 
     void notify_data_change(BaseDataContainer* ) override {
-        m_owner->notify_link(BaseLinkContainer::MODIFICATION, this);
+        m_owner->notify_link(TaskEvent_Modification::create(),this);
     }
 
     void notify_data_deleted(BaseDataContainer* ) override	{
@@ -131,24 +133,24 @@ public:
     const std::string & getName() const { return m_name; }
 
     void notify_data_change(BaseDataContainer* ) override {
-        notify_task(BaseLinkContainer::MODIFICATION);
+        notify_event(TaskEvent_Modification::create());
     }
 
     void notify_data_deleted(BaseDataContainer* ) override {
         dataDeleted();
     }
 
-    virtual void notify_task(BaseLinkContainer::Task_Event e) override
+    virtual void notify_event(TaskEvent::SPtr e) override
     {
-        m_owner->notify_link(e, this);
-		for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-		{
-			if(BaseDataLink* inol = dynamic_cast<BaseDataLink*>(*it))
-				inol->notify_task(e);
-			else
-				(*it)->notify_data_change(this);
-		}
-	}
+        m_owner->notify_link(e,this);
+        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
+        {
+            if(BaseDataLink* inol = dynamic_cast<BaseDataLink*>(*it))
+                inol->notify_event(e);
+            else
+                (*it)->notify_data_change(this);
+        }
+    }
 };
 
 
@@ -191,9 +193,9 @@ public:
         return m_caster->canCast(l->getTypeInfo());
     }
 
-	virtual void dataDeleted() override final
-	{
-        notify_task(BaseLinkContainer::DISCONNECTION);
+    virtual void dataDeleted() override final
+    {
+        notify_event(TaskEvent_Disconnection::create());
 		m_link = NULL;
 	}
 
@@ -206,14 +208,14 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_task(BaseLinkContainer::CONNECTION);
+            notify_event(TaskEvent_Connection::create());
         }
     }
 
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
-            notify_task(BaseLinkContainer::DISCONNECTION);
+            notify_event(TaskEvent_Disconnection::create());
             m_link = NULL;
         }
     }
@@ -233,7 +235,12 @@ public:
     virtual void * getValueVoid() { return m_link->getValueVoid(); }
 
     inline const T & getValue() const {
-        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+        return (*reinterpret_cast<const T*>(m_link->getValueVoid()));
+    }
+
+    inline const T * getValuePtr() const {
+        if (m_link == NULL) return NULL;
+        return reinterpret_cast<const T*>(m_link->getValueVoid());
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
@@ -293,15 +300,14 @@ public:
         if (m_link) {
             m_link->addListener(this);
             m_link->addWriter(this);
-            notify_task(BaseLinkContainer::CONNECTION);
+            notify_event(TaskEvent_Connection::create());
             T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
             DataEvent_Connection(this)<<value;
         }
     }
 
-	virtual void dataDeleted() override final
-	{
-        notify_task(BaseLinkContainer::DISCONNECTION);
+    virtual void dataDeleted() override final {
+        notify_event(TaskEvent_Disconnection::create());
 		m_link = NULL;
 	}
 
@@ -309,7 +315,7 @@ public:
         if (m_link) {
             m_link->delListener(this);
             m_link->delWriter(this);
-            notify_task(BaseLinkContainer::DISCONNECTION);
+            notify_event(TaskEvent_Disconnection::create());
             T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
             DataEvent_DisConnection(this)<<value;
             m_link = NULL;
@@ -328,15 +334,16 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    T & beginEdit() {
+    inline T & beginEdit() {
         return *(reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
-    const T & getValue() const {
+    inline const T & getValue() const {
         return *(reinterpret_cast<const T*>(m_link->getValueVoid()));
     }
 
-    const T * getValuePtr() const {
+    inline const T * getValuePtr() const {
+        if (m_link == NULL) return NULL;
         return reinterpret_cast<const T*>(m_link->getValueVoid());
     }
 
@@ -395,7 +402,7 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_task(BaseLinkContainer::CONNECTION);
+            notify_event(TaskEvent_Connection::create());
 //            notify_listeners();
         }
     }
@@ -412,14 +419,14 @@ public:
     void disconnect() override {
         if (m_link) {
             m_link->delListener(this);
-            notify_task(BaseLinkContainer::DISCONNECTION);
+            notify_event(TaskEvent_Disconnection::create());
             m_link = NULL;
         }
     }
 
 	virtual void dataDeleted() override final
 	{
-        notify_task(BaseLinkContainer::DISCONNECTION);
+        notify_event(TaskEvent_Disconnection::create());
 		m_link = NULL;
 	}
 
@@ -457,7 +464,12 @@ public:
     }
 
     inline const T & getValue() const {
-        return (*reinterpret_cast<T*>(m_link->getValueVoid()));
+        return (*reinterpret_cast<const T*>(m_link->getValueVoid()));
+    }
+
+    inline const T * getValuePtr() const {
+        if (m_link == NULL) return NULL;
+        return reinterpret_cast<const T*>(m_link->getValueVoid());
     }
 
 //    //the value is currently edited all the links will be notified by the (initial) data modification

@@ -16,6 +16,7 @@
 #include <tinyxml.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/Utils.h>
+#include <assist/core/model/TaskEvent.h>
 
 namespace assist::core {
 
@@ -52,11 +53,9 @@ class BaseDataListInput;
 class BaseLinkContainer : public virtual InternalDataOwner {
 public:
 
-    typedef enum { DEFAULT, MODIFICATION, CONNECTION, DISCONNECTION } Task_Event;
-
     virtual const std::string & getName() const = 0;
 
-    virtual void notify_link(Task_Event , BaseLink * l = NULL) = 0;
+    virtual void notify_link(TaskEvent::SPtr , const BaseLink * ) = 0;
 
     virtual void registerInputLink(BaseDataLinkIn * l) = 0;
 
