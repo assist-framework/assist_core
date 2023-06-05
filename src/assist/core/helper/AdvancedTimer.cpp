@@ -12,6 +12,8 @@ namespace assist::core::helper {
 
 static AdvancedTimer::TimeStat s_stats[2];
 static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
+static std::map<std::string,AdvancedTimer::ValStat::SPtr > m_ValMap[2];
+static std::map<std::string,AdvancedTimer::ValStat::SPtr > * s_curLevelVal = &m_ValMap[0];
 //static unsigned s_curstep = 0;
 static int s_curStat = 0;
 static bool s_activated = false;
@@ -51,16 +53,28 @@ void AdvancedTimer::stepEnd(const std::string & name) {
     s_curlevel = s_curlevel->endStep(name);
 }
 
-void AdvancedTimer::valSet(const std::string id, double val) {
-    if (!s_activated) return;
-    if (s_curlevel == NULL) return;
+AdvancedTimer::ValStat * AdvancedTimer::valSet(const std::string id, double val) {
+    if (!s_activated) return NULL;
+    if (s_curLevelVal == NULL) return NULL;
 
+    std::map<std::string,ValStat::SPtr>::iterator it = AdvancedTimer::getValStat().find(id);
+
+    if (it == AdvancedTimer::getValStat().cend()) {
+        AdvancedTimer::getValStat()[id] = ValStat::SPtr(new AdvancedTimer::ValStat());
+        return AdvancedTimer::getValStat()[id]->processSetVal(val);
+    } else return it->second->processSetVal(val);
 }
 
-void AdvancedTimer::valAdd(const std::string id, double val) {
-    if (!s_activated) return;
-    if (s_curlevel == NULL) return;
+AdvancedTimer::ValStat * AdvancedTimer::valAdd(const std::string id, double val) {
+    if (!s_activated) return NULL;
+    if (s_curLevelVal == NULL) return NULL;
 
+    std::map<std::string,ValStat::SPtr>::iterator it = AdvancedTimer::getValStat().find(id);
+
+    if (it == AdvancedTimer::getValStat().cend()) {
+        AdvancedTimer::getValStat()[id] = ValStat::SPtr(new ValStat());
+        return AdvancedTimer::getValStat()[id]->processAddVal(val);
+    } else return it->second->processAddVal(val);
 }
 
 void AdvancedTimer::updateStep() {
@@ -134,6 +148,14 @@ AdvancedTimer::TimeStat & AdvancedTimer::getStat() {
 
 const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
     return s_stats[(s_curStat +1)%2 ];
+}
+
+std::map<std::string,AdvancedTimer::ValStat::SPtr > & AdvancedTimer::getValStat() {
+    return m_ValMap[s_curStat];
+}
+
+const std::map<std::string,AdvancedTimer::ValStat::SPtr > & AdvancedTimer::getLastValStat() {
+    return m_ValMap[(s_curStat +1)%2 ];
 }
 
 void AdvancedTimer::TimeStat::print(unsigned /*level*/, double /*total*/, unsigned /*maxLevel*/, double& /*elapsed*/,int /*additionalTabs*/) const

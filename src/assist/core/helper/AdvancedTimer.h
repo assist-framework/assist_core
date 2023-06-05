@@ -165,13 +165,97 @@ public :
         std::vector<Start_End> m_start_end;
     };
 
+
+
+    class ValStat {
+    public:
+
+        ValStat()
+        : m_num(0), m_numIt(0), m_min(0), m_max(0), m_vtotal(0), m_vtotal2(0), m_vtotalIt(0)
+        {}
+
+
+
+        void clear() {
+            m_num = 0.0;
+            m_min = 0.0;
+            m_max = 0.0;
+            m_numIt = 0.0;
+            m_vtotal = 0.0;
+            m_vtotal2 = 0.0;
+            m_vtotalIt = 0.0;
+        }
+
+        ValStat& operator=(const ValStat& input)
+        {
+            m_min = input.m_min;
+            m_max = input.m_max;
+            m_vtotalIt = input.m_vtotalIt;
+            m_vtotal = input.m_vtotal;
+            m_vtotal2 = input.m_vtotal2;
+            m_num = input.m_num;
+            m_numIt = input.m_numIt;
+
+            return *this;
+        }
+
+        ValStat * processSetVal(double val)
+        {
+            std::cout << "inside processSetVal" << std::endl;
+            if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
+            if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
+
+            m_vtotalIt = val;
+            m_vtotal += val;
+            m_vtotal2 += val*val;
+            ++m_num;
+
+            return this;
+        }
+
+        ValStat * processAddVal(double val)
+        {
+            std::cout << "inside processAddVal" << std::endl;
+            if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
+            if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
+
+            m_vtotalIt += val;
+            m_vtotal += val;
+            m_vtotal2 += val*val;
+
+            return this;
+        }
+
+        void printHeader(unsigned maxLevel,int additionalTabs) const;
+
+        void print(unsigned level, double total,unsigned maxLevel, double& elapsed, int additionalTabs) const;
+
+
+        float max() const {
+            return m_max;
+        }
+
+        float min() const {
+            return m_min;
+        }
+
+
+        typedef std::shared_ptr<ValStat> SPtr;
+
+        double m_min, m_max, m_vtotalIt;
+        double m_vtotal, m_vtotal2;
+        int m_num, m_numIt;
+    };
+
+
+
     static void stepBegin(const std::string & name);
 
     static void stepEnd(const std::string & name);
 
-    static void valSet(const std::string id, double val);
+    static ValStat * valSet(const std::string id, double val);
 
-    static void valAdd(const std::string id, double val);
+    static ValStat * valAdd(const std::string id, double val);
 
     static bool isActivated();
 
@@ -184,6 +268,10 @@ public :
     static AdvancedTimer::TimeStat & getStat();
 
     static const AdvancedTimer::TimeStat & getLast();
+
+    static std::map<std::string,AdvancedTimer::ValStat::SPtr > & getValStat();
+
+    static const std::map<std::string,AdvancedTimer::ValStat::SPtr > & getLastValStat();
 
     static void setFrequencyUpdate(double f);
 
