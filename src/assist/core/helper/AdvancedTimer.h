@@ -157,7 +157,7 @@ public :
         typedef std::shared_ptr<TimeStat> SPtr;
 
 		TimeStat * m_parent;
-		std::map<std::string,TimeStat::SPtr > m_map;
+        std::map<std::string,TimeStat::SPtr > m_map;
         AdvancedTimer::Time_t m_start;
         float m_time_since_start; //only updated in the root
         double m_ell_total;
@@ -168,6 +168,10 @@ public :
     static void stepBegin(const std::string & name);
 
     static void stepEnd(const std::string & name);
+
+    static void valSet(const std::string id, double val);
+
+    static void valAdd(const std::string id, double val);
 
     static bool isActivated();
 

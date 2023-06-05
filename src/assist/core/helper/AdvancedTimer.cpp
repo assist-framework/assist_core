@@ -51,6 +51,18 @@ void AdvancedTimer::stepEnd(const std::string & name) {
     s_curlevel = s_curlevel->endStep(name);
 }
 
+void AdvancedTimer::valSet(const std::string id, double val) {
+    if (!s_activated) return;
+    if (s_curlevel == NULL) return;
+
+}
+
+void AdvancedTimer::valAdd(const std::string id, double val) {
+    if (!s_activated) return;
+    if (s_curlevel == NULL) return;
+
+}
+
 void AdvancedTimer::updateStep() {
     s_scheduler_count++;
 
