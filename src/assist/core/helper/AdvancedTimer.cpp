@@ -12,8 +12,8 @@ namespace assist::core::helper {
 
 static AdvancedTimer::TimeStat s_stats[2];
 static AdvancedTimer::TimeStat * s_curlevel = &s_stats[0];
-static std::map<std::string,AdvancedTimer::ValStat::SPtr > m_ValMap[2];
-static std::map<std::string,AdvancedTimer::ValStat::SPtr > * s_curLevelVal = &m_ValMap[0];
+static std::map<std::string,AdvancedTimer::ValStat::SPtr > s_ValMap[2];
+static std::map<std::string,AdvancedTimer::ValStat::SPtr > * s_curLevelVal = &s_ValMap[0];
 //static unsigned s_curstep = 0;
 static int s_curStat = 0;
 static bool s_activated = false;
@@ -151,11 +151,11 @@ const AdvancedTimer::TimeStat & AdvancedTimer::getLast() {
 }
 
 std::map<std::string,AdvancedTimer::ValStat::SPtr > & AdvancedTimer::getValStat() {
-    return m_ValMap[s_curStat];
+    return s_ValMap[s_curStat];
 }
 
 const std::map<std::string,AdvancedTimer::ValStat::SPtr > & AdvancedTimer::getLastValStat() {
-    return m_ValMap[(s_curStat +1)%2 ];
+    return s_ValMap[(s_curStat +1)%2 ];
 }
 
 void AdvancedTimer::TimeStat::print(unsigned /*level*/, double /*total*/, unsigned /*maxLevel*/, double& /*elapsed*/,int /*additionalTabs*/) const
@@ -226,9 +226,14 @@ unsigned AdvancedTimer::TimeStat::getMaxLevel(unsigned currLevel) const
 void AdvancedTimer::clear() {
     s_stats[s_curStat].clear();
     s_stats[s_curStat].start();
+    for (auto it=s_ValMap[s_curStat].begin(); it!=s_ValMap[s_curStat].end(); it++)
+        it->second->clear();
+
     s_curlevel = &s_stats[s_curStat];
     s_curlevel->m_start=getTime();
     s_curlevel->m_time_since_start=0;
+
+    s_curLevelVal = &s_ValMap[s_curStat];
 }
 
 void AdvancedTimer::save() {

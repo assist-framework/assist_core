@@ -201,7 +201,6 @@ public :
 
         ValStat * processSetVal(double val)
         {
-            std::cout << "inside processSetVal" << std::endl;
             if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
             if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
 
@@ -215,7 +214,6 @@ public :
 
         ValStat * processAddVal(double val)
         {
-            std::cout << "inside processAddVal" << std::endl;
             if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
             if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
 
