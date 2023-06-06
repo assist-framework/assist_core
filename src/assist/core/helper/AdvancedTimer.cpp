@@ -23,6 +23,7 @@ static unsigned s_scheduler_count = 0;
 //static bool s_update = false;
 //static bool s_update_prev = true;
 static double s_frequency=500;
+static unsigned s_counter = 0;
 
 void AdvancedTimer::setFrequencyUpdate(double f) {
     if (f <= 0) {
@@ -65,17 +66,17 @@ AdvancedTimer::ValStat * AdvancedTimer::valSet(const std::string id, double val)
     } else return it->second->processSetVal(val);
 }
 
-AdvancedTimer::ValStat * AdvancedTimer::valAdd(const std::string id, double val) {
-    if (!s_activated) return NULL;
-    if (s_curLevelVal == NULL) return NULL;
+//AdvancedTimer::ValStat * AdvancedTimer::valAdd(const std::string id, double val) {
+//    if (!s_activated) return NULL;
+//    if (s_curLevelVal == NULL) return NULL;
 
-    std::map<std::string,ValStat::SPtr>::iterator it = AdvancedTimer::getValStat().find(id);
+//    std::map<std::string,ValStat::SPtr>::iterator it = AdvancedTimer::getValStat().find(id);
 
-    if (it == AdvancedTimer::getValStat().cend()) {
-        AdvancedTimer::getValStat()[id] = ValStat::SPtr(new ValStat());
-        return AdvancedTimer::getValStat()[id]->processAddVal(val);
-    } else return it->second->processAddVal(val);
-}
+//    if (it == AdvancedTimer::getValStat().cend()) {
+//        AdvancedTimer::getValStat()[id] = ValStat::SPtr(new ValStat());
+//        return AdvancedTimer::getValStat()[id]->processAddVal(val);
+//    } else return it->second->processAddVal(val);
+//}
 
 void AdvancedTimer::updateStep() {
     s_scheduler_count++;
@@ -242,6 +243,11 @@ void AdvancedTimer::save() {
     s_stats[s_curStat].stop();
     s_curStat = (s_curStat+1)%2;
     clear();
+    s_counter++;
+}
+
+unsigned AdvancedTimer::getCounter() {
+    return s_counter;
 }
 
 

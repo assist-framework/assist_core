@@ -212,21 +212,21 @@ public :
             return this;
         }
 
-        ValStat * processAddVal(double val)
-        {
-            if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
-            if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
+//        ValStat * processAddVal(double val)
+//        {
+//            if (m_num == 1 || m_vtotalIt < m_min) m_min = m_vtotalIt;
+//            if (m_num == 1 || m_vtotalIt > m_max) m_max = m_vtotalIt;
 
-            m_vtotalIt += val;
-            m_vtotal += val;
-            m_vtotal2 += val*val;
+//            m_vtotalIt += val;
+//            m_vtotal += val;
+//            m_vtotal2 += val*val;
 
-            return this;
-        }
+//            return this;
+//        }
 
-        void printHeader(unsigned maxLevel,int additionalTabs) const;
+//        void printHeader(unsigned maxLevel,int additionalTabs) const;
 
-        void print(unsigned level, double total,unsigned maxLevel, double& elapsed, int additionalTabs) const;
+//        void print(unsigned level, double total,unsigned maxLevel, double& elapsed, int additionalTabs) const;
 
 
         float max() const {
@@ -276,6 +276,8 @@ public :
     static double getFrequencyUpdate();
 
     static unsigned getSchedulerFPS();
+
+    static unsigned getCounter();
 
 
 private:
