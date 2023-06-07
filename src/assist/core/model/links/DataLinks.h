@@ -66,7 +66,7 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void endEdit() override {
-        notify_event(TaskEvent_Modification::create());
+        notify_event(TaskEvent_Modification::create(this));
         BaseTDataContainer<T>::endEdit();
     }
 

@@ -86,7 +86,7 @@ public:
 
 class DataListener {
 public:
-    virtual void notify_data(TaskEvent::SPtr ev, BaseDataContainer * d) = 0;
+    virtual void notify_data(TaskEvent::SPtr ev) = 0;
 
     virtual void notify_data_deleted(BaseDataContainer * d) = 0;
 };
@@ -141,7 +141,7 @@ public:
 
     inline void notify_listeners(TaskEvent::SPtr ev) {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-            (*it)->notify_data(ev,this);
+            (*it)->notify_data(ev);
     }
 
 };
@@ -277,7 +277,7 @@ public:
         edit<<m_value;//notify the value that it has been edited
 
         if (edit.notify_listeners)
-            this->notify_listeners(TaskEvent_Modification::create());
+            this->notify_listeners(TaskEvent_Modification::create(this));
 
         if (edit.count_modifications)
             ++m_modifications;

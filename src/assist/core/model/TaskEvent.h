@@ -45,11 +45,20 @@ public:
     static inline SPtr create() { return SPtr(new TaskEvent_Disconnection()); }
 };
 
+class BaseDataContainer;
+
 class TaskEvent_Modification : public TaskEvent {
 public:
-    TaskEvent_Modification() : TaskEvent(EVENT_MODIFICATION) {}
+    TaskEvent_Modification(BaseDataContainer * d)
+    : TaskEvent(EVENT_MODIFICATION)
+    , m_data(d) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_Modification()); }
+    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_Modification(d)); }
+
+    BaseDataContainer * getData() { return m_data;}
+
+private:
+    BaseDataContainer * m_data;
 };
 
 //class TaskEvent_Delete : public TaskEvent {

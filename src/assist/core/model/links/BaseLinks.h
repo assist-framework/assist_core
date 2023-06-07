@@ -81,7 +81,7 @@ public:
     virtual long getNumberOfModification() const = 0;
 
 protected:
-    void notify_event(TaskEvent::SPtr e) override {
+    virtual void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
     }
 };
@@ -96,7 +96,7 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* ) override {
+    void notify_data(TaskEvent::SPtr ev) override {
         m_owner->notify_link(ev,this);
     }
 
@@ -115,7 +115,7 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* ) override {
+    void notify_data(TaskEvent::SPtr ev) override {
         notify_event(ev);
     }
 
@@ -133,12 +133,19 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    void notify_data(TaskEvent::SPtr ev, BaseDataContainer* d) override {
-        notify_event(ev);
+    virtual void notify_event(TaskEvent::SPtr e) override {
+        m_owner->notify_link(e,this);
 
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
-            (*it)->notify_data(ev,d);
+            (*it)->notify_data(e);
         }
+    }
+
+    void notify_data(TaskEvent::SPtr ev) override {
+        notify_event(ev);
+//        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
+//            (*it)->notify_data(ev);
+//        }
     }
 
     void notify_data_deleted(BaseDataContainer* ) override {

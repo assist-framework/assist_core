@@ -31,11 +31,11 @@ public:
         }
     }
 
-    void setup(TaskNode::LocalTask::SPtr t) override {
-        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
-            t.registerInput(*it);
-        }
-    }
+//    void setup(TaskNode::LocalTask::SPtr t) override {
+//        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
+//            t.registerInput(*it);
+//        }
+//    }
 
     bool allConnected() {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
@@ -44,17 +44,19 @@ public:
         return true;
     }
 
-    bool canExecute(TaskEvent::SPtr ev,const BaseLink * l) override {
-        if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
-            auto it = m_link_required.find((BaseDataLink*) l);
-            if (it != m_link_required.cend()) return false;
+    bool canExecute(TaskEvent::SPtr /*ev*/,const BaseLink * /*l*/) override {
+//        if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
+//            auto it = m_link_required.find((BaseDataLink*) l);
+//            if (it != m_link_required.cend()) return false;
 
-            return allConnected();
-        } else if (ev->type() == TaskEvent::EVENT_CONNECTION) {
-            return allConnected();
-        }
+//            return allConnected();
+//        } else if (ev->type() == TaskEvent::EVENT_CONNECTION) {
+//            return allConnected();
+//        }
 
-        return false;
+//        return false;
+
+        return allConnected();
     }
 
     void addInput(BaseDataLink * l) {
