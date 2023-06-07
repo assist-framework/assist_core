@@ -171,7 +171,7 @@ public :
     public:
 
         ValStat()
-        : m_num(0), m_numIt(0), m_min(0), m_max(0), m_vtotal(0), m_vtotal2(0), m_vtotalIt(0)
+        : m_min(0), m_max(0), m_vtotalIt(0), m_vtotal(0), m_vtotal2(0),  m_num(0), m_numIt(0)
         {}
 
 
@@ -180,10 +180,10 @@ public :
             m_num = 0.0;
             m_min = 0.0;
             m_max = 0.0;
-            m_numIt = 0.0;
+            m_vtotalIt = 0.0;
             m_vtotal = 0.0;
             m_vtotal2 = 0.0;
-            m_vtotalIt = 0.0;
+            m_numIt = 0.0;
         }
 
         ValStat& operator=(const ValStat& input)
@@ -253,7 +253,7 @@ public :
 
     static ValStat * valSet(const std::string id, double val);
 
-    static ValStat * valAdd(const std::string id, double val);
+//    static ValStat * valAdd(const std::string id, double val);
 
     static bool isActivated();
 
@@ -279,13 +279,14 @@ public :
 
     static unsigned getCounter();
 
+    static void save();
+
+    static void clear();
+
 
 private:
     static void updateStep();
 
-    static void save();
-
-    static void clear();
 
 };
 
