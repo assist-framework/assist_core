@@ -31,11 +31,30 @@ public:
         }
     }
 
-    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
+    void setup(TaskNode::LocalTask::SPtr t) override {
+        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
+            t.registerInput(*it);
+        }
+    }
+
+    bool allConnected() {
         for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
             if(! (*it)->isConnectedToData()) return false;
         }
         return true;
+    }
+
+    bool canExecute(TaskEvent::SPtr ev,const BaseLink * l) override {
+        if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
+            auto it = m_link_required.find((BaseDataLink*) l);
+            if (it != m_link_required.cend()) return false;
+
+            return allConnected();
+        } else if (ev->type() == TaskEvent::EVENT_CONNECTION) {
+            return allConnected();
+        }
+
+        return false;
     }
 
     void addInput(BaseDataLink * l) {
@@ -77,7 +96,7 @@ class TaskPolicy_OnConnection : public TaskPolicy {
 public:
 
     bool canExecute(TaskEvent::SPtr ev,const BaseLink *) override {
-        return std::dynamic_pointer_cast<TaskEvent_Connection>(ev)!=NULL;
+        return ev->type()==TaskEvent::EVENT_CONNECTION;
     }
 };
 
@@ -86,7 +105,7 @@ class TaskPolicy_OnDisconnection : public TaskPolicy {
 public:
 
     bool canExecute(TaskEvent::SPtr ev,const BaseLink *) override {
-        return std::dynamic_pointer_cast<TaskEvent_Disconnection>(ev)!=NULL;
+        return ev->type()==TaskEvent::EVENT_DISCONNECTION;
     }
 };
 
@@ -95,7 +114,7 @@ class TaskPolicy_OnModification : public TaskPolicy {
 public:
 
     bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
-        return std::dynamic_pointer_cast<TaskEvent_Modification>(ev)!=NULL;
+        return ev->type()==TaskEvent::EVENT_MODIFICATION;
     }
 };
 
@@ -104,7 +123,8 @@ class TaskPolicy_OnEvent : public TaskPolicy {
 public:
 
     bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
-        return std::dynamic_pointer_cast<EVENT>(ev)!=NULL;
+        return ev->type()==TaskEvent::EVENT_DEFAULT &&
+               std::dynamic_pointer_cast<EVENT>(ev)!=NULL;
     }
 };
 
@@ -113,8 +133,8 @@ class TaskPolicy_OnConnectionAndModification : public TaskPolicy {
 public:
 
     bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
-        return std::dynamic_pointer_cast<TaskEvent_Modification>(ev)!=NULL ||
-               std::dynamic_pointer_cast<TaskEvent_Connection>(ev)!=NULL;
+        return ev->type()==TaskEvent::EVENT_MODIFICATION ||
+               ev->type()==TaskEvent::EVENT_CONNECTION;
     }
 };
 
