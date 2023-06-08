@@ -7,6 +7,10 @@ namespace assist::core {
 class BaseLink;
 
 class TaskEvent {
+    friend class TaskEvent_Connection;
+    friend class TaskEvent_Disconnection;
+    friend class TaskEvent_Modification;
+
 public:
 
     typedef enum {
@@ -20,7 +24,7 @@ public:
 
     TaskEvent() : m_event(EVENT_DEFAULT) {}
 
-    TaskEvent(EventType t) : m_event(t) {}
+
 
     EventType type() const { return m_event; }
 
@@ -28,6 +32,8 @@ public:
 
 private:
     EventType m_event;
+
+    TaskEvent(EventType t) : m_event(t) {}
 };
 
 class TaskEvent_Connection : public TaskEvent {
