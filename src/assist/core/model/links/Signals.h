@@ -63,9 +63,10 @@ public:
     }
 
     void notify_data(TaskEvent::SPtr ev) override {
-        if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
+        if (ev->type() == TaskEvent::EVENT_MODIFICATION)
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-        }
+        else
+            m_last_data_change = NULL;
 
         notify_event(ev);
     }
@@ -161,9 +162,10 @@ public:
     }
 
     void notify_data(TaskEvent::SPtr ev) override {
-        if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
+        if (ev->type() == TaskEvent::EVENT_MODIFICATION)
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-        }
+        else
+            m_last_data_change = NULL;
 
         notify_event(ev);
     }
