@@ -66,12 +66,14 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void endEdit() override {
-        notify_event(TaskEvent_Modification::create(this));
+        m_owner->notify_link(TaskEvent_Modification::create(this),this);
+//        notify_event(TaskEvent_Modification::create(this));
         BaseTDataContainer<T>::endEdit();
     }
 
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
+        this->notify_listeners(e);
     }
 
 private:

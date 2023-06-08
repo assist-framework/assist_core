@@ -65,8 +65,9 @@ public:
     void notify_data(TaskEvent::SPtr ev) override {
         if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-            notify_event(ev);
         }
+
+        notify_event(ev);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
@@ -162,8 +163,9 @@ public:
     void notify_data(TaskEvent::SPtr ev) override {
         if (ev->type() == TaskEvent::EVENT_MODIFICATION) {
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-            notify_event(ev);
         }
+
+        notify_event(ev);
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {

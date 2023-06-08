@@ -238,13 +238,13 @@ public:
     }
 };
 
-struct DataEvent_EndDataEdit {
-    bool notify_listeners = true;
-    bool count_modifications = true;
-};
+//struct DataEvent_EndDataEdit {
+//    bool notify_listeners = true;
+//    bool count_modifications = true;
+//};
 
-template<class T>
-void operator<<(DataEvent_EndDataEdit &,T & ) {}
+//template<class T>
+//void operator<<(DataEvent_EndDataEdit &,T & ) {}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -273,13 +273,13 @@ public:
     }
 
     virtual void endEdit() {
-        DataEvent_EndDataEdit edit;
-        edit<<m_value;//notify the value that it has been edited
+//        DataEvent_EndDataEdit edit;
+//        edit<<m_value;//notify the value that it has been edited
 
-        if (edit.notify_listeners)
+//        if (edit.notify_listeners)
             this->notify_listeners(TaskEvent_Modification::create(this));
 
-        if (edit.count_modifications)
+//        if (edit.count_modifications)
             ++m_modifications;
     }
 
