@@ -46,14 +46,16 @@ public:
     DataOut(const BaseLink::InitLink & init)
     : BaseDataLinkContainer(init)
     , BaseTDataContainer<T>()
-    , m_internalData(this) {
+    , m_internalData(this)
+    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
         init.m_owner->registerOutputData(this);
     }
 
     DataOut(const InitData & init)
     : BaseDataLinkContainer(init)
     , BaseTDataContainer<T>(init.m_value)
-    , m_internalData(this) {
+    , m_internalData(this)
+    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
         init.m_owner->registerOutputData(this);
     }
 
@@ -66,19 +68,28 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void endEdit() override {
-        m_owner->notify_link(TaskEvent_Modification::create(this),this);
+        this->m_modifications++;
+        notify_event(TaskEvent_Modification::create(this));
+//        m_owner->notify_link();
 //        notify_event(TaskEvent_Modification::create(this));
-        BaseTDataContainer<T>::endEdit();
+//        BaseTDataContainer<T>::endEdit();
+//        m_callback();
     }
 
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
         this->notify_listeners(e);
+        m_callback(e);
+    }
+
+    void setCallback(std::function<void(core::TaskEvent::SPtr )> f) {
+        m_callback = f;
     }
 
 private:
     InternalDataContainer m_internalData;
-
+    void default_callback(core::TaskEvent::SPtr ) {}
+    std::function<void(core::TaskEvent::SPtr)> m_callback;
 };
 
 }

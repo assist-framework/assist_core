@@ -273,14 +273,8 @@ public:
     }
 
     virtual void endEdit() {
-//        DataEvent_EndDataEdit edit;
-//        edit<<m_value;//notify the value that it has been edited
-
-//        if (edit.notify_listeners)
-            this->notify_listeners(TaskEvent_Modification::create(this));
-
-//        if (edit.count_modifications)
-            ++m_modifications;
+        m_modifications++;
+        this->notify_listeners(TaskEvent_Modification::create(this));
     }
 
     long getNumberOfModification() const override { return m_modifications; }

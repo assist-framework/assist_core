@@ -129,7 +129,8 @@ class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virt
 public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
-    : BaseDataLink(init) {}
+    : BaseDataLink(init)
+    , m_callback(std::bind(&BaseDataLinkInOut::default_callback,this)){}
 
     const std::string & getName() const { return m_name; }
 
@@ -139,6 +140,8 @@ public:
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
             (*it)->notify_data(e);
         }
+
+        m_callback();
     }
 
     void notify_data(TaskEvent::SPtr ev) override {
@@ -152,7 +155,14 @@ public:
         dataDeleted();
     }
 
+    void setCallback(std::function<void()> f) {
+        m_callback = f;
+    }
 
+private:
+    void default_callback() {}
+
+    std::function<void()> m_callback;
 };
 
 
