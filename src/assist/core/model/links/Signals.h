@@ -214,6 +214,8 @@ public:
 
     ConstListIterator cend() const { return ConstListIterator(m_connectedLinks.cend()); }
 
+    unsigned sizeConnected() { return m_connectedLinks.size(); }
+
 protected:
     void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
