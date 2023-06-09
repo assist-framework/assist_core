@@ -130,7 +130,7 @@ public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
-    , m_callback(std::bind(&BaseDataLinkInOut::default_callback,this)){}
+    , m_callback([&](TaskEvent::SPtr){}){}
 
     const std::string & getName() const { return m_name; }
 
@@ -141,7 +141,7 @@ public:
             (*it)->notify_data(e);
         }
 
-        m_callback();
+        m_callback(e);
     }
 
     void notify_data(TaskEvent::SPtr ev) override {
@@ -155,14 +155,12 @@ public:
         dataDeleted();
     }
 
-    void setCallback(std::function<void()> f) {
+    void setCallback(std::function<void(TaskEvent::SPtr)> f) {
         m_callback = f;
     }
 
 private:
-    void default_callback() {}
-
-    std::function<void()> m_callback;
+    std::function<void(TaskEvent::SPtr)> m_callback;
 };
 
 
