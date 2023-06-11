@@ -250,7 +250,7 @@ public:
 /// Inherited components are Params and DataNode
 /// This is necessary to get common class for widgets
 template<class T>
-class BaseTDataContainer : virtual public BaseDataContainer {
+class BaseTDataContainer : public virtual BaseDataContainer {
 public:
 
     BaseTDataContainer()
@@ -334,7 +334,7 @@ private:
     size_t m_id;
 };
 
-class BaseDataNode : public BaseNode, virtual public BaseDataContainer {
+class BaseDataNode : public BaseNode, public virtual BaseDataContainer {
 public:
     BaseDataNode() = default;
 

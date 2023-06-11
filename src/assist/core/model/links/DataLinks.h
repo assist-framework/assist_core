@@ -18,17 +18,18 @@
 
 namespace assist::core {
 
-class BaseDataLinkContainer : public BaseLink, public virtual BaseDataContainer {
+class BaseDataLinkContainer : public virtual BaseLink, public virtual BaseDataContainer {
 public:
 
     BaseDataLinkContainer(const BaseLink::InitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init)
+    , BaseDataContainer() {}
 
     const std::string & getName() const { return BaseLink::getName(); }
 };
 
 template<class T>
-class DataOut : public BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
+class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
 public:
 
     class InitData : public BaseLink::InitLink {
@@ -44,16 +45,18 @@ public:
     };
 
     DataOut(const BaseLink::InitLink & init)
-    : BaseDataLinkContainer(init)
-    , BaseTDataContainer<T>()
+    : BaseTDataContainer<T>()
+    , BaseDataLinkContainer(init)
+    , BaseLink(init)
     , m_internalData(this)
     , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
         init.m_owner->registerOutputData(this);
     }
 
     DataOut(const InitData & init)
-    : BaseDataLinkContainer(init)
-    , BaseTDataContainer<T>(init.m_value)
+    : BaseTDataContainer<T>(init.m_value)
+    , BaseDataLinkContainer(init)
+    , BaseLink(init)
     , m_internalData(this)
     , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
         init.m_owner->registerOutputData(this);

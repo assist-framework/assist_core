@@ -87,7 +87,7 @@ protected:
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public DataListener, public virtual BaseDataContainer {
+class BaseDataLinkIn : public BaseDataLink, public virtual DataListener, public virtual BaseDataContainer {
 public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
