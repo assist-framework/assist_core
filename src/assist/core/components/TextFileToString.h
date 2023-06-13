@@ -17,8 +17,9 @@ public:
     TextFileToString()
     : d_texfile(initLink(&d_texfile,"texfile","Signal To trigger"))
     , d_string(initData(&d_string,"script","Script data")) {
-        installTask({&d_texfile}, std::bind(&TextFileToString::execute,this))
-        .addPolicy<core::TaskPolicy_Required>({&d_texfile});
+        installTask( std::bind(&TextFileToString::execute,this))
+        .addRequirements<TaskRequirement_Connected>({&d_texfile})
+		.addInputs<TaskInput_OnEvent<TaskEvent_Modification> >({&d_texfile});
     }
 
     void execute() {
