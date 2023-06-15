@@ -302,7 +302,7 @@ public:
             m_link->addListener(this);
             m_link->addWriter(this);
             notify_event(TaskEvent_Connection::create());
-            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
+//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
         }
     }
 
@@ -317,7 +317,7 @@ public:
             m_link->delListener(this);
             m_link->delWriter(this);
             notify_event(TaskEvent_Disconnection::create());
-            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
+//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
             m_link = NULL;
 			m_disconnectionState = false;
         }

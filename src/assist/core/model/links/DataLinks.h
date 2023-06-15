@@ -46,8 +46,8 @@ public:
 
     DataOut(const BaseLink::InitLink & init)
     : BaseTDataContainer<T>()
-    , BaseDataLinkContainer(init)
     , BaseLink(init)
+    , BaseDataLinkContainer(init)
     , m_internalData(this)
     , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
         init.m_owner->registerOutputData(this);
