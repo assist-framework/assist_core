@@ -70,9 +70,9 @@ public:
 
                 virtual bool canExecute(TaskNode * ) { return true; }
 
-				void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
+				virtual void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
 
-				void addLink(BaseLink * l)
+				virtual void addLink(BaseLink * l)
 				{
 					std::list<BaseLink*>::iterator it;
 					if((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end())
@@ -124,6 +124,11 @@ public:
 
 
 			template<class P>
+			SPtr & addInputs(){
+				return addInputs(std::shared_ptr<TaskInputs>(new P()));
+			}
+
+			template<class P>
             SPtr & addInputs(const std::list<BaseLink*> & list){
                 return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
             }
@@ -153,14 +158,6 @@ public:
 
         void notify_link(TaskEvent::SPtr e,const BaseLink * l)
 		{
-			if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_Invalidation>(e)) || !m_requirementsMet)
-			{
-				m_requirementsMet = testRequirements();
-			}
-
-			if(!m_requirementsMet)
-				return;
-
             for (unsigned i=0;i<m_inputs.size();i++) {
                 if (m_inputs[i]->canExecute(e,l)) {
 					execute();
@@ -169,24 +166,37 @@ public:
             }
         }
 
-		bool testRequirements()
+		bool inline testRequirements(TaskEvent::SPtr e,const BaseLink * /*l*/)
 		{
-			bool requirementsMet = true;
-			for (unsigned i = 0; i < m_requirements.size(); i++)
+			if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_Invalidation>(e)) || !m_requirementsMet)
 			{
-				requirementsMet &= m_requirements[i]->canExecute(m_owner);
+				m_requirementsMet = true;
+				for (unsigned i = 0; i < m_requirements.size(); i++)
+				{
+					m_requirementsMet &= m_requirements[i]->canExecute(m_owner);
+				}
 			}
-			return requirementsMet;
+			return m_requirementsMet;
 		}
 
         TaskNode * getNode() { return m_owner;}
 
-    private:
+		std::vector<std::shared_ptr<SPtr::TaskRequirements> > & getRequirements()
+		{
+			return m_requirements;
+		}
+
+		std::vector<std::shared_ptr<SPtr::TaskInputs> >		  & getInputs()
+		{
+			return m_inputs;
+		}
+
+	private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
         std::function<void()> m_callback;
         std::vector<std::shared_ptr<SPtr::TaskRequirements> > m_requirements;
-        std::vector<std::shared_ptr<SPtr::TaskInputs> > m_inputs;
+        std::vector<std::shared_ptr<SPtr::TaskInputs> >       m_inputs;
 
 		bool m_requirementsMet;
 
@@ -307,22 +317,41 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(TaskEvent::SPtr e,const BaseLink * l = NULL) override {
-        auto it_task = m_execute_map.find(l);
-        auto it_requirements = m_requirements_map.find(l);
-        if ((it_task == m_execute_map.cend()) && (it_requirements == m_requirements_map.cend())) return; //no task on this link
+    void notify_link(TaskEvent::SPtr e,const BaseLink * l = NULL) override
+	{
+		auto it_task = m_execute_map.find(l);
+		auto it_requirements = m_requirements_map.find(l);
+		if ((it_task == m_execute_map.cend()) && (it_requirements == m_requirements_map.cend())) return; //no task on this link
 
-//        std::cout << "I HAVE call link " << l->getName() << " : with " << it_task->second.size() << "tasks" << std::endl;
+		std::set<LocalTask::SPtr> onValidation;
+		std::set<LocalTask::SPtr> onInvalidation;
+		if(it_requirements != m_requirements_map.cend())
+		{
+			for (auto it = it_requirements->second.cbegin(); it != it_requirements->second.cend(); it++)
+			{
+				LocalTask::SPtr t = *it;
 
-		//TODO !!! Here first try the requirments then the execution : here the task may be executed twice maybe not use both requirment map and task map....
-        for (auto it = it_task->second.cbegin(); it!= it_task->second.cend(); it++) {
-            LocalTask::SPtr t = *it;
-            t->notify_link(e,l); // try to execute the task if policy is ok
-        }
-        for (auto it = it_requirements->second.cbegin(); it!= it_requirements->second.cend(); it++) {
-            LocalTask::SPtr t = *it;
-            t->notify_link(e,l); // try to execute the task if policy is ok
-        }
+				const bool oldRequirements = t->m_requirementsMet;
+				const bool newRequirements = t->testRequirements(e, l);
+
+				if (oldRequirements && !newRequirements)
+					t->notify_link(TaskEvent_Invalidation::create(), l);
+
+				if (!oldRequirements && newRequirements)
+					t->notify_link(TaskEvent_Validation::create(), l);
+			}
+		}
+
+		if(it_task != m_execute_map.cend())
+		{
+			for (auto it = it_task->second.cbegin(); it != it_task->second.cend(); it++)
+			{
+				LocalTask::SPtr t = *it;
+
+				if (t->m_requirementsMet)
+					t->notify_link(e, l); // if the requirements are met, then execute
+			}
+		}
     }
 
     inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
@@ -479,17 +508,32 @@ protected:
     std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_requirements_map;
 
 
-	//TODO iterate through task -> through policy and requirements
     void clearLinkFromTasks(BaseLink* l)
 	{
-//		auto it_task = m_execute_map.find(l);
-//		auto it_requirements = m_requirements_map.find(l);
-//		if (it_link==m_execute_map.end()) return;
-//
-//        std::vector<LocalTask::SPtr> & tasks = it_link->second;
-//        for (auto it=tasks.begin();it!=tasks.end();it++) {
-//            (*it)->m_link_input.erase(l);
-//        }
+		auto it_task = m_execute_map.find(l);
+		auto it_requirements = m_requirements_map.find(l);
+		if ((it_task==m_execute_map.end()) && (it_requirements == m_requirements_map.end())) return;
+
+        std::vector<LocalTask::SPtr> & tasksInput = it_task->second;
+        for (auto it=tasksInput.begin();it!=tasksInput.end();it++)
+		{
+            for(auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
+			{
+				(*itIn)->removeInput(l);
+			}
+        }
+
+		std::vector<LocalTask::SPtr> & tasksRequirments = it_task->second;
+		for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
+		{
+			for(auto itIn = (*it)->getRequirements().begin(); itIn != (*it)->getRequirements().end(); ++itIn)
+			{
+				(*itIn)->removeLink(l);
+			}
+		}
+
+		m_execute_map.erase(it_task);
+		m_requirements_map.erase(it_requirements);
     }
 
 private:

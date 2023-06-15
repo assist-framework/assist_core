@@ -30,10 +30,10 @@ public:
 //		d_output.addOption(LinkOption::REQUIRED);
 
         installTask(std::bind(&NotEngine::execute,this),"Not engine")
-        .addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
+		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
+		.addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
+		.addInputs< TaskInput_OnValidation >()
         .addInputs< TaskInput_OnEvent<TaskEvent_Connection,TaskEvent_Modification> >({&d_input});
-
-
 	}
 
 	virtual ~NotEngine() = default;

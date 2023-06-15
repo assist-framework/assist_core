@@ -133,7 +133,9 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
-    virtual void addWriter(BaseDataLinkOut * ) {}
+	virtual bool isValid() const { return true; };
+
+	virtual void addWriter(BaseDataLinkOut * ) {}
 
     virtual void delWriter(BaseDataLinkOut * ) {}
 
@@ -238,13 +240,18 @@ public:
     }
 };
 
-//struct DataEvent_EndDataEdit {
-//    bool notify_listeners = true;
-//    bool count_modifications = true;
-//};
+struct DataValidity
+{
+	DataValidity(const BaseDataContainer * owner) : m_owner(owner) {};
 
-//template<class T>
-//void operator<<(DataEvent_EndDataEdit &,T & ) {}
+	const BaseDataContainer * m_owner;
+};
+
+template<class T>
+bool operator<<(const DataValidity & dv,T & /*val*/)
+{
+	return dv.m_owner->getNumberOfModification() >= 1;
+}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -276,6 +283,11 @@ public:
         m_modifications++;
         this->notify_listeners(TaskEvent_Modification::create(this));
     }
+
+	virtual bool isValid() const override
+	{
+		return (DataValidity(this) << m_value);
+	}
 
     long getNumberOfModification() const override { return m_modifications; }
 

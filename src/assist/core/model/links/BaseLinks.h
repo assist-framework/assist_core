@@ -80,6 +80,7 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
+
 protected:
     virtual void notify_event(TaskEvent::SPtr e) override {
         m_owner->notify_link(e,this);
@@ -174,7 +175,9 @@ public:
     : BaseDataLinkIn(init)
     , m_link(NULL)
     , m_caster(CanCast::create(typeid(T)))
-    , m_internalData(this) {
+    , m_internalData(this)
+	, m_disconnectionState(false)
+	{
         init.m_owner->registerInputLink(this);
     }
 
@@ -224,13 +227,15 @@ public:
 
     void disconnect() override {
         if (m_link) {
+			m_disconnectionState = true;
             m_link->delListener(this);
             notify_event(TaskEvent_Disconnection::create());
             m_link = NULL;
+			m_disconnectionState = false;
         }
     }
 
-    inline bool isConnected() const override { return m_link != NULL; }
+    inline bool isConnected() const override { return (!m_disconnectionState) && (m_link != NULL); }
 
     bool isConnectedToData() const override {
         if (m_link == NULL) return false;
@@ -259,25 +264,9 @@ private:
     BaseDataContainer * m_link;
     CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
+	bool m_disconnectionState;
 };
 
-template<class T>
-struct DataEvent_Connection {
-    DataEvent_Connection(DataLinkOut<T> * l) : m_link(l){}
-    DataLinkOut<T> * m_link;
-};
-
-template<class T>
-struct DataEvent_DisConnection {
-    DataEvent_DisConnection(DataLinkOut<T> * l) : m_link(l){}
-    DataLinkOut<T> * m_link;
-};
-
-template<class T>
-void operator<<(const DataEvent_Connection<T> &,T & ) {}
-
-template<class T>
-void operator<<(const DataEvent_DisConnection<T> &,T & ) {}
 
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
@@ -286,7 +275,9 @@ public:
     : BaseDataLinkOut(init)
     , m_link(NULL)
     , m_caster(CanCast::create(typeid(T)))
-    , m_internalData(this) {
+    , m_internalData(this)
+	, m_disconnectionState(false)
+	{
         init.m_owner->registerOutputLink(this);
     }
 
@@ -312,7 +303,6 @@ public:
             m_link->addWriter(this);
             notify_event(TaskEvent_Connection::create());
             T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
-            DataEvent_Connection(this)<<value;
         }
     }
 
@@ -323,17 +313,18 @@ public:
 
     void disconnect() override {
         if (m_link) {
+			m_disconnectionState = true;
             m_link->delListener(this);
             m_link->delWriter(this);
             notify_event(TaskEvent_Disconnection::create());
             T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
-            DataEvent_DisConnection(this)<<value;
             m_link = NULL;
+			m_disconnectionState = false;
         }
     }
 
     bool isConnected() const override {
-        return m_link != NULL;
+        return (!m_disconnectionState) && (m_link != NULL);
     }
 
     bool isConnectedToData() const override {
@@ -377,6 +368,7 @@ private:
     BaseDataContainer * m_link;
     CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
+    bool m_disconnectionState;
 };
 
 template<class T>
@@ -387,7 +379,9 @@ public:
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_caster(CanCast::create(typeid(T)))
-    , m_internalData(this) {
+    , m_internalData(this)
+	, m_disconnectionState(false)
+	{
         init.m_owner->registerInOutputLink(this);
     }
 
@@ -428,9 +422,11 @@ public:
 
     void disconnect() override {
         if (m_link) {
+			m_disconnectionState = true;
             m_link->delListener(this);
             notify_event(TaskEvent_Disconnection::create());
             m_link = NULL;
+			m_disconnectionState = false;
         }
     }
 
@@ -441,7 +437,7 @@ public:
 	}
 
     bool isConnected() const override {
-        return m_link != NULL;
+        return (!m_disconnectionState) && (m_link != NULL);
     }
 
     bool isConnectedToData() const override {
@@ -503,6 +499,8 @@ private:
     BaseDataContainer* m_link;
     CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
+	bool m_disconnectionState;
+
 };
 
 

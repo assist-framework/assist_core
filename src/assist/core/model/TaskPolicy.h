@@ -27,28 +27,20 @@ public:
 	TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
-            if (dataLink) m_link_required.insert(dataLink);
-            else std::cerr << "Cannot add link " << (*it)->getName() << " in TaskPolicy_Required as it is not a datalink" << std::endl;
+            if (dataLink) m_concernedLinks.push_back(dataLink);
+            else std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_Connected as it is not a BaseDataLink" << std::endl;
         }
     }
 
     void setup(TaskNode::LocalTask::SPtr t) override
-	{
-//        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++)
-//		{
-//            if(t->getInputs().find((BaseLink*)(*it)) == t->getInputs().cend())
-//			{
-//				m_link_required_not_input.insert(*it);
-//				t.registerInput(*it);
-//			}
-//        }
-    }
+	{ }
 
     bool allConnected()
 	{
-        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++)
+        for (auto it=m_concernedLinks.cbegin();it!=m_concernedLinks.cend();it++)
 		{
-            if(! (*it)->isConnectedToData()) return false;
+			//WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
+            if(! reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData()) return false;
         }
         return true;
     }
@@ -58,22 +50,80 @@ public:
 		return allConnected();
     }
 
-    void addInput(BaseDataLink * l) {
-        m_link_required.insert(l);
+	virtual void addLink(BaseLink * l) override
+	{
+		BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(l);
+		std::list<BaseLink*>::iterator it;
+		if(dataLink && ((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end()))
+			m_concernedLinks.push_back(l);
+	}
+
+
+};
+//This task policy will execute as soon as all required connection are
+class TaskRequirement_DataValid : public TaskRequirements {
+public:
+
+	TaskRequirement_DataValid(const std::list<BaseLink*> & l) {
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+
+            if (BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it))
+			{
+				m_concernedLinks.push_back(dataLink);
+			}
+			else if (BaseDataLinkContainer* BDLC =  dynamic_cast<BaseDataLinkContainer*>(*it))
+			{
+				m_concernedLinks.push_back(BDLC);
+			}
+            else
+			{
+				std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_DataValid as it is not a BaseDataLink or a BaseDataLinkContainer" << std::endl;
+			}
+        }
     }
 
-    void removeInput(BaseDataLink * l) {
-        m_link_required.erase(l);
+    void setup(TaskNode::LocalTask::SPtr t) override
+	{ }
+
+    bool allValid()
+	{
+        for (auto it=m_concernedLinks.cbegin();it!=m_concernedLinks.cend();it++)
+		{
+			if(BaseDataLinkContainer* BDLC =  dynamic_cast<BaseDataLinkContainer*>(*it))
+			{
+				if(!BDLC->isValid())
+					return false;
+			}
+			else
+			{
+				//WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
+				if(!reinterpret_cast<BaseDataLink*>(*it)->getLinked()->isValid())
+					return false;
+			}
+		}
+        return true;
     }
 
-private:
-    std::set<BaseDataLink*> m_link_required;
+    bool canExecute(TaskNode* /*task*/) override
+	{
+		return allValid();
+    }
+
+	virtual void addLink(BaseLink * l) override
+	{
+		BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(l);
+		std::list<BaseLink*>::iterator it;
+		if(dataLink && ((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end()))
+			m_concernedLinks.push_back(l);
+	}
+
+
 };
 
 //This task policy will execute as soon as all required connection are
-class TaskPolicy_AllLinkInputConnected : public TaskRequirements {
+class TaskRequirement_AllLinkInputConnected : public TaskRequirements {
 public:
-	TaskPolicy_AllLinkInputConnected() {}
+	TaskRequirement_AllLinkInputConnected() {}
 
     bool canExecute(TaskNode* /*task*/) override {
         for (auto it=m_task->getNode()->getInputLinks().cbegin();it!=m_task->getNode()->getInputLinks().cend();it++) {
@@ -92,9 +142,9 @@ private:
 };
 
 //This task policy will execute as soon as all required connection are
-class TaskPolicy_AllLinkOutputConnected : public TaskRequirements {
+class TaskRequirement_AllLinkOutputConnected : public TaskRequirements {
 public:
-	TaskPolicy_AllLinkOutputConnected() {}
+	TaskRequirement_AllLinkOutputConnected() {}
 
     bool canExecute(TaskNode* /*task*/) override {
         for (auto it=m_task->getNode()->getOutputLinks().cbegin();it!=m_task->getNode()->getOutputLinks().cend();it++) {
@@ -137,8 +187,6 @@ public:
 
 	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
 	{
-		std::cout<<"Event triggered : "<<ev->dynamicType()<<std::endl;
-
 		if(!testEventType<T...>(ev))
 			return false;
 
@@ -196,6 +244,32 @@ public:
 
 
 };
+
+class TaskInput_OnValidation : public TaskInputs {
+public:
+
+	TaskInput_OnValidation() : TaskInputs({}) {}
+
+
+	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+	{
+		return testEventType<TaskEvent_Validation>(ev);
+	}
+};
+
+
+class TaskInput_OnInvalidation : public TaskInputs {
+public:
+
+	TaskInput_OnInvalidation() : TaskInputs({}) {}
+
+
+	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+	{
+		return testEventType<TaskEvent_Invalidation>(ev);
+	}
+};
+
 
 
 //
