@@ -32,7 +32,7 @@ public:
         }
     }
 
-    void setup(TaskNode::LocalTask::SPtr t) override
+    void setup(TaskNode::LocalTask::SPtr /*t*/) override
 	{ }
 
     bool allConnected()
@@ -82,7 +82,7 @@ public:
         }
     }
 
-    void setup(TaskNode::LocalTask::SPtr t) override
+    void setup(TaskNode::LocalTask::SPtr /*t*/) override
 	{ }
 
     bool allValid()
@@ -251,11 +251,23 @@ public:
 	TaskInput_OnValidation() : TaskInputs({}) {}
 
 
-	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
 	{
 		return testEventType<TaskEvent_Validation>(ev);
 	}
 };
+
+class TaskInput_OnModification : public TaskInputs {
+public:
+
+    TaskInput_OnModification(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
+
+    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
+    {
+        return testEventType<TaskEvent_Modification>(ev);
+    }
+};
+
 
 
 class TaskInput_OnInvalidation : public TaskInputs {
@@ -264,7 +276,7 @@ public:
 	TaskInput_OnInvalidation() : TaskInputs({}) {}
 
 
-	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
 	{
 		return testEventType<TaskEvent_Invalidation>(ev);
 	}

@@ -47,7 +47,7 @@ public:
 
                 virtual void setup(SPtr ) {}
 
-                virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l )	{ return true; }
+                virtual bool canExecute(TaskEvent::SPtr /*ev*/,const BaseLink * /*l*/ )	{ return true; }
 
 				void removeInput(BaseLink * l) { m_inputs.remove(l); }
 
