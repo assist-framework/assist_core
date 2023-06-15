@@ -6,6 +6,8 @@ namespace assist::core {
 
 class BaseLink;
 
+static size_t hash_string(std::string str) { return std::hash<std::string>{}(str); }
+
 class TaskEvent {
 public:
 
@@ -15,9 +17,9 @@ public:
 
 	virtual ~TaskEvent() = default;
 
-    static inline std::string staticType() { return "DEFAULT"; }
+    static inline size_t staticType() { return hash_string(std::string("DEFAULT")); }
 
-    virtual std::string dynamicType() const { return staticType(); }
+    virtual size_t dynamicType() const { return staticType(); }
 
 };
 
@@ -28,9 +30,9 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_Connection()); }
 
-	static inline std::string staticType() { return "CONNECTION"; }
+	static inline size_t staticType() { return hash_string(std::string("CONNECTION")); }
 
-	virtual std::string dynamicType() const { return staticType(); }
+	virtual size_t dynamicType() const { return staticType(); }
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
@@ -39,9 +41,9 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_Disconnection()); }
 
-	static inline std::string staticType() { return "DISCONNECTION"; }
+	static inline size_t staticType() { return hash_string(std::string("DISCONNECTION")); }
 
-	virtual std::string dynamicType() const { return staticType(); }
+	virtual size_t dynamicType() const { return staticType(); }
 };
 
 class BaseDataContainer;
@@ -53,9 +55,9 @@ public:
 
     static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_Modification(d)); }
 
-	static inline std::string staticType() { return "MODIFICATION"; }
+	static inline size_t staticType() { return hash_string(std::string("MODIFICATION")); }
 
-	virtual std::string dynamicType() const { return staticType(); }
+	virtual size_t dynamicType() const { return staticType(); }
 
     BaseDataContainer * getData() { return m_data;}
 
@@ -69,9 +71,9 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_Invalidation()); }
 
-	static inline std::string staticType() { return "INVALIDATION"; }
+	static inline size_t staticType() { return hash_string(std::string("INVALIDATION")); }
 
-	virtual std::string dynamicType() const { return staticType(); }
+	virtual size_t dynamicType() const { return staticType(); }
 };
 
 class TaskEvent_Validation : public TaskEvent {
@@ -80,9 +82,9 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_Validation()); }
 
-	static inline std::string staticType() { return "VALIDATION"; }
+	static inline size_t staticType() { return hash_string(std::string("VALIDATION")); }
 
-	virtual std::string dynamicType() const { return staticType(); }
+	virtual size_t dynamicType() const { return staticType(); }
 };
 
 
