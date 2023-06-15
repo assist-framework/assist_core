@@ -501,27 +501,21 @@ public:
 		erase_task(task, it_link->second);
 		if (it_link->second.empty()) m_requirements_map.erase(it_link);
 	}
-protected:
-    std::stringstream stream;
-    InternalDataContainer m_internalData;
-    std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
-    std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_requirements_map;
 
-
-    void clearLinkFromTasks(BaseLink* l)
+	void clearLinkFromTasks(BaseLink* l)
 	{
 		auto it_task = m_execute_map.find(l);
 		auto it_requirements = m_requirements_map.find(l);
 		if ((it_task==m_execute_map.end()) && (it_requirements == m_requirements_map.end())) return;
 
-        std::vector<LocalTask::SPtr> & tasksInput = it_task->second;
-        for (auto it=tasksInput.begin();it!=tasksInput.end();it++)
+		std::vector<LocalTask::SPtr> & tasksInput = it_task->second;
+		for (auto it=tasksInput.begin();it!=tasksInput.end();it++)
 		{
-            for(auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
+			for(auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
 			{
 				(*itIn)->removeInput(l);
 			}
-        }
+		}
 
 		std::vector<LocalTask::SPtr> & tasksRequirments = it_task->second;
 		for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
@@ -534,7 +528,16 @@ protected:
 
 		m_execute_map.erase(it_task);
 		m_requirements_map.erase(it_requirements);
-    }
+	}
+
+protected:
+    std::stringstream stream;
+    InternalDataContainer m_internalData;
+    std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
+    std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_requirements_map;
+
+
+
 
 private:
     static inline void erase_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
