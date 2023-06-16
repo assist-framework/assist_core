@@ -18,6 +18,7 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/TaskEvent.h>
 
 namespace assist::core {
@@ -45,6 +46,8 @@ public:
             public:
 				TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
 
+				std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));};
+
                 virtual bool canExecute(TaskEvent::SPtr /*ev*/,const BaseLink * /*l*/ )	{ return true; }
 
 				void removeInput(BaseLink * l) { m_inputs.remove(l); }
@@ -64,7 +67,9 @@ public:
 
             class TaskRequirements {
             public:
-                virtual bool canExecute(LocalTask * ) { return true; }
+				std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));};
+
+				virtual bool canExecute(LocalTask * ) { return true; }
 
 				virtual void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
 
@@ -511,7 +516,7 @@ public:
 			}
 		}
 
-		std::vector<LocalTask::SPtr> & tasksRequirments = it_task->second;
+		std::vector<LocalTask::SPtr> & tasksRequirments = it_requirements->second;
 		for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
 		{
 			for(auto itIn = (*it)->getRequirements().begin(); itIn != (*it)->getRequirements().end(); ++itIn)

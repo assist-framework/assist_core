@@ -92,8 +92,16 @@ public:
 			else
 			{
 				//WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
-				if(!reinterpret_cast<BaseDataLink*>(*it)->getLinked()->isValid())
+				if(reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData())
+				{
+					if(!reinterpret_cast<BaseDataLink*>(*it)->getLinked()->isValid())
+						return false;
+				}
+				else
+				{
 					return false;
+				}
+
 			}
 		}
         return true;

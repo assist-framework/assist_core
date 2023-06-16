@@ -17,7 +17,10 @@ public:
 
 	virtual ~TaskEvent() = default;
 
-    static inline size_t staticType() { return hash_string(std::string("DEFAULT")); }
+	static inline SPtr create() { return SPtr(new TaskEvent()); }
+
+
+	static inline size_t staticType() { return hash_string(std::string("DEFAULT")); }
 
     virtual size_t dynamicType() const { return staticType(); }
 
