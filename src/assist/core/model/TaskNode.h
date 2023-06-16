@@ -531,7 +531,7 @@ public:
 	}
 
 
-	const std::set<LocalTask::SPtr> getTasks()
+	const std::set<LocalTask::SPtr> getTasks() const 
 	{
 		std::set<LocalTask::SPtr> tasks;
 		for(auto& it : m_execute_map)
