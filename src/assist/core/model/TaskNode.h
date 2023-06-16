@@ -530,6 +530,21 @@ public:
 		m_requirements_map.erase(it_requirements);
 	}
 
+
+	const std::set<LocalTask::SPtr> getTasks()
+	{
+		std::set<LocalTask::SPtr> tasks;
+		for(auto& it : m_execute_map)
+		{
+			for(auto& task : it.second)
+			{
+				tasks.insert(task);
+			}
+		}
+		return tasks;
+	}
+
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
