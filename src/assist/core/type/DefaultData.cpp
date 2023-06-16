@@ -7,6 +7,7 @@
 #include <assist/core/type/vector.h>
 #include <assist/core/type/DataListOption.h>
 #include <assist/core/type/TextFile.h>
+#include <assist/core/type/RigidDeriv.h>
 
 namespace assist::core {
 
@@ -72,6 +73,7 @@ int DataVectorClass = RegisterObject("Vector")
 .add_data<std::vector<Vec2i>> ()
 .add_data<std::vector<Rigid3dTypes::Coord>> ()
 .add_data<std::vector<Rigid3fTypes::Coord>> ()
+.add_data<std::vector<RigidDeriv3d>> ()
 .add_data<std::vector<std::vector<double>>> ()
 ;
 
