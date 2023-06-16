@@ -107,12 +107,13 @@ public:
             }
 
 			template<class P>
-			SPtr & addRequirements(const std::list<BaseLink*> & list){
+            SPtr & addRequirements(const std::list<BaseLink*> & list){
 				return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
 			}
 
-			SPtr & addRequirements(std::shared_ptr<TaskRequirements> sptr){
-				get()->m_requirements.push_back(sptr);
+            SPtr & addRequirements(std::shared_ptr<TaskRequirements> sptr){
+                get()->m_requirementsMet = false;
+                get()->m_requirements.push_back(sptr);
 				for(auto link : sptr->getConcernedLinks())
 				{
 					get()->m_owner->registerRequirementsLink(link,*this);
@@ -123,7 +124,7 @@ public:
 
 
 			template<class P>
-			SPtr & addInputs(){
+            SPtr & addInputs(){
 				return addInputs(std::shared_ptr<TaskInputs>(new P()));
 			}
 
@@ -151,7 +152,8 @@ public:
         : m_owner(tn)
         , m_sub_task_name(name)
         , m_callback(c)
-		, m_requirementsMet(false) {}
+        , m_requirementsMet(true)
+        {}
 
         void notify_link(TaskEvent::SPtr e,const BaseLink * l)
 		{
@@ -165,14 +167,14 @@ public:
 
 		bool inline testRequirements(TaskEvent::SPtr e,const BaseLink * /*l*/)
 		{
-			if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_Invalidation>(e)) || !m_requirementsMet)
+            if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_Invalidation>(e)) || !m_requirementsMet)
 			{
-				m_requirementsMet = true;
+                m_requirementsMet = true;
 				for (unsigned i = 0; i < m_requirements.size(); i++)
 				{
 					m_requirementsMet &= m_requirements[i]->canExecute(this);
 				}
-			}
+            }
 			return m_requirementsMet;
 		}
 
@@ -185,7 +187,7 @@ public:
 
 		std::vector<std::shared_ptr<SPtr::TaskInputs> >		  & getInputs()
 		{
-			return m_inputs;
+            return m_inputs;
 		}
 
 	private:
@@ -320,10 +322,8 @@ public:
 	{
 		auto it_task = m_execute_map.find(l);
 		auto it_requirements = m_requirements_map.find(l);
-		if ((it_task == m_execute_map.cend()) && (it_requirements == m_requirements_map.cend())) return; //no task on this link
 
-		std::set<LocalTask::SPtr> onValidation;
-		std::set<LocalTask::SPtr> onInvalidation;
+
 		if(it_requirements != m_requirements_map.cend())
 		{
 			for (auto it = it_requirements->second.cbegin(); it != it_requirements->second.cend(); it++)

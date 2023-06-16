@@ -149,6 +149,7 @@ public:
 
         m_last_data_change = l;
         notify_event(TaskEvent_Connection::create());
+        notify_event(TaskEvent_Modification::create(l));
     }
 
     void disconnect(BaseDataContainer * l) override {
@@ -159,6 +160,7 @@ public:
 
         m_last_data_change = l;
         notify_event(TaskEvent_Disconnection::create());
+        notify_event(TaskEvent_Modification::create(l));
     }
 
     void notify_data(TaskEvent::SPtr ev) override {

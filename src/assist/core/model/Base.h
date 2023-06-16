@@ -133,7 +133,7 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
-	virtual bool isValid() const { return true; };
+    virtual bool isValid() const { return true; }
 
 	virtual void addWriter(BaseDataLinkOut * ) {}
 
@@ -242,7 +242,7 @@ public:
 
 struct DataValidity
 {
-	DataValidity(const BaseDataContainer * owner) : m_owner(owner) {};
+    DataValidity(const BaseDataContainer * owner) : m_owner(owner) {}
 
 	const BaseDataContainer * m_owner;
 };
