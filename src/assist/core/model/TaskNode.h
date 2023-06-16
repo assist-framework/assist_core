@@ -193,6 +193,8 @@ public:
 		bool m_requirementsMet;
 
         void execute() {
+            if (!m_requirementsMet) return;
+
             std::string task_name = m_owner->getName();
             if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
 

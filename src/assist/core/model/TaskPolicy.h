@@ -159,7 +159,7 @@ public:
 		m_criteria = fun;
 	}
 
-    bool canExecute(TaskNode::LocalTask* task) override {
+    bool canExecute(TaskNode::LocalTask* /*task*/) override {
 		return m_criteria();
     }
 
