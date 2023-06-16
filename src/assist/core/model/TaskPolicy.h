@@ -32,9 +32,6 @@ public:
         }
     }
 
-    void setup(TaskNode::LocalTask::SPtr /*t*/) override
-	{ }
-
     bool allConnected()
 	{
         for (auto it=m_concernedLinks.cbegin();it!=m_concernedLinks.cend();it++)
@@ -45,7 +42,7 @@ public:
         return true;
     }
 
-    bool canExecute(TaskNode* /*task*/) override
+	bool canExecute(TaskNode::LocalTask* /*task*/) override
 	{
 		return allConnected();
     }
@@ -82,8 +79,6 @@ public:
         }
     }
 
-    void setup(TaskNode::LocalTask::SPtr /*t*/) override
-	{ }
 
     bool allValid()
 	{
@@ -104,7 +99,7 @@ public:
         return true;
     }
 
-    bool canExecute(TaskNode* /*task*/) override
+	bool canExecute(TaskNode::LocalTask* /*task*/) override
 	{
 		return allValid();
     }
@@ -125,20 +120,16 @@ class TaskRequirement_AllLinkInputConnected : public TaskRequirements {
 public:
 	TaskRequirement_AllLinkInputConnected() {}
 
-    bool canExecute(TaskNode* /*task*/) override {
-        for (auto it=m_task->getNode()->getInputLinks().cbegin();it!=m_task->getNode()->getInputLinks().cend();it++) {
+	bool canExecute(TaskNode::LocalTask* task) override {
+        for (auto it=task->getNode()->getInputLinks().cbegin();it!=task->getNode()->getInputLinks().cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
         }
         return true;
     }
 
-    void setup(TaskNode::LocalTask::SPtr task) override {
-        m_task = task.get();
-    }
 
-private:
-    TaskNode::LocalTask * m_task;
+
 };
 
 //This task policy will execute as soon as all required connection are
@@ -146,35 +137,35 @@ class TaskRequirement_AllLinkOutputConnected : public TaskRequirements {
 public:
 	TaskRequirement_AllLinkOutputConnected() {}
 
-    bool canExecute(TaskNode* /*task*/) override {
-        for (auto it=m_task->getNode()->getOutputLinks().cbegin();it!=m_task->getNode()->getOutputLinks().cend();it++) {
+	bool canExecute(TaskNode::LocalTask* task) override {
+        for (auto it=task->getNode()->getOutputLinks().cbegin();it!=task->getNode()->getOutputLinks().cend();it++) {
             BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
         }
         return true;
     }
 
-    void setup(TaskNode::LocalTask::SPtr task) override {
-        m_task = task.get();
+
+};
+
+//This task policy will execute as soon as all required connection are
+class TaskRequirement_Lambda : public TaskRequirements {
+public:
+
+	typedef std::function<bool ()> criteraFunction;
+
+	TaskRequirement_Lambda(criteraFunction & fun)
+	{
+		m_criteria = fun;
+	}
+
+    bool canExecute(TaskNode::LocalTask* task) override {
+		return m_criteria();
     }
 
 private:
-    TaskNode::LocalTask * m_task;
+	criteraFunction m_criteria;
 };
-
-
-////This task policy will execute as soon as all required connection are
-//class TaskPolicy_OnConnection : public TaskInputs {
-//public:
-//
-//	TaskPolicy_OnConnection(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
-//
-//
-//	bool canExecute(TaskEvent::SPtr ev,const BaseLink *) override {
-//        return ev->type()==TaskEvent::EVENT_CONNECTION;
-//    }
-//};
-//
 
 
 ////This task policy will execute as soon as all required connection are

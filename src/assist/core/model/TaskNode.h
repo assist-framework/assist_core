@@ -45,8 +45,6 @@ public:
             public:
 				TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
 
-                virtual void setup(SPtr ) {}
-
                 virtual bool canExecute(TaskEvent::SPtr /*ev*/,const BaseLink * /*l*/ )	{ return true; }
 
 				void removeInput(BaseLink * l) { m_inputs.remove(l); }
@@ -66,9 +64,7 @@ public:
 
             class TaskRequirements {
             public:
-                virtual void setup(SPtr ) {}
-
-                virtual bool canExecute(TaskNode * ) { return true; }
+                virtual bool canExecute(LocalTask * ) { return true; }
 
 				virtual void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
 
@@ -112,8 +108,6 @@ public:
 
 			SPtr & addRequirements(std::shared_ptr<TaskRequirements> sptr){
 				get()->m_requirements.push_back(sptr);
-				sptr->setup(*this);//this is to add new dependencies in the task
-
 				for(auto link : sptr->getConcernedLinks())
 				{
 					get()->m_owner->registerRequirementsLink(link,*this);
@@ -135,8 +129,6 @@ public:
 
             SPtr & addInputs(std::shared_ptr<TaskInputs> sptr){
                 get()->m_inputs.push_back(sptr);
-                sptr->setup(*this);//this is to add new dependencies in the task
-
 				for(auto link : sptr->getInputs())
 				{
 					get()->m_owner->registerTaskLink(link,*this);
@@ -161,7 +153,7 @@ public:
             for (unsigned i=0;i<m_inputs.size();i++) {
                 if (m_inputs[i]->canExecute(e,l)) {
 					execute();
-					return; // the policy is not ok !
+					return; // the policy is ok !
                 }
             }
         }
@@ -173,7 +165,7 @@ public:
 				m_requirementsMet = true;
 				for (unsigned i = 0; i < m_requirements.size(); i++)
 				{
-					m_requirementsMet &= m_requirements[i]->canExecute(m_owner);
+					m_requirementsMet &= m_requirements[i]->canExecute(this);
 				}
 			}
 			return m_requirementsMet;
@@ -531,7 +523,7 @@ public:
 	}
 
 
-	const std::set<LocalTask::SPtr> getTasks() const 
+	const std::set<LocalTask::SPtr> getTasks() const
 	{
 		std::set<LocalTask::SPtr> tasks;
 		for(auto& it : m_execute_map)
