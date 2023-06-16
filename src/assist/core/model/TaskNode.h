@@ -507,26 +507,31 @@ public:
 		auto it_requirements = m_requirements_map.find(l);
 		if ((it_task==m_execute_map.end()) && (it_requirements == m_requirements_map.end())) return;
 
-		std::vector<LocalTask::SPtr> & tasksInput = it_task->second;
-		for (auto it=tasksInput.begin();it!=tasksInput.end();it++)
+		if (it_task !=m_execute_map.end())
 		{
-			for(auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
+			std::vector<LocalTask::SPtr> &tasksInput = it_task->second;
+			for (auto it = tasksInput.begin(); it != tasksInput.end(); it++)
 			{
-				(*itIn)->removeInput(l);
+				for (auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
+				{
+					(*itIn)->removeInput(l);
+				}
 			}
+			m_execute_map.erase(it_task);
 		}
 
-		std::vector<LocalTask::SPtr> & tasksRequirments = it_requirements->second;
-		for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
+		if((it_requirements != m_requirements_map.end()))
 		{
-			for(auto itIn = (*it)->getRequirements().begin(); itIn != (*it)->getRequirements().end(); ++itIn)
+			std::vector<LocalTask::SPtr> & tasksRequirments = it_requirements->second;
+			for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
 			{
-				(*itIn)->removeLink(l);
+				for(auto itIn = (*it)->getRequirements().begin(); itIn != (*it)->getRequirements().end(); ++itIn)
+				{
+					(*itIn)->removeLink(l);
+				}
 			}
+			m_requirements_map.erase(it_requirements);
 		}
-
-		m_execute_map.erase(it_task);
-		m_requirements_map.erase(it_requirements);
 	}
 
 
