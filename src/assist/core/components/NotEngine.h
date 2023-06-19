@@ -18,6 +18,7 @@ public:
 
 	DataLinkIn<bool> d_input;
 	DataLinkOut<bool> d_output;
+	DataLinkInOut<bool> d_inout;
 
 /*!
 * \fn OpenCVScheduler()
@@ -26,14 +27,18 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
+    , d_inout(initLink(&d_inout, "inout", "Number of ms ellapsed between updates"))
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
         installTask(std::bind(&NotEngine::execute,this),"Not engine")
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
 		.addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
-		.addInputs< TaskInput_OnValidation >()
+		.addInputs< TaskInput_OnTaskValidation >()
         .addInputs< TaskInput_OnEvent<TaskEvent_Connection,TaskEvent_Modification> >({&d_input});
+
+        installTask([](){std::cout <<"INOUT"<<std::endl;},"inout")
+        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_inout});
 	}
 
 	virtual ~NotEngine() = default;

@@ -48,8 +48,9 @@ public:
 //		onConnection(l);
 
         m_last_data_change = l;
-        notify_event(TaskEvent_Connection::create());
-	}
+        TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
+        notify_event(tempEvent);
+    }
 
     virtual void disconnect(BaseDataContainer * l) {
 		if(!l) return;
@@ -59,10 +60,11 @@ public:
 		m_connectedLinks.erase(l);
 
         m_last_data_change = l;
-        notify_event(TaskEvent_Disconnection::create());
+        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+        notify_event(tempEvent);
     }
 
-    void notify_data(TaskEvent::SPtr ev) override {
+    void notify_data(TaskEvent::UPtr& ev) override {
         if (ev->dynamicType() == TaskEvent_Modification::staticType())
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
         else
@@ -90,7 +92,7 @@ public:
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
 protected:
-    void notify_event(TaskEvent::SPtr e) override {
+    void notify_event(TaskEvent::UPtr& e) override {
         m_owner->notify_link(e,this);
     }
 
@@ -163,7 +165,7 @@ public:
         notify_event(TaskEvent_Modification::create(l));
     }
 
-    void notify_data(TaskEvent::SPtr ev) override {
+    void notify_data(TaskEvent::UPtr& ev) override {
         if (ev->dynamicType() == TaskEvent_Modification::staticType())
             m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
         else
@@ -219,7 +221,7 @@ public:
     unsigned sizeConnected() { return m_connectedLinks.size(); }
 
 protected:
-    void notify_event(TaskEvent::SPtr e) override {
+    void notify_event(TaskEvent::UPtr& e) override {
         m_owner->notify_link(e,this);
     }
 

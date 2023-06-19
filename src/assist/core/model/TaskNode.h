@@ -48,7 +48,7 @@ public:
 
 				std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));};
 
-                virtual bool canExecute(TaskEvent::SPtr /*ev*/,const BaseLink * /*l*/ )	{ return true; }
+                virtual bool canExecute(TaskEvent::UPtr& /*ev*/,const BaseLink * /*l*/ )	{ return true; }
 
 				void removeInput(BaseLink * l) { m_inputs.remove(l); }
 
@@ -155,7 +155,7 @@ public:
         , m_requirementsMet(true)
         {}
 
-        void notify_link(TaskEvent::SPtr e,const BaseLink * l)
+        void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
 		{
             for (unsigned i=0;i<m_inputs.size();i++) {
                 if (m_inputs[i]->canExecute(e,l)) {
@@ -165,9 +165,9 @@ public:
             }
         }
 
-		bool inline testRequirements(TaskEvent::SPtr e,const BaseLink * /*l*/)
+		bool inline testRequirements(TaskEvent::UPtr& e,const BaseLink * /*l*/)
 		{
-            if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_Invalidation>(e)) || !m_requirementsMet)
+            if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_TaskInvalidation,TaskEvent_DataInvalidation>(e)) || !m_requirementsMet)
 			{
                 m_requirementsMet = true;
 				for (unsigned i = 0; i < m_requirements.size(); i++)
@@ -318,7 +318,7 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     //When a link is modified this function is called
-    void notify_link(TaskEvent::SPtr e,const BaseLink * l = NULL) override
+    void notify_link(TaskEvent::UPtr& e,const BaseLink * l = NULL) override
 	{
 		auto it_task = m_execute_map.find(l);
 		auto it_requirements = m_requirements_map.find(l);
@@ -334,11 +334,18 @@ public:
 				const bool newRequirements = t->testRequirements(e, l);
 
 				if (oldRequirements && !newRequirements)
-					t->notify_link(TaskEvent_Invalidation::create(), l);
+                {
+                    TaskEvent_TaskInvalidation::UPtr tempEvent = TaskEvent_TaskInvalidation::create();
+                    t->notify_link(tempEvent, l);
+                }
 
 				if (!oldRequirements && newRequirements)
-					t->notify_link(TaskEvent_Validation::create(), l);
-			}
+                {
+                    TaskEvent_TaskValidation::UPtr tempEvent = TaskEvent_TaskValidation::create();
+                    t->notify_link(tempEvent, l);
+                }
+
+            }
 		}
 
 		if(it_task != m_execute_map.cend())

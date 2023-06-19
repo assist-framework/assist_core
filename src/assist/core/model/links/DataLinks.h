@@ -72,27 +72,28 @@ public:
 
     void endEdit() override {
         this->m_modifications++;
-        notify_event(TaskEvent_Modification::create(this));
-//        m_owner->notify_link();
+        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
+        this->notify_listeners(tempEvent);
+        //        m_owner->notify_link();
 //        notify_event(TaskEvent_Modification::create(this));
 //        BaseTDataContainer<T>::endEdit();
 //        m_callback();
     }
 
-    void notify_event(TaskEvent::SPtr e) override {
+    void notify_event(TaskEvent::UPtr& e) override {
         m_owner->notify_link(e,this);
         this->notify_listeners(e);
         m_callback(e);
     }
 
-    void setCallback(std::function<void(core::TaskEvent::SPtr )> f) {
+    void setCallback(std::function<void(core::TaskEvent::UPtr& )> f) {
         m_callback = f;
     }
 
 private:
     InternalDataContainer m_internalData;
-    void default_callback(core::TaskEvent::SPtr ) {}
-    std::function<void(core::TaskEvent::SPtr)> m_callback;
+    void default_callback(core::TaskEvent::UPtr& ) {}
+    std::function<void(core::TaskEvent::UPtr&)> m_callback;
 };
 
 }

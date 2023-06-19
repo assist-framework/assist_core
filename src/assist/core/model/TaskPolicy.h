@@ -184,7 +184,7 @@ public:
 	TaskInput_OnEvent(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
 
 
-	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+	virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * l ) override
 	{
 		if(!testEventType<T...>(ev))
 			return false;
@@ -213,7 +213,7 @@ public:
 	}
 
 
-	virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * l ) override
+	virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * l ) override
 	{
 		if(!testEventType<T...>(ev))
 			return false;
@@ -244,42 +244,77 @@ public:
 
 };
 
-class TaskInput_OnValidation : public TaskInputs {
+class TaskInput_OnTaskValidation : public TaskInputs {
 public:
 
-	TaskInput_OnValidation() : TaskInputs({}) {}
+	TaskInput_OnTaskValidation() : TaskInputs({}) {}
 
 
-    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
+    virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * /*l*/ ) override
 	{
-		return testEventType<TaskEvent_Validation>(ev);
+		return testEventType<TaskEvent_TaskValidation>(ev);
 	}
 };
+
+
+
+class TaskInput_OnTaskInvalidation : public TaskInputs {
+public:
+
+    TaskInput_OnTaskInvalidation() : TaskInputs({}) {}
+
+
+    virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * /*l*/ ) override
+    {
+        return testEventType<TaskEvent_TaskInvalidation>(ev);
+    }
+};
+
 
 class TaskInput_OnModification : public TaskInputs {
 public:
 
     TaskInput_OnModification(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
 
-    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
+    virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * l ) override
     {
-        return testEventType<TaskEvent_Modification>(ev);
+        if(std::find(m_inputs.cbegin(),m_inputs.cend(),l) != m_inputs.cend())
+            return testEventType<TaskEvent_Modification>(ev);
+        else
+            return false;
     }
 };
 
 
-
-class TaskInput_OnInvalidation : public TaskInputs {
+class TaskInput_OnDataValidation : public TaskInputs {
 public:
 
-	TaskInput_OnInvalidation() : TaskInputs({}) {}
+    TaskInput_OnDataValidation(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
 
-
-    virtual bool canExecute(TaskEvent::SPtr ev,const BaseLink * /*l*/ ) override
-	{
-		return testEventType<TaskEvent_Invalidation>(ev);
-	}
+    virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * l ) override
+    {
+        if(std::find(m_inputs.cbegin(),m_inputs.cend(),l) != m_inputs.cend())
+            return testEventType<TaskEvent_DataValidation>(ev);
+        else
+            return false;
+    }
 };
+
+
+class TaskInput_OnDataInvalidation : public TaskInputs {
+public:
+
+    TaskInput_OnDataInvalidation(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
+
+    virtual bool canExecute(TaskEvent::UPtr& ev,const BaseLink * l ) override
+    {
+        if(std::find(m_inputs.cbegin(),m_inputs.cend(),l) != m_inputs.cend())
+            return testEventType<TaskEvent_DataInvalidation>(ev);
+        else
+            return false;
+    }
+};
+
 
 
 
@@ -288,7 +323,7 @@ public:
 //class TaskPolicy_OnConnectionAndModification : public TaskPolicy {
 //public:
 //
-//    bool canExecute(TaskEvent::SPtr ev,const BaseLink * ) override {
+//    bool canExecute(TaskEvent::UPtr& ev,const BaseLink * ) override {
 //        return ev->type()==TaskEvent::EVENT_MODIFICATION ||
 //               ev->type()==TaskEvent::EVENT_CONNECTION;
 //    }
@@ -301,7 +336,7 @@ public:
 //    TaskPolicy_Function(std::function<bool()> f)
 //    : m_function(f) {}
 //
-//    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
+//    bool canExecute(TaskEvent::UPtr& ,const BaseLink * ) override {
 //        return m_function();
 //    }
 //
@@ -322,7 +357,7 @@ public:
 //        }
 //    }
 //
-//    bool canExecute(TaskEvent::SPtr ,const BaseLink * ) override {
+//    bool canExecute(TaskEvent::UPtr& ,const BaseLink * ) override {
 //
 //        for (auto it=m_link_required.cbegin();it!=m_link_required.cend();it++) {
 //            BaseDataLink* link = it->first;

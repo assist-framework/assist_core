@@ -55,7 +55,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual void notify_link(TaskEvent::SPtr , const BaseLink * ) = 0;
+    virtual void notify_link(TaskEvent::UPtr& , const BaseLink * ) = 0;
 
     virtual void registerInputLink(BaseDataLinkIn * l) = 0;
 
@@ -86,7 +86,7 @@ public:
 
 class DataListener {
 public:
-    virtual void notify_data(TaskEvent::SPtr ev) = 0;
+    virtual void notify_data(TaskEvent::UPtr& ev) = 0;
 
     virtual void notify_data_deleted(BaseDataContainer * d) = 0;
 };
@@ -108,9 +108,10 @@ public:
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
 protected:
     std::set<DataListener*> m_listener;
+    bool m_lastValidityStatus;
 
 public:
-    BaseDataContainer() {}
+    BaseDataContainer() : m_lastValidityStatus(false) {}
 
     virtual ~BaseDataContainer() {
         std::set<DataListener*> listener_copy = m_listener;
@@ -135,16 +136,44 @@ public:
 
     virtual bool isValid() const { return true; }
 
-	virtual void addWriter(BaseDataLinkOut * ) {}
+    virtual bool checkValidityChange() final
+    {
+        if(m_lastValidityStatus != this->isValid())
+        {
+            m_lastValidityStatus = !m_lastValidityStatus;
+            return true;
+        }
+        return false;
+    }
+
+    virtual void sendValidityChange() const final
+    {
+        if(m_lastValidityStatus)
+        {
+            TaskEvent_DataValidation::UPtr tempEvent = TaskEvent_DataValidation::create();
+            this->notify_listeners(tempEvent);
+        }
+        else
+        {
+            TaskEvent_DataInvalidation::UPtr tempEvent = TaskEvent_DataInvalidation::create();
+            this->notify_listeners(tempEvent);
+        }
+    }
+
+    virtual void addWriter(BaseDataLinkOut * ) {}
 
     virtual void delWriter(BaseDataLinkOut * ) {}
 
     virtual void endEdit() {}
 
-    inline void notify_listeners(TaskEvent::SPtr ev) {
+    inline void notify_listeners(TaskEvent::UPtr& ev) const
+    {
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
             (*it)->notify_data(ev);
     }
+
+
+
 
 };
 
@@ -281,7 +310,10 @@ public:
 
     virtual void endEdit() {
         m_modifications++;
-        this->notify_listeners(TaskEvent_Modification::create(this));
+        if(checkValidityChange())
+            sendValidityChange();
+        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
+        this->notify_listeners(tempEvent);
     }
 
 	virtual bool isValid() const override

@@ -49,7 +49,7 @@ protected:
     std::string m_help;
     BaseLinkContainer * m_owner;
 
-    virtual void notify_event(TaskEvent::SPtr e)  = 0;
+    virtual void notify_event(TaskEvent::UPtr& e)  = 0;
 };
 
 /// Base class for links
@@ -82,7 +82,7 @@ public:
 
 
 protected:
-    virtual void notify_event(TaskEvent::SPtr e) override {
+    virtual void notify_event(TaskEvent::UPtr& e) override {
         m_owner->notify_link(e,this);
     }
 };
@@ -97,7 +97,7 @@ public:
 
     virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
 
-    void notify_data(TaskEvent::SPtr ev) override {
+    void notify_data(TaskEvent::UPtr& ev) override {
         m_owner->notify_link(ev,this);
     }
 
@@ -116,7 +116,7 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data(TaskEvent::SPtr ev) override {
+    void notify_data(TaskEvent::UPtr& ev) override {
         notify_event(ev);
     }
 
@@ -131,11 +131,11 @@ public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
-    , m_callback([&](TaskEvent::SPtr){}){}
+    , m_callback([&](TaskEvent::UPtr&){}){}
 
     const std::string & getName() const { return m_name; }
 
-    virtual void notify_event(TaskEvent::SPtr e) override {
+    virtual void notify_event(TaskEvent::UPtr& e) override {
         m_owner->notify_link(e,this);
 
         for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
@@ -145,7 +145,7 @@ public:
         m_callback(e);
     }
 
-    void notify_data(TaskEvent::SPtr ev) override {
+    void notify_data(TaskEvent::UPtr& ev) override {
         notify_event(ev);
 //        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
 //            (*it)->notify_data(ev);
@@ -156,12 +156,12 @@ public:
         dataDeleted();
     }
 
-    void setCallback(std::function<void(TaskEvent::SPtr)> f) {
+    void setCallback(std::function<void(TaskEvent::UPtr&)> f) {
         m_callback = f;
     }
 
 private:
-    std::function<void(TaskEvent::SPtr)> m_callback;
+    std::function<void(TaskEvent::UPtr&)> m_callback;
 };
 
 
@@ -208,7 +208,8 @@ public:
 
     virtual void dataDeleted() override final
     {
-        notify_event(TaskEvent_Disconnection::create());
+        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+        notify_event(tempEvent);
 		m_link = NULL;
 	}
 
@@ -221,7 +222,8 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_event(TaskEvent_Connection::create());
+            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
+            notify_event(tempEvent);
         }
     }
 
@@ -229,7 +231,8 @@ public:
         if (m_link) {
 			m_disconnectionState = true;
             m_link->delListener(this);
-            notify_event(TaskEvent_Disconnection::create());
+            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+            notify_event(tempEvent);
             m_link = NULL;
 			m_disconnectionState = false;
         }
@@ -301,13 +304,15 @@ public:
         if (m_link) {
             m_link->addListener(this);
             m_link->addWriter(this);
-            notify_event(TaskEvent_Connection::create());
+            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
+            notify_event(tempEvent);
 //            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
         }
     }
 
     virtual void dataDeleted() override final {
-        notify_event(TaskEvent_Disconnection::create());
+        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+        notify_event(tempEvent);
 		m_link = NULL;
 	}
 
@@ -316,8 +321,8 @@ public:
 			m_disconnectionState = true;
             m_link->delListener(this);
             m_link->delWriter(this);
-            notify_event(TaskEvent_Disconnection::create());
-//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
+            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+            notify_event(tempEvent);//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
             m_link = NULL;
 			m_disconnectionState = false;
         }
@@ -406,9 +411,23 @@ public:
 
         if (m_link) {
             m_link->addListener(this);
-            notify_event(TaskEvent_Connection::create());
+            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
+            notify_event(tempEvent);
+            if(isValid())
+            {
+                TaskEvent::UPtr tempEventValidation = TaskEvent_DataValidation::create();
+                notify_event(tempEventValidation);
+            }
 //            notify_listeners();
         }
+    }
+
+    virtual bool isValid() const
+    {
+        if(isConnectedToData())
+            return getSourceData()->isValid();
+        else
+            return false;
     }
 
     std::string getValueString() const override {
@@ -424,7 +443,12 @@ public:
         if (m_link) {
 			m_disconnectionState = true;
             m_link->delListener(this);
-            notify_event(TaskEvent_Disconnection::create());
+            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+            notify_event(tempEvent);
+
+            TaskEvent::UPtr tempEventValidation = TaskEvent_DataInvalidation::create();
+            notify_event(tempEventValidation);
+
             m_link = NULL;
 			m_disconnectionState = false;
         }
@@ -432,8 +456,9 @@ public:
 
 	virtual void dataDeleted() override final
 	{
-        notify_event(TaskEvent_Disconnection::create());
-		m_link = NULL;
+        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
+        notify_event(tempEvent);
+        m_link = NULL;
 	}
 
     bool isConnected() const override {
@@ -462,6 +487,14 @@ public:
     }
 
 	inline BaseDataContainer*  getSourceData()
+	{
+		if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
+			return dlio->getSourceData();
+        else
+			return m_link;
+    }
+
+	inline const BaseDataContainer*  getSourceData() const
 	{
 		if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
 			return dlio->getSourceData();
