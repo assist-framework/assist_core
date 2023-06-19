@@ -80,6 +80,8 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
+    virtual void incrementNumberOfModification() = 0;
+
 
 protected:
     virtual void notify_event(TaskEvent::UPtr& e) override {
@@ -199,6 +201,9 @@ public:
         if (m_link) return m_link->getNumberOfModification();
         return 0;
     }
+
+    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
+
 
     inline BaseDataContainer * getLinked() const { return m_link; }
 
@@ -367,6 +372,9 @@ public:
         return 0;
     }
 
+    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
+
+
     InternalDataContainer & internalData() override { return m_internalData; }
 
 private:
@@ -473,9 +481,7 @@ public:
         return true;
     }
 
-    T & edit() {
-        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
-    }
+
 
     inline BaseDataContainer* getLinked() const {
         return m_link;
@@ -511,20 +517,30 @@ public:
         return reinterpret_cast<const T*>(m_link->getValueVoid());
     }
 
-//    //the value is currently edited all the links will be notified by the (initial) data modification
-//    //here we can modify the data while executing task but the is no need to perform another endedit
-//    inline void setValue(const T & v) {
-//        if (m_link)
-//            *reinterpret_cast<T*>(m_link->getValueVoid()) = v;
-//        else
-//            std::cerr << "Error cannot edit the value as the in/out link is not connected" << std::endl;
-////		beginEdit() = v;
-//    }
+    T & beginEdit() {
+        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
+    }
+
+    void globalEndEdit()
+    {
+        getSourceData()->endEdit();
+    }
+
+    void localEndEdit()
+    {
+        incrementNumberOfModification();
+        if(checkValidityChange())
+            sendValidityChange();
+        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
+        this->notify_listeners(tempEvent);
+    }
 
     long getNumberOfModification() const override {
         if (m_link) return m_link->getNumberOfModification();
         return 0;
     }
+
+    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

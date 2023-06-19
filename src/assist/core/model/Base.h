@@ -134,6 +134,8 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
+    virtual void incrementNumberOfModification() = 0;
+
     virtual bool isValid() const { return true; }
 
     virtual bool checkValidityChange() final
@@ -321,9 +323,11 @@ public:
 		return (DataValidity(this) << m_value);
 	}
 
-    long getNumberOfModification() const override { return m_modifications; }
+    virtual long getNumberOfModification() const override final { return m_modifications; }
 
-    void * getValueVoid() override { return (void*) &m_value; }
+    virtual void incrementNumberOfModification() final { ++m_modifications; }
+
+    void * getValueVoid() override  { return (void*) &m_value; }
 
     std::string getValueString() const override {
         std::ostringstream ss;
