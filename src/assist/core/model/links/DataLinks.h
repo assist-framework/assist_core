@@ -71,9 +71,11 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void endEdit() override {
-        this->m_modifications++;
-        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
-        this->notify_listeners(tempEvent);
+		this->m_modifications++;
+		if(checkValidityChange())
+			sendValidityChange();
+		TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
+		this->notify_listeners(tempEvent);
         //        m_owner->notify_link();
 //        notify_event(TaskEvent_Modification::create(this));
 //        BaseTDataContainer<T>::endEdit();
@@ -89,6 +91,8 @@ public:
     void setCallback(std::function<void(core::TaskEvent::UPtr& )> f) {
         m_callback = f;
     }
+
+
 
 private:
     InternalDataContainer m_internalData;

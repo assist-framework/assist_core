@@ -279,7 +279,7 @@ struct DataValidity
 };
 
 template<class T>
-bool operator<<(const DataValidity & dv,T & /*val*/)
+bool operator<<(const DataValidity & dv,const T & /*val*/)
 {
 	return dv.m_owner->getNumberOfModification() >= 1;
 }

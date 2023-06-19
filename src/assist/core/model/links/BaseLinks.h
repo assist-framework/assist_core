@@ -245,8 +245,18 @@ public:
 
     inline bool isConnected() const override { return (!m_disconnectionState) && (m_link != NULL); }
 
-    bool isConnectedToData() const override {
-        if (m_link == NULL) return false;
+
+	virtual bool isValid() const override
+	{
+		if(isConnectedToData())
+			return getLinked()->isValid();
+		else
+			return false;
+	}
+
+
+	bool isConnectedToData() const override {
+        if ((m_link == NULL )|| m_disconnectionState) return false;
         if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
             return data->isConnectedToData();
         }
@@ -474,7 +484,7 @@ public:
     }
 
     bool isConnectedToData() const override {
-        if (m_link == NULL) return false;
+        if ((m_link == NULL )|| m_disconnectionState) return false;
         if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
             return data->isConnectedToData();
         }

@@ -72,6 +72,12 @@ public:
 			{
 				m_concernedLinks.push_back(BDLC);
 			}
+
+			else if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
+			{
+				m_concernedLinks.push_back(BDLI);
+			}
+
             else
 			{
 				std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_DataValid as it is not a BaseDataLink or a BaseDataLinkContainer" << std::endl;
@@ -88,6 +94,11 @@ public:
 			{
 				if(!BDLC->isValid())
 					return false;
+			}
+			if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
+			{
+				for(auto link : BDLI->getLinked())
+					if(!link->isValid()) return false;
 			}
 			else
 			{

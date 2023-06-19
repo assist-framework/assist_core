@@ -150,8 +150,10 @@ public:
 //		onConnection(l);
 
         m_last_data_change = l;
-        notify_event(TaskEvent_Connection::create());
-        notify_event(TaskEvent_Modification::create(l));
+		core::TaskEvent::UPtr connection = TaskEvent_Connection::create();
+		core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
+        notify_event(connection);
+        notify_event(modification);
     }
 
     void disconnect(BaseDataContainer * l) override {
@@ -161,8 +163,11 @@ public:
         m_connectedLinks.erase(l);
 
         m_last_data_change = l;
-        notify_event(TaskEvent_Disconnection::create());
-        notify_event(TaskEvent_Modification::create(l));
+
+		core::TaskEvent::UPtr disconnection = TaskEvent_Disconnection::create();
+		core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
+		notify_event(disconnection);
+		notify_event(modification);
     }
 
     void notify_data(TaskEvent::UPtr& ev) override {
