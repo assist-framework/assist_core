@@ -37,10 +37,10 @@ public:
 		.addInputs< TaskInput_OnTaskValidation >()
         .addInputs< TaskInput_OnEvent<TaskEvent_Connection,TaskEvent_Modification> >({&d_input});
 
-        installTask([](){std::cout <<"INOUT"<<std::endl;},"inout")
+        installTask([this](){serr <<"INOUT"<< sendl;},"inout")
         .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_inout});
 
-        installTask([](){std::cout <<"INPUT"<<std::endl;},"input")
+        installTask([this](){sout <<"INPUT"<< sendl;},"input")
         .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});
         installTask([](){std::cout <<"OUTPUT"<<std::endl;},"outpu")
         .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});

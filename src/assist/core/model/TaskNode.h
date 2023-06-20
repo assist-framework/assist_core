@@ -239,8 +239,9 @@ public:
 
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
-            if (m_object->d_printLog.getValue()) std::cout << str;
-            m_object->stream << str;
+            if (m_object->d_printLog.getValue())
+				std::cout << "\e[32m[INFO] "<<m_object->getName()<<" : \e[0m" <<str;
+            m_object->stream << "[INFO] : " << str;
             m_empty = false;
             return *this;
         }
@@ -260,8 +261,8 @@ public:
 
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
-            std::cerr << str;
-            m_object->stream << str;
+            std::cerr << "\e[31m[ERROR] "<<m_object->getName()<<" : \e[0m" <<str;
+            m_object->stream << "[ERROR] : " << str;
             m_empty = false;
             return *this;
         }
@@ -585,6 +586,11 @@ public:
 		return tasks;
 	}
 
+
+	const std::stringstream& getInternalStream() const
+	{
+		return stream;
+	}
 
 protected:
     std::stringstream stream;
