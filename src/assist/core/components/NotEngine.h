@@ -39,6 +39,16 @@ public:
 
         installTask([](){std::cout <<"INOUT"<<std::endl;},"inout")
         .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_inout});
+
+        installTask([](){std::cout <<"INPUT"<<std::endl;},"input")
+        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});
+        installTask([](){std::cout <<"OUTPUT"<<std::endl;},"outpu")
+        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});
+
+        installTask([](){std::cout <<"INPUT"<<std::endl;},"input valid")
+        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input})
+		.addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
+		.addInputs< TaskInput_OnTaskValidation >();
 	}
 
 	virtual ~NotEngine() = default;

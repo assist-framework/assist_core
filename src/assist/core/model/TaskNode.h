@@ -153,6 +153,7 @@ public:
         , m_sub_task_name(name)
         , m_callback(c)
         , m_requirementsMet(true)
+		, m_numberOfExecution(0)
         {}
 
         void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
@@ -190,25 +191,46 @@ public:
             return m_inputs;
 		}
 
+		unsigned long getNumberOfExecution() const
+		{
+			return m_numberOfExecution;
+		}
+
 	private:
         TaskNode * m_owner;
         std::string m_sub_task_name;
         std::function<void()> m_callback;
         std::vector<std::shared_ptr<SPtr::TaskRequirements> > m_requirements;
         std::vector<std::shared_ptr<SPtr::TaskInputs> >       m_inputs;
+		unsigned long m_numberOfExecution;
 
 		bool m_requirementsMet;
+
+		void forceExecute() {
+			std::string task_name = m_owner->getName();
+			if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+
+			helper::AdvancedTimer::stepBegin(task_name);
+			m_callback();
+			helper::AdvancedTimer::stepEnd(task_name);
+			++m_numberOfExecution;
+		}
 
         void execute() {
             if (!m_requirementsMet) return;
 
-            std::string task_name = m_owner->getName();
-            if (! m_sub_task_name.empty()) task_name += "::" + m_sub_task_name;
+			forceExecute();
+		}
 
-            helper::AdvancedTimer::stepBegin(task_name);
-            m_callback();
-            helper::AdvancedTimer::stepEnd(task_name);
-        }
+		void notify_link_force(TaskEvent::UPtr& e,const BaseLink * l)
+		{
+			for (unsigned i=0;i<m_inputs.size();i++) {
+				if (m_inputs[i]->canExecute(e,l)) {
+					forceExecute();
+					return; // the policy is ok !
+				}
+			}
+		}
     };
 
     class InternalStreamOut {
@@ -285,6 +307,7 @@ public:
 
     private:
         TaskNode * m_object;
+
     };
 
     Params<std::string> d_name;
@@ -336,7 +359,7 @@ public:
 				if (oldRequirements && !newRequirements)
                 {
                     TaskEvent_TaskInvalidation::UPtr tempEvent = TaskEvent_TaskInvalidation::create();
-                    t->notify_link(tempEvent, l);
+                    t->notify_link_force(tempEvent, l);
                 }
 
 				if (!oldRequirements && newRequirements)
@@ -546,6 +569,13 @@ public:
 	{
 		std::set<LocalTask::SPtr> tasks;
 		for(auto& it : m_execute_map)
+		{
+			for(auto& task : it.second)
+			{
+				tasks.insert(task);
+			}
+		}
+		for(auto& it : m_requirements_map)
 		{
 			for(auto& task : it.second)
 			{
