@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <map>
 #include <assist/core/Context.h>
+#include <tinyxml.h>
 
 namespace assist::core::helper {
 
@@ -16,6 +17,12 @@ class XmlLoader {
 public:
 
     static bool loadXML(const std::string & fn, Context *ctx, bool initAsynch = false);
+
+    static void createNodesFromXML(TiXmlElement * rootElement, Context *ctx);
+
+    static void createLinksFromXML(TiXmlElement * rootElement, Context *ctx);
+
+    static void initializeDataFromXML(TiXmlElement * rootElement, Context *ctx);
 
     static bool loadView(const std::string & fn, Context* ctx);
 

@@ -37,8 +37,6 @@ public:
     }
 
 
-    BaseNode * findObject(std::string name) ;
-
     void clear() {
         for (auto it=m_data.cbegin();it!=m_data.cend();it++) delete *it;
         for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) delete *it;
@@ -52,7 +50,7 @@ public:
         return !(m_data.size() + m_tasks.size() + m_contexts.size());
     }
 
-    const std::set<BaseDataNode *> & getData() const { return m_data; }
+    const std::set<BaseDataNode *> & getDatas() const { return m_data; }
 
     const std::set<TaskNode *> & getTasks() const { return m_tasks; }
 
@@ -89,24 +87,37 @@ public:
 
 	void addObject(BaseNode * obj);
 
+    BaseNode * getLocalObject(std::string name) ;
 
-    BaseDataNode * getData(size_t id) {
+    BaseNode * getGlobalObject(std::string name) ;
+
+    BaseNode * getLocalObject(size_t id) ;
+
+    BaseNode * getGlobalObject(size_t id) ;
+
+    BaseDataNode * getLocalData(size_t id) {
         for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
             if ((*it)->getId() == id) return *it;
         }
         return NULL;
     }
 
-    TaskNode * getTask(size_t id) {
+    TaskNode * getLocalTask(size_t id) {
         for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
             if ((*it)->getId() == id) return *it;
         }
         return NULL;
     }
 
-    BaseNode * getObject(size_t id);
+    ContextNode * getLocalContext(size_t id);
 
-	ContextNode * getContext(size_t id);
+
+    BaseDataNode * getGlobalData(size_t id);
+
+    TaskNode * getGlobalTask(size_t id);
+
+    ContextNode * getGlobalContext(size_t id);
+
 
 	const std::type_info& getTypeInfo() const {
         return typeid(Context);

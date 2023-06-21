@@ -17,7 +17,7 @@ void Context::delObject(BaseNode * obj)
 	else if (ContextNode * cn = dynamic_cast<ContextNode*>(obj)) delContext(cn);
 }
 
-BaseNode * Context::findObject(std::string name)
+BaseNode * Context::getLocalObject(std::string name)
 {
 	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
 	{
@@ -42,6 +42,123 @@ BaseNode * Context::findObject(std::string name)
 	}
 	return NULL;
 }
+
+BaseNode * Context::getGlobalObject(std::string name)
+{
+    BaseNode * local;
+    if((local = getLocalObject(name)) != NULL)
+    {
+        return local;
+    }
+    for(auto context : m_contexts)
+    {
+        if((local = context->getGlobalObject(name)) != NULL)
+            return local;
+    }
+    return NULL;
+}
+
+BaseNode * Context::getLocalObject(size_t id)
+{
+	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
+	{
+		if ((*it)->getId() == id)
+		{
+			return (*it);
+		}
+	}
+	for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++)
+	{
+		if ((*it)->getId() == id)
+		{
+			return (*it);
+		}
+	}
+	for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++)
+	{
+		if ((*it)->getId() == id)
+		{
+			return (*it);
+		}
+	}
+	return NULL;
+}
+
+ContextNode * Context::getLocalContext(size_t id)
+{
+    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
+        if ((*it)->getId() == id) return *it;
+    }
+    return NULL;
+}
+
+TaskNode * Context::getGlobalTask(size_t id)
+{
+    TaskNode * local = NULL;
+    if(local = getLocalTask(id))
+    {
+        return local;
+    }
+    else
+    {
+        for(auto context : m_contexts)
+        {
+            if(local = context->getGlobalTask(id))
+                return local;
+        }
+    }
+    return NULL;
+}
+
+BaseDataNode * Context::getGlobalData(size_t id)
+{
+    BaseDataNode * local = NULL;
+    if(local = getLocalData(id))
+    {
+        return local;
+    }
+    else
+    {
+        for(auto context : m_contexts)
+        {
+            if(local = context->getGlobalData(id))
+                return local;
+        }
+    }
+    return NULL;
+}
+
+
+BaseNode * Context::getGlobalObject(size_t id)
+{
+    BaseNode * local;
+    if((local = getLocalObject(id)) != NULL)
+    {
+        return local;
+    }
+    for(auto context : m_contexts)
+    {
+        if((local = context->getGlobalObject(id)) != NULL)
+            return local;
+    }
+    return NULL;
+}
+
+ContextNode * Context::getGlobalContext(size_t id)
+{
+    ContextNode * local;
+    if((local = getLocalContext(id)) != NULL)
+    {
+        return local;
+    }
+    for(auto context : m_contexts)
+    {
+        if((local = context->getGlobalContext(id)) != NULL)
+            return local;
+    }
+    return NULL;
+}
+
 
 ContextNode * Context::createContext(BaseObjectDescription* arg)
 {
@@ -112,24 +229,6 @@ void Context::addObject(BaseNode * obj) {
 	{
 		m_contexts.insert(cn);
 	}
-}
-
-BaseNode * Context::getObject(size_t id)
-{
-	BaseNode * res;
-	if 		((res = getData(id)))	 return res;
-	else if ((res = getTask(id))) 	 return res;
-	else if ((res = getContext(id))) return res;
-	return NULL;
-}
-
-ContextNode * Context::getContext(size_t id)
-{
-	for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++)
-	{
-		if ((*it)->getId() == id) return *it;
-	}
-	return NULL;
 }
 
 }

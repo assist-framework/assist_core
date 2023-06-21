@@ -1,12 +1,12 @@
 #include <iostream>
 #include <assist/core/helper/XmlLoader.h>
-#include <tinyxml.h>
 #include <string>
 #include <assist/core/helper/FileRepository.h>
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
 #include <regex>
 #include <assist/core/ObjectFactory.h>
+#include <assist/core/model/ContextNode.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/type/vector.h>
@@ -161,13 +161,13 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getData());
+            core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getDatas());
             if(dataNode && dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
         }
     }
     else if(dataLinkOut) //If it is an output link
     {
-        core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getData()); //Find corresponding data and connect
+        core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getDatas()); //Find corresponding data and connect
         if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
     }
     else if(dataLinkInOut) //If it is an inout link
@@ -187,7 +187,7 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getData());
+            core::BaseDataNode* dataNode = core::utils::getObjectFromName(linked,ctx->getDatas());
             if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
         }
     }
@@ -224,7 +224,7 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
                     std::cout << "Signal link in '" << token << "' invalid." << std::endl;
                 }
             } else {
-                core::BaseDataNode * dataTo = core::utils::getObjectFromName(token.substr(0, pointPose),ctx->getData());
+                core::BaseDataNode * dataTo = core::utils::getObjectFromName(token.substr(0, pointPose),ctx->getDatas());
 
                 if (dataTo && signal->canConnect(dataTo)) {
                     signal->connect(dataTo);
@@ -242,7 +242,7 @@ void load_task_connection(TiXmlElement * l,TaskNode * task,Context * ctx) {
         size_t linked_id;
         std::stringstream ss(l->Attribute("task_id"));
         ss>>linked_id;
-        TaskNode * task_to = ctx->getTask(linked_id);
+        TaskNode * task_to = ctx->getLocalTask(linked_id);
 
         if (task_to) {
             load_link_with_task_id(l,task,task_to);
@@ -252,7 +252,7 @@ void load_task_connection(TiXmlElement * l,TaskNode * task,Context * ctx) {
         size_t linked_id;
         std::stringstream ss(l->Attribute("data_id"));
         ss>>linked_id;
-        BaseDataNode * dataNode = ctx->getData(linked_id);
+        BaseDataNode * dataNode = ctx->getLocalData(linked_id);
 
         if (dataNode) {
             load_link_with_data_id(l,task,dataNode);
@@ -289,6 +289,53 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
         }
     }
 
+    //Recursive for every context
+    createNodesFromXML(rootElement,ctx);
+
+    //Not recursive
+    createLinksFromXML(rootElement,ctx);
+
+    //Last pass to initialize the datas
+    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
+    {
+        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+        if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+        {
+            std::string dataName = std::string( e->Attribute("name"));
+
+            core::BaseDataNode* dataNode = core::utils::getObjectFromName(dataName,ctx->getDatas());
+            if (dataNode == NULL) continue;
+
+            if(/*!(dataNode->hasWriter()) && e->Attribute("value") &&*/ e->Attribute("value"))
+                dataNode->setValueString(e->Attribute("value"));
+        }
+    }
+
+
+	if(initAsynch)
+	{    //may need to be init asynch to avoid segfault for openGL components coming from sofa
+		assist::core::helper::Scheduler::executeLater(
+		[ctx]()
+		{
+			for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
+			{
+				(*taskIt)->init();
+			}
+		});
+	}
+	else
+	{
+		for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
+		{
+			(*taskIt)->init();
+		}
+	}
+    return true;
+}
+
+//Recursive method
+void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
+{
     //First pass (creation of every node)
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
     {
@@ -317,16 +364,16 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-//            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getData()); //Find corresponding data and connect
+//            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getDatas()); //Find corresponding data and connect
 
 //            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
 //            {
-                core::BaseDataNode* dataNode = ctx->createData(&arg);
-                if (dataNode == NULL)
-                {
-                    std::cerr << "Error cannot create object with type " << arg.className << std::endl;
-                    continue;
-                }
+            core::BaseDataNode* dataNode = ctx->createData(&arg);
+            if (dataNode == NULL)
+            {
+                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+                continue;
+            }
 //            }
 
             size_t id;
@@ -335,6 +382,33 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
                 ss>>id;
                 dataNode->setId(id);
             }
+        }
+        if(std::string(e->Value()) == std::string("ContextNode")) //If it is a ContextNode
+        {
+            auto context = new ContextNode;
+            size_t id;
+
+            if (e->Attribute("id")) {
+                std::stringstream ss(e->Attribute("id"));
+                ss>>id;
+                context->setId(id);
+            }
+
+
+            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
+            {
+                if (std::string(attr->Name()) == "classname") continue;
+                if (std::string(attr->Name()) == "template") continue;
+                if (std::string(attr->Name()) == "value") continue;
+                if (std::string(attr->Name()) == "id") continue;
+
+                BaseParameter * param = NULL;
+                param = utils::getObjectFromName(attr->Name(),context->getParams());
+                if(param)
+                    param->setValueString(attr->Value());
+            }
+            createNodesFromXML(e,context);
+            ctx->addObject(context);
         }
         else //It is a Task Node
         {
@@ -368,6 +442,10 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
         }
     }
 
+}
+
+void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
+{
     //Second pass (links creation)
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
     {
@@ -387,43 +465,11 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
             }
         }
     }
+}
 
-    //Last pass to initialize the datas
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-    {
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-        if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
-        {
-            std::string dataName = std::string( e->Attribute("name"));
+void XmlLoader::initializeDataFromXML(TiXmlElement * l, Context *ctx)
+{
 
-            core::BaseDataNode* dataNode = core::utils::getObjectFromName(dataName,ctx->getData());
-            if (dataNode == NULL) continue;
-
-            if(/*!(dataNode->hasWriter()) && e->Attribute("value") &&*/ e->Attribute("value"))
-                dataNode->setValueString(e->Attribute("value"));
-        }
-    }
-
-
-	if(initAsynch)
-	{    //may need to be init asynch to avoid segfault for openGL components coming from sofa
-		assist::core::helper::Scheduler::executeLater(
-		[ctx]()
-		{
-			for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
-			{
-				(*taskIt)->init();
-			}
-		});
-	}
-	else
-	{
-		for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
-		{
-			(*taskIt)->init();
-		}
-	}
-    return true;
 }
 
 bool XmlLoader::loadView(const std::string & filename,Context * ctx)
@@ -452,11 +498,11 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                dataNode = ctx->getData(id);
+                dataNode = ctx->getLocalData(id);
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                dataNode = core::utils::getObjectFromName(dataName,ctx->getData());
+                dataNode = core::utils::getObjectFromName(dataName,ctx->getDatas());
             }
 
             if(dataNode)
@@ -470,7 +516,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                task = ctx->getTask(id);
+                task = ctx->getLocalTask(id);
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
@@ -497,7 +543,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     TiXmlElement node("Node");
 
 
-    auto datas = ctx->getData();
+    auto datas = ctx->getDatas();
     auto tasks = ctx->getTasks();
 
     //plugins
@@ -723,7 +769,7 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 
     TiXmlElement node("Node");
 
-    auto datas = ctx->getData();
+    auto datas = ctx->getDatas();
     auto tasks = ctx->getTasks();
 
 	//Save context
