@@ -73,9 +73,20 @@ public:
     void endEdit() override {
 		this->m_modifications++;
 		if(checkValidityChange())
-			sendValidityChange();
+		{
+			if(m_lastValidityStatus)
+			{
+				TaskEvent_DataValidation::UPtr tempEvent = TaskEvent_DataValidation::create();
+				this->notify_event(tempEvent);
+			}
+			else
+			{
+				TaskEvent_DataInvalidation::UPtr tempEvent = TaskEvent_DataInvalidation::create();
+				this->notify_event(tempEvent);
+			}
+		}
 		TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
-		this->notify_listeners(tempEvent);
+		this->notify_event(tempEvent);
         //        m_owner->notify_link();
 //        notify_event(TaskEvent_Modification::create(this));
 //        BaseTDataContainer<T>::endEdit();
