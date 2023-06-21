@@ -152,8 +152,8 @@ public:
         : m_owner(tn)
         , m_sub_task_name(name)
         , m_callback(c)
-        , m_requirementsMet(true)
 		, m_numberOfExecution(0)
+        , m_requirementsMet(true)
         {}
 
         void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
@@ -240,7 +240,7 @@ public:
         template<class T>
         InternalStreamOut & operator<<(const T & str) {
             if (m_object->d_printLog.getValue())
-				std::cout << "\e[32m[INFO] "<<m_object->getName()<<" : \e[0m" <<str;
+                std::cout << "\033[32m[INFO] "<<m_object->getName()<<" : \033[0m" <<str;
             m_object->stream << "[INFO] : " << str;
             m_empty = false;
             return *this;
@@ -261,7 +261,7 @@ public:
 
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
-            std::cerr << "\e[31m[ERROR] "<<m_object->getName()<<" : \e[0m" <<str;
+            std::cerr << "\033[31m[ERROR] "<<m_object->getName()<<" : \033[0m" <<str;
             m_object->stream << "[ERROR] : " << str;
             m_empty = false;
             return *this;
