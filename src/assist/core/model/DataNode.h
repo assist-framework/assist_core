@@ -26,7 +26,7 @@ class DataLinkOut;
 template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
 public:
-    Params<std::string> d_name;
+	Params<std::string> d_name;
     Params<bool> d_saveValue;
 
     DataNode()

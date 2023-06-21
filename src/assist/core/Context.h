@@ -116,12 +116,14 @@ protected:
     Context()
     : m_internalDatas(this) {}
 
+	InternalDataContainer m_internalDatas;
+
+
 private:
     std::set<BaseDataNode* > m_data;
     std::set<TaskNode* > m_tasks;
     std::set<ContextNode* > m_contexts;
 
-    InternalDataContainer m_internalDatas;
 
 };
 

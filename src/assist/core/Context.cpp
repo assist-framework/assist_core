@@ -117,8 +117,8 @@ void Context::addObject(BaseNode * obj) {
 BaseNode * Context::getObject(size_t id)
 {
 	BaseNode * res;
-	if ((res = getData(id))) return res;
-	else if ((res = getTask(id))) return res;
+	if 		((res = getData(id)))	 return res;
+	else if ((res = getTask(id))) 	 return res;
 	else if ((res = getContext(id))) return res;
 	return NULL;
 }
