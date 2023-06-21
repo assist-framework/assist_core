@@ -6,7 +6,7 @@
 #include <iostream>
 #include <typeinfo>
 #include <limits>
-#include <math.h>
+#include <cmath>
 #include <iostream>
 #include <sstream>
 #include <vector>
@@ -44,7 +44,7 @@ public:
 
             class TaskInputs {
             public:
-				TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
+				explicit TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
 
 				std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));};
 
@@ -55,7 +55,7 @@ public:
 				void addInput(BaseLink * l)
 				{
 					std::list<BaseLink*>::iterator it;
-					if((it = std::find(m_inputs.begin(), m_inputs.end(),l)) != m_inputs.end())
+					if((std::find(m_inputs.begin(), m_inputs.end(),l)) != m_inputs.end())
 						m_inputs.push_back(l);
 				}
 
@@ -76,7 +76,7 @@ public:
 				virtual void addLink(BaseLink * l)
 				{
 					std::list<BaseLink*>::iterator it;
-					if((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end())
+					if((std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end())
 						m_concernedLinks.push_back(l);
 				}
 
@@ -89,7 +89,7 @@ public:
 
             SPtr() : std::shared_ptr<LocalTask>() {}
 
-            SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
+            explicit SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
 
             const std::string & getName() const
             {
@@ -150,16 +150,18 @@ public:
 
         LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
         : m_owner(tn)
-        , m_sub_task_name(name)
-        , m_callback(c)
+        , m_sub_task_name(std::move(name))
+        , m_callback(std::move(c))
 		, m_numberOfExecution(0)
-        , m_requirementsMet(true)
-        {}
+		, m_requirementsMet(true)
+		{}
 
         void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
 		{
-            for (unsigned i=0;i<m_inputs.size();i++) {
-                if (m_inputs[i]->canExecute(e,l)) {
+            for (const auto& in : m_inputs)
+			{
+                if (in->canExecute(e,l))
+				{
 					execute();
 					return; // the policy is ok !
                 }
@@ -171,9 +173,9 @@ public:
             if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_TaskInvalidation,TaskEvent_DataInvalidation>(e)) || !m_requirementsMet)
 			{
                 m_requirementsMet = true;
-				for (unsigned i = 0; i < m_requirements.size(); i++)
+				for (const auto & requirement : m_requirements)
 				{
-					m_requirementsMet &= m_requirements[i]->canExecute(this);
+					m_requirementsMet &= requirement->canExecute(this);
 				}
             }
 			return m_requirementsMet;

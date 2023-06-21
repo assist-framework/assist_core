@@ -6,7 +6,7 @@
 #include <iostream>
 #include <typeinfo>
 #include <limits>
-#include <math.h>
+#include <cmath>
 #include <iostream>
 #include <sstream>
 #include <vector>

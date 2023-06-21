@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <iterator>
 #include <algorithm>
-#include <math.h>
+#include <cmath>
 
 namespace assist {
 
