@@ -854,6 +854,10 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 
     TiXmlElement node("Node");
 
+
+	//Save context
+	TiXmlElement elem("Context");
+	saveNodeInternalData(ctx->internalData() ,&node,elem);
 	saveContextViewToXML(&node,ctx);
 
     TiXmlDeclaration decl( "1.0", "", "" );
@@ -876,9 +880,6 @@ void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
 	const auto & tasks = ctx->getTasks();
 	const auto & contexts = ctx->getContexts();
 
-	//Save context
-	TiXmlElement elem("Context");
-	saveNodeInternalData(ctx->internalData() ,node,elem);
 
 
 	//First we export datas
@@ -905,7 +906,7 @@ void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
 
 		saveNodeInternalData((*it)->internalData() ,node,_elem);
 
-		saveContextViewToXML(node,ctx);
+		saveContextViewToXML(node,(*it));
 
 	}
 
