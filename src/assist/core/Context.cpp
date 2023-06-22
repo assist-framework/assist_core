@@ -92,6 +92,14 @@ ContextNode * Context::getLocalContext(size_t id)
     return NULL;
 }
 
+ContextNode * Context::getLocalContext(std::string name)
+{
+    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
+        if ((*it)->getName() == name) return *it;
+    }
+    return NULL;
+}
+
 TaskNode * Context::getGlobalTask(size_t id)
 {
     TaskNode * local = NULL;
@@ -182,6 +190,22 @@ BaseNode * Context::getGlobalObject(size_t id)
 }
 
 ContextNode * Context::getGlobalContext(size_t id)
+{
+    ContextNode * local;
+    if((local = getLocalContext(id)) != NULL)
+    {
+        return local;
+    }
+    for(auto context : m_contexts)
+    {
+        if((local = context->getGlobalContext(id)) != NULL)
+            return local;
+    }
+    return NULL;
+}
+
+
+ContextNode * Context::getGlobalContext(std::string id)
 {
     ContextNode * local;
     if((local = getLocalContext(id)) != NULL)

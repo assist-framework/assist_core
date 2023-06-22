@@ -128,6 +128,7 @@ public:
 
     ContextNode * getLocalContext(size_t id);
 
+    ContextNode * getLocalContext(std::string id);
 
     BaseDataNode * getGlobalData(size_t id);
 
@@ -138,6 +139,8 @@ public:
     TaskNode * getGlobalTask(std::string name);
 
     ContextNode * getGlobalContext(size_t id);
+
+    ContextNode * getGlobalContext(std::string id);
 
     //GETTERS
     // < ----

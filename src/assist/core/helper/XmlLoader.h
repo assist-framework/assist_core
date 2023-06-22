@@ -29,7 +29,12 @@ public:
 
     static bool saveXML(const std::string & fn,const Context* ctx);
 
+	static void saveContextToXML(TiXmlElement * node,const  Context *ctx);
+
     static bool saveView(const std::string & fn,const Context* ctx);
+
+	static void saveContextViewToXML(TiXmlElement * node,const  Context *ctx);
+
 
 };
 

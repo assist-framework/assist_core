@@ -536,33 +536,53 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                dataNode = ctx->getLocalData(id);
+                dataNode = ctx->getGlobalData(id);
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                dataNode = core::utils::getObjectFromName(dataName,ctx->getDatas());
+                dataNode = ctx->getGlobalData(dataName);
             }
 
             if(dataNode)
 				dataNode->internalData().setXmlElements(*e);
 			else
                 std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-        } else {//Task node
+        }
+		else if (std::string(e->Value()) == std::string("TaskNode"))
+		{//Task node
 
             TaskNode * task=NULL;
             if (e->Attribute("id")) {
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                task = ctx->getLocalTask(id);
+                task = ctx->getGlobalTask(id);
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                task= core::utils::getObjectFromName(dataName,ctx->getTasks()) ;
+				task = ctx->getGlobalTask(dataName);
             }
 
             if(task) task->internalData().setXmlElements(*e);
             else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
+
+		}
+		else
+		{//Context
+			ContextNode * context=NULL;
+			if (e->Attribute("id")) {
+				size_t id;
+				std::stringstream ss(e->Attribute("id"));
+				ss>>id;
+				context = ctx->getGlobalContext(id);
+			} else {
+				std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
+				std::string dataName = std::string( e->Attribute("name"));
+				context = ctx->getGlobalContext(dataName);
+			}
+
+			if(context) context->internalData().setXmlElements(*e);
+			else std::cout<<"XmlLoader ERROR : could not find context with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
 
 		}
 
@@ -572,6 +592,8 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 
 }
 
+
+
 bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
     std::cout <<"Saving xml in : "<<filename<<" ..."<<std::endl;
@@ -580,172 +602,19 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
     TiXmlElement node("Node");
 
+	//plugins
+	std::set<std::string> plugins;
+	assist::core::helper::PluginRepository::getLoadedPlugins(plugins);
 
-    auto datas = ctx->getDatas();
-    auto tasks = ctx->getTasks();
+	for (auto it=plugins.cbegin();it!=plugins.cend();it++)
+	{
+		TiXmlElement plugin("RequiredPlugin");
+		plugin.SetAttribute("plugin",it->c_str());
+		node.InsertEndChild(plugin);
+	}
 
-    //plugins
-    std::set<std::string> plugins;
-    assist::core::helper::PluginRepository::getLoadedPlugins(plugins);
-
-    for (auto it=plugins.cbegin();it!=plugins.cend();it++) {
-        TiXmlElement plugin("RequiredPlugin");
-        plugin.SetAttribute("plugin",it->c_str());
-        node.InsertEndChild(plugin);
-    }
-
-    //First we export datas
-    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-        BaseDataNode * object = *it;
-
-        TiXmlElement component("DataNode");
-        component.SetAttribute("classname", object->getClassName().c_str());
-
-		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
-            auto d = (*itd);
-
-            component.SetAttribute(d->getName(), d->getValueString());
-        }
-
-        if (! object->getTemplateName().empty())
-            component.SetAttribute("template", object->getTemplateName().c_str());
-		if(object->saveValue())
-        	component.SetAttribute("value",object->getValueString());
-
-        component.SetAttribute("id",object->getId());
-
-        node.InsertEndChild(component);
-    }
-
-    //Then we export task
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-        TaskNode * object = *it;
-        TiXmlElement component(object->getClassName());
-
-        if (! object->getTemplateName().empty()) {
-            component.SetAttribute("template", object->getTemplateName());
-        }
-
-        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
-            auto d = (*itd);
-            component.SetAttribute(d->getName(), d->getValueString());
-        }
-
-        component.SetAttribute("id",object->getId());
-
-        //Do input links
-        for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
-            auto d = (*itd);
-            TiXmlElement inputLink("Connection");
-
-            inputLink.SetAttribute("in", d->getName());
-
-            if(d->isConnected()) {
-                BaseDataNode* dataNodePtr;
-                BaseDataLinkInOut* dataLinkInOutPtr;
-                BaseDataLinkContainer* dataLinkContainerPtr;
-                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
-                    component.InsertEndChild(inputLink);
-                } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
-                    inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
-                    component.InsertEndChild(inputLink);
-                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
-                    inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
-                    component.InsertEndChild(inputLink);
-                }
-            }
-        }
-
-        //Do output links
-        for (auto itd=object->getOutputLinks().cbegin();itd!=object->getOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            TiXmlElement inputLink("Connection");
-
-            inputLink.SetAttribute("out", d->getName());
-
-            if(d->isConnected()) {
-                if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
-                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
-                    component.InsertEndChild(inputLink);
-                }
-            }
-        }
-
-
-        //Do output links
-        for (auto itd=object->getInOutputLinks().cbegin();itd!=object->getInOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            TiXmlElement inputLink("Connection");
-
-            inputLink.SetAttribute("inout", d->getName());
-
-            if(d->isConnected()) {
-                BaseDataNode* dataNodePtr;
-                BaseDataLinkInOut* dataLinkInOutPtr;
-                BaseDataLinkContainer* dataLinkContainerPtr;
-                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("data_id",dataNodePtr->getId());
-                    component.InsertEndChild(inputLink);
-                } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
-                    inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
-                    component.InsertEndChild(inputLink);
-                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
-                    inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
-                    component.InsertEndChild(inputLink);
-                }
-
-            }
-        }
-
-		//Do signalIn links
-        for (auto itd=object->getSignal().cbegin();itd!=object->getSignal().cend();itd++) {
-			auto d = (*itd);
-
-            for(BaseDataContainer* sig : d->getLinked())
-            {
-                TiXmlElement sigInputLink("Connection");
-                sigInputLink.SetAttribute("signal", d->getName());
-                if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    sigInputLink.SetAttribute("task_id",dc->getOwner()->getId());
-                    sigInputLink.SetAttribute("link_out",sig->getName());
-                    component.InsertEndChild(sigInputLink);
-                } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    sigInputLink.SetAttribute("data_id",dc->getId());
-                    component.InsertEndChild(sigInputLink);
-                }
-
-            }
-        }
-
-
-        //Do datalist links
-        for (auto itd=object->getDataListInput().cbegin();itd!=object->getDataListInput().cend();itd++) {
-            auto d = (*itd);
-
-            for(BaseDataContainer* sig : d->getLinked())
-            {
-                TiXmlElement sigInputLink("Connection");
-                sigInputLink.SetAttribute("ListInput", d->getName());
-                if (BaseDataLinkContainer * dc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    sigInputLink.SetAttribute("task_id",dc->getOwner()->getId());
-                    sigInputLink.SetAttribute("link_out",sig->getName());
-                    component.InsertEndChild(sigInputLink);
-                } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    sigInputLink.SetAttribute("data_id",dc->getId());
-                    component.InsertEndChild(sigInputLink);
-                }
-
-            }
-        }
-
-        node.InsertEndChild(component);
-    }
-
+	//recursive
+	saveContextToXML(&node,ctx);
 
     TiXmlDeclaration decl( "1.0", "", "" );
     xmlDoc.InsertEndChild(decl);
@@ -762,7 +631,185 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
     return true;
 }
 
-bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globalXmlElem,TiXmlElement& currXmlElem)
+
+void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
+{
+
+	const auto & datas = ctx->getDatas();
+	const auto & tasks  = ctx->getTasks();
+
+	//First we export datas
+	for (auto it=datas.cbegin();it!=datas.cend();it++)
+	{
+		BaseDataNode * object = *it;
+
+		TiXmlElement component("DataNode");
+		component.SetAttribute("classname", object->getClassName().c_str());
+
+		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+			auto d = (*itd);
+
+			component.SetAttribute(d->getName(), d->getValueString());
+		}
+
+		if (! object->getTemplateName().empty())
+			component.SetAttribute("template", object->getTemplateName().c_str());
+		if(object->saveValue())
+			component.SetAttribute("value",object->getValueString());
+
+		component.SetAttribute("id",object->getId());
+
+		node->InsertEndChild(component);
+	}
+
+	//Then we export task
+	for (auto it=tasks.cbegin();it!=tasks.cend();it++)
+	{
+		TaskNode * object = *it;
+		TiXmlElement component(object->getClassName());
+
+		if (! object->getTemplateName().empty()) {
+			component.SetAttribute("template", object->getTemplateName());
+		}
+
+		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+			auto d = (*itd);
+			component.SetAttribute(d->getName(), d->getValueString());
+		}
+
+		component.SetAttribute("id",object->getId());
+
+		//Do input links
+		for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
+			auto d = (*itd);
+			TiXmlElement inputLink("Connection");
+
+			inputLink.SetAttribute("in", d->getName());
+
+			if(d->isConnected()) {
+				BaseDataNode* dataNodePtr;
+				BaseDataLinkInOut* dataLinkInOutPtr;
+				BaseDataLinkContainer* dataLinkContainerPtr;
+				if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("data_id",dataNodePtr->getId());
+					component.InsertEndChild(inputLink);
+				} else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+					inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
+					component.InsertEndChild(inputLink);
+				} else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+					inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
+					component.InsertEndChild(inputLink);
+				}
+			}
+		}
+
+		//Do output links
+		for (auto itd=object->getOutputLinks().cbegin();itd!=object->getOutputLinks().cend();itd++) {
+			auto d = (*itd);
+			TiXmlElement inputLink("Connection");
+
+			inputLink.SetAttribute("out", d->getName());
+
+			if(d->isConnected()) {
+				if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
+					inputLink.SetAttribute("data_id",dataNodePtr->getId());
+					component.InsertEndChild(inputLink);
+				}
+			}
+		}
+
+
+		//Do output links
+		for (auto itd=object->getInOutputLinks().cbegin();itd!=object->getInOutputLinks().cend();itd++) {
+			auto d = (*itd);
+			TiXmlElement inputLink("Connection");
+
+			inputLink.SetAttribute("inout", d->getName());
+
+			if(d->isConnected()) {
+				BaseDataNode* dataNodePtr;
+				BaseDataLinkInOut* dataLinkInOutPtr;
+				BaseDataLinkContainer* dataLinkContainerPtr;
+				if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("data_id",dataNodePtr->getId());
+					component.InsertEndChild(inputLink);
+				} else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+					inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
+					component.InsertEndChild(inputLink);
+				} else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
+					inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+					inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
+					component.InsertEndChild(inputLink);
+				}
+
+			}
+		}
+
+		//Do signalIn links
+		for (auto itd=object->getSignal().cbegin();itd!=object->getSignal().cend();itd++) {
+			auto d = (*itd);
+
+			for(BaseDataContainer* sig : d->getLinked())
+			{
+				TiXmlElement sigInputLink("Connection");
+				sigInputLink.SetAttribute("signal", d->getName());
+				if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+					sigInputLink.SetAttribute("task_id",dlc->getOwner()->getId());
+					sigInputLink.SetAttribute("link_out",sig->getName());
+					component.InsertEndChild(sigInputLink);
+				} else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
+					sigInputLink.SetAttribute("data_id",dc->getId());
+					component.InsertEndChild(sigInputLink);
+				}
+
+			}
+		}
+
+
+		//Do datalist links
+		for (auto itd=object->getDataListInput().cbegin();itd!=object->getDataListInput().cend();itd++) {
+			auto d = (*itd);
+
+			for(BaseDataContainer* sig : d->getLinked())
+			{
+				TiXmlElement sigInputLink("Connection");
+				sigInputLink.SetAttribute("ListInput", d->getName());
+				if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+					sigInputLink.SetAttribute("task_id",dlc->getOwner()->getId());
+					sigInputLink.SetAttribute("link_out",sig->getName());
+					component.InsertEndChild(sigInputLink);
+				} else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
+					sigInputLink.SetAttribute("data_id",dc->getId());
+					component.InsertEndChild(sigInputLink);
+				}
+
+			}
+		}
+
+		node->InsertEndChild(component);
+	}
+
+	//Then we export task
+	for (auto it=ctx->getContexts().cbegin();it!=ctx->getContexts().cend();it++)
+	{
+		TiXmlElement component("ContextNode");
+		for (auto itd=(*it)->getParams().cbegin();itd!=(*it)->getParams().cend();itd++) {
+			auto d = (*itd);
+			component.SetAttribute(d->getName(), d->getValueString());
+		}
+		component.SetAttribute("id",(*it)->getId());
+
+		saveContextToXML(&component, (*it));
+		node->InsertEndChild(component);
+	}
+
+
+}
+
+bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement* globalXmlElem,TiXmlElement& currXmlElem)
 {
 
 
@@ -793,7 +840,7 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement& globa
 	//If there have been parametrincInternalData, push the node
 	if(hasParametricInternalData)
 	{
-		globalXmlElem.InsertEndChild(currXmlElem);
+		globalXmlElem->InsertEndChild(currXmlElem);
 	}
 	return hasParametricInternalData;
 }
@@ -807,31 +854,7 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 
     TiXmlElement node("Node");
 
-    auto datas = ctx->getDatas();
-    auto tasks = ctx->getTasks();
-
-	//Save context
-	TiXmlElement elem("Context");
-	saveNodeInternalData(ctx->internalData() ,node,elem);
-
-
-    //First we export datas
-    for (auto it=datas.cbegin();it!=datas.cend();it++)
-	{
-		TiXmlElement elem("DataNode");
-        elem.SetAttribute("id", (*it)->getId());
-
-		saveNodeInternalData((*it)->internalData() ,node,elem);
-	}
-    //Then we export task
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++)
-    {
-		TiXmlElement elem((*it)->getClassName());
-        elem.SetAttribute("id", (*it)->getId());
-
-		saveNodeInternalData((*it)->internalData() ,node,elem);
-    }
-
+	saveContextViewToXML(&node,ctx);
 
     TiXmlDeclaration decl( "1.0", "", "" );
     xmlDoc.InsertEndChild(decl);
@@ -845,6 +868,47 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
     std::cout << "View saving complete ! "<<std::endl;
 
 	return true;
+}
+
+void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
+{
+	const auto & datas = ctx->getDatas();
+	const auto & tasks = ctx->getTasks();
+	const auto & contexts = ctx->getContexts();
+
+	//Save context
+	TiXmlElement elem("Context");
+	saveNodeInternalData(ctx->internalData() ,node,elem);
+
+
+	//First we export datas
+	for (auto it=datas.cbegin();it!=datas.cend();it++)
+	{
+		TiXmlElement _elem("DataNode");
+		_elem.SetAttribute("id", (*it)->getId());
+
+		saveNodeInternalData((*it)->internalData() ,node,_elem);
+	}
+	//Then we export task
+	for (auto it=tasks.cbegin();it!=tasks.cend();it++)
+	{
+		TiXmlElement _elem((*it)->getClassName());
+		_elem.SetAttribute("id", (*it)->getId());
+
+		saveNodeInternalData((*it)->internalData() ,node,_elem);
+	}
+	//Then we export context
+	for (auto it=contexts.cbegin();it!=contexts.cend();it++)
+	{
+		TiXmlElement _elem("ContextNode");
+		_elem.SetAttribute("id", (*it)->getId());
+
+		saveNodeInternalData((*it)->internalData() ,node,_elem);
+
+		saveContextViewToXML(node,ctx);
+
+	}
+
 }
 
 }
