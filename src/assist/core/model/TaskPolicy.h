@@ -26,18 +26,39 @@ public:
 
 	TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
-            if (dataLink) m_concernedLinks.push_back(dataLink);
-            else std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_Connected as it is not a BaseDataLink" << std::endl;
+
+            if (BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it))
+            {
+                m_concernedLinks.push_back(dataLink);
+            }
+            else if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
+            {
+                m_concernedLinks.push_back(BDLI);
+            }
+
+            else
+            {
+                std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_DataValid as it is not a BaseDataLink or a BaseDataLinkContainer" << std::endl;
+            }
         }
     }
 
     bool allConnected()
 	{
         for (auto it=m_concernedLinks.cbegin();it!=m_concernedLinks.cend();it++)
-		{
-			//WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
-            if(! reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData()) return false;
+        {
+
+            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
+            {
+                if(BDLI->getLinked().empty()) return false;
+            }
+            else if(!reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData())
+            {
+                //WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
+
+                return false;
+            }
+
         }
         return true;
     }

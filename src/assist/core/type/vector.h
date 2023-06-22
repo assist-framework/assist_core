@@ -34,6 +34,23 @@ inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
     return in;
 }
 
+//template<class T>
+//inline std::istream& operator >> ( std::istream& in, std::set<T> & v )
+//{
+//    std::set<T> tempVec;
+//    T tempVal;
+
+//    while (!in.eof())
+//    {
+//        in >> tempVal;
+
+//        if(!in.fail())
+//            tempVec.insert(tempVal);
+//    }
+//    v = tempVec;
+//    return in;
+//}
+
 /// Write to an output stream
 template<class T>
 inline std::ostream& operator << ( std::ostream& out, const std::vector<T> & v )
@@ -72,6 +89,29 @@ inline std::istream& operator >> ( std::istream& in, std::vector<std::string> & 
 	v = tempVec;
 	return in;
 }
+
+
+
+
+//template<class T>
+//inline std::ostream& operator << ( std::ostream& out, std::set<T> & v )
+//{
+////    for (unsigned i=0;i<v.size();i++)
+////    {
+////        out << v[i] ;
+////        if(i<(v.size()-1))
+////            out << " ";
+////    }
+
+//    auto it=v.cbegin();
+//    while (it!=v.cend()) {
+//        out << (*it);
+//        it++;
+//        if (it!=v.cend())
+//            out << ", ";
+//    }
+//    return out;
+//}
 
 
 /// String specialization
@@ -140,6 +180,31 @@ public :
         std::vector<T>::resize(n);
     }
 };
+
+
+
+//template<class T>
+//class set : public std::set<T> {
+//public :
+
+//    typedef T Data;
+
+//    set() : std::set<T>() {}
+
+//    /// Read from an input stream
+//    friend inline std::istream& operator >> ( std::istream& in, set<T> & /*v*/ )
+//    {
+//        std::cerr << "ERROR friend inline std::istream& operator >> ( std::istream& in, helper::set<T> & v ) is not implemented in vector.h" << std::endl;
+//        return in;
+//    }
+
+//    /// Write to an output stream
+//    friend inline std::ostream& operator << ( std::ostream& out, const set<T> & v )
+//    {
+//        for (unsigned i=0;i<v.size();i++) out << v[i] << " ";
+//        return out;
+//    }
+//};
 
 }
 
