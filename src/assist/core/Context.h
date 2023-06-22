@@ -87,6 +87,9 @@ public:
 
 	void addObject(BaseNode * obj);
 
+
+    //GETTERS
+    // ---- >
     BaseNode * getLocalObject(std::string name) ;
 
     BaseNode * getGlobalObject(std::string name) ;
@@ -102,9 +105,23 @@ public:
         return NULL;
     }
 
+    BaseDataNode * getLocalData(std::string name) {
+        for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
+            if ((*it)->getName() == name) return *it;
+        }
+        return NULL;
+    }
+
     TaskNode * getLocalTask(size_t id) {
         for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
             if ((*it)->getId() == id) return *it;
+        }
+        return NULL;
+    }
+
+    TaskNode * getLocalTask(std::string name) {
+        for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
+            if ((*it)->getName() == name) return *it;
         }
         return NULL;
     }
@@ -114,10 +131,16 @@ public:
 
     BaseDataNode * getGlobalData(size_t id);
 
+    BaseDataNode * getGlobalData(std::string name);
+
     TaskNode * getGlobalTask(size_t id);
+
+    TaskNode * getGlobalTask(std::string name);
 
     ContextNode * getGlobalContext(size_t id);
 
+    //GETTERS
+    // < ----
 
 	const std::type_info& getTypeInfo() const {
         return typeid(Context);

@@ -110,6 +110,24 @@ TaskNode * Context::getGlobalTask(size_t id)
     return NULL;
 }
 
+TaskNode * Context::getGlobalTask(std::string name)
+{
+    TaskNode * local = NULL;
+    if(local = getLocalTask(name))
+    {
+        return local;
+    }
+    else
+    {
+        for(auto context : m_contexts)
+        {
+            if(local = context->getGlobalTask(name))
+                return local;
+        }
+    }
+    return NULL;
+}
+
 BaseDataNode * Context::getGlobalData(size_t id)
 {
     BaseDataNode * local = NULL;
@@ -122,6 +140,25 @@ BaseDataNode * Context::getGlobalData(size_t id)
         for(auto context : m_contexts)
         {
             if(local = context->getGlobalData(id))
+                return local;
+        }
+    }
+    return NULL;
+}
+
+
+BaseDataNode * Context::getGlobalData(std::string name)
+{
+    BaseDataNode * local = NULL;
+    if(local = getLocalData(name))
+    {
+        return local;
+    }
+    else
+    {
+        for(auto context : m_contexts)
+        {
+            if(local = context->getGlobalData(name))
                 return local;
         }
     }
