@@ -20,15 +20,14 @@ bool Scheduler::hasSchedulingData(const void * key) {
     return it != s_callbacks.cend();
 }
 
-Scheduler::SchedulingData & Scheduler::getSchedulingData(const void * key) {
+Scheduler::SchedulingData * Scheduler::getSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
     if (it == s_callbacks.cend()) {
         std::cerr << "Cannot fund scheduling key" << std::endl;
-        static SchedulingData d;
-        return d;
+        return NULL;
     }
 
-    return it->second;
+    return &it->second;
 }
 
 Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell) {

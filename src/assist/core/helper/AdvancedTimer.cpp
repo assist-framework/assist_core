@@ -32,7 +32,7 @@ void AdvancedTimer::setFrequencyUpdate(double f) {
         s_frequency = f;
 
         if (helper::Scheduler::hasSchedulingData(&s_activated))
-            helper::Scheduler::getSchedulingData(&s_activated).m_desiredEllapsedTime = s_frequency;
+            helper::Scheduler::getSchedulingData(&s_activated)->m_desiredEllapsedTime = s_frequency;
         else
             setActivate(true);
     }

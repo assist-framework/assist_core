@@ -27,7 +27,7 @@ public:
 
     static void removeScheduler(const void * key);
 
-    static SchedulingData & getSchedulingData(const void * key);
+    static SchedulingData * getSchedulingData(const void * key);
 
     static bool hasSchedulingData(const void * key);
 

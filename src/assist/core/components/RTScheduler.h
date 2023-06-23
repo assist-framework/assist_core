@@ -57,7 +57,7 @@ public:
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
         d_ellapsed.addCallback([&]() {
-            helper::Scheduler::getSchedulingData(this).m_desiredEllapsedTime = d_ellapsed.getValue();
+            helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
         });
     }
 
@@ -66,7 +66,7 @@ public:
 	}
 
     void execute() {
-        double diff = helper::Scheduler::getSchedulingData(this).m_ellapsed;
+        double diff = helper::Scheduler::getSchedulingData(this)->m_ellapsed;
         auto ell = d_ellapsed.getValue();
 
         auto percent = (diff - ell) * 100.0 / ell;
