@@ -23,7 +23,7 @@ bool Scheduler::hasSchedulingData(const void * key) {
 Scheduler::SchedulingData * Scheduler::getSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
     if (it == s_callbacks.cend()) {
-        std::cerr << "Cannot fund scheduling key" << std::endl;
+        std::cerr << "Cannot find scheduling key" << std::endl;
         return NULL;
     }
 
