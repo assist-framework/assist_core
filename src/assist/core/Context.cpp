@@ -121,7 +121,7 @@ ContextNode * Context::getLocalContext(std::string name)
 TaskNode * Context::getGlobalTask(size_t id)
 {
     TaskNode * local = NULL;
-    if(local = getLocalTask(id))
+    if ((local = getLocalTask(id)))
     {
         return local;
     }
@@ -129,7 +129,7 @@ TaskNode * Context::getGlobalTask(size_t id)
     {
         for(auto context : m_contexts)
         {
-            if(local = context->getGlobalTask(id))
+            if ((local = context->getGlobalTask(id)))
                 return local;
         }
     }
@@ -139,7 +139,7 @@ TaskNode * Context::getGlobalTask(size_t id)
 TaskNode * Context::getGlobalTask(std::string name)
 {
     TaskNode * local = NULL;
-    if(local = getLocalTask(name))
+    if ((local = getLocalTask(name)))
     {
         return local;
     }
@@ -147,7 +147,7 @@ TaskNode * Context::getGlobalTask(std::string name)
     {
         for(auto context : m_contexts)
         {
-            if(local = context->getGlobalTask(name))
+            if ((local = context->getGlobalTask(name)))
                 return local;
         }
     }
@@ -157,7 +157,7 @@ TaskNode * Context::getGlobalTask(std::string name)
 BaseDataNode * Context::getGlobalData(size_t id)
 {
     BaseDataNode * local = NULL;
-    if(local = getLocalData(id))
+    if ((local = getLocalData(id)))
     {
         return local;
     }
@@ -165,7 +165,7 @@ BaseDataNode * Context::getGlobalData(size_t id)
     {
         for(auto context : m_contexts)
         {
-            if(local = context->getGlobalData(id))
+            if ((local = context->getGlobalData(id)))
                 return local;
         }
     }
@@ -176,7 +176,7 @@ BaseDataNode * Context::getGlobalData(size_t id)
 BaseDataNode * Context::getGlobalData(std::string name)
 {
     BaseDataNode * local = NULL;
-    if(local = getLocalData(name))
+    if ((local = getLocalData(name)))
     {
         return local;
     }
@@ -184,7 +184,7 @@ BaseDataNode * Context::getGlobalData(std::string name)
     {
         for(auto context : m_contexts)
         {
-            if(local = context->getGlobalData(name))
+            if ((local = context->getGlobalData(name)))
                 return local;
         }
     }

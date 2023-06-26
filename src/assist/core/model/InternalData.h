@@ -17,7 +17,7 @@ public:
     public:
         virtual ~InternalData(){}
 
-        const std::string & getName() const { return m_name; }
+        virtual const std::string & getName() const { return m_name; }
 
     protected:
         mutable std::string m_name;
@@ -31,7 +31,7 @@ public:
     public:
         virtual ~InternalDataWithParams() {}
 
-        const std::string & getName() const override { return InternalDataContainer::InternalData::getName(); }
+        virtual const std::string & getName() const override { return InternalDataContainer::InternalData::getName(); }
 
         virtual void loadFromXml(TiXmlElement * loadedInternalData) {
             for (const TiXmlAttribute *attr = loadedInternalData->FirstAttribute(); attr != 0; attr = attr->Next())

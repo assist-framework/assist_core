@@ -70,8 +70,8 @@ public:
     }
 
     std::string toString() const {
-        if (m_selected >= m_vector->size()) return "";
         if (m_vector==NULL) return "";
+        if (m_selected >= m_vector->size()) return "";
 
         std::ostringstream ss;
         ss << (*m_vector)[m_selected];
