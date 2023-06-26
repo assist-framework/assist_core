@@ -72,11 +72,19 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
         }
     } else if (l->Attribute("signal")) {
         if(Signal* signal =  core::utils::getObjectFromName(std::string( l->Attribute("signal")),task_from->getSignal())) {
-            if (l->Attribute("link_out")) {
+            if (l->Attribute("link_out"))
+			{
                 BaseDataContainer  * data_Out = core::utils::getObjectFromName(l->Attribute("link_out"),task_to->getOutputData());
                 if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
                 else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_out") << std::endl;
-            } else std::cerr << "Cannot connect " << signal->getName() << " to task without link_out attribute " << std::endl;
+            }
+			else if(l->Attribute("link_inout"))
+			{
+				BaseDataLinkInOut  * data_Out = core::utils::getObjectFromName(l->Attribute("link_inout"),task_to->getInOutputLinks());
+				if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
+				else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_inout") << std::endl;
+			}
+			else std::cerr << "Cannot connect " << signal->getName() << " to task without link_out attribute " << std::endl;
         } else {
             std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
         }
@@ -760,7 +768,14 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 					sigInputLink.SetAttribute("task_id",dlc->getOwner()->getId());
 					sigInputLink.SetAttribute("link_out",sig->getName());
 					component.InsertEndChild(sigInputLink);
-				} else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
+				}
+				else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig))
+				{
+					sigInputLink.SetAttribute("task_id",dlio->getOwner()->getId());
+					sigInputLink.SetAttribute("link_inout",sig->getName());
+					component.InsertEndChild(sigInputLink);
+				}
+				else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
 					sigInputLink.SetAttribute("data_id",dc->getId());
 					component.InsertEndChild(sigInputLink);
 				}
