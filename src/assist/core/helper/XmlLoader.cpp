@@ -548,26 +548,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 			else
                 std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
         }
-		else if (std::string(e->Value()) == std::string("TaskNode"))
-		{//Task node
-
-            TaskNode * task=NULL;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                task = ctx->getGlobalTask(id);
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-				task = ctx->getGlobalTask(dataName);
-            }
-
-            if(task) task->internalData().setXmlElements(*e);
-            else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-
-		}
-		else
+		else if (std::string(e->Value()) == std::string("ContextNode"))
 		{//Context
 			ContextNode * context=NULL;
 			if (e->Attribute("id")) {
@@ -583,6 +564,25 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 
 			if(context) context->internalData().setXmlElements(*e);
 			else std::cout<<"XmlLoader ERROR : could not find context with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
+
+		}
+		else
+		{//Task node
+
+			TaskNode * task=NULL;
+			if (e->Attribute("id")) {
+				size_t id;
+				std::stringstream ss(e->Attribute("id"));
+				ss>>id;
+				task = ctx->getGlobalTask(id);
+			} else {
+				std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
+				std::string dataName = std::string( e->Attribute("name"));
+				task = ctx->getGlobalTask(dataName);
+			}
+
+			if(task) task->internalData().setXmlElements(*e);
+			else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
 
 		}
 

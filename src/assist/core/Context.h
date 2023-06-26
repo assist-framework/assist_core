@@ -29,22 +29,10 @@ public:
         delete tn;
     }
 
-    void delContext(ContextNode * cn) {
-        auto it = m_contexts.find(cn);
-        if (it == m_contexts.cend()) return;
-		m_contexts.erase(it);
-        delete cn;
-    }
+    void delContext(ContextNode * cn);
 
 
-    void clear() {
-        for (auto it=m_data.cbegin();it!=m_data.cend();it++) delete *it;
-        for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) delete *it;
-        for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) delete *it;
-        m_data.clear();
-        m_tasks.clear();
-		m_contexts.clear();
-    }
+    void clear() ;
 
     bool empty() {
         return !(m_data.size() + m_tasks.size() + m_contexts.size());
