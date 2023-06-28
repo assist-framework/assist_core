@@ -19,11 +19,10 @@ public:
 
         virtual const std::string & getName() const { return m_name; }
 
-    protected:
-        mutable std::string m_name;
-
         void initName() { m_name = helper::NameDecoder::decodeClassName(typeid(*this)); }
 
+    protected:
+        mutable std::string m_name;
         InternalData(){}
     };
 
