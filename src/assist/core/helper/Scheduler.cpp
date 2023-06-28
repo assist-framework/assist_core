@@ -4,6 +4,7 @@
 #include <iostream>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/Context.h>
 
 namespace assist::core::helper {
 
@@ -91,6 +92,8 @@ void Scheduler::start() {
 
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
         it->second();
+
+    core::Context::getRootContext()->clear();
 
     exit(0);
 }
