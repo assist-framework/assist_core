@@ -26,7 +26,7 @@ public:
 * \brief Scheduler constructor
 */
 	VectorItemSelection()
-	: p_id(initParams(&p_id,(unsigned) 0, "id","id"))
+	: p_id(initParams(&p_id,(unsigned) 0, "elemId","elemId"))
 	, d_inVec(initLink(&d_inVec, "inVec","dataType"))
 	, d_outElem(initLink(&d_outElem, "outElem","dataType"))
 	{
