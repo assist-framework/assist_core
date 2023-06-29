@@ -32,6 +32,9 @@ int DataStringClass = RegisterObject("string")
 int DataRigidClass = RegisterObject("Rigid")
 .add_data<Rigid3dTypes::Coord>();
 
+int DataQuatClass = RegisterObject("Quat")
+.add_data<Quatd>();
+
 
 int DataVec2Class = RegisterObject("Vec2")
 .add_data<Vec2u>()
@@ -75,6 +78,7 @@ int DataVectorClass = RegisterObject("Vector")
 .add_data<std::vector<Rigid3fTypes::Coord>> ()
 .add_data<std::vector<RigidDeriv3d>> ()
 .add_data<std::vector<std::vector<double>>> ()
+.add_data<std::vector<std::vector<Vec3d>>> ()
 ;
 
 //int DataSetClass = RegisterObject("Set")

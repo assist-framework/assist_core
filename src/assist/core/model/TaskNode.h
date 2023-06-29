@@ -354,23 +354,22 @@ public:
 		{
 			for (auto it = it_requirements->second.cbegin(); it != it_requirements->second.cend(); it++)
 			{
-				LocalTask::SPtr t = *it;
+				auto t = (*it);
 
 				const bool oldRequirements = t->m_requirementsMet;
 				const bool newRequirements = t->testRequirements(e, l);
 
 				if (oldRequirements && !newRequirements)
-                {
-                    TaskEvent_TaskInvalidation::UPtr tempEvent = TaskEvent_TaskInvalidation::create();
-                    t->notify_link_force(tempEvent, l);
-                }
+				{
+					TaskEvent_TaskInvalidation::UPtr tempEvent = TaskEvent_TaskInvalidation::create();
+					t->notify_link_force(tempEvent, l);
+				}
 
 				if (!oldRequirements && newRequirements)
-                {
-                    TaskEvent_TaskValidation::UPtr tempEvent = TaskEvent_TaskValidation::create();
-                    t->notify_link(tempEvent, l);
-                }
-
+				{
+					TaskEvent_TaskValidation::UPtr tempEvent = TaskEvent_TaskValidation::create();
+					t->notify_link(tempEvent, l);
+				}
             }
 		}
 
@@ -385,7 +384,7 @@ public:
 			}
 		}
     }
-
+	
     inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return typename BaseLink::InitLink(name,help,this);
     }
@@ -599,7 +598,6 @@ protected:
     InternalDataContainer m_internalData;
     std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_execute_map;
     std::map<const BaseLink*, std::vector<LocalTask::SPtr> > m_requirements_map;
-
 
 
 
