@@ -50,7 +50,7 @@ class BaseDataLinkContainer;
 class BaseDataContainer;
 class BaseDataListInput;
 
-class BaseLinkContainer : public virtual InternalDataOwner {
+class BaseLinkContainer  {
 public:
 
     virtual const std::string & getName() const = 0;
@@ -352,7 +352,7 @@ protected:
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public ParametricObject {
+class BaseNode : public virtual InternalDataOwner, public ParametricObject {
     friend class ObjectFactory;
 
 public:
