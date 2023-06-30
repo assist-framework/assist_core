@@ -6,6 +6,6 @@
 namespace assist::core {
 
 int FreezeDataVec3d = core::RegisterObject("FreezeDataVec3d")
-.add_task<FreezeData<Vec3d>>();
+.add_task<FreezeData<std::vector<Vec3d>>>();
 
 }
