@@ -311,13 +311,16 @@ public:
 
     /// Multiplication by a scalar f.
     template<class real2>
-    Vec<N,real> operator*(real2 f) const
+    Vec<N,real> operator*(const real2& f) const
     {
     Vec<N,real> r(NOINIT);
     for (int i=0;i<N;i++)
         r[i] = this->elems[i]*(real)f;
     return r;
     }
+
+
+
 
         /// On-place multiplication by a scalar f.
         template<class real2>
@@ -518,6 +521,15 @@ public:
 
     /// @}
 };
+
+template<class real2, class real, int N>
+Vec<N,real> operator*(const real2& f, const Vec<N,real>& vec)
+{
+	Vec<N,real> r(NOINIT);
+	for (int i=0;i<N;i++)
+		r[i] = vec.elems[i]*(real)f;
+	return r;
+}
 
 /// Same as Vec except the values are not initialized by default
 template <int N, typename real=SReal>
