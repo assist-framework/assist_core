@@ -13,18 +13,14 @@ public:
 
 	static Context * getRootContext();
 
-    void delObject(BaseNode::WPtr obj);
+    void delObject(BaseNode::SPtr obj);
 
-    void delData(BaseDataNode::WPtr dn) {
-        auto it = dn.lock();
-        if (!it) return;
-        m_data.erase(it);
+    void delData(BaseDataNode::SPtr dn) {
+        m_data.erase(dn);
     }
 
-    void delTask(TaskNode::WPtr tn) {
-        auto it = tn.lock();
-        if (!it) return;
-        m_tasks.erase(it);
+    void delTask(TaskNode::SPtr tn) {
+        m_tasks.erase(tn);
     }
 
     void delContext(std::weak_ptr<ContextNode> cn);
@@ -40,7 +36,6 @@ public:
     const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks; }
 
     const std::set<std::shared_ptr<ContextNode> > & getContexts() const { return m_contexts; }
-
 
     BaseNode::WPtr createObject(BaseObjectDescription* arg) {
         BaseNode::SPtr obj = core::ObjectFactory::createObject(arg);

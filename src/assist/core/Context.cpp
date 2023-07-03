@@ -10,13 +10,10 @@ assist::core::Context * Context::getRootContext() {
     return s_root;
 }
 
-void Context::delObject(BaseNode::WPtr obj) {
-    BaseNode::SPtr data = obj.lock();
-    if (!data) return;
-
-    if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(data)) delData(dn);
-    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) delTask(tn);
-    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) delContext(cn);
+void Context::delObject(BaseNode::SPtr obj) {
+    if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(obj)) delData(dn);
+    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj)) delTask(tn);
+    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(obj)) delContext(cn);
 }
 
 void Context::delContext(ContextNode::WPtr cn) {
