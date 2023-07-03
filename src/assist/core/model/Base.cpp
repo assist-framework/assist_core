@@ -3,23 +3,23 @@
 
 namespace assist::core {
 
-BaseNode::WPtr BaseNode::duplicateToContext(const std::list<std::string>& omit) const
-{
-    core::BaseObjectDescription currObject;
-    currObject.className = getClassName();
-    currObject.templateName = getTemplateName();
-    for(auto param : getParams())
-        if((param->getName()!=std::string("name")) && (std::find(omit.begin(),omit.end(),param->getName()) == omit.end()))
-            currObject.setAttribute(param->getName(),param->getValueString());
+//BaseNode::WPtr BaseNode::duplicateToContext(const std::list<std::string>& omit) const
+//{
+//    core::BaseObjectDescription currObject;
+//    currObject.className = getClassName();
+//    currObject.templateName = getTemplateName();
+//    for(auto param : getParams())
+//        if((param->getName()!=std::string("name")) && (std::find(omit.begin(),omit.end(),param->getName()) == omit.end()))
+//            currObject.setAttribute(param->getName(),param->getValueString());
 
-    return Context::getRootContext()->createObject(&currObject);
-}
+//    return Context::getRootContext()->createObject(&currObject);
+//}
 
-BaseNode::WPtr BaseNode::duplicateToContext() const
-{
-	std::list<std::string> empty;
-	return duplicateToContext(empty);
-}
+//BaseNode::WPtr BaseNode::duplicateToContext() const
+//{
+//    std::list<std::string> empty;
+//    return duplicateToContext(empty);
+//}
 
 void BaseParameter::setOwner(assist::core::ParametricContainer *owner)
 {

@@ -80,7 +80,7 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
             }
 			else if(l->Attribute("link_inout"))
 			{
-				BaseDataLinkInOut  * data_Out = core::utils::getObjectFromName(l->Attribute("link_inout"),task_to->getInOutputLinks());
+                BaseDataLinkInOut  * data_Out = core::utils::getObjectFromName(l->Attribute("link_inout"),task_to->getInOutputLinks());
 				if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
 				else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_inout") << std::endl;
 			}
@@ -396,14 +396,7 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
         }
         else if(std::string(e->Value()) == std::string("ContextNode")) //If it is a ContextNode
         {
-            auto context = std::shared_ptr<ContextNode>(new ContextNode);
-            size_t id;
-
-            if (e->Attribute("id")) {
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                context->setId(id);
-            }
+            assist::core::BaseObjectDescription arg;
 
 
             for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
@@ -413,13 +406,24 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
                 if (std::string(attr->Name()) == "value") continue;
                 if (std::string(attr->Name()) == "id") continue;
 
-                BaseParameter * param = NULL;
-                param = utils::getObjectFromName(attr->Name(),context->getParams());
-                if(param)
-                    param->setValueString(attr->Value());
+                arg.setAttribute(attr->Name(),attr->Value());
             }
+
+            auto context = ctx->createContext(&arg).lock();
+            if (! context)
+            {
+                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
+                continue;
+            }
+
             createNodesFromXML(e,context.get());
-            ctx->addObject(context);
+
+            size_t id;
+            if (e->Attribute("id")) {
+                std::stringstream ss(e->Attribute("id"));
+                ss>>id;
+                context->setId(id);
+            }
         }
         else //It is a Task Node
         {

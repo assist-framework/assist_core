@@ -37,21 +37,15 @@ public:
 
     const std::set<std::shared_ptr<ContextNode> > & getContexts() const { return m_contexts; }
 
-    BaseNode::WPtr createObject(BaseObjectDescription* arg) {
-        BaseNode::SPtr obj = core::ObjectFactory::createObject(arg);
-        if (obj) addObject(obj);
-        return obj;
-    }
-
     BaseDataNode::WPtr createData(BaseObjectDescription* arg) {
         BaseDataNode::SPtr obj = core::ObjectFactory::createData(arg);
-        if (obj) addObject(obj);
+        if (obj) m_data.insert(obj);
         return obj;
     }
 
     TaskNode::WPtr createTask(BaseObjectDescription* arg) {
         TaskNode::SPtr obj = core::ObjectFactory::createTask(arg);
-        if (obj) addObject(obj);
+        if (obj) m_tasks.insert(obj);
         return obj;
     }
 
@@ -60,13 +54,6 @@ public:
     virtual InternalDataContainer & internalData() { return m_internalDatas; }
 
     virtual const InternalDataContainer & internalData() const { return m_internalDatas; }
-
-    bool isObjectInLocalContext(BaseNode::WPtr obj);
-
-    bool isObjectInGlobalContext(BaseNode::WPtr obj);
-
-    void addObject(BaseNode::SPtr obj);
-
 
     //GETTERS
     // ---- >

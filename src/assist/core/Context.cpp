@@ -241,60 +241,9 @@ ContextNode::WPtr Context::createContext(BaseObjectDescription* arg)
 		if(( value = arg->getAttribute(param->getName())).size())
 			param->setValueString(value.c_str());
 	}
-	if (obj) addObject(obj);
+    if (obj) m_contexts.insert(obj);
 	return obj;
 }
 
-
-bool Context::isObjectInLocalContext(BaseNode::WPtr obj) {
-    BaseNode::SPtr data = obj.lock();
-    if (!data) return false;
-
-    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(data)) {
-        return m_data.find(bd) != m_data.cend();
-    } else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) {
-        return m_tasks.find(tn) != m_tasks.cend();
-    } else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) {
-        return m_contexts.find(cn) != m_contexts.cend();
-    }
-
-    return false;
-}
-
-bool Context::isObjectInGlobalContext(BaseNode::WPtr obj) {
-    BaseNode::SPtr data = obj.lock();
-    if (!data) return false;
-
-    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(data)) {
-		return m_data.find(bd) != m_data.cend();
-    } else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) {
-		return m_tasks.find(tn) != m_tasks.cend();
-    } else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) {
-		return m_contexts.find(cn) != m_contexts.cend();
-	}
-
-	for(auto context : m_contexts)
-	{
-		if (context->isObjectInGlobalContext(obj))
-			return true;
-	}
-
-	return false;
-}
-
-void Context::addObject(BaseNode::SPtr obj) {
-    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(obj))
-	{
-		m_data.insert(bd);
-	}
-    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj))
-	{
-		m_tasks.insert(tn);
-	}
-    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(obj))
-	{
-		m_contexts.insert(cn);
-	}
-}
 
 }

@@ -374,10 +374,6 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual BaseNode::WPtr duplicateToContext(const std::list<std::string>& omit) const final;
-
-    virtual BaseNode::WPtr duplicateToContext() const;
-
     inline size_t getId() const { return m_id;}
 
     inline void setId(size_t s) { m_id = s;}
