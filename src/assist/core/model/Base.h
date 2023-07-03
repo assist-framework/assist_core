@@ -111,6 +111,9 @@ protected:
     bool m_lastValidityStatus;
 
 public:
+    typedef std::shared_ptr<BaseDataContainer> SPtr;
+    typedef std::weak_ptr<BaseDataContainer> WPtr;
+
     BaseDataContainer() : m_lastValidityStatus(false) {}
 
     virtual ~BaseDataContainer() {
@@ -356,6 +359,9 @@ class BaseNode : public virtual InternalDataOwner, public ParametricObject {
     friend class ObjectFactory;
 
 public:
+    typedef std::shared_ptr<BaseNode> SPtr;
+    typedef std::weak_ptr<BaseNode> WPtr;
+
     BaseNode() : m_id(((size_t) this)) {}
 
     virtual ~BaseNode() = default;
@@ -368,9 +374,9 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual BaseNode * duplicateToContext(const std::list<std::string>& omit) const final;
+    virtual BaseNode::WPtr duplicateToContext(const std::list<std::string>& omit) const final;
 
-    virtual BaseNode * duplicateToContext() const;
+    virtual BaseNode::WPtr duplicateToContext() const;
 
     inline size_t getId() const { return m_id;}
 
@@ -384,6 +390,9 @@ private:
 
 class BaseDataNode : public BaseNode, public virtual BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseDataNode> SPtr;
+    typedef std::weak_ptr<BaseDataNode> WPtr;
+
     BaseDataNode() = default;
 
     virtual ~BaseDataNode() = default;

@@ -35,6 +35,9 @@ private:
 
 public:
 
+    typedef std::shared_ptr<TaskNode> SPtr;
+    typedef std::weak_ptr<TaskNode> WPtr;
+
     class LocalTask {
         friend class TaskNode;
     public:

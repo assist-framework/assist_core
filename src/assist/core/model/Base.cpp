@@ -3,7 +3,7 @@
 
 namespace assist::core {
 
-BaseNode* BaseNode::duplicateToContext(const std::list<std::string>& omit) const
+BaseNode::WPtr BaseNode::duplicateToContext(const std::list<std::string>& omit) const
 {
     core::BaseObjectDescription currObject;
     currObject.className = getClassName();
@@ -11,10 +11,11 @@ BaseNode* BaseNode::duplicateToContext(const std::list<std::string>& omit) const
     for(auto param : getParams())
         if((param->getName()!=std::string("name")) && (std::find(omit.begin(),omit.end(),param->getName()) == omit.end()))
             currObject.setAttribute(param->getName(),param->getValueString());
+
     return Context::getRootContext()->createObject(&currObject);
 }
 
-BaseNode* BaseNode::duplicateToContext() const
+BaseNode::WPtr BaseNode::duplicateToContext() const
 {
 	std::list<std::string> empty;
 	return duplicateToContext(empty);

@@ -13,24 +13,21 @@ public:
 
 	static Context * getRootContext();
 
-    void delObject(BaseNode * obj);
+    void delObject(BaseNode::WPtr obj);
 
-    void delData(BaseDataNode * dn) {
-        auto it = m_data.find(dn);
-        if (it == m_data.cend()) return;
+    void delData(BaseDataNode::WPtr dn) {
+        auto it = dn.lock();
+        if (!it) return;
         m_data.erase(it);
-        delete dn;
     }
 
-    void delTask(TaskNode * tn) {
-        auto it = m_tasks.find(tn);
-        if (it == m_tasks.cend()) return;
+    void delTask(TaskNode::WPtr tn) {
+        auto it = tn.lock();
+        if (!it) return;
         m_tasks.erase(it);
-        delete tn;
     }
 
-    void delContext(ContextNode * cn);
-
+    void delContext(std::weak_ptr<ContextNode> cn);
 
     void clear() ;
 
@@ -38,97 +35,97 @@ public:
         return !(m_data.size() + m_tasks.size() + m_contexts.size());
     }
 
-    const std::set<BaseDataNode *> & getDatas() const { return m_data; }
+    const std::set<BaseDataNode::SPtr> & getDatas() const { return m_data; }
 
-    const std::set<TaskNode *> & getTasks() const { return m_tasks; }
+    const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks; }
 
-    const std::set<ContextNode* > & getContexts() const { return m_contexts; }
+    const std::set<std::shared_ptr<ContextNode> > & getContexts() const { return m_contexts; }
 
 
-    BaseNode * createObject(BaseObjectDescription* arg) {
-        BaseNode * obj = core::ObjectFactory::createObject(arg);
+    BaseNode::WPtr createObject(BaseObjectDescription* arg) {
+        BaseNode::SPtr obj = core::ObjectFactory::createObject(arg);
         if (obj) addObject(obj);
         return obj;
     }
 
-    BaseDataNode * createData(BaseObjectDescription* arg) {
-        BaseDataNode * obj = core::ObjectFactory::createData(arg);
+    BaseDataNode::WPtr createData(BaseObjectDescription* arg) {
+        BaseDataNode::SPtr obj = core::ObjectFactory::createData(arg);
         if (obj) addObject(obj);
         return obj;
     }
 
-    TaskNode * createTask(BaseObjectDescription* arg) {
-        TaskNode * obj = core::ObjectFactory::createTask(arg);
+    TaskNode::WPtr createTask(BaseObjectDescription* arg) {
+        TaskNode::SPtr obj = core::ObjectFactory::createTask(arg);
         if (obj) addObject(obj);
         return obj;
     }
 
-	ContextNode * createContext(BaseObjectDescription* arg);
+    std::weak_ptr<ContextNode> createContext(BaseObjectDescription* arg);
 
     virtual InternalDataContainer & internalData() { return m_internalDatas; }
 
     virtual const InternalDataContainer & internalData() const { return m_internalDatas; }
 
-	bool isObjectInLocalContext(BaseNode * obj);
+    bool isObjectInLocalContext(BaseNode::WPtr obj);
 
-	bool isObjectInGlobalContext(BaseNode * obj);
+    bool isObjectInGlobalContext(BaseNode::WPtr obj);
 
-	void addObject(BaseNode * obj);
+    void addObject(BaseNode::SPtr obj);
 
 
     //GETTERS
     // ---- >
-    BaseNode * getLocalObject(std::string name) ;
+    BaseNode::WPtr getLocalObject(std::string name) ;
 
-    BaseNode * getGlobalObject(std::string name) ;
+    BaseNode::WPtr getGlobalObject(std::string name) ;
 
-    BaseNode * getLocalObject(size_t id) ;
+    BaseNode::WPtr getLocalObject(size_t id) ;
 
-    BaseNode * getGlobalObject(size_t id) ;
+    BaseNode::WPtr getGlobalObject(size_t id) ;
 
-    BaseDataNode * getLocalData(size_t id) {
+    BaseDataNode::WPtr getLocalData(size_t id) {
         for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
             if ((*it)->getId() == id) return *it;
         }
-        return NULL;
+        return BaseDataNode::WPtr();
     }
 
-    BaseDataNode * getLocalData(std::string name) {
+    BaseDataNode::WPtr getLocalData(std::string name) {
         for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
             if ((*it)->getName() == name) return *it;
         }
-        return NULL;
+        return BaseDataNode::WPtr();
     }
 
-    TaskNode * getLocalTask(size_t id) {
+    TaskNode::WPtr getLocalTask(size_t id) {
         for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
             if ((*it)->getId() == id) return *it;
         }
-        return NULL;
+        return TaskNode::WPtr();
     }
 
-    TaskNode * getLocalTask(std::string name) {
+    TaskNode::WPtr getLocalTask(std::string name) {
         for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
             if ((*it)->getName() == name) return *it;
         }
-        return NULL;
+        return TaskNode::WPtr();
     }
 
-    ContextNode * getLocalContext(size_t id);
+    std::weak_ptr<ContextNode> getLocalContext(size_t id);
 
-    ContextNode * getLocalContext(std::string id);
+    std::weak_ptr<ContextNode> getLocalContext(std::string id);
 
-    BaseDataNode * getGlobalData(size_t id);
+    BaseDataNode::WPtr getGlobalData(size_t id);
 
-    BaseDataNode * getGlobalData(std::string name);
+    BaseDataNode::WPtr getGlobalData(std::string name);
 
-    TaskNode * getGlobalTask(size_t id);
+    TaskNode::WPtr getGlobalTask(size_t id);
 
-    TaskNode * getGlobalTask(std::string name);
+    TaskNode::WPtr getGlobalTask(std::string name);
 
-    ContextNode * getGlobalContext(size_t id);
+    std::weak_ptr<ContextNode> getGlobalContext(size_t id);
 
-    ContextNode * getGlobalContext(std::string id);
+    std::weak_ptr<ContextNode> getGlobalContext(std::string id);
 
     //GETTERS
     // < ----
@@ -145,9 +142,9 @@ protected:
 
 
 private:
-    std::set<BaseDataNode* > m_data;
-    std::set<TaskNode* > m_tasks;
-    std::set<ContextNode* > m_contexts;
+    std::set<BaseDataNode::SPtr > m_data;
+    std::set<TaskNode::SPtr > m_tasks;
+    std::set<std::shared_ptr<ContextNode>> m_contexts;
 
 
 };

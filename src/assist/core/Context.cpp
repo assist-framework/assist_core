@@ -10,32 +10,31 @@ assist::core::Context * Context::getRootContext() {
     return s_root;
 }
 
-void Context::delObject(BaseNode * obj)
-{
-	if (BaseDataNode* dn = dynamic_cast<BaseDataNode*>(obj)) delData(dn);
-	else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj)) delTask(tn);
-	else if (ContextNode * cn = dynamic_cast<ContextNode*>(obj)) delContext(cn);
+void Context::delObject(BaseNode::WPtr obj) {
+    BaseNode::SPtr data = obj.lock();
+    if (!data) return;
+
+    if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(data)) delData(dn);
+    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) delTask(tn);
+    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) delContext(cn);
 }
 
-void Context::delContext(ContextNode * cn)
-{
-	auto it = m_contexts.find(cn);
+void Context::delContext(ContextNode::WPtr cn) {
+    auto c = cn.lock();
+    if (!c) return;
+
+    auto it = m_contexts.find(c);
 	if (it == m_contexts.cend()) return;
 	m_contexts.erase(it);
-	delete cn;
 }
 
-void Context::clear()
-{
-	for (auto it=m_data.cbegin();it!=m_data.cend();it++) delete *it;
-	for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) delete *it;
-	for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) delete *it;
+void Context::clear() {
 	m_data.clear();
 	m_tasks.clear();
 	m_contexts.clear();
 }
 
-BaseNode * Context::getLocalObject(std::string name)
+BaseNode::WPtr Context::getLocalObject(std::string name)
 {
 	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
 	{
@@ -58,25 +57,26 @@ BaseNode * Context::getLocalObject(std::string name)
 			return (*it);
 		}
 	}
-	return NULL;
+    return BaseNode::WPtr();
 }
 
-BaseNode * Context::getGlobalObject(std::string name)
+BaseNode::WPtr Context::getGlobalObject(std::string name)
 {
-    BaseNode * local;
-    if((local = getLocalObject(name)) != NULL)
+    BaseNode::WPtr local = getLocalObject(name);
+    if(local.lock())
     {
         return local;
     }
     for(auto context : m_contexts)
     {
-        if((local = context->getGlobalObject(name)) != NULL)
+        local = context->getGlobalObject(name);
+        if(local.lock())
             return local;
     }
-    return NULL;
+    return BaseNode::WPtr();
 }
 
-BaseNode * Context::getLocalObject(size_t id)
+BaseNode::WPtr Context::getLocalObject(size_t id)
 {
 	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
 	{
@@ -99,149 +99,145 @@ BaseNode * Context::getLocalObject(size_t id)
 			return (*it);
 		}
 	}
-	return NULL;
+    return BaseNode::WPtr();
 }
 
-ContextNode * Context::getLocalContext(size_t id)
+ContextNode::WPtr Context::getLocalContext(size_t id)
 {
     for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
         if ((*it)->getId() == id) return *it;
     }
-    return NULL;
+    return ContextNode::WPtr();
 }
 
-ContextNode * Context::getLocalContext(std::string name)
+ContextNode::WPtr Context::getLocalContext(std::string name)
 {
     for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
         if ((*it)->getName() == name) return *it;
     }
-    return NULL;
+    return ContextNode::WPtr();
 }
 
-TaskNode * Context::getGlobalTask(size_t id)
+TaskNode::WPtr Context::getGlobalTask(size_t id)
 {
-    TaskNode * local = NULL;
-    if ((local = getLocalTask(id)))
-    {
+    TaskNode::WPtr local = getLocalTask(id);
+    if (local.lock()) {
         return local;
-    }
-    else
-    {
+    } else {
         for(auto context : m_contexts)
         {
-            if ((local = context->getGlobalTask(id)))
+            local = context->getGlobalTask(id);
+            if (local.lock())
                 return local;
         }
     }
-    return NULL;
+    return TaskNode::WPtr();
 }
 
-TaskNode * Context::getGlobalTask(std::string name)
+TaskNode::WPtr Context::getGlobalTask(std::string name)
 {
-    TaskNode * local = NULL;
-    if ((local = getLocalTask(name)))
-    {
+    TaskNode::WPtr local = getLocalTask(name);
+    if (local.lock()) {
         return local;
-    }
-    else
-    {
+    } else {
         for(auto context : m_contexts)
         {
-            if ((local = context->getGlobalTask(name)))
+            local = context->getGlobalTask(name);
+            if (local.lock())
                 return local;
         }
     }
-    return NULL;
+    return TaskNode::WPtr();
 }
 
-BaseDataNode * Context::getGlobalData(size_t id)
+BaseDataNode::WPtr Context::getGlobalData(size_t id)
 {
-    BaseDataNode * local = NULL;
-    if ((local = getLocalData(id)))
-    {
+    BaseDataNode::WPtr local =  getLocalData(id);
+    if (local.lock()) {
         return local;
-    }
-    else
-    {
+    } else {
         for(auto context : m_contexts)
         {
-            if ((local = context->getGlobalData(id)))
+            local = context->getGlobalData(id);
+            if (local.lock())
                 return local;
         }
     }
-    return NULL;
+    return BaseDataNode::WPtr();
 }
 
 
-BaseDataNode * Context::getGlobalData(std::string name)
+BaseDataNode::WPtr Context::getGlobalData(std::string name)
 {
-    BaseDataNode * local = NULL;
-    if ((local = getLocalData(name)))
-    {
+    BaseDataNode::WPtr local = getLocalData(name);
+    if (local.lock()) {
         return local;
-    }
-    else
-    {
-        for(auto context : m_contexts)
-        {
-            if ((local = context->getGlobalData(name)))
+    } else {
+        for(auto context : m_contexts) {
+            local = context->getGlobalData(name);
+            if (local.lock())
                 return local;
         }
     }
-    return NULL;
+    return BaseDataNode::WPtr();
 }
 
 
-BaseNode * Context::getGlobalObject(size_t id)
+BaseNode::WPtr Context::getGlobalObject(size_t id)
 {
-    BaseNode * local;
-    if((local = getLocalObject(id)) != NULL)
-    {
+    BaseNode::WPtr local = getLocalObject(id);
+    if(local.lock()) {
         return local;
     }
-    for(auto context : m_contexts)
-    {
-        if((local = context->getGlobalObject(id)) != NULL)
+
+    for(auto context : m_contexts) {
+        local = context->getGlobalObject(id);
+
+        if(local.lock())
             return local;
     }
-    return NULL;
+
+    return BaseNode::WPtr();
 }
 
-ContextNode * Context::getGlobalContext(size_t id)
-{
-    ContextNode * local;
-    if((local = getLocalContext(id)) != NULL)
-    {
+ContextNode::WPtr Context::getGlobalContext(size_t id) {
+    ContextNode::WPtr local = getLocalContext(id);
+    if(local.lock()) {
         return local;
     }
-    for(auto context : m_contexts)
-    {
-        if((local = context->getGlobalContext(id)) != NULL)
+
+    for(auto context : m_contexts) {
+        local = context->getGlobalContext(id);
+
+        if(local.lock())
             return local;
     }
-    return NULL;
+
+    return ContextNode::WPtr();
 }
 
 
-ContextNode * Context::getGlobalContext(std::string id)
+ContextNode::WPtr Context::getGlobalContext(std::string id)
 {
-    ContextNode * local;
-    if((local = getLocalContext(id)) != NULL)
-    {
+    ContextNode::WPtr local = getLocalContext(id);
+    if (local.lock()) {
         return local;
     }
-    for(auto context : m_contexts)
-    {
-        if((local = context->getGlobalContext(id)) != NULL)
+
+    for(auto context : m_contexts) {
+        local = context->getGlobalContext(id);
+
+        if(local.lock())
             return local;
     }
-    return NULL;
+
+    return ContextNode::WPtr();
 }
 
 
-ContextNode * Context::createContext(BaseObjectDescription* arg)
+ContextNode::WPtr Context::createContext(BaseObjectDescription* arg)
 {
-	ContextNode * obj = new ContextNode();
+    ContextNode::SPtr obj = ContextNode::SPtr(new ContextNode());
 	std::string value;
 	for(auto& param : obj->getParams())
 	{
@@ -253,36 +249,30 @@ ContextNode * Context::createContext(BaseObjectDescription* arg)
 }
 
 
-bool Context::isObjectInLocalContext(BaseNode * obj)
-{
-	if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj))
-	{
-		return m_data.find(bd) != m_data.cend();
-	}
-	else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj))
-	{
-		return m_tasks.find(tn) != m_tasks.cend();
-	}
-	else if (ContextNode * cn = dynamic_cast<ContextNode*>(obj))
-	{
-		return m_contexts.find(cn) != m_contexts.cend();
-	}
+bool Context::isObjectInLocalContext(BaseNode::WPtr obj) {
+    BaseNode::SPtr data = obj.lock();
+    if (!data) return false;
 
-	return false;
+    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(data)) {
+        return m_data.find(bd) != m_data.cend();
+    } else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) {
+        return m_tasks.find(tn) != m_tasks.cend();
+    } else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) {
+        return m_contexts.find(cn) != m_contexts.cend();
+    }
+
+    return false;
 }
 
-bool Context::isObjectInGlobalContext(BaseNode * obj)
-{
-	if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj))
-	{
+bool Context::isObjectInGlobalContext(BaseNode::WPtr obj) {
+    BaseNode::SPtr data = obj.lock();
+    if (!data) return false;
+
+    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(data)) {
 		return m_data.find(bd) != m_data.cend();
-	}
-	else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj))
-	{
+    } else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(data)) {
 		return m_tasks.find(tn) != m_tasks.cend();
-	}
-	else if (ContextNode * cn = dynamic_cast<ContextNode*>(obj))
-	{
+    } else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(data)) {
 		return m_contexts.find(cn) != m_contexts.cend();
 	}
 
@@ -295,16 +285,16 @@ bool Context::isObjectInGlobalContext(BaseNode * obj)
 	return false;
 }
 
-void Context::addObject(BaseNode * obj) {
-	if (BaseDataNode* bd = dynamic_cast<BaseDataNode*>(obj))
+void Context::addObject(BaseNode::SPtr obj) {
+    if (BaseDataNode::SPtr bd = dynamic_pointer_cast<BaseDataNode>(obj))
 	{
 		m_data.insert(bd);
 	}
-	else if (TaskNode * tn = dynamic_cast<TaskNode*>(obj))
+    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj))
 	{
 		m_tasks.insert(tn);
 	}
-	else if (ContextNode * cn = dynamic_cast<ContextNode*>(obj))
+    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(obj))
 	{
 		m_contexts.insert(cn);
 	}

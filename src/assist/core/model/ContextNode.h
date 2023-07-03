@@ -21,6 +21,9 @@ namespace assist::core {
 
 class ContextNode : virtual public Context, virtual public BaseNode {
 public:
+    typedef std::shared_ptr<ContextNode> SPtr;
+    typedef std::weak_ptr<ContextNode> WPtr;
+
 	Params<std::string> d_name;
 
 

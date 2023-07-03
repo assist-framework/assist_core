@@ -14,13 +14,13 @@ namespace assist::core {
 class ObjectFactory {
     friend class Context;
 
-    static BaseNode * createObject(BaseObjectDescription* arg) {
-        if (BaseNode * node = createData(arg)) return node;
-        else if (TaskNode * task = createTask(arg)) return task;
+    static BaseNode::SPtr createObject(BaseObjectDescription* arg) {
+        if (BaseNode::SPtr node = createData(arg)) return node;
+        else if (TaskNode::SPtr task = createTask(arg)) return task;
         else return NULL;
     }
 
-    static BaseDataNode * createData(BaseObjectDescription* arg) {
+    static BaseDataNode::SPtr createData(BaseObjectDescription* arg) {
         if (factory::DataFactory::ClassEntry * entry = core::factory::DataFactory::getEntry(arg)) {
             auto res = entry->_creatorFuncData();
             res->m_className = entry->_classname;
@@ -29,13 +29,13 @@ class ObjectFactory {
             for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
                 res->setAttribute(it->first.c_str(),it->second.c_str());
             }
-            return res;
+            return BaseDataNode::SPtr(res);
         }
 
         return NULL;
     }
 
-    static TaskNode * createTask(BaseObjectDescription* arg) {
+    static TaskNode::SPtr createTask(BaseObjectDescription* arg) {
         if (factory::TaskFactory::ClassEntry * entry = core::factory::TaskFactory::getEntry(arg)) {
             auto res = entry->_creatorFuncTask();
             res->m_className = entry->_classname;
@@ -44,7 +44,7 @@ class ObjectFactory {
             for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
                 res->setAttribute(it->first.c_str(),it->second.c_str());
             }
-            return res;
+            return TaskNode::SPtr(res);
         }
 
         return NULL;

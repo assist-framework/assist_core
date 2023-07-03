@@ -157,9 +157,8 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         std::string::size_type pointPose = linked.find('.');
         if( pointPose != std::string::npos) //If the linked node is an inout link
         {
-            core::TaskNode* taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)); //Find the owner of the linked inout link
-            if(taskTo)
-            {
+            core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
+            if(taskTo) {
                 BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
                 BaseDataLinkContainer * dataContainerOut_To =  core::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getOutputData());
 
@@ -169,22 +168,28 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode* dataNode = ctx->getGlobalData(linked); //Find the owner of the linked inout link
+            core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
 
-            if(dataNode && dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
+            if(dataNode) {
+                if (dataLinkIn->canConnect(dataNode.get()))
+                    dataLinkIn->connect(dataNode.get());
+            }
         }
     }
     else if(dataLinkOut) //If it is an output link
     {
-        core::BaseDataNode* dataNode = ctx->getGlobalData(linked); //Find the owner of the linked inout link
-        if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
+        core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
+        if(dataNode) {
+            if (dataLinkOut->canConnect(dataNode.get()))
+                dataLinkOut->connect(dataNode.get());
+        }
     }
     else if(dataLinkInOut) //If it is an inout link
     {
         std::string::size_type pointPose = linked.find('.');
         if( pointPose != std::string::npos) //If the linked node is another inout link
         {
-            core::TaskNode* taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)); //Find the owner of the linked inout link
+            core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
             if(taskTo)
             {
                 BaseDataLinkInOut* dataLinkInOut_To =  core::utils::getObjectFromName(linked.substr(pointPose+1),taskTo->getInOutputLinks());
@@ -196,8 +201,11 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode* dataNode = ctx->getGlobalData(linked); //Find the owner of the linked inout link
-            if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
+            core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
+            if(dataNode) {
+                if (dataLinkInOut->canConnect(dataNode.get()))
+                    dataLinkInOut->connect(dataNode.get());
+            }
         }
     }
     else if(signal)
@@ -219,7 +227,7 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
             std::string::size_type pointPose = token.find('.');
             if (pointPose != std::string::npos) //If the linked node is another inout link
             {
-                core::TaskNode* taskTo = ctx->getGlobalTask(token.substr(0,pointPose)); //Find the owner of the linked inout link
+                core::TaskNode::SPtr taskTo = ctx->getGlobalTask(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
 
                 if (taskTo) {
                     BaseDataContainer  * data_Out = core::utils::getObjectFromName(token.substr(pointPose + 1),
@@ -233,10 +241,10 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
                     std::cout << "Signal link in '" << token << "' invalid." << std::endl;
                 }
             } else {
-                core::BaseDataNode * dataTo  = ctx->getGlobalData(token.substr(0,pointPose)); //Find the owner of the linked inout link
+                core::BaseDataNode::SPtr dataTo  = ctx->getGlobalData(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
 
-                if (dataTo && signal->canConnect(dataTo)) {
-                    signal->connect(dataTo);
+                if (dataTo && signal->canConnect(dataTo.get())) {
+                    signal->connect(dataTo.get());
                 } else {
                     std::cout << "Signal link in '" << token << "' invalid." << std::endl;
                 }
@@ -251,20 +259,20 @@ void load_task_connection(TiXmlElement * l,TaskNode * task,Context * ctx) {
         size_t linked_id;
         std::stringstream ss(l->Attribute("task_id"));
         ss>>linked_id;
-        TaskNode * task_to = ctx->getGlobalTask(linked_id);
+        TaskNode::SPtr task_to = ctx->getGlobalTask(linked_id).lock();
 
         if (task_to) {
-            load_link_with_task_id(l,task,task_to);
+            load_link_with_task_id(l,task,task_to.get());
             return;
         } else std::cerr << "Cannot find task with id = " << l->Attribute("node_id") << std::endl;
     } else if (l->Attribute("data_id")) {
         size_t linked_id;
         std::stringstream ss(l->Attribute("data_id"));
         ss>>linked_id;
-        BaseDataNode * dataNode = ctx->getGlobalData(linked_id);
+        BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked_id).lock();
 
         if (dataNode) {
-            load_link_with_data_id(l,task,dataNode);
+            load_link_with_data_id(l,task,dataNode.get());
             return;
         } else std::cerr << "Cannot find object with id = " << l->Attribute("node_id") << std::endl;
 
@@ -282,7 +290,7 @@ void initTasks(Context * ctx)
     }
     for (auto contextIt = ctx->getContexts().begin(); contextIt != ctx->getContexts().end(); ++contextIt)
     {
-        initTasks(*contextIt);
+        initTasks((*contextIt).get());
     }
 
 }
@@ -371,8 +379,8 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
 
 //            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
 //            {
-            core::BaseDataNode* dataNode = ctx->createData(&arg);
-            if (dataNode == NULL)
+            core::BaseDataNode::SPtr dataNode = ctx->createData(&arg).lock();
+            if (! dataNode)
             {
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
                 continue;
@@ -388,7 +396,7 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
         }
         else if(std::string(e->Value()) == std::string("ContextNode")) //If it is a ContextNode
         {
-            auto context = new ContextNode;
+            auto context = std::shared_ptr<ContextNode>(new ContextNode);
             size_t id;
 
             if (e->Attribute("id")) {
@@ -410,7 +418,7 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
                 if(param)
                     param->setValueString(attr->Value());
             }
-            createNodesFromXML(e,context);
+            createNodesFromXML(e,context.get());
             ctx->addObject(context);
         }
         else //It is a Task Node
@@ -428,7 +436,7 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
                 arg.setAttribute(attr->Name(),attr->Value());
             }
 
-            core::TaskNode * obj = ctx->createTask(&arg);
+            core::TaskNode::SPtr obj = ctx->createTask(&arg).lock();
 
             if (obj == NULL)
             {
@@ -459,18 +467,18 @@ void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
             createLinksFromXML(e, ctx); //Keep the root context to make global research
         }
 
-        TaskNode * task = NULL;/*ctx->getGlobalTask(id);*/
+        TaskNode::SPtr task;/*ctx->getGlobalTask(id);*/
         if (e->Attribute("id"))
         {
             size_t id;
             std::stringstream ss(e->Attribute("id"));
             ss >> id;
-            task = ctx->getGlobalTask(id);
+            task = ctx->getGlobalTask(id).lock();
 
         }
         else
         {
-            task = ctx->getGlobalTask(std::string(e->Attribute("name")));
+            task = ctx->getGlobalTask(std::string(e->Attribute("name"))).lock();
         }
 
         if(task)
@@ -478,9 +486,9 @@ void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
             for (TiXmlElement * l = e->FirstChildElement(); l != NULL; l = l->NextSiblingElement())
             {
                 if (l->Value()==std::string("Connection")) {
-                    load_task_connection(l,task,ctx);
+                    load_task_connection(l,task.get(),ctx);
                 } else {
-                    load_link_with_link(l,task,ctx);
+                    load_link_with_link(l,task.get(),ctx);
                 }
             }
         }
@@ -498,17 +506,17 @@ void XmlLoader::initializeDataFromXML(TiXmlElement * rootElement, Context *ctx)
         }
         if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
         {
-            BaseDataNode * dataNode = NULL;/*ctx->getGlobalTask(id);*/
+            BaseDataNode::SPtr dataNode = NULL;/*ctx->getGlobalTask(id);*/
             if (e->Attribute("id"))
             {
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss >> id;
-                dataNode = ctx->getGlobalData(id);
+                dataNode = ctx->getGlobalData(id).lock();
             }
             else
             {
-                dataNode = ctx->getGlobalData(std::string(e->Attribute("name")));
+                dataNode = ctx->getGlobalData(std::string(e->Attribute("name"))).lock();
             }
             if (dataNode == NULL) continue;
 
@@ -539,16 +547,16 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 		}
 		else if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
 		{
-            core::BaseDataNode* dataNode=NULL;
+            core::BaseDataNode::SPtr dataNode=NULL;
             if (e->Attribute("id")) {
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                dataNode = ctx->getGlobalData(id);
+                dataNode = ctx->getGlobalData(id).lock();
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                dataNode = ctx->getGlobalData(dataName);
+                dataNode = ctx->getGlobalData(dataName).lock();
             }
 
             if(dataNode)
@@ -558,16 +566,16 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
         }
 		else if (std::string(e->Value()) == std::string("ContextNode"))
 		{//Context
-			ContextNode * context=NULL;
+            ContextNode::SPtr context=NULL;
 			if (e->Attribute("id")) {
 				size_t id;
 				std::stringstream ss(e->Attribute("id"));
 				ss>>id;
-				context = ctx->getGlobalContext(id);
+                context = ctx->getGlobalContext(id).lock();
 			} else {
 				std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
 				std::string dataName = std::string( e->Attribute("name"));
-				context = ctx->getGlobalContext(dataName);
+                context = ctx->getGlobalContext(dataName).lock();
 			}
 
 			if(context) context->internalData().setXmlElements(*e);
@@ -577,16 +585,16 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 		else
 		{//Task node
 
-			TaskNode * task=NULL;
+            TaskNode::SPtr task;
 			if (e->Attribute("id")) {
 				size_t id;
 				std::stringstream ss(e->Attribute("id"));
 				ss>>id;
-				task = ctx->getGlobalTask(id);
+                task = ctx->getGlobalTask(id).lock();
 			} else {
 				std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
 				std::string dataName = std::string( e->Attribute("name"));
-				task = ctx->getGlobalTask(dataName);
+                task = ctx->getGlobalTask(dataName).lock();
 			}
 
 			if(task) task->internalData().setXmlElements(*e);
@@ -649,7 +657,7 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 	//First we export datas
 	for (auto it=datas.cbegin();it!=datas.cend();it++)
 	{
-		BaseDataNode * object = *it;
+        BaseDataNode::SPtr object = *it;
 
 		TiXmlElement component("DataNode");
 		component.SetAttribute("classname", object->getClassName().c_str());
@@ -673,7 +681,7 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 	//Then we export task
 	for (auto it=tasks.cbegin();it!=tasks.cend();it++)
 	{
-		TaskNode * object = *it;
+        TaskNode::SPtr object = *it;
 		TiXmlElement component(object->getClassName());
 
 		if (! object->getTemplateName().empty()) {
@@ -817,7 +825,7 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 		}
 		component.SetAttribute("id",(*it)->getId());
 
-		saveContextToXML(&component, (*it));
+        saveContextToXML(&component, (*it).get());
 		node->InsertEndChild(component);
 	}
 
@@ -921,7 +929,7 @@ void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
 
 		saveNodeInternalData((*it)->internalData() ,node,_elem);
 
-		saveContextViewToXML(node,(*it));
+        saveContextViewToXML(node,(*it).get());
 
 	}
 
