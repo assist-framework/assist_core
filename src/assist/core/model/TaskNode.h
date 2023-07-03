@@ -596,6 +596,34 @@ public:
 		return stream;
 	}
 
+    inline BaseParameter * getParam(const std::string & name) {
+        return getObjectFromName(name,m_setParams);
+    }
+
+    inline BaseDataLinkIn* getInputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_input);
+    }
+
+    inline BaseDataLinkOut* getOutputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_output);
+    }
+
+    inline BaseDataLinkInOut* getInOutputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_inoutput);
+    }
+
+    inline BaseDataLinkContainer* getOutputData(const std::string & name) {
+        return getObjectFromName(name,m_data_output);
+    }
+
+    inline Signal* getSignal(const std::string & name) {
+        return getObjectFromName(name,m_links_signal);
+    }
+
+    inline BaseDataListInput* getDataListInput(const std::string & name) {
+        return getObjectFromName(name,m_links_listinput);
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
@@ -621,6 +649,13 @@ private:
         tasks.push_back(t);
     }
 
+    template<class T>
+    inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return NULL;
+    }
 };
 
 

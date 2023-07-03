@@ -25,12 +25,12 @@ bool canCast(const std::type_info & p)
 		return p == typeid(T);
 }
 
-template<class T>
-inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
-    for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-        if ((*it)->getName() == name) return (*it);
-    }
-    return NULL;
-}
+//template<class T>
+//inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
+//    for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+//        if ((*it)->getName() == name) return (*it);
+//    }
+//    return NULL;
+//}
 
 }

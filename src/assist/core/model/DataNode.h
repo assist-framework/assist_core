@@ -72,9 +72,21 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(R));
     }
 
+    BaseParameter * getParam(const std::string & name) override {
+        return getObjectFromName(name,m_setParams);
+    }
+
 private:
     InternalDataContainer m_internalData;
     std::set<BaseDataLinkOut*> m_writer;
+
+    template<class P>
+    inline P * getObjectFromName(std::string name,const std::set<P *> & ctx) {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return NULL;
+    }
 };
 
 

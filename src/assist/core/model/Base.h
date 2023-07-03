@@ -401,6 +401,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
+    virtual BaseParameter * getParam(const std::string & name) = 0;
 
 };
 
