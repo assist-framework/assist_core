@@ -21,8 +21,7 @@ namespace assist::core {
 //    return duplicateToContext(empty);
 //}
 
-void BaseParameter::setOwner(assist::core::ParametricContainer *owner)
-{
+void BaseParameter::setOwner(assist::core::ParametricContainer *owner) {
 	if(owner == NULL)
 		return;
 

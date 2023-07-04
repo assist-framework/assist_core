@@ -72,7 +72,7 @@ public:
         return helper::NameDecoder::decodeTemplateName(typeid(R));
     }
 
-    BaseParameter * getParam(const std::string & name) override {
+    BaseParameter::WPtr getParam(const std::string & name) override {
         return getObjectFromName(name,m_setParams);
     }
 
@@ -81,11 +81,11 @@ private:
     std::set<BaseDataLinkOut*> m_writer;
 
     template<class P>
-    inline P * getObjectFromName(std::string name,const std::set<P *> & ctx) {
+    inline std::weak_ptr<P> getObjectFromName(std::string name,const std::set<std::shared_ptr<P> > & ctx) {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
-        return NULL;
+        return std::weak_ptr<P>();
     }
 };
 

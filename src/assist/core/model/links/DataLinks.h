@@ -21,6 +21,9 @@ namespace assist::core {
 template<class T>
 class DataLinkIn : public BaseDataLinkIn {
 public:
+    typedef std::shared_ptr<DataLinkIn<T> > SPtr;
+    typedef std::weak_ptr<DataLinkIn<T> > WPtr;
+
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
@@ -137,13 +140,15 @@ private:
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
 public:
+    typedef std::shared_ptr<DataLinkOut<T> > SPtr;
+    typedef std::weak_ptr<DataLinkOut<T> > WPtr;
+
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
     , m_caster(CanCast::create(typeid(T)))
     , m_internalData(this)
-    , m_disconnectionState(false)
-    {
+    , m_disconnectionState(false) {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -245,14 +250,15 @@ private:
 template<class T>
 class DataLinkInOut : public BaseDataLinkInOut   {
 public:
+    typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
+    typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
 
     DataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_caster(CanCast::create(typeid(T)))
     , m_internalData(this)
-    , m_disconnectionState(false)
-    {
+    , m_disconnectionState(false) {
         init.m_owner->registerInOutputLink(this);
     }
 
@@ -416,6 +422,9 @@ private:
 template<class T>
 class DataListInput : public BaseDataListInput {
 public:
+    typedef std::shared_ptr<DataListInput<T> > SPtr;
+    typedef std::weak_ptr<DataListInput<T> > WPtr;
+
 
     DataListInput(const BaseLink::InitLink & init)
     : BaseDataListInput(init)

@@ -21,6 +21,8 @@ namespace assist::core {
 template<class T>
 class Params : public BaseParameter, virtual public BaseTDataContainer<T>  {
 public:
+    typedef std::shared_ptr<Params<T> > SPtr;
+    typedef std::weak_ptr<Params<T> > WPtr;
 
     class InitParams : public BaseParameter::BaseInitParams {
     public:

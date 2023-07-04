@@ -162,7 +162,7 @@ public:
 
 	bool canExecute(TaskNode::LocalTask* task) override {
         for (auto it=task->getNode()->getInputLinks().cbegin();it!=task->getNode()->getInputLinks().cend();it++) {
-            BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
+            BaseDataLink::SPtr dataLink = std::dynamic_pointer_cast<BaseDataLink>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
         }
         return true;
@@ -179,7 +179,7 @@ public:
 
 	bool canExecute(TaskNode::LocalTask* task) override {
         for (auto it=task->getNode()->getOutputLinks().cbegin();it!=task->getNode()->getOutputLinks().cend();it++) {
-            BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it);
+            BaseDataLink::SPtr dataLink = std::dynamic_pointer_cast<BaseDataLink>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
         }
         return true;

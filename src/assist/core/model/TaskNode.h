@@ -26,13 +26,12 @@ namespace assist::core {
 
 class TaskNode : public BaseNode, public virtual BaseLinkContainer {
 private:
-    std::set<BaseDataLinkIn*> m_links_input;
-    std::set<BaseDataLinkOut*> m_links_output;
-    std::set<BaseDataLinkInOut*> m_links_inoutput;
-    std::set<BaseDataLinkContainer*> m_data_output;
-    std::set<BaseDataListInput *> m_links_listinput;
-
-    std::set<Signal*>  m_links_signal;
+    std::set<BaseDataLinkIn::SPtr > m_links_input;
+    std::set<BaseDataLinkOut::SPtr > m_links_output;
+    std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
+    std::set<BaseDataLinkContainer::SPtr > m_data_output;
+    std::set<BaseDataListInput::SPtr > m_links_listinput;
+    std::set<Signal::SPtr>  m_links_signal;
 
 public:
 
@@ -403,61 +402,19 @@ public:
         return typename BaseLink::InitLink(name,help,this);
     }
 
-    const std::set<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
+    const std::set<BaseDataLinkIn::SPtr> & getInputLinks() const { return m_links_input; }
 
-    const std::set<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
+    const std::set<BaseDataLinkOut::SPtr> & getOutputLinks() const { return m_links_output; }
 
-    const std::set<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
+    const std::set<BaseDataLinkInOut::SPtr> & getInOutputLinks() const { return m_links_inoutput; }
 
-    const std::set<BaseDataLinkContainer*> & getOutputData() const { return m_data_output; }
+    const std::set<BaseDataLinkContainer::SPtr> & getOutputData() const { return m_data_output; }
 
-    const std::set<Signal*> & getSignal() const { return m_links_signal; }
+    const std::set<Signal::SPtr> & getSignal() const { return m_links_signal; }
 
-    const std::set<BaseDataListInput*> & getDataListInput() const { return m_links_listinput; }
+    const std::set<BaseDataListInput::SPtr> & getDataListInput() const { return m_links_listinput; }
 
-    void registerInputLink(BaseDataLinkIn * l) override { m_links_input.insert(l); }
-
-    void registerOutputLink(BaseDataLinkOut * l) override { m_links_output.insert(l); }
-
-    void registerOutputData(BaseDataLinkContainer * l) override { m_data_output.insert(l); }
-
-    void registerInOutputLink(BaseDataLinkInOut * l) override { m_links_inoutput.insert(l); }
-
-    void registerSignal(Signal* l) override { m_links_signal.insert(l); }
-
-    void registerListInput(BaseDataListInput * l) override { m_links_listinput.insert(l); }
-
-    void unregisterInputLink(BaseDataLinkIn * l) override {
-        clearLinkFromTasks(l);
-        m_links_input.erase(l);
-    }
-
-    void unregisterOutputLink(BaseDataLinkOut * l) override {
-        clearLinkFromTasks(l);
-        m_links_output.erase(l);
-    }
-
-    void unregisterInOutputLink(BaseDataLinkInOut * l) override {
-        clearLinkFromTasks(l);
-        m_links_inoutput.erase(l);
-    }
-
-    void unregisterOutputData(BaseDataLinkContainer * l) override {
-        m_data_output.erase(l);
-    }
-
-    void unregisterSignal(Signal * l) override {
-        clearLinkFromTasks(l);
-        m_links_signal.erase(l);
-	}
-
-    void unregisterListInput(BaseDataListInput * l) override {
-        clearLinkFromTasks(l);
-        m_links_listinput.erase(l);
-    }
-
-	LocalTask::SPtr installTask(std::function<void()> f, const std::string & sub_name = "")
-	{
+    LocalTask::SPtr installTask(std::function<void()> f, const std::string & sub_name = "") {
         LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
         LocalTask::SPtr sptr(t);
 
@@ -597,32 +554,139 @@ public:
 		return stream;
 	}
 
-    inline BaseParameter * getParam(const std::string & name) {
+    inline BaseParameter::WPtr getParam(const std::string & name) {
         return getObjectFromName(name,m_setParams);
     }
 
-    inline BaseDataLinkIn* getInputLink(const std::string & name) {
+    inline BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
     }
 
-    inline BaseDataLinkOut* getOutputLink(const std::string & name) {
+    inline BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_output);
     }
 
-    inline BaseDataLinkInOut* getInOutputLink(const std::string & name) {
+    inline BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    inline BaseDataLinkContainer* getOutputData(const std::string & name) {
+    inline BaseDataLinkContainer::WPtr getOutputData(const std::string & name) {
         return getObjectFromName(name,m_data_output);
     }
 
-    inline Signal* getSignal(const std::string & name) {
+    inline Signal::WPtr getSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal);
     }
 
-    inline BaseDataListInput* getDataListInput(const std::string & name) {
+    inline BaseDataListInput::WPtr getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
+    }
+
+    void registerInputLink(BaseDataLinkIn * l) override {
+        for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+
+        m_links_input.insert(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
+    }
+
+    void registerOutputLink(BaseDataLinkOut * l) override {
+        for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+        m_links_output.insert(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
+    }
+
+    void registerOutputData(BaseDataLinkContainer * l) override {
+        for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+        m_data_output.insert(std::shared_ptr<BaseDataLinkContainer>(l,ReleaseLinkDestroy));
+    }
+
+    void registerInOutputLink(BaseDataLinkInOut * l) override {
+        for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+        m_links_inoutput.insert(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
+    }
+
+    void registerSignal(Signal * l) override {
+        for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+        m_links_signal.insert(std::shared_ptr<Signal>(l,ReleaseLinkDestroy));
+    }
+
+    void registerListInput(BaseDataListInput * l) override {
+        for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
+            if ((*it).get() == l) return;
+        }
+        m_links_listinput.insert(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
+    }
+
+    void unregisterInputLink(BaseDataLinkIn * l) override {
+        clearLinkFromTasks(l);
+
+        for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
+            if ((*it).get() == l) {
+                m_links_input.erase(it);
+                return;
+            }
+        }
+    }
+
+    void unregisterOutputLink(BaseDataLinkOut * l) override {
+        clearLinkFromTasks(l);
+
+        for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
+            if ((*it).get() == l) {
+                m_links_output.erase(it);
+                return;
+            }
+        }
+    }
+
+    void unregisterInOutputLink(BaseDataLinkInOut * l) override {
+        clearLinkFromTasks(l);
+
+        for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
+            if ((*it).get() == l) {
+                m_links_inoutput.erase(it);
+                return;
+            }
+        }
+    }
+
+    void unregisterOutputData(BaseDataLinkContainer * l) override {
+        for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
+            if ((*it).get() == l) {
+                m_data_output.erase(it);
+                return;
+            }
+        }
+    }
+
+    void unregisterSignal(Signal * l) override {
+        clearLinkFromTasks(l);
+
+        for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
+            if ((*it).get() == l) {
+                m_links_signal.erase(it);
+                return;
+            }
+        }
+    }
+
+    void unregisterListInput(BaseDataListInput * l) override {
+        clearLinkFromTasks(l);
+
+        for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
+            if ((*it).get() == l) {
+                m_links_listinput.erase(it);
+                return;
+            }
+        }
     }
 
 protected:
@@ -651,12 +715,22 @@ private:
     }
 
     template<class T>
-    inline T * getObjectFromName(std::string name,const std::set<T *> & ctx) {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
-        return NULL;
+        return typename std::weak_ptr<T>();
     }
+
+    static void ReleaseLinkDestroy(BaseLink*) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+    }
+
+
 };
 
 

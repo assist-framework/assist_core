@@ -20,6 +20,8 @@ namespace assist::core {
 
 class BaseDataLinkContainer : public virtual BaseLink, public virtual BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseDataLinkContainer> SPtr;
+    typedef std::weak_ptr<BaseDataLinkContainer> WPtr;
 
     BaseDataLinkContainer(const BaseLink::InitLink & init)
     : BaseLink(init)
@@ -31,6 +33,8 @@ public:
 template<class T>
 class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
 public:
+    typedef std::shared_ptr<DataOut<T> > SPtr;
+    typedef std::weak_ptr<DataOut<T> > WPtr;
 
     class InitData : public BaseLink::InitLink {
     public:
@@ -103,8 +107,6 @@ public:
         m_callback = f;
     }
 
-
-
 private:
     InternalDataContainer m_internalData;
     void default_callback(core::TaskEvent::UPtr& ) {}
@@ -112,7 +114,6 @@ private:
 };
 
 }
-
 
 namespace assist {
 

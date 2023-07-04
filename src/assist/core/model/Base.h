@@ -57,31 +57,31 @@ public:
 
     virtual void notify_link(TaskEvent::UPtr& , const BaseLink * ) = 0;
 
-    virtual void registerInputLink(BaseDataLinkIn * l) = 0;
-
-    virtual void registerOutputLink(BaseDataLinkOut * l) = 0;
-
-    virtual void registerInOutputLink(BaseDataLinkInOut * l) = 0;
-
-    virtual void registerOutputData(BaseDataLinkContainer * l) = 0;
-
-    virtual void registerSignal(Signal * l) = 0;
-
-    virtual void registerListInput(BaseDataListInput * l) = 0;
-
-    virtual void unregisterInputLink(BaseDataLinkIn * l) = 0;
-
-    virtual void unregisterOutputLink(BaseDataLinkOut * l) = 0;
-
-    virtual void unregisterInOutputLink(BaseDataLinkInOut * l) = 0;
-
-    virtual void unregisterOutputData(BaseDataLinkContainer * l) = 0;
-
-    virtual void unregisterSignal(Signal * l) = 0;
-
-    virtual void unregisterListInput(BaseDataListInput * l) = 0;
-
     virtual size_t getId() const = 0;
+
+    virtual void registerInputLink(BaseDataLinkIn* l) = 0;
+
+    virtual void registerOutputLink(BaseDataLinkOut* l) = 0;
+
+    virtual void registerInOutputLink(BaseDataLinkInOut* l) = 0;
+
+    virtual void registerOutputData(BaseDataLinkContainer* l) = 0;
+
+    virtual void registerSignal(Signal* l) = 0;
+
+    virtual void registerListInput(BaseDataListInput* l) = 0;
+
+    virtual void unregisterInputLink(BaseDataLinkIn* l) = 0;
+
+    virtual void unregisterOutputLink(BaseDataLinkOut* l) = 0;
+
+    virtual void unregisterInOutputLink(BaseDataLinkInOut* l) = 0;
+
+    virtual void unregisterOutputData(BaseDataLinkContainer* l) = 0;
+
+    virtual void unregisterSignal(Signal* l) = 0;
+
+    virtual void unregisterListInput(BaseDataListInput* l) = 0;
 };
 
 class DataListener {
@@ -188,6 +188,8 @@ public:
 ///
 class BaseParameter : virtual public BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseParameter> SPtr;
+    typedef std::weak_ptr<BaseParameter> WPtr;
 
     class BaseInitParams {
     public:
@@ -225,8 +227,10 @@ private:
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
 class ParametricContainer {
+    friend class BaseParameter;
+
 public:
-    std::set<BaseParameter *> m_setParams;//must be declared first because it is used in the constructor of data
+    std::set<BaseParameter::SPtr> m_setParams;//must be declared first because it is used in the constructor of data
 
 public:
 
@@ -242,19 +246,43 @@ public:
         return typename Params<T>::InitParams(name,help,this);
     }
 
-    inline void registerParam(BaseParameter * p) { m_setParams.insert(p); }
-
-    inline void unregisterParam(BaseParameter * p) { m_setParams.erase(p); }
-
-    const std::set<BaseParameter *> & getParams() const {
+    const std::set<BaseParameter::SPtr> & getParams() const {
         return m_setParams;
+    }
+
+private:
+    static void ReleaseParamDestroy(BaseParameter*) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the param is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+    }
+
+    inline void registerParam(BaseParameter * p) {
+        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
+            if ((*it).get() == p) return;
+        }
+
+        m_setParams.insert(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
+    }
+
+    inline void unregisterParam(BaseParameter * p) {
+        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
+            if ((*it).get() == p) {
+                m_setParams.erase(it);
+                return;
+            }
+        }
     }
 };
 
 class ParametricObject : public ParametricContainer {
     friend class ObjectFactory;
-
 public:
+
+    typedef std::shared_ptr<ParametricObject> SPtr;
+    typedef std::weak_ptr<ParametricObject> WPtr;
 
     ParametricObject() {}
 
@@ -293,6 +321,8 @@ bool operator<<(const DataValidity & dv,const T & /*val*/)
 template<class T>
 class BaseTDataContainer : public virtual BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseTDataContainer<T> > SPtr;
+    typedef std::weak_ptr<BaseTDataContainer<T> > WPtr;
 
     BaseTDataContainer()
     : m_value(T())
@@ -401,7 +431,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual BaseParameter * getParam(const std::string & name) = 0;
+    virtual BaseParameter::WPtr getParam(const std::string & name) = 0;
 
 };
 
@@ -433,7 +463,7 @@ public:
     template<class T>
     static void inline init(DataEvent_Init & init,T * v) {
         if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
-            std::set<BaseParameter*> params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
+            const std::set<BaseParameter::SPtr> & params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
             for (auto it=params.cbegin();it!=params.cend();++it)
                 (*it)->setOwner(init.getOwner());
         } else {

@@ -23,6 +23,8 @@ namespace assist::core {
 /// Instead they know which link they have to notify to warn they have been modified
 class Signal : public BaseLink, public DataListener {
 public:
+    typedef std::shared_ptr<Signal> SPtr;
+    typedef std::weak_ptr<Signal> WPtr;
 
     Signal(const BaseLink::InitLink & init)
     : BaseLink(init)
@@ -100,7 +102,6 @@ protected:
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;
 };
-
 
 }
 

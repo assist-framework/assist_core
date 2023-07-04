@@ -22,6 +22,8 @@ namespace assist::core {
 /// Instead they know which link they have to notify to warn they have been modified
 class BaseLink : public virtual Base, public virtual InternalDataOwner {
 public:
+    typedef std::shared_ptr<BaseLink> SPtr;
+    typedef std::weak_ptr<BaseLink> WPtr;
 
     class InitLink {
     public:
@@ -57,6 +59,8 @@ protected:
 /// Instead they know which link they have to notify to warn they have been modified
 class BaseDataLink : public BaseLink {
 public:
+    typedef std::shared_ptr<BaseDataLink> SPtr;
+    typedef std::weak_ptr<BaseDataLink> WPtr;
 
     BaseDataLink(const BaseLink::InitLink & init)
     : BaseLink(init) {}
@@ -92,12 +96,17 @@ protected:
 
 class BaseDataLinkIn : public BaseDataLink, public virtual DataListener, public virtual BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseDataLinkIn> SPtr;
+    typedef std::weak_ptr<BaseDataLinkIn> WPtr;
+
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
     const std::string & getName() const { return m_name; }
 
-    virtual ~BaseDataLinkIn() { m_owner->unregisterInputLink(this); }
+    virtual ~BaseDataLinkIn() {
+        m_owner->unregisterInputLink(this);
+    }
 
     void notify_data(TaskEvent::UPtr& ev) override {
         m_owner->notify_link(ev,this);
@@ -108,6 +117,8 @@ public:
 
 class BaseDataLinkOut : public BaseDataLink, public DataListener {
 public:
+    typedef std::shared_ptr<BaseDataLinkOut> SPtr;
+    typedef std::weak_ptr<BaseDataLinkOut> WPtr;
 
     BaseDataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
@@ -130,6 +141,8 @@ public:
 
 class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
 public:
+    typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
+    typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
@@ -169,6 +182,9 @@ private:
 
 class BaseDataListInput : public BaseLink, public DataListener {
 public:
+    typedef std::shared_ptr<BaseDataListInput> SPtr;
+    typedef std::weak_ptr<BaseDataListInput> WPtr;
+
     BaseDataListInput(const BaseLink::InitLink & init)
     : BaseLink(init) {}
 

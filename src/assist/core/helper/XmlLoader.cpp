@@ -39,14 +39,14 @@ std::string decodeTemplateName(std::string realname) {
 
 void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * task_to) {
     if (l->Attribute("in")) {
-        if (BaseDataLinkIn* dataLinkIn =  task_from->getInputLink(std::string( l->Attribute("in")))) { //If it is an input link
+        if (BaseDataLinkIn::SPtr dataLinkIn =  task_from->getInputLink(std::string( l->Attribute("in"))).lock()) { //If it is an input link
             if (l->Attribute("link_inout")) {
-                BaseDataLinkInOut* dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout"));
-                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
+                BaseDataLinkInOut::SPtr dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout")).lock();
+                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To.get())) dataLinkIn->connect(dataLinkInOut_To.get());
                 else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_inout") << std::endl;
             } else if (l->Attribute("link_out")) {
-                BaseDataLinkContainer * dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out"));
-                if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To)) dataLinkIn->connect(dataContainerOut_To);
+                BaseDataLinkContainer::SPtr dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out")).lock();
+                if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To.get())) dataLinkIn->connect(dataContainerOut_To.get());
                 else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_out") << std::endl;
             } else {
                 std::cerr << "Cannot connect " << dataLinkIn->getName() << " to task without link_inout or link_out attribute " << std::endl;
@@ -55,14 +55,14 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
             std::cerr << "Cannot find inputlink with name " << l->Attribute("in") << std::endl;
         }
     } else if (l->Attribute("inout")) {
-        if(BaseDataLinkInOut* dataLinkInOut =  task_from->getInOutputLink(l->Attribute("inout"))) {//If it is an inout link
+        if(BaseDataLinkInOut::SPtr dataLinkInOut =  task_from->getInOutputLink(l->Attribute("inout")).lock()) {//If it is an inout link
             if (l->Attribute("link_inout")) {
-                BaseDataLinkInOut* dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout"));
-                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
+                BaseDataLinkInOut::SPtr dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout")).lock();
+                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To.get())) dataLinkInOut->connect(dataLinkInOut_To.get());
                 else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_inout") << std::endl;
             } else if (l->Attribute("link_out")) {
-                BaseDataLinkContainer * dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out"));
-                if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To)) dataLinkInOut->connect(dataContainerOut_To);
+                BaseDataLinkContainer::SPtr dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out")).lock();
+                if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To.get())) dataLinkInOut->connect(dataContainerOut_To.get());
                 else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_out") << std::endl;
             } else {
                 std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to task without link_inout or link_out attribute " << std::endl;
@@ -71,17 +71,17 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
             std::cerr << "Cannot find inoutputlink with name " << l->Attribute("inout") << std::endl;
         }
     } else if (l->Attribute("signal")) {
-        if(Signal* signal = task_from->getSignal(l->Attribute("signal"))) {
+        if(Signal::SPtr signal = task_from->getSignal(l->Attribute("signal")).lock()) {
             if (l->Attribute("link_out"))
 			{
-                BaseDataContainer  * data_Out = task_to->getOutputData(l->Attribute("link_out"));
-                if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
+                BaseDataContainer::SPtr data_Out = task_to->getOutputData(l->Attribute("link_out")).lock();
+                if (data_Out && signal->canConnect(data_Out.get())) signal->connect(data_Out.get());
                 else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_out") << std::endl;
             }
 			else if(l->Attribute("link_inout"))
 			{
-                BaseDataLinkInOut  * data_Out = task_to->getInOutputLink(l->Attribute("link_inout"));
-				if (data_Out && signal->canConnect(data_Out)) signal->connect(data_Out);
+                BaseDataLinkInOut::SPtr data_Out = task_to->getInOutputLink(l->Attribute("link_inout")).lock();
+                if (data_Out && signal->canConnect(data_Out.get())) signal->connect(data_Out.get());
 				else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_inout") << std::endl;
 			}
 			else std::cerr << "Cannot connect " << signal->getName() << " to task without link_out attribute " << std::endl;
@@ -89,10 +89,10 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
             std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
         }
     } else if (l->Attribute("ListInput")) {
-        if(BaseDataListInput* list =  task_from->getDataListInput(l->Attribute("ListInput"))) {
+        if(BaseDataListInput::SPtr list =  task_from->getDataListInput(l->Attribute("ListInput")).lock()) {
             if (l->Attribute("link_out")) {
-                BaseDataContainer  * data_Out = task_to->getOutputData(l->Attribute("link_out"));
-                if (data_Out && list->canConnect(data_Out)) list->connect(data_Out);
+                BaseDataContainer::SPtr data_Out = task_to->getOutputData(l->Attribute("link_out")).lock();
+                if (data_Out && list->canConnect(data_Out.get())) list->connect(data_Out.get());
                 else std::cerr << "Cannot connect " << list->getName() << " to " << l->Attribute("link_out") << std::endl;
             } else std::cerr << "Cannot connect " << list->getName() << " to task without link_out attribute " << std::endl;
         } else {
@@ -103,38 +103,38 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
     }
 }
 
-void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode * dataNode) {
+void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode::SPtr dataNode) {
     if (l->Attribute("in")) {
-        if (BaseDataLinkIn* dataLinkIn =  task->getInputLink(l->Attribute("in"))) { //If it is an input link
-            if (dataLinkIn->canConnect(dataNode)) dataLinkIn->connect(dataNode);
+        if (BaseDataLinkIn::SPtr dataLinkIn =  task->getInputLink(l->Attribute("in")).lock()) { //If it is an input link
+            if (dataLinkIn->canConnect(dataNode.get())) dataLinkIn->connect(dataNode.get());
             else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find linkin with name " << l->Attribute("in") << std::endl;
         }
     } else if (l->Attribute("out")) {
-        if(BaseDataLinkOut* dataLinkOut = task->getOutputLink(l->Attribute("out"))) { //If it is an output link
-            if(dataNode && dataLinkOut->canConnect(dataNode)) dataLinkOut->connect(dataNode);
+        if(BaseDataLinkOut::SPtr dataLinkOut = task->getOutputLink(l->Attribute("out")).lock()) { //If it is an output link
+            if(dataNode && dataLinkOut->canConnect(dataNode.get())) dataLinkOut->connect(dataNode.get());
             else std::cerr << "Cannot connect " << dataLinkOut->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find linkout with name " << l->Attribute("out") << std::endl;
         }
     } else if (l->Attribute("inout")) {
-        if(BaseDataLinkInOut* dataLinkInOut = task->getInOutputLink(l->Attribute("inout"))) {//If it is an inout link
-            if(dataNode && dataLinkInOut->canConnect(dataNode)) dataLinkInOut->connect(dataNode);
+        if(BaseDataLinkInOut::SPtr dataLinkInOut = task->getInOutputLink(l->Attribute("inout")).lock()) {//If it is an inout link
+            if(dataNode && dataLinkInOut->canConnect(dataNode.get())) dataLinkInOut->connect(dataNode.get());
             else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find linkinout with name " << l->Attribute("inout") << std::endl;
         }
     } else if (l->Attribute("signal")) {
-        if(Signal* signal = task->getSignal(l->Attribute("signal"))) {
-            if (dataNode && signal->canConnect(dataNode)) signal->connect(dataNode);
+        if(Signal::SPtr signal = task->getSignal(l->Attribute("signal")).lock()) {
+            if (dataNode && signal->canConnect(dataNode.get())) signal->connect(dataNode.get());
             else std::cerr << "Cannot connect " << signal->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
         }
     } else if (l->Attribute("ListInput")) {
-        if(BaseDataListInput* list = task->getDataListInput(l->Attribute("ListInput"))) {
-            if (dataNode && list->canConnect(dataNode)) list->connect(dataNode);
+        if(BaseDataListInput::SPtr list = task->getDataListInput(l->Attribute("ListInput")).lock()) {
+            if (dataNode && list->canConnect(dataNode.get())) list->connect(dataNode.get());
             else std::cerr << "Cannot connect " << list->getName() << " to data " << dataNode->getName() << std::endl;
         } else {
             std::cerr << "Cannot find list with name " << l->Attribute("ListInput") << std::endl;
@@ -142,16 +142,15 @@ void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode * data
     }
 }
 
-
 void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
     std::cerr << "Warning use linked as key word (no id) resave your scene, soon, it will not be supported. " << std::endl;
 
     std::string linked = std::string( l->Attribute("linked"));
 
-    BaseDataLinkIn*       dataLinkIn =  task->getInputLink(l->Attribute("name"));
-    BaseDataLinkOut*     dataLinkOut =  task->getOutputLink(l->Attribute("name"));
-    BaseDataLinkInOut* dataLinkInOut =  task->getInOutputLink(l->Attribute("name"));
-    Signal*               signal =  task->getSignal(l->Attribute("name"));
+    BaseDataLinkIn::SPtr    dataLinkIn =  task->getInputLink(l->Attribute("name")).lock();
+    BaseDataLinkOut::SPtr   dataLinkOut =  task->getOutputLink(l->Attribute("name")).lock();
+    BaseDataLinkInOut::SPtr dataLinkInOut =  task->getInOutputLink(l->Attribute("name")).lock();
+    Signal::SPtr            signal =  task->getSignal(l->Attribute("name")).lock();
     if(dataLinkIn) //If it is an input link
     {
         std::string::size_type pointPose = linked.find('.');
@@ -159,11 +158,11 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
         {
             core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
             if(taskTo) {
-                BaseDataLinkInOut* dataLinkInOut_To =  taskTo->getInOutputLink(linked.substr(pointPose+1));
-                BaseDataLinkContainer * dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1));
+                BaseDataLinkInOut::SPtr dataLinkInOut_To =  taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
+                BaseDataLinkContainer::SPtr dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1)).lock();
 
-                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To)) dataLinkIn->connect(dataLinkInOut_To);
-                else if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To)) dataLinkIn->connect(dataContainerOut_To);
+                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To.get())) dataLinkIn->connect(dataLinkInOut_To.get());
+                else if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To.get())) dataLinkIn->connect(dataContainerOut_To.get());
             }
         }
         else //If the linked node is a data
@@ -192,11 +191,11 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
             core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
             if(taskTo)
             {
-                BaseDataLinkInOut* dataLinkInOut_To = taskTo->getInOutputLink(linked.substr(pointPose+1));
-                BaseDataLinkContainer * dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1));
+                BaseDataLinkInOut::SPtr dataLinkInOut_To = taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
+                BaseDataLinkContainer::SPtr dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1)).lock();
 
-                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To)) dataLinkInOut->connect(dataLinkInOut_To);
-                else if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To)) dataLinkInOut->connect(dataContainerOut_To);
+                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To.get())) dataLinkInOut->connect(dataLinkInOut_To.get());
+                else if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To.get())) dataLinkInOut->connect(dataContainerOut_To.get());
             }
         }
         else //If the linked node is a data
@@ -230,9 +229,9 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
                 core::TaskNode::SPtr taskTo = ctx->getGlobalTask(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
 
                 if (taskTo) {
-                    BaseDataContainer  * data_Out = taskTo->getOutputData(token.substr(pointPose + 1));
-                    if (data_Out && signal->canConnect(data_Out)) {
-                        signal->connect(data_Out);
+                    BaseDataContainer::SPtr data_Out = taskTo->getOutputData(token.substr(pointPose + 1)).lock();
+                    if (data_Out && signal->canConnect(data_Out.get())) {
+                        signal->connect(data_Out.get());
                     } else {
                         std::cout << "Signal link in '" << token << "' invalid." << std::endl;
                     }
@@ -271,7 +270,7 @@ void load_task_connection(TiXmlElement * l,TaskNode * task,Context * ctx) {
         BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked_id).lock();
 
         if (dataNode) {
-            load_link_with_data_id(l,task,dataNode.get());
+            load_link_with_data_id(l,task,dataNode);
             return;
         } else std::cerr << "Cannot find object with id = " << l->Attribute("node_id") << std::endl;
 
