@@ -7,6 +7,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/links/BaseLinks.h>
 #include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/DataOut.h>
 #include <assist/core/factory/ClassEntry.h>
 
 namespace assist::core::factory {

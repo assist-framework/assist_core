@@ -16,6 +16,7 @@
 
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/NameDecoder.h>
