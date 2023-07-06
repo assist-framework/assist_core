@@ -17,8 +17,8 @@
 
 namespace assist::core {
 
-using TaskRequirements=TaskNode::LocalTask::SPtr::TaskRequirements;
-using TaskInputs=TaskNode::LocalTask::SPtr::TaskInputs;
+using TaskRequirements=LocalTask::SPtr::TaskRequirements;
+using TaskInputs=LocalTask::SPtr::TaskInputs;
 
 //This task policy will execute as soon as all required connection are
 class TaskRequirement_Connected : public TaskRequirements {
@@ -63,7 +63,7 @@ public:
         return true;
     }
 
-	bool canExecute(TaskNode::LocalTask* /*task*/) override
+    bool canExecute(LocalTask* /*task*/) override
 	{
 		return allConnected();
     }
@@ -139,7 +139,7 @@ public:
         return true;
     }
 
-	bool canExecute(TaskNode::LocalTask* /*task*/) override
+    bool canExecute(LocalTask* /*task*/) override
 	{
 		return allValid();
     }
@@ -160,7 +160,7 @@ class TaskRequirement_AllLinkInputConnected : public TaskRequirements {
 public:
 	TaskRequirement_AllLinkInputConnected() {}
 
-	bool canExecute(TaskNode::LocalTask* task) override {
+    bool canExecute(LocalTask* task) override {
         for (auto it=task->getNode()->getInputLinks().cbegin();it!=task->getNode()->getInputLinks().cend();it++) {
             BaseDataLink::SPtr dataLink = std::dynamic_pointer_cast<BaseDataLink>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
@@ -177,7 +177,7 @@ class TaskRequirement_AllLinkOutputConnected : public TaskRequirements {
 public:
 	TaskRequirement_AllLinkOutputConnected() {}
 
-	bool canExecute(TaskNode::LocalTask* task) override {
+    bool canExecute(LocalTask* task) override {
         for (auto it=task->getNode()->getOutputLinks().cbegin();it!=task->getNode()->getOutputLinks().cend();it++) {
             BaseDataLink::SPtr dataLink = std::dynamic_pointer_cast<BaseDataLink>(*it);
             if(dataLink && !(dataLink->isConnectedToData())) return false;
@@ -199,7 +199,7 @@ public:
 		m_criteria = fun;
 	}
 
-    bool canExecute(TaskNode::LocalTask* /*task*/) override {
+    bool canExecute(LocalTask* /*task*/) override {
 		return m_criteria();
     }
 

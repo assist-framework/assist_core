@@ -481,7 +481,7 @@ public:
     }
 
     void notify_data_deleted(BaseDataContainer * d) override {
-        m_last_data_change = d;
+        m_last_data_change = NULL;
         disconnect(d);
     }
 
