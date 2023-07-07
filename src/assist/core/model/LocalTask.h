@@ -229,7 +229,7 @@ public:
 
 
     inline void execute(TaskEvent::SPtr ev) {
-        if (!m_requirementsMet) return;
+//        if (!m_requirementsMet) return;
         m_task_function(ev);
     }
 

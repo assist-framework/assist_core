@@ -211,9 +211,10 @@ public:
         auto it = m_tasks.find(ExecutionKey::create(ev->getType()));
         if (it == m_tasks.cend()) return;
 
-        for (auto it2=it->second.cbegin();it2!=it->second.cend();it++) {
-            for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it++) {
+        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+            for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
                 LocalTask::SPtr task = (*it3);
+                std::cout << this->getName() << " EXECUTE " << task->getName() << std::endl;
                 task->execute(ev);
             }
         }

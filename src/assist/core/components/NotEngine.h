@@ -56,6 +56,7 @@ public:
 	virtual ~NotEngine() = default;
 
     void execute(TaskEvent::SPtr) {
+        std::cout << "TASK NOT ENGINE EXECUTED" << std::endl;
         d_output.setValue(!(d_input.getValue()));
 	}
 
