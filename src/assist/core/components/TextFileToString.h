@@ -17,12 +17,12 @@ public:
     TextFileToString()
     : d_texfile(initLink(&d_texfile,"texfile","Signal To trigger"))
     , d_string(initData(&d_string,"script","Script data")) {
-        installTask( std::bind(&TextFileToString::execute,this))
+        installTask("TextFileToString", std::bind(&TextFileToString::execute,this,std::placeholders::_1))
         .addRequirements<TaskRequirement_Connected>({&d_texfile})
-		.addInputs<TaskInput_OnEvent<TaskEvent_Modification> >({&d_texfile});
+        .addInputs<TaskInput_OnModification>({&d_texfile});
     }
 
-    void execute() {
+    void execute(TaskEvent::SPtr) {
         d_string.beginEdit() = d_texfile.getValue().getText();
         d_string.endEdit();
 	}

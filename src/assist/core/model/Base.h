@@ -17,6 +17,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/Utils.h>
 #include <assist/core/model/TaskEvent.h>
+#include <assist/core/model/LocalTask.h>
 
 namespace assist::core {
 
@@ -55,7 +56,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual void notify_link(TaskEvent::UPtr& , const BaseLink * ) = 0;
+//    virtual void notify_link(TaskEvent::UPtr& , const BaseLink * ) = 0;
 
     virtual size_t getId() const = 0;
 
@@ -82,13 +83,8 @@ public:
     virtual void unregisterSignal(Signal* l) = 0;
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
-};
 
-class DataListener {
-public:
-    virtual void notify_data(TaskEvent::UPtr& ev) = 0;
-
-    virtual void notify_data_deleted(BaseDataContainer * d) = 0;
+    virtual void notify_connection_change() = 0;
 };
 
 class CanCast {
@@ -104,34 +100,40 @@ public:
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-///
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
-protected:
-    std::set<DataListener*> m_listener;
+    friend class LocalTask;
+protected:    
+    struct ExecutionKey {
+        const std::type_info & type;
+
+        ExecutionKey(const std::type_info & id)
+        : type(id) {}
+
+        template<class T>
+        static inline ExecutionKey create() { return ExecutionKey(typeid(T)); }
+
+        static inline ExecutionKey create(const std::type_info & id) { return ExecutionKey(id); }
+
+        bool operator< (const ExecutionKey& lhs) const {
+            return type.hash_code() < lhs.type.hash_code();
+        }
+    };
+
+    std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > m_tasks;
     bool m_lastValidityStatus;
 
 public:
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
-    BaseDataContainer() : m_lastValidityStatus(false) {}
-
-    virtual ~BaseDataContainer() {
-        std::set<DataListener*> listener_copy = m_listener;
-
-        for (auto it=listener_copy.cbegin();it!=listener_copy.cend();it++)
-            (*it)->notify_data_deleted(this);
-    }
+    BaseDataContainer()
+    : m_lastValidityStatus(false) {}
 
     virtual const std::string & getName() const = 0;
 
     virtual std::string getValueString() const = 0;
 
     virtual void setValueString(const char * str) = 0;
-
-    inline void addListener(DataListener * l) { m_listener.insert(l); }
-
-    inline void delListener(DataListener * l) { m_listener.erase(l); }
 
     virtual void * getValueVoid() = 0;
 
@@ -140,6 +142,10 @@ public:
     virtual void incrementNumberOfModification() = 0;
 
     virtual bool isValid() const { return true; }
+
+    const std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > & getTasks() {
+        return m_tasks;
+    }
 
     virtual bool checkValidityChange() final
     {
@@ -151,17 +157,11 @@ public:
         return false;
     }
 
-    virtual void sendValidityChange() const final
-    {
-        if(m_lastValidityStatus)
-        {
-            TaskEvent_DataValidation::UPtr tempEvent = TaskEvent_DataValidation::create();
-            this->notify_listeners(tempEvent);
-        }
-        else
-        {
-            TaskEvent_DataInvalidation::UPtr tempEvent = TaskEvent_DataInvalidation::create();
-            this->notify_listeners(tempEvent);
+    virtual void sendValidityChange() const final {
+        if(m_lastValidityStatus) {
+            notify_event(TaskEvent_DataValidation::create());
+        } else {
+            notify_event(TaskEvent_DataInvalidation::create());
         }
     }
 
@@ -171,15 +171,53 @@ public:
 
     virtual void endEdit() {}
 
-    inline void notify_listeners(TaskEvent::UPtr& ev) const
-    {
-        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++)
-            (*it)->notify_data(ev);
+    template<class EVENT>
+    void addTask(BaseLink * l, LocalTask::SPtr t) {
+        std::cout << "ADD TASK : " << t->getName() <<  std::endl;
+        m_tasks[ExecutionKey::create<EVENT>()][l].push_back(t);
+
+        //WARNING WE HAVE TO SORT TASKS
     }
 
+    template<class EVENT>
+    void delTask(BaseLink * l, LocalTask::SPtr t) {
+        std::cout << "DEL TASK" << std::endl;
+        auto it = m_tasks.find(ExecutionKey::create<EVENT>());
+        if (it==m_tasks.cend()) return;
 
+        std::cout << "FIND EVENT" << std::endl;
+        auto it2=it->second.find(l);
+        if (it2==it->second.cend()) return;
 
+        std::cout << "FIND LINK" << std::endl;
+        auto & tasks = it2->second;
+        for (int i=tasks.size()-1;i>=0;i--) {
+            if (tasks[i] == t) {
+                std::cout << "ERASE TASK : " << tasks[i]->getName() <<  std::endl;
+                tasks.erase(tasks.cbegin()+i);
+            }
+        }
 
+        if (tasks.empty())
+            it->second.erase(it2);
+
+        if (it->second.empty())
+            m_tasks.erase(it);
+
+        std::cout << "TASK SIZE = " << m_tasks.size() << " | " << it->second.size() << " | " << tasks.size() << std::endl;
+    }
+
+    void notify_event(TaskEvent::SPtr ev) const {
+        auto it = m_tasks.find(ExecutionKey::create(ev->getType()));
+        if (it == m_tasks.cend()) return;
+
+        for (auto it2=it->second.cbegin();it2!=it->second.cend();it++) {
+            for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it++) {
+                LocalTask::SPtr task = (*it3);
+                task->execute(ev);
+            }
+        }
+    }
 };
 
 /// Base class to access internal parameter of a node
@@ -347,8 +385,8 @@ public:
         m_modifications++;
         if(checkValidityChange())
             sendValidityChange();
-        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
-        this->notify_listeners(tempEvent);
+
+        notify_event(TaskEvent_Modification::create(this));
     }
 
 	virtual bool isValid() const override

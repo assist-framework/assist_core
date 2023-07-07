@@ -31,29 +31,31 @@ public:
 	{
 //		d_output.addOption(LinkOption::REQUIRED);
 
-        installTask(std::bind(&NotEngine::execute,this),"Not engine")
+        installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
 		.addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
 		.addInputs< TaskInput_OnTaskValidation >()
-        .addInputs< TaskInput_OnEvent<TaskEvent_Connection,TaskEvent_Modification> >({&d_input});
+        .addInputs< TaskInput_OnModification >({&d_input});
 
-        installTask([this](){serr <<"INOUT"<< sendl;},"inout")
-        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_inout});
+        installTask("inout", [this](TaskEvent::SPtr){serr <<"INOUT"<< sendl;})
+        .addInputs< TaskInput_OnDataValidation >({&d_inout});
 
-        installTask([this](){sout <<"INPUT"<< sendl;},"input")
-        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});
-        installTask([](){std::cout <<"OUTPUT"<<std::endl;},"outpu")
-        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input});
+        installTask("input", [this](TaskEvent::SPtr){sout <<"INPUT"<< sendl;})
+        .addInputs< TaskInput_OnDataValidation >({&d_input});
 
-        installTask([](){std::cout <<"INPUT"<<std::endl;},"input valid")
-        .addInputs< TaskInput_OnEvent<TaskEvent_DataValidation> >({&d_input})
+        installTask("output", [this](TaskEvent::SPtr){std::cout <<"OUTPUT"<<std::endl;})
+        .addInputs< TaskInput_OnDataValidation >({&d_input});
+
+        installTask("input valid", [this](TaskEvent::SPtr){std::cout <<"INPUT"<<std::endl;})
+        .addInputs< TaskInput_OnDataValidation >({&d_input})
+
 		.addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
 		.addInputs< TaskInput_OnTaskValidation >();
 	}
 
 	virtual ~NotEngine() = default;
 
-    void execute() {
+    void execute(TaskEvent::SPtr) {
         d_output.setValue(!(d_input.getValue()));
 	}
 

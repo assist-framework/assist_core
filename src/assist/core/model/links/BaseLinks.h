@@ -50,8 +50,6 @@ protected:
     std::string m_name;
     std::string m_help;
     BaseLinkContainer * m_owner;
-
-    virtual void notify_event(TaskEvent::UPtr& e)  = 0;
 };
 
 /// Base class for links
@@ -80,21 +78,14 @@ public:
 
     virtual void disconnect() = 0;
 
-	virtual void dataDeleted() = 0;
-
     virtual long getNumberOfModification() const = 0;
 
     virtual void incrementNumberOfModification() = 0;
 
-
-protected:
-    virtual void notify_event(TaskEvent::UPtr& e) override {
-        m_owner->notify_link(e,this);
-    }
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public virtual DataListener, public virtual BaseDataContainer {
+class BaseDataLinkIn : public BaseDataLink, public virtual BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataLinkIn> SPtr;
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
@@ -107,15 +98,9 @@ public:
     virtual ~BaseDataLinkIn() {
         m_owner->unregisterInputLink(this);
     }
-
-    void notify_data(TaskEvent::UPtr& ev) override {
-        m_owner->notify_link(ev,this);
-    }
-
-    void notify_data_deleted(BaseDataContainer* ) override	{ dataDeleted(); }
 };
 
-class BaseDataLinkOut : public BaseDataLink, public DataListener {
+class BaseDataLinkOut : public BaseDataLink {
 public:
     typedef std::shared_ptr<BaseDataLinkOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
@@ -129,58 +114,30 @@ public:
         m_owner->unregisterOutputLink(this);
     }
 
-    void notify_data(TaskEvent::UPtr& ev) override {
-        notify_event(ev);
-    }
-
-    void notify_data_deleted(BaseDataContainer* ) override	{
-        dataDeleted();
-    }
-
 };
 
-class BaseDataLinkInOut : public BaseDataLink, public DataListener,  public virtual BaseDataContainer {
+class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
-    , m_callback([&](TaskEvent::UPtr&){}){}
+//    , m_callback([&](TaskEvent::UPtr&){})
+    {}
 
     const std::string & getName() const { return m_name; }
 
-    virtual void notify_event(TaskEvent::UPtr& e) override {
-        m_owner->notify_link(e,this);
+//    void setCallback(std::function<void(TaskEvent::UPtr&)> f) {
+//        m_callback = f;
+//    }
 
-        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
-            (*it)->notify_data(e);
-        }
-
-        m_callback(e);
-    }
-
-    void notify_data(TaskEvent::UPtr& ev) override {
-        notify_event(ev);
-//        for (auto it=this->m_listener.cbegin();it!=this->m_listener.cend();it++) {
-//            (*it)->notify_data(ev);
-//        }
-    }
-
-    void notify_data_deleted(BaseDataContainer* ) override {
-        dataDeleted();
-    }
-
-    void setCallback(std::function<void(TaskEvent::UPtr&)> f) {
-        m_callback = f;
-    }
-
-private:
-    std::function<void(TaskEvent::UPtr&)> m_callback;
+//private:
+//    std::function<void(TaskEvent::UPtr&)> m_callback;
 };
 
 
-class BaseDataListInput : public BaseLink, public DataListener {
+class BaseDataListInput : public BaseLink {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;

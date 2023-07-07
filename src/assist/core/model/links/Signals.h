@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class Signal : public BaseLink, public DataListener {
+class Signal : public BaseLink {
 public:
     typedef std::shared_ptr<Signal> SPtr;
     typedef std::weak_ptr<Signal> WPtr;
@@ -45,39 +45,21 @@ public:
         if (! canConnect(l)) return;
 
 		m_connectedLinks.insert(l);
-        l->addListener(this);
+        m_owner->notify_connection_change();
 //		l->connect(this);
 //		onConnection(l);
 
         m_last_data_change = l;
-        TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
-        notify_event(tempEvent);
     }
 
     virtual void disconnect(BaseDataContainer * l) {
 		if(!l) return;
 		if(!isConnected(l)) return;
 
-        l->delListener(this);
+        m_owner->notify_connection_change();
 		m_connectedLinks.erase(l);
 
         m_last_data_change = l;
-        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-        notify_event(tempEvent);
-    }
-
-    void notify_data(TaskEvent::UPtr& ev) override {
-        if (ev->dynamicType() == TaskEvent_Modification::staticType())
-            m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-        else
-            m_last_data_change = NULL;
-
-        notify_event(ev);
-    }
-
-    void notify_data_deleted(BaseDataContainer * d) override {
-        m_last_data_change = d;
-        disconnect(d);
     }
 
     virtual bool canConnect(BaseDataContainer * l) {
@@ -94,10 +76,6 @@ public:
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
 protected:
-    void notify_event(TaskEvent::UPtr& e) override {
-        m_owner->notify_link(e,this);
-    }
-
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;

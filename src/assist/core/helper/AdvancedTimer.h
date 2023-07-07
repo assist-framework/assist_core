@@ -6,9 +6,10 @@
 #include <iostream>
 #include <time.h>
 #include <chrono>
+#include <memory>
 
-#include <assist/core/model/Base.h>
-#include <assist/core/model/links/Params.h>
+//#include <assist/core/model/Base.h>
+//#include <assist/core/model/links/Params.h>
 #include <assist/core/helper/Scheduler.h>
 
 namespace assist::core::helper {

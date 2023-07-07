@@ -34,11 +34,6 @@ public:
         init.m_owner->registerInputLink(this);
     }
 
-    virtual ~DataLinkIn() {
-        if (m_link)
-            m_link->delListener(this);//Make sure the connected data forgets about me
-    }
-
     std::string getValueString() const override {
         if (m_link) return m_link->getValueString();
         return "";
@@ -62,13 +57,6 @@ public:
         return m_caster->canCast(l->getTypeInfo());
     }
 
-    virtual void dataDeleted() override final
-    {
-        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-        notify_event(tempEvent);
-        m_link = NULL;
-    }
-
     void connect(BaseDataContainer * l) override {
         disconnect();
 
@@ -77,18 +65,15 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_link->addListener(this);
-            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
-            notify_event(tempEvent);
+            m_owner->notify_connection_change();
+
         }
     }
 
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_link->delListener(this);
-            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-            notify_event(tempEvent);
+            m_owner->notify_connection_change();
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -153,9 +138,7 @@ public:
     }
 
     virtual ~DataLinkOut() {
-        if (m_link)
-        {
-            m_link->delListener(this);//Make sure the connected data forgets about me
+        if (m_link) {
             m_link->delWriter(this);
         }
     }
@@ -170,27 +153,16 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_link->addListener(this);
+            m_owner->notify_connection_change();
             m_link->addWriter(this);
-            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
-            notify_event(tempEvent);
-//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
         }
-    }
-
-    virtual void dataDeleted() override final {
-        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-        notify_event(tempEvent);
-        m_link = NULL;
     }
 
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_link->delListener(this);
+            m_owner->notify_connection_change();
             m_link->delWriter(this);
-            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-            notify_event(tempEvent);//            T & value = *(reinterpret_cast<T*>(m_link->getValueVoid()));
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -262,11 +234,6 @@ public:
         init.m_owner->registerInOutputLink(this);
     }
 
-    virtual ~DataLinkInOut() {
-        if (m_link)
-            m_link->delListener(this); //Make sure the connected data forgets about me
-    }
-
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
     bool canConnect(BaseDataContainer * l) override {
@@ -282,20 +249,11 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_link->addListener(this);
-            TaskEvent_Connection::UPtr tempEvent = TaskEvent_Connection::create();
-            notify_event(tempEvent);
-            if(isValid())
-            {
-                TaskEvent::UPtr tempEventValidation = TaskEvent_DataValidation::create();
-                notify_event(tempEventValidation);
-            }
-//            notify_listeners();
+            m_owner->notify_connection_change();
         }
     }
 
-    virtual bool isValid() const
-    {
+    virtual bool isValid() const {
         if(isConnectedToData())
             return getSourceData()->isValid();
         else
@@ -314,23 +272,10 @@ public:
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_link->delListener(this);
-            TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-            notify_event(tempEvent);
-
-            TaskEvent::UPtr tempEventValidation = TaskEvent_DataInvalidation::create();
-            notify_event(tempEventValidation);
-
+            m_owner->notify_connection_change();
             m_link = NULL;
             m_disconnectionState = false;
         }
-    }
-
-    virtual void dataDeleted() override final
-    {
-        TaskEvent_Disconnection::UPtr tempEvent = TaskEvent_Disconnection::create();
-        notify_event(tempEvent);
-        m_link = NULL;
     }
 
     bool isConnected() const override {
@@ -344,8 +289,6 @@ public:
         }
         return true;
     }
-
-
 
     inline BaseDataContainer* getLinked() const {
         return m_link;
@@ -395,8 +338,8 @@ public:
         incrementNumberOfModification();
         if(checkValidityChange())
             sendValidityChange();
-        TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
-        this->notify_listeners(tempEvent);
+
+        notify_listeners(TaskEvent_Modification::create(this));
     }
 
     long getNumberOfModification() const override {
@@ -446,44 +389,44 @@ public:
         if(!canConnect(l)) return;
 
         m_connectedLinks.insert(l);
-        l->addListener(this);
+        m_owner->notify_connection_change();
 //		l->connect(this);
 //		onConnection(l);
 
         m_last_data_change = l;
-        core::TaskEvent::UPtr connection = TaskEvent_Connection::create();
-        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
-        notify_event(connection);
-        notify_event(modification);
+//        core::TaskEvent::UPtr connection = TaskEvent_Connection::create();
+//        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
+//        notify_event(connection);
+//        notify_event(modification);
     }
 
     void disconnect(BaseDataContainer * l) override {
         if(!l) return;
 
-        l->delListener(this);
+        m_owner->notify_connection_change();
         m_connectedLinks.erase(l);
 
         m_last_data_change = l;
 
-        core::TaskEvent::UPtr disconnection = TaskEvent_Disconnection::create();
-        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
-        notify_event(disconnection);
-        notify_event(modification);
+//        core::TaskEvent::UPtr disconnection = TaskEvent_Disconnection::create();
+//        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
+//        notify_event(disconnection);
+//        notify_event(modification);
     }
 
-    void notify_data(TaskEvent::UPtr& ev) override {
-        if (ev->dynamicType() == TaskEvent_Modification::staticType())
-            m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-        else
-            m_last_data_change = NULL;
+//    void notify_data(TaskEvent::UPtr& ev) override {
+//        if (ev->dynamicType() == TaskEvent_Modification::staticType())
+//            m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
+//        else
+//            m_last_data_change = NULL;
 
-        notify_event(ev);
-    }
+//        notify_event(ev);
+//    }
 
-    void notify_data_deleted(BaseDataContainer * d) override {
-        m_last_data_change = NULL;
-        disconnect(d);
-    }
+//    void notify_data_deleted(BaseDataContainer * d) override {
+//        m_last_data_change = NULL;
+//        disconnect(d);
+//    }
 
     bool canConnect(BaseDataContainer * l) override {
         if(!l) return false;
@@ -527,10 +470,6 @@ public:
     unsigned sizeConnected() { return m_connectedLinks.size(); }
 
 protected:
-    void notify_event(TaskEvent::UPtr& e) override {
-        m_owner->notify_link(e,this);
-    }
-
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;
