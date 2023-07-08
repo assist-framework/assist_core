@@ -24,57 +24,38 @@ namespace assist::core {
 class TaskNode;
 class LocalTask;
 
-
+//This class should install the task on links on which the task will listen for events
+//When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs {
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
-
-//    explicit TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
 
     std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
     virtual void install(std::shared_ptr<LocalTask> ) = 0;
 
     virtual void uninstall(std::shared_ptr<LocalTask> ) = 0;
-
-//    virtual bool canExecute(TaskEvent::SPtr& /*ev*/,const BaseLink * /*l*/ ) = 0;
-
-//    void removeInput(BaseLink * l) { m_inputs.remove(l); }
-
-//    void addInput(BaseLink * l)
-//    {
-//        if((std::find(m_inputs.begin(), m_inputs.end(),l)) != m_inputs.end())
-//            m_inputs.push_back(l);
-//    }
-
-//    const std::list<BaseLink*>& getInputs() { return m_inputs; }
-
-//protected:
-//    std::list<BaseLink*> m_inputs;
 };
 
+//This requirements are tested for each new connection/deconnection
+//No task will be registered until all the requirements are met
 class TaskRequirements {
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
-    std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
     virtual bool canExecute(LocalTask * ) = 0;
+};
 
-//    virtual void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
+//Task condition are specific conditions will be tested each time before the execution of the task
+class TaskCondition {
+public:
+    typedef std::shared_ptr<TaskCondition> SPtr;
 
-//    virtual void addLink(BaseLink * l)
-//    {
-//        std::list<BaseLink*>::iterator it;
-//        if((std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end())
-//            m_concernedLinks.push_back(l);
-//    }
+    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-//    const std::list<BaseLink*>& getConcernedLinks() { return m_concernedLinks; }
-//protected:
-
-//    std::list<BaseLink*> m_concernedLinks;
-
+    virtual bool canExecute(LocalTask * ) = 0;
 };
 
 class LocalTask {
@@ -104,13 +85,27 @@ public:
         }
 
         TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
-            m_task->m_requirementsMet = false;
             m_task->m_requirements.push_back(sptr);
-//            for(auto link : sptr->getConcernedLinks())
-//            {
-//                get()->registerRequirementsLink(link,*this);
-//            }
+            return *this;
+        }
 
+        template<class P,class... ARGS>
+        TaskConstructor addCondition(ARGS... args){
+            return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
+        }
+
+        template<class P>
+        TaskConstructor addCondition(){
+            return addCondition(std::shared_ptr<TaskCondition>(new P()));
+        }
+
+        template<class P>
+        TaskConstructor addCondition(const std::list<BaseLink*> & list){
+            return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
+        }
+
+        TaskConstructor addCondition(std::shared_ptr<TaskCondition> sptr){
+            m_task->m_conditions.push_back(sptr);
             return *this;
         }
 
@@ -126,28 +121,9 @@ public:
 
         TaskConstructor addInputs(std::shared_ptr<TaskInputs> sptr){
             m_task->m_inputs.push_back(sptr);
-    //            for(auto link : sptr->getInputs())
-    //            {
-    //                get()->registerTaskLink(link,*this);
-    //            }
-
             return *this;
         }
     };
-
-//    class SPtr : public std::shared_ptr<LocalTask> {
-//    public:
-//        SPtr() : std::shared_ptr<LocalTask>() {}
-
-//        explicit SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
-
-
-
-
-
-
-
-//private:
 
 
 /*
@@ -214,12 +190,9 @@ public:
     , m_sub_task_name(name)
     , m_task_function(c)
     , m_numberOfExecution(0)
-    , m_requirementsMet(true)
     {}
 
     TaskNode * getNode() { return m_owner;}
-
-    bool isValid() { return m_requirementsMet; }
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
@@ -227,10 +200,23 @@ public:
 
     const std::vector<TaskInputs::SPtr > & getInputs() { return m_inputs; }
 
+    inline bool isRequirementMet() {
+        for (unsigned i=0;i<m_requirements.size();i++)
+            if (! m_requirements[i]->canExecute(this))
+                return false;
+        return true;
+    }
+
+    inline bool isConditionMet() {
+        for (unsigned i=0;i<m_conditions.size();i++)
+            if (! m_conditions[i]->canExecute(this))
+                return false;
+        return true;
+    }
 
     inline void execute(TaskEvent::SPtr ev) {
-//        if (!m_requirementsMet) return;
-        m_task_function(ev);
+        if (isConditionMet())
+            m_task_function(ev);
     }
 
     const std::string & getName() const { return m_sub_task_name; }
@@ -240,12 +226,10 @@ public:
         unintall_tasks_on_links(This);
     }
 
-
     inline void notify_connection_change(SPtr This) {
         if (checkRequirements()) intall_tasks_on_links(This);
         else unintall_tasks_on_links(This);
     }
-
 
     void clearLinkFromTasks(BaseLink* l) {
 //		auto it_task = m_execute_map.find(l);
@@ -279,16 +263,17 @@ public:
 //		}
     }
 
+    unsigned getExecId() { return m_exec_id; }
 
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
     std::function<void(TaskEvent::SPtr)> m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;
+    std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;
     unsigned long m_numberOfExecution;
-    bool m_requirementsMet;
-
+    unsigned m_exec_id;
 
     inline bool checkRequirements() {
         for (unsigned i=0;i<getRequirements().size();i++) {

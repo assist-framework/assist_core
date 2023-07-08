@@ -145,48 +145,6 @@ public:
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-//    //When a link is modified this function is called
-//    void notify_link(TaskEvent::UPtr& e,const BaseLink * l = NULL) override
-//	{
-//		auto it_task = m_execute_map.find(l);
-//		auto it_requirements = m_requirements_map.find(l);
-
-
-//		if(it_requirements != m_requirements_map.cend())
-//		{
-//			for (auto it = it_requirements->second.cbegin(); it != it_requirements->second.cend(); it++)
-//			{
-//				auto t = (*it);
-
-//				const bool oldRequirements = t->m_requirementsMet;
-//				const bool newRequirements = t->testRequirements(e, l);
-
-//				if (oldRequirements && !newRequirements)
-//				{
-//					TaskEvent_TaskInvalidation::UPtr tempEvent = TaskEvent_TaskInvalidation::create();
-//					t->notify_link_force(tempEvent, l);
-//				}
-
-//				if (!oldRequirements && newRequirements)
-//				{
-//					TaskEvent_TaskValidation::UPtr tempEvent = TaskEvent_TaskValidation::create();
-//					t->notify_link(tempEvent, l);
-//				}
-//            }
-//		}
-
-//		if(it_task != m_execute_map.cend())
-//		{
-//			for (auto it = it_task->second.cbegin(); it != it_task->second.cend(); it++)
-//			{
-//				LocalTask::SPtr t = *it;
-
-//				if (t->m_requirementsMet)
-//					t->notify_link(e, l); // if the requirements are met, then execute
-//			}
-//		}
-//    }
-	
     inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return typename BaseLink::InitLink(name,help,this);
     }
@@ -215,6 +173,7 @@ public:
 
     LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent::SPtr)> f) {
         LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
+        t->m_exec_id = m_tasks.size();
         m_tasks.push_back(std::shared_ptr<LocalTask>(t));
         return LocalTask::TaskConstructor(t);
     }
@@ -223,40 +182,18 @@ public:
         for (int i=m_tasks.size()-1;i>=0;i--) {
             if (m_tasks[i] == t) {
                 m_tasks.erase(m_tasks.cbegin()+i);
+
+                //rebuild exec id
+                //removing tasks perserve sorting.
+                //Therefore it's not necessary to resort tasks in links
+                for (unsigned j=0;j<m_tasks.size();j++) {
+                    m_tasks[i]->m_exec_id = j;
+                }
+
+                //uninstall task from links
                 t->uninstall(t);
             }
         }
-    }
-
-//    const std::map<const BaseLink*, std::vector<LocalTask::SPtr> >& getExecuteMap() const {
-//		return m_execute_map;
-//	}
-
-//    const std::map<const BaseLink*, std::vector<LocalTask::SPtr> >& getRequirementMap() const {
-//		return m_requirements_map;
-//	}
-
-//    const std::vector<LocalTask::SPtr> * getRegisteredTask( BaseLink * link) const {
-//        std::map<const BaseLink*, std::vector<LocalTask::SPtr> >::const_iterator it;
-//        if((it = m_execute_map.find(link)) != m_execute_map.cend() )
-//            return &(it->second);
-//        else
-//            return NULL;
-//	}
-
-    template<class R>
-    static inline std::string decodeClassName() {
-        return helper::NameDecoder::decodeClassName(typeid(R));
-    }
-
-    template<class R>
-    static inline std::string decodeNamespaceName() {
-        return helper::NameDecoder::decodeNamespaceName(typeid(R));
-    }
-
-    template<class R>
-    static inline std::string decodeTemplateName() {
-        return helper::NameDecoder::decodeTemplateName(typeid(R));
     }
 
     size_t getId() const override { return BaseNode::getId();}
@@ -264,32 +201,6 @@ public:
     const std::type_info& getTypeInfo() const {
         return typeid(*this);
     }
-
-//	void registerTaskLink(BaseLink* l, LocalTask::SPtr task) {
-//		push_task(task,m_execute_map[l]);
-//	}
-
-//	void unregisterTaskLink(BaseLink* l, LocalTask::SPtr task) {
-
-//		auto it_link=m_execute_map.find(l);
-//		if (it_link == m_execute_map.cend()) return;
-
-//		erase_task(task, it_link->second);
-//		if (it_link->second.empty()) m_execute_map.erase(it_link);
-//	}
-
-//	void registerRequirementsLink(BaseLink* l, LocalTask::SPtr task) {
-//		push_task(task,m_requirements_map[l]);
-//	}
-
-//	void unregisterRequirementsLink(BaseLink* l, LocalTask::SPtr task) {
-
-//		auto it_link=m_requirements_map.find(l);
-//		if (it_link == m_requirements_map.cend()) return;
-
-//		erase_task(task, it_link->second);
-//		if (it_link->second.empty()) m_requirements_map.erase(it_link);
-//	}
 
     const std::vector<LocalTask::SPtr> & getTasks() const { return m_tasks; }
 
@@ -442,21 +353,6 @@ protected:
     std::vector<LocalTask::SPtr> m_tasks;
 
 private:
-    static inline void erase_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
-        for (int i=tasks.size()-1;i>=0;i--) {
-            if (tasks[i] == t) {
-                tasks.erase(tasks.cbegin()+i);
-            }
-        }
-    }
-
-	static inline void push_task(LocalTask::SPtr t, std::vector<LocalTask::SPtr> & tasks) {
-        for (unsigned i=0;i<tasks.size();i++) {
-            if (tasks[i] == t) return; // task is already in the list
-        }
-        tasks.push_back(t);
-    }
-
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {

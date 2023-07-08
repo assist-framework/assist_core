@@ -173,38 +173,55 @@ public:
 
     template<class EVENT>
     void addTask(BaseLink * l, LocalTask::SPtr t) {
-        std::cout << "ADD TASK : " << t->getName() <<  std::endl;
-        m_tasks[ExecutionKey::create<EVENT>()][l].push_back(t);
+        auto & tasks = m_tasks[ExecutionKey::create<EVENT>()][l];
 
-        //WARNING WE HAVE TO SORT TASKS
+        //add the task in the correct order
+        unsigned pos_id = 0;
+        //search for the if where to put the task
+        while (pos_id<tasks.size()) {
+            if (tasks[pos_id]->getExecId() > t->getExecId())
+                break;
+            pos_id++;
+        }
+
+        //reserve space for task
+        tasks.push_back(NULL);
+
+        //shift all tasks right in the vector
+        //note that this loop is not executed if the task is the last one
+        for (unsigned i=tasks.size()-1;i>pos_id;i--) {
+            tasks[i]=tasks[i-1];
+        }
+
+        //add the task at the correct location
+        tasks[pos_id] = t;
     }
 
     template<class EVENT>
     void delTask(BaseLink * l, LocalTask::SPtr t) {
-        std::cout << "DEL TASK" << std::endl;
+        //find the event
         auto it = m_tasks.find(ExecutionKey::create<EVENT>());
         if (it==m_tasks.cend()) return;
 
-        std::cout << "FIND EVENT" << std::endl;
+        //find the link for this event
         auto it2=it->second.find(l);
         if (it2==it->second.cend()) return;
 
-        std::cout << "FIND LINK" << std::endl;
+        //remove the task sptr
         auto & tasks = it2->second;
         for (int i=tasks.size()-1;i>=0;i--) {
             if (tasks[i] == t) {
-                std::cout << "ERASE TASK : " << tasks[i]->getName() <<  std::endl;
                 tasks.erase(tasks.cbegin()+i);
             }
         }
 
+        //clear link if task is empty
         if (tasks.empty())
             it->second.erase(it2);
 
+        //clear event is no links
         if (it->second.empty())
             m_tasks.erase(it);
-
-        std::cout << "TASK SIZE = " << m_tasks.size() << " | " << it->second.size() << " | " << tasks.size() << std::endl;
     }
 
     void notify_event(TaskEvent::SPtr ev) const {
