@@ -172,9 +172,10 @@ public:
     const std::set<BaseDataListInput::SPtr> & getDataListInput() const { return m_links_listinput; }
 
     LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent::SPtr)> f) {
-        LocalTask * t = new LocalTask(this, sub_name, f); //it is put in a shared point no delete
+        LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
         t->m_exec_id = m_tasks.size();
-        m_tasks.push_back(std::shared_ptr<LocalTask>(t));
+        t->m_wptr_on_this = t;
+        m_tasks.push_back(t);
         return LocalTask::TaskConstructor(t);
     }
 
@@ -191,7 +192,7 @@ public:
                 }
 
                 //uninstall task from links
-                t->uninstall(t);
+                t->uninstall();
             }
         }
     }
@@ -343,7 +344,7 @@ public:
 
     void notify_connection_change() override {
         for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->notify_connection_change(m_tasks[i]);
+            m_tasks[i]->notify_connection_change();
         }
     }
 

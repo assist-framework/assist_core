@@ -48,6 +48,12 @@ public:
         return true;
     }
 
+    void install(std::shared_ptr<LocalTask> ) override {
+
+    }
+
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {}
+
 private:
     std::set<BaseDataListInput*> m_links_list;
     std::set<BaseDataLink*> m_links_data;
@@ -86,6 +92,12 @@ public:
 
         return true;
     }
+
+    void install(LocalTask::SPtr t) override {
+
+    }
+
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr ) override {}
 
 private:
     std::set<BaseDataListInput*> m_links_list;
@@ -280,6 +292,8 @@ public:
         }
     }
 
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {}
+
 protected:
 //    std::list<BaseLink*> m_inputs_generic;
     std::list<BaseDataLink*> m_inputs_data_link;
@@ -304,6 +318,10 @@ public:
     void install(LocalTask::SPtr t) override {}
 
     void uninstall(LocalTask::SPtr t) override {}
+
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {
+
+    }
 };
 
 

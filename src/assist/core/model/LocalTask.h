@@ -35,6 +35,8 @@ public:
     virtual void install(std::shared_ptr<LocalTask> ) = 0;
 
     virtual void uninstall(std::shared_ptr<LocalTask> ) = 0;
+
+    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
 };
 
 //This requirements are tested for each new connection/deconnection
@@ -43,9 +45,13 @@ class TaskRequirements {
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
+    virtual void install(std::shared_ptr<LocalTask> ) = 0;
+
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
     virtual bool canExecute(LocalTask * ) = 0;
+
+    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
 };
 
 //Task condition are specific conditions will be tested each time before the execution of the task
@@ -56,6 +62,8 @@ public:
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
     virtual bool canExecute(LocalTask * ) = 0;
+
+    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
 };
 
 class LocalTask {
@@ -65,9 +73,9 @@ public:
     typedef std::shared_ptr<LocalTask> SPtr;
 
     struct TaskConstructor {
-        LocalTask * m_task;
+        LocalTask::SPtr m_task;
 
-        TaskConstructor(LocalTask * t) : m_task(t) {}
+        TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
 
         template<class P,class... ARGS>
         TaskConstructor addRequirements(ARGS... args){
@@ -85,7 +93,7 @@ public:
         }
 
         TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
-            m_task->m_requirements.push_back(sptr);
+            m_task->install_requirement(sptr);
             return *this;
         }
 
@@ -221,46 +229,28 @@ public:
 
     const std::string & getName() const { return m_sub_task_name; }
 
-
-    inline void uninstall(LocalTask::SPtr This) {
-        unintall_tasks_on_links(This);
+    inline void uninstall() {
+        unintall_tasks_on_links();
     }
 
-    inline void notify_connection_change(SPtr This) {
-        if (checkRequirements()) intall_tasks_on_links(This);
-        else unintall_tasks_on_links(This);
+    inline void notify_connection_change() {
+        if (checkRequirements()) intall_tasks_on_links();
+        else unintall_tasks_on_links();
     }
 
     void clearLinkFromTasks(BaseLink* l) {
-//		auto it_task = m_execute_map.find(l);
-//		auto it_requirements = m_requirements_map.find(l);
-//		if ((it_task==m_execute_map.end()) && (it_requirements == m_requirements_map.end())) return;
+        auto This = m_wptr_on_this.lock();
+        if (! This) return;
 
-//		if (it_task !=m_execute_map.end())
-//		{
-//			std::vector<LocalTask::SPtr> &tasksInput = it_task->second;
-//			for (auto it = tasksInput.begin(); it != tasksInput.end(); it++)
-//			{
-//				for (auto itIn = (*it)->getInputs().begin(); itIn != (*it)->getInputs().end(); ++itIn)
-//				{
-//					(*itIn)->removeInput(l);
-//				}
-//			}
-//			m_execute_map.erase(it_task);
-//		}
-
-//		if((it_requirements != m_requirements_map.end()))
-//		{
-//			std::vector<LocalTask::SPtr> & tasksRequirments = it_requirements->second;
-//			for (auto it=tasksRequirments.begin();it!=tasksRequirments.end();it++)
-//			{
-//				for(auto itIn = (*it)->getRequirements().begin(); itIn != (*it)->getRequirements().end(); ++itIn)
-//				{
-//					(*itIn)->removeLink(l);
-//				}
-//			}
-//			m_requirements_map.erase(it_requirements);
-//		}
+        for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
+            (*it)->clearLinkFromTasks(l,This);
+        }
+        for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
+            (*it)->clearLinkFromTasks(l,This);
+        }
+        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
+            (*it)->clearLinkFromTasks(l,This);
+        }
     }
 
     unsigned getExecId() { return m_exec_id; }
@@ -272,6 +262,7 @@ private:
     std::vector<TaskRequirements::SPtr > m_requirements;
     std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;
+    std::weak_ptr<LocalTask>             m_wptr_on_this;
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
 
@@ -283,16 +274,30 @@ private:
         return true;
     }
 
-    inline void intall_tasks_on_links(SPtr This) {
+    inline void intall_tasks_on_links() {
+        auto This = m_wptr_on_this.lock();
+        if (! This) return;
+
         for (unsigned i=0;i<m_inputs.size();i++) {
             m_inputs[i]->install(This);
         }
     }
 
-    inline void unintall_tasks_on_links(SPtr This) {
+    inline void unintall_tasks_on_links() {
+        auto This = m_wptr_on_this.lock();
+        if (! This) return;
+
         for (unsigned i=0;i<getInputs().size();i++) {
             m_inputs[i]->uninstall(This);
         }
+    }
+
+    inline void install_requirement(TaskRequirements::SPtr r) {
+        auto This = m_wptr_on_this.lock();
+        if (! This) return;
+
+        r->install(This);
+        m_requirements.push_back(r);
     }
 };
 
