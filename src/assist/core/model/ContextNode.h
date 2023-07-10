@@ -33,7 +33,7 @@ public:
 
     virtual ~ContextNode() {}
 
-    const std::string & getName() const override { return d_name.getValue(); }
+    const std::string & getName() const { return d_name.getValue(); }
 
     void setName(const std::string & name) override { d_name.setValue(name); }
 

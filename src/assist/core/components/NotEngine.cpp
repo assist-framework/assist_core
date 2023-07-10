@@ -6,4 +6,8 @@ namespace assist::core {
 int NotEngineClass = RegisterObject("NotEngine")
 .add_task<NotEngine>();
 
+
+int MyBoolClass = RegisterObject("MyBool")
+.add_data<MyBoolValid>();
+
 }

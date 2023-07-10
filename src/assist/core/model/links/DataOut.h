@@ -53,7 +53,6 @@ public:
     , BaseLink(init)
     , BaseDataLinkContainer(init)
     , m_internalData(this)
-//    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1))
     {
         init.m_owner->registerOutputData(this);
     }
@@ -63,7 +62,6 @@ public:
     , BaseLink(init)
     , BaseDataLinkContainer(init)
     , m_internalData(this)
-//    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1))
     {
         init.m_owner->registerOutputData(this);
     }
@@ -78,43 +76,19 @@ public:
 
     void endEdit() override {
 		this->m_modifications++;
-		if(checkValidityChange())
-		{
-			if(m_lastValidityStatus)
-			{
-//				TaskEvent_DataValidation::UPtr tempEvent = TaskEvent_DataValidation::create();
-//				this->notify_event(tempEvent);
-                notify_event(TaskEvent_DataValidation::create());
-			}
-			else
-			{
-//				TaskEvent_DataInvalidation::UPtr tempEvent = TaskEvent_DataInvalidation::create();
-//				this->notify_event(tempEvent);
-                notify_event(TaskEvent_DataInvalidation::create());
-			}
-		}
+
+        bool last_valid = this->m_valid;
+        this->m_valid = DataEvent_Validity(this) << this->m_value;
+
+        if(this->m_valid != last_valid) {
+            notify_event(TaskEvent_DataValidation::create());
+        }
 
         notify_event(TaskEvent_Modification::create(this));
-        //        m_owner->notify_link();
-//        notify_event(TaskEvent_Modification::create(this));
-//        BaseTDataContainer<T>::endEdit();
-//        m_callback();
     }
-
-//    void notify_event(TaskEvent::UPtr& e) override {
-//        m_owner->notify_link(e,this);
-//        this->notify_listeners(e);
-//        m_callback(e);
-//    }
-
-//    void setCallback(std::function<void(core::TaskEvent::UPtr& )> f) {
-//        m_callback = f;
-//    }
 
 private:
     InternalDataContainer m_internalData;
-//    void default_callback(core::TaskEvent::UPtr& ) {}
-//    std::function<void(core::TaskEvent::UPtr&)> m_callback;
 };
 
 }

@@ -102,6 +102,7 @@ public:
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner {
     friend class LocalTask;
+
 protected:    
     struct ExecutionKey {
         const std::type_info & type;
@@ -120,14 +121,13 @@ protected:
     };
 
     std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > m_tasks;
-    bool m_lastValidityStatus;
 
 public:
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
     BaseDataContainer()
-    : m_lastValidityStatus(false) {}
+    : m_valid(false) {}
 
     virtual const std::string & getName() const = 0;
 
@@ -139,30 +139,10 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
-    virtual void incrementNumberOfModification() = 0;
-
-    virtual bool isValid() const { return true; }
+    virtual bool isValid() const { return m_valid; }
 
     const std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > & getTasks() {
         return m_tasks;
-    }
-
-    virtual bool checkValidityChange() final
-    {
-        if(m_lastValidityStatus != this->isValid())
-        {
-            m_lastValidityStatus = !m_lastValidityStatus;
-            return true;
-        }
-        return false;
-    }
-
-    virtual void sendValidityChange() const final {
-        if(m_lastValidityStatus) {
-            notify_event(TaskEvent_DataValidation::create());
-        } else {
-            notify_event(TaskEvent_DataInvalidation::create());
-        }
     }
 
     virtual void addWriter(BaseDataLinkOut * ) {}
@@ -170,6 +150,10 @@ public:
     virtual void delWriter(BaseDataLinkOut * ) {}
 
     virtual void endEdit() {}
+
+    virtual BaseDataContainer*  getData() { return this; }
+
+    virtual const BaseDataContainer*  getData() const { return this; }
 
     template<class EVENT>
     void addTask(BaseLink * l, LocalTask::SPtr t) {
@@ -231,11 +215,13 @@ public:
         for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
             for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
                 LocalTask::SPtr task = (*it3);
-                std::cout << this->getName() << " EXECUTE " << task->getName() << std::endl;
                 task->execute(ev);
             }
         }
     }
+
+protected:
+    bool m_valid;
 };
 
 /// Base class to access internal parameter of a node
@@ -344,7 +330,7 @@ public:
 
     virtual ~ParametricObject() {}
 
-    virtual const std::string & getName() const = 0;
+//    virtual const std::string & getName() const = 0;
 
     virtual inline void setAttribute(const char * name, const char * value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
@@ -358,18 +344,23 @@ public:
     }
 };
 
-struct DataValidity
-{
-    DataValidity(const BaseDataContainer * owner) : m_owner(owner) {}
+class DataEvent_Validity {
+public:
+    DataEvent_Validity(const BaseDataContainer * owner) : m_owner(owner) {}
 
-	const BaseDataContainer * m_owner;
+    //default function for validity test
+    template<class T>
+    friend inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
+        return dv.m_owner->getNumberOfModification() >= 1;
+    }
+
+    const BaseDataContainer * getOwner() { return m_owner; }
+
+private:
+    const BaseDataContainer * m_owner;
 };
 
-template<class T>
-bool operator<<(const DataValidity & dv,const T & /*val*/)
-{
-	return dv.m_owner->getNumberOfModification() >= 1;
-}
+
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -401,20 +392,20 @@ public:
 
     virtual void endEdit() {
         m_modifications++;
-        if(checkValidityChange())
-            sendValidityChange();
+
+        bool last_valid = m_valid;
+        m_valid = DataEvent_Validity(this) << m_value;
+
+        if(m_valid != last_valid) {
+            notify_event(TaskEvent_DataValidation::create());
+        }
 
         notify_event(TaskEvent_Modification::create(this));
     }
 
-	virtual bool isValid() const override
-	{
-		return (DataValidity(this) << m_value);
-	}
-
-    virtual long getNumberOfModification() const override final { return m_modifications; }
-
-    virtual void incrementNumberOfModification() final { ++m_modifications; }
+    virtual long getNumberOfModification() const override final {
+        return m_modifications;
+    }
 
     void * getValueVoid() override  { return (void*) &m_value; }
 
@@ -453,6 +444,8 @@ public:
     virtual ~BaseNode() = default;
 
     virtual void setName(const std::string & name) = 0;
+
+    virtual const std::string & getName() const = 0;
 
     inline std::string getClassName() const { return m_className; }
 

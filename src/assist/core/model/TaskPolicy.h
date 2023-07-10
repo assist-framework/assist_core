@@ -22,53 +22,35 @@ namespace assist::core {
 class TaskRequirement_Connected : public TaskRequirements {
 public:
 
-    TaskRequirement_Connected(const std::list<BaseLink*> & l)
-    : m_links(l) {
-//        for (auto it=l.cbegin();it!=l.cend();it++) {
-
-//            if (BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it))
-//            {
-//                m_concernedLinks.push_back(dataLink);
-//            }
-//            else if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
-//            {
-//                m_concernedLinks.push_back(BDLI);
-//            }
-
-//            else
-//            {
-//                std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_DataValid as it is not a BaseDataLink or a BaseDataLinkContainer" << std::endl;
-//            }
-//        }
+    TaskRequirement_Connected(const std::list<BaseLink*> & l) {
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
+                m_links_list.insert(BDLI);
+            } else if(BaseDataLink* datalink = dynamic_cast<BaseDataLink*>(*it)) {
+                m_links_data.insert(datalink);
+            } else {
+                std::cerr << "Cannot add requirement on " << core::helper::NameDecoder::decodeFullName((*it)->getTypeInfo()) << std::endl;
+            }
+        }
     }
 
-
     bool canExecute(LocalTask* /*task*/) override {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
-            {
-                if(BDLI->getLinked().empty()) return false;
-            }
-            else if(!reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData())
-            {
-                //WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
+        for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
+            if ((*it)->getLinked().empty())
                 return false;
-            }
-
         }
+
+        for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
+            if (! (*it)->isConnectedToData())
+                return false;
+        }
+
         return true;
     }
 
-//    virtual void addLink(BaseLink * l) override
-//    {
-//        BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(l);
-//        std::list<BaseLink*>::iterator it;
-//        if(dataLink && ((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end()))
-//            m_concernedLinks.push_back(l);
-//    }
-
 private:
-    std::list<BaseLink*> m_links;
+    std::set<BaseDataListInput*> m_links_list;
+    std::set<BaseDataLink*> m_links_data;
 };
 
 ////This task policy will execute as soon as all required connection are
@@ -76,76 +58,38 @@ class TaskRequirement_DataValid : public TaskRequirements {
 public:
 
     TaskRequirement_DataValid(const std::list<BaseLink*> & l) {
-//        for (auto it=l.cbegin();it!=l.cend();it++) {
-
-//            if (BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(*it))
-//			{
-//				m_concernedLinks.push_back(dataLink);
-//			}
-//			else if (BaseDataLinkContainer* BDLC =  dynamic_cast<BaseDataLinkContainer*>(*it))
-//			{
-//				m_concernedLinks.push_back(BDLC);
-//			}
-
-//			else if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
-//			{
-//				m_concernedLinks.push_back(BDLI);
-//			}
-
-//            else
-//			{
-//				std::cerr << "Cannot add link " << (*it)->getName() << " in TaskRequirement_DataValid as it is not a BaseDataLink or a BaseDataLinkContainer" << std::endl;
-//			}
-//        }
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
+                m_links_list.insert(BDLI);
+            } else if(BaseDataLink* datalink = dynamic_cast<BaseDataLink*>(*it)) {
+                m_links_data.insert(datalink);
+            } else {
+                std::cerr << "Cannot add requirement on " << core::helper::NameDecoder::decodeFullName((*it)->getTypeInfo()) << std::endl;
+            }
+        }
     }
 
+    bool canExecute(LocalTask* /*task*/) override {
+        for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
+            for (auto it2=(*it)->getLinked().cbegin();it2!=(*it)->getLinked().cend();it2++) {
+                if (! (*it2)->isValid())
+                    return false;
+            }
+        }
 
-//    bool allValid()
-//	{
-//        for (auto it=m_concernedLinks.cbegin();it!=m_concernedLinks.cend();it++)
-//		{
-//			if(BaseDataLinkContainer* BDLC =  dynamic_cast<BaseDataLinkContainer*>(*it))
-//			{
-//				if(!BDLC->isValid())
-//					return false;
-//			}
-//			if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it))
-//			{
-//				for(auto link : BDLI->getLinked())
-//					if(!link->isValid()) return false;
-//			}
-//			else
-//			{
-//				//WARNING reinterpret_cast is only possible because BaseLink appears as the first inheritance of all BaseDataLink child class
-//				if(reinterpret_cast<BaseDataLink*>(*it)->isConnectedToData())
-//				{
-//					if(!reinterpret_cast<BaseDataLink*>(*it)->getLinked()->isValid())
-//						return false;
-//				}
-//				else
-//				{
-//					return false;
-//				}
+        for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
+            if ((*it)->isConnectedToData()) {
+                if (! (*it)->getLinked()->isValid())
+                    return false;
+            }
+        }
 
-//			}
-//		}
-//        return true;
-//    }
-
-    bool canExecute(LocalTask* /*task*/) override
-    {
-//		return allValid();
-        std::cerr << "TODO TaskRequirement_DataValid "<< std::endl;
         return true;
     }
 
-//	virtual void addLink(BaseLink * l) override
-//	{
-//		BaseDataLink* dataLink = dynamic_cast<BaseDataLink*>(l);
-//		std::list<BaseLink*>::iterator it;
-//		if(dataLink && ((it = std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end()))
-//			m_concernedLinks.push_back(l);
-//	}
+private:
+    std::set<BaseDataListInput*> m_links_list;
+    std::set<BaseDataLink*> m_links_data;
 };
 
 ////This task policy will execute as soon as all required connection are

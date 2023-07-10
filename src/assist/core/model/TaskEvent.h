@@ -66,13 +66,6 @@ public:
     static inline SPtr create() { return SPtr(new TaskEvent_TaskValidation()); }
 };
 
-class TaskEvent_DataInvalidation : public TaskEvent {
-public:
-    TaskEvent_DataInvalidation() = default;
-
-    static inline SPtr create() { return SPtr(new TaskEvent_DataInvalidation()); }
-};
-
 class TaskEvent_DataValidation : public TaskEvent {
 public:
     TaskEvent_DataValidation() = default;

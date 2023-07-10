@@ -48,9 +48,6 @@ public:
         return 0;
     }
 
-    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
-
-
     inline BaseDataContainer * getLinked() const { return m_link; }
 
     inline bool canConnect(BaseDataContainer * l) {
@@ -207,9 +204,6 @@ public:
         return 0;
     }
 
-    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
-
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
 private:
@@ -254,10 +248,8 @@ public:
     }
 
     virtual bool isValid() const {
-        if(isConnectedToData())
-            return getSourceData()->isValid();
-        else
-            return false;
+        if (m_link) return m_link->isValid();
+        return false;
     }
 
     std::string getValueString() const override {
@@ -299,20 +291,14 @@ public:
         else return NULL;
     }
 
-    inline BaseDataContainer*  getSourceData()
-    {
-        if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
-            return dlio->getSourceData();
-        else
-            return m_link;
+    BaseDataContainer*  getData() override {
+        if (m_link) return m_link->getData();
+        return NULL;
     }
 
-    inline const BaseDataContainer*  getSourceData() const
-    {
-        if(DataLinkInOut<T>* dlio = dynamic_cast<DataLinkInOut<T>*>(m_link))
-            return dlio->getSourceData();
-        else
-            return m_link;
+    const BaseDataContainer*  getData() const override {
+        if (m_link) return m_link->getData();
+        return NULL;
     }
 
     inline const T & getValue() const {
@@ -328,26 +314,18 @@ public:
         return *(reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
-    void globalEndEdit()
-    {
-        getSourceData()->endEdit();
+    void globalEndEdit() {
+        getData()->endEdit();
     }
 
-    void localEndEdit()
-    {
-        incrementNumberOfModification();
-        if(checkValidityChange())
-            sendValidityChange();
-
-        notify_listeners(TaskEvent_Modification::create(this));
+    void localEndEdit() {
+        notify_event(TaskEvent_Modification::create(this));
     }
 
     long getNumberOfModification() const override {
         if (m_link) return m_link->getNumberOfModification();
         return 0;
     }
-
-    virtual void incrementNumberOfModification() final { if (m_link) m_link->incrementNumberOfModification(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

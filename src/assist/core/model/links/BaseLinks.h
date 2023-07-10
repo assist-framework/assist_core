@@ -80,8 +80,6 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
-    virtual void incrementNumberOfModification() = 0;
-
 };
 
 
