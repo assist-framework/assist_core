@@ -344,14 +344,81 @@ public:
 
     void notify_connection_change() override {
         for (unsigned i=0;i<m_tasks.size();i++) {
+            bool valid = m_tasks[i]->isValid();
             m_tasks[i]->notify_connection_change();
+
+            if (valid && ! m_tasks[i]->isValid()) {
+                notify_event(TaskEvent_TaskInvalidation::create());
+            } else if (! valid && m_tasks[i]->isValid()) {
+                notify_event(TaskEvent_TaskValidation::create());
+            }
         }
+    }
+
+    template<class EVENT>
+    void addTask(LocalTask::SPtr t) {
+        auto & tasks = m_exec_tasks[ExecutionKey::create<EVENT>()];
+
+        //add the task in the correct order
+        unsigned pos_id = 0;
+        //search for the if where to put the task
+        while (pos_id<tasks.size()) {
+            if (tasks[pos_id]->getExecId() > t->getExecId())
+                break;
+            pos_id++;
+        }
+
+        //reserve space for task
+        tasks.push_back(NULL);
+
+        //shift all tasks right in the vector
+        //note that this loop is not executed if the task is the last one
+        for (unsigned i=tasks.size()-1;i>pos_id;i--) {
+            tasks[i]=tasks[i-1];
+        }
+
+        //add the task at the correct location
+        tasks[pos_id] = t;
+    }
+
+    template<class EVENT>
+    void delTask(LocalTask::SPtr t) {
+        //find the event
+        auto it2 = m_exec_tasks.find(ExecutionKey::create<EVENT>());
+        if (it2==m_exec_tasks.cend()) return;
+
+        //remove the task sptr
+        auto & tasks = it2->second;
+        for (int i=tasks.size()-1;i>=0;i--) {
+            if (tasks[i] == t) {
+                tasks.erase(tasks.cbegin()+i);
+            }
+        }
+
+        //clear event
+        if (it2->second.empty())
+            m_exec_tasks.erase(it2);
+    }
+
+    void notify_event(TaskEvent::SPtr ev) const {
+        auto it = m_exec_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+        if (it == m_exec_tasks.cend()) return;
+
+        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+            LocalTask::SPtr task = (*it2);
+            task->execute(ev);
+        }
+    }
+
+    const std::map<ExecutionKey, std::vector<LocalTask::SPtr> > & getExecTasks() {
+        return m_exec_tasks;
     }
 
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
     std::vector<LocalTask::SPtr> m_tasks;
+    std::map<ExecutionKey, std::vector<LocalTask::SPtr> > m_exec_tasks;
 
 private:
     template<class T>

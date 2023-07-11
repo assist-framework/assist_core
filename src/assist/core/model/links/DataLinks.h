@@ -55,9 +55,8 @@ public:
     }
 
     void connect(BaseDataContainer * l) override {
-        disconnect();
-
         if (!canConnect(l)) return;
+        disconnect();
 
         m_link = l;
 
@@ -146,6 +145,7 @@ public:
 
     void connect(BaseDataContainer * l) override {
         if (!canConnect(l)) return;
+        disconnect();
 
         m_link = l;
 
@@ -236,9 +236,8 @@ public:
     }
 
     void connect(BaseDataContainer * l) override {
-        disconnect();
-
         if (!canConnect(l)) return;
+        disconnect();
 
         m_link = l;
 

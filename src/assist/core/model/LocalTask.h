@@ -24,6 +24,23 @@ namespace assist::core {
 class TaskNode;
 class LocalTask;
 
+//Small structure to trigger task on events
+struct ExecutionKey {
+    const std::type_info & type;
+
+    ExecutionKey(const std::type_info & id)
+    : type(id) {}
+
+    template<class T>
+    static inline ExecutionKey create() { return ExecutionKey(typeid(T)); }
+
+    static inline ExecutionKey create(const std::type_info & id) { return ExecutionKey(id); }
+
+    bool operator< (const ExecutionKey& lhs) const {
+        return type.hash_code() < lhs.type.hash_code();
+    }
+};
+
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs {
@@ -44,8 +61,6 @@ public:
 class TaskRequirements {
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
-
-    virtual void install(std::shared_ptr<LocalTask> ) = 0;
 
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
@@ -93,7 +108,8 @@ public:
         }
 
         TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
-            m_task->install_requirement(sptr);
+//            m_task->install_requirement(sptr);
+            m_task->m_requirements.push_back(sptr);
             return *this;
         }
 
@@ -198,9 +214,10 @@ public:
     , m_sub_task_name(name)
     , m_task_function(c)
     , m_numberOfExecution(0)
+    , m_valid(false)
     {}
 
-    TaskNode * getNode() { return m_owner;}
+    TaskNode * getOwner() { return m_owner;}
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
@@ -255,6 +272,8 @@ public:
 
     unsigned getExecId() { return m_exec_id; }
 
+    bool isValid() { return m_valid; }
+
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
@@ -265,12 +284,17 @@ private:
     std::weak_ptr<LocalTask>             m_wptr_on_this;
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
+    bool m_valid;
 
     inline bool checkRequirements() {
         for (unsigned i=0;i<getRequirements().size();i++) {
             auto & r = getRequirements()[i];
-            if (! r->canExecute(this)) return false;
+            if (! r->canExecute(this)) {
+                m_valid = false;
+                return false;
+            }
         }
+        m_valid = true;
         return true;
     }
 
@@ -292,13 +316,13 @@ private:
         }
     }
 
-    inline void install_requirement(TaskRequirements::SPtr r) {
-        auto This = m_wptr_on_this.lock();
-        if (! This) return;
+//    inline void install_requirement(TaskRequirements::SPtr r) {
+//        auto This = m_wptr_on_this.lock();
+//        if (! This) return;
 
-        r->install(This);
-        m_requirements.push_back(r);
-    }
+//        r->install(This);
+//        m_requirements.push_back(r);
+//    }
 };
 
 }

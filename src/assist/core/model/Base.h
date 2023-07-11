@@ -104,24 +104,7 @@ class BaseDataContainer : public virtual Base, public virtual InternalDataOwner 
     friend class LocalTask;
 
 protected:    
-    struct ExecutionKey {
-        const std::type_info & type;
-
-        ExecutionKey(const std::type_info & id)
-        : type(id) {}
-
-        template<class T>
-        static inline ExecutionKey create() { return ExecutionKey(typeid(T)); }
-
-        static inline ExecutionKey create(const std::type_info & id) { return ExecutionKey(id); }
-
-        bool operator< (const ExecutionKey& lhs) const {
-            return type.hash_code() < lhs.type.hash_code();
-        }
-    };
-
-    std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > m_tasks;
-
+    std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > m_exec_tasks;
 public:
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
@@ -141,8 +124,8 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
-    const std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > & getTasks() {
-        return m_tasks;
+    const std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > & getExecTasks() {
+        return m_exec_tasks;
     }
 
     virtual void addWriter(BaseDataLinkOut * ) {}
@@ -157,7 +140,7 @@ public:
 
     template<class EVENT>
     void addTask(BaseLink * l, LocalTask::SPtr t) {
-        auto & tasks = m_tasks[ExecutionKey::create<EVENT>()][l];
+        auto & tasks = m_exec_tasks[ExecutionKey::create<EVENT>()][l];
 
         //add the task in the correct order
         unsigned pos_id = 0;
@@ -184,8 +167,8 @@ public:
     template<class EVENT>
     void delTask(BaseLink * l, LocalTask::SPtr t) {
         //find the event
-        auto it = m_tasks.find(ExecutionKey::create<EVENT>());
-        if (it==m_tasks.cend()) return;
+        auto it = m_exec_tasks.find(ExecutionKey::create<EVENT>());
+        if (it==m_exec_tasks.cend()) return;
 
         //find the link for this event
         auto it2=it->second.find(l);
@@ -205,12 +188,12 @@ public:
 
         //clear event is no links
         if (it->second.empty())
-            m_tasks.erase(it);
+            m_exec_tasks.erase(it);
     }
 
     void notify_event(TaskEvent::SPtr ev) const {
-        auto it = m_tasks.find(ExecutionKey::create(ev->getType()));
-        if (it == m_tasks.cend()) return;
+        auto it = m_exec_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+        if (it == m_exec_tasks.cend()) return;
 
         for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
             for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {

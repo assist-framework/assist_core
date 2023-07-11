@@ -48,10 +48,6 @@ public:
         return true;
     }
 
-    void install(std::shared_ptr<LocalTask> ) override {
-
-    }
-
     void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {}
 
 private:
@@ -60,10 +56,10 @@ private:
 };
 
 ////This task policy will execute as soon as all required connection are
-class TaskRequirement_DataValid : public TaskRequirements {
+class TaskCondition_DataValid : public TaskCondition {
 public:
 
-    TaskRequirement_DataValid(const std::list<BaseLink*> & l) {
+    TaskCondition_DataValid(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
                 m_links_list.insert(BDLI);
@@ -93,11 +89,10 @@ public:
         return true;
     }
 
-    void install(LocalTask::SPtr t) override {
-
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr ) override {
+        m_links_list.erase((BaseDataListInput*)l);
+        m_links_data.erase((BaseDataLink*)l);
     }
-
-    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr ) override {}
 
 private:
     std::set<BaseDataListInput*> m_links_list;
@@ -226,15 +221,17 @@ public:
 
 //	TaskInput_OnTaskValidation() : TaskInputs({}) {}
 
-    virtual void install(LocalTask::SPtr ) {}
+    void install(LocalTask::SPtr t) override {
+        t->getOwner()->addTask<TaskEvent_TaskValidation>(t);
+    }
 
-    virtual void uninstall(LocalTask::SPtr ) {}
+    void uninstall(LocalTask::SPtr t) override {
+        t->getOwner()->delTask<TaskEvent_TaskValidation>(t);
+    }
 
-//    virtual bool canExecute(TaskEvent::SPtr& ev,const BaseLink * /*l*/ ) override
-//	{
-////		return testEventType<TaskEvent_TaskValidation>(ev);
-//        return true;
-//	}
+    void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {
+
+    }
 };
 
 
@@ -277,7 +274,7 @@ public:
     void install(LocalTask::SPtr t) override {
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
-            if (data->isConnected()) {
+            if (data->getLinked()) {
                 data->getLinked()->addTask<TaskEvent_Modification>(data,t);
             }
         }
@@ -286,7 +283,7 @@ public:
     void uninstall(LocalTask::SPtr t) override {
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
-            if (data->isConnected()) {
+            if (data->getLinked()) {
                 data->getLinked()->delTask<TaskEvent_Modification>(data,t);
             }
         }
@@ -315,9 +312,13 @@ public:
 //        return true;
 //    }
 
-    void install(LocalTask::SPtr t) override {}
+    void install(LocalTask::SPtr t) override {
+//        t->getOwner()->addTask<TaskEvent_TaskValidation>(t);
+    }
 
-    void uninstall(LocalTask::SPtr t) override {}
+    void uninstall(LocalTask::SPtr t) override {
+//        t->getOwner()->delTask<TaskEvent_TaskValidation>(t);
+    }
 
     void clearLinkFromTasks(BaseLink* l, LocalTask::SPtr) override {
 

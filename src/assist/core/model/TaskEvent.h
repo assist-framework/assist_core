@@ -11,13 +11,15 @@ public:
 
     typedef std::shared_ptr<TaskEvent> SPtr;
 
-    TaskEvent() = default;
+    typedef enum {
+        REQUIREMENT = 1 ,
+        CONDITION = 1<<1,
+        INPUT = 1 << 2
+    } EventType;
 
-	virtual ~TaskEvent() = default;
+    virtual const std::type_info & getTypeInfo() { return typeid(*this); }
 
-    static inline SPtr create() { return SPtr(new TaskEvent()); }
-
-    virtual const std::type_info & getType() { return typeid(*this); }
+    virtual int getEventType() = 0;
 
 };
 
@@ -27,6 +29,8 @@ public:
     TaskEvent_Connection() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_Connection()); }
+
+    int getEventType() override { return REQUIREMENT; }
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
@@ -34,6 +38,8 @@ public:
     TaskEvent_Disconnection() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_Disconnection()); }
+
+    int getEventType() override { return REQUIREMENT; }
 };
 
 class BaseDataContainer;
@@ -47,6 +53,8 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
+    int getEventType() override { return INPUT; }
+
 private:
     BaseDataContainer * m_data;
 };
@@ -57,6 +65,8 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_TaskInvalidation()); }
 
+    int getEventType() override { return REQUIREMENT|INPUT; }
+
 };
 
 class TaskEvent_TaskValidation : public TaskEvent {
@@ -64,6 +74,8 @@ public:
     TaskEvent_TaskValidation() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_TaskValidation()); }
+
+    int getEventType() override { return REQUIREMENT|INPUT; }
 };
 
 class TaskEvent_DataValidation : public TaskEvent {
@@ -71,6 +83,8 @@ public:
     TaskEvent_DataValidation() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_DataValidation()); }
+
+    int getEventType() override { return REQUIREMENT|INPUT; }
 };
 
 }
