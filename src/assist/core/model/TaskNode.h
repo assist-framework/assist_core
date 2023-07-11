@@ -343,27 +343,13 @@ public:
 
     void notify_connection(BaseLink * l) override {
         for (unsigned i=0;i<m_tasks.size();i++) {
-            bool valid = m_tasks[i]->isValid();
             m_tasks[i]->notify_connection(l);
-
-            if (valid && ! m_tasks[i]->isValid()) {
-                notify_event(TaskEvent_TaskInvalidation::create());
-            } else if (! valid && m_tasks[i]->isValid()) {
-                notify_event(TaskEvent_TaskValidation::create());
-            }
         }
     }
 
     void notify_disconnection(BaseLink * l) override {
         for (unsigned i=0;i<m_tasks.size();i++) {
-            bool valid = m_tasks[i]->isValid();
             m_tasks[i]->notify_disconnection(l);
-
-            if (valid && ! m_tasks[i]->isValid()) {
-                notify_event(TaskEvent_TaskInvalidation::create());
-            } else if (! valid && m_tasks[i]->isValid()) {
-                notify_event(TaskEvent_TaskValidation::create());
-            }
         }
     }
 

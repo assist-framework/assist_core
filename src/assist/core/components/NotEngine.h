@@ -36,7 +36,7 @@ public:
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
         .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
         .addInputs< TaskInput_OnTaskValidation >()
-//        .addInputs< TaskInput_OnModification >({&d_input})
+        .addInputs< TaskInput_OnModification >({&d_input})
         ;
 
 //        installTask("inout", [this](TaskEvent::SPtr){serr <<"INOUT"<< sendl;})

@@ -130,7 +130,6 @@ public:
         }
 
         TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
-//            m_task->install_requirement(sptr);
             sptr->m_task = m_task;
             m_task->m_requirements.push_back(sptr);
             return *this;
@@ -174,66 +173,6 @@ public:
         }
     };
 
-
-/*
-        void execute() {
-            if (!m_requirementsMet) return;
-
-            forceExecute();
-        }
-
-        void notify_link_force(TaskEvent::UPtr& e,const BaseLink * l)
-        {
-            for (unsigned i=0;i<m_inputs.size();i++) {
-                if (m_inputs[i]->canExecute(e,l)) {
-                    forceExecute();
-                    return; // the policy is ok !
-                }
-            }
-        }
-
-        void forceExecute() {
-    //        std::string task_name = m_sub_task_name;
-    //        if (! m_sub_task_name.empty()) ;
-
-            helper::AdvancedTimer::stepBegin(m_sub_task_name);
-            m_callback();
-            helper::AdvancedTimer::stepEnd(m_sub_task_name);
-            ++m_numberOfExecution;
-        }
-
-    //    void registerTaskLink(BaseLink* l, LocalTask::SPtr task);
-
-    //    void registerRequirementsLink(BaseLink* l, LocalTask::SPtr task);
-
-
-        void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
-        {
-            for (const auto& in : m_inputs)
-            {
-                if (in->canExecute(e,l))
-                {
-                    execute();
-                    return; // the policy is ok !
-                }
-            }
-        }
-
-        bool inline testRequirements(TaskEvent::UPtr& e,const BaseLink * )
-        {
-            if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_TaskInvalidation,TaskEvent_DataInvalidation>(e)) || !m_requirementsMet)
-            {
-                m_requirementsMet = true;
-                for (const auto & requirement : m_requirements)
-                {
-                    m_requirementsMet &= requirement->canExecute(this);
-                }
-            }
-            return m_requirementsMet;
-        }
-        */
-
-
     LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent::SPtr)> c)
     : m_owner(tn)
     , m_sub_task_name(name)
@@ -264,6 +203,8 @@ public:
         return true;
     }
 
+    void checkRequirements();
+
     inline void execute(TaskEvent::SPtr ev) {
         if (isConditionMet())
             m_task_function(ev);
@@ -280,8 +221,7 @@ public:
             m_requirements[i]->notify_connection(l);
         }
 
-        if (checkRequirements()) intall_tasks_on_links();
-        else unintall_tasks_on_links();
+        checkRequirements();
     }
 
     inline void notify_disconnection(BaseLink * l) {
@@ -289,8 +229,7 @@ public:
             m_requirements[i]->notify_disconnection(l);
         }
 
-        if (checkRequirements()) intall_tasks_on_links();
-        else unintall_tasks_on_links();
+        checkRequirements();
     }
 
     void clearLinkFromTasks(BaseLink* l) {
@@ -307,8 +246,6 @@ public:
 
     unsigned getExecId() { return m_exec_id; }
 
-    bool isValid() { return m_valid; }
-
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
@@ -320,16 +257,18 @@ private:
     unsigned m_exec_id;
     bool m_valid;
 
-    inline bool checkRequirements() {
-        for (unsigned i=0;i<getRequirements().size();i++) {
-            auto & r = getRequirements()[i];
-            if (! r->canExecute()) {
+    bool isValid() { return m_valid; }
+
+    inline void updateValidity() {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            if (! m_requirements[i]->canExecute()) {
                 m_valid = false;
-                return false;
+                return;
             }
         }
+
         m_valid = true;
-        return true;
+        return;
     }
 
     inline void intall_tasks_on_links() {
