@@ -34,9 +34,10 @@ public:
 
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
-        .addCondition<TaskCondition_DataValid>(std::list<BaseLink*>{&d_input})
+        .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
         .addInputs< TaskInput_OnTaskValidation >()
-        .addInputs< TaskInput_OnModification >({&d_input});
+//        .addInputs< TaskInput_OnModification >({&d_input})
+        ;
 
 //        installTask("inout", [this](TaskEvent::SPtr){serr <<"INOUT"<< sendl;})
 //        .addInputs< TaskInput_OnDataValidation >({&d_inout});

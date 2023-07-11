@@ -44,41 +44,63 @@ struct ExecutionKey {
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs {
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
     std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-    virtual void install(std::shared_ptr<LocalTask> ) = 0;
+    virtual void install() = 0;
 
-    virtual void uninstall(std::shared_ptr<LocalTask> ) = 0;
+    virtual void uninstall() = 0;
 
-    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
 };
 
 //This requirements are tested for each new connection/deconnection
 //No task will be registered until all the requirements are met
 class TaskRequirements {
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-    virtual bool canExecute(LocalTask * ) = 0;
+    virtual bool canExecute() = 0;
 
-    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
+    virtual void notify_connection(BaseLink *) = 0;
+
+    virtual void notify_disconnection(BaseLink *) = 0;
+
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
 };
 
 //Task condition are specific conditions will be tested each time before the execution of the task
 class TaskCondition {
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskCondition> SPtr;
 
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-    virtual bool canExecute(LocalTask * ) = 0;
+    virtual bool canExecute() = 0;
 
-    virtual void clearLinkFromTasks(BaseLink* l, std::shared_ptr<LocalTask>) = 0;
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
 };
 
 class LocalTask {
@@ -109,6 +131,7 @@ public:
 
         TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
 //            m_task->install_requirement(sptr);
+            sptr->m_task = m_task;
             m_task->m_requirements.push_back(sptr);
             return *this;
         }
@@ -129,6 +152,7 @@ public:
         }
 
         TaskConstructor addCondition(std::shared_ptr<TaskCondition> sptr){
+            sptr->m_task = m_task;
             m_task->m_conditions.push_back(sptr);
             return *this;
         }
@@ -144,6 +168,7 @@ public:
         }
 
         TaskConstructor addInputs(std::shared_ptr<TaskInputs> sptr){
+            sptr->m_task = m_task;
             m_task->m_inputs.push_back(sptr);
             return *this;
         }
@@ -227,14 +252,14 @@ public:
 
     inline bool isRequirementMet() {
         for (unsigned i=0;i<m_requirements.size();i++)
-            if (! m_requirements[i]->canExecute(this))
+            if (! m_requirements[i]->canExecute())
                 return false;
         return true;
     }
 
     inline bool isConditionMet() {
         for (unsigned i=0;i<m_conditions.size();i++)
-            if (! m_conditions[i]->canExecute(this))
+            if (! m_conditions[i]->canExecute())
                 return false;
         return true;
     }
@@ -250,23 +275,33 @@ public:
         unintall_tasks_on_links();
     }
 
-    inline void notify_connection_change() {
+    inline void notify_connection(BaseLink * l) {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            m_requirements[i]->notify_connection(l);
+        }
+
+        if (checkRequirements()) intall_tasks_on_links();
+        else unintall_tasks_on_links();
+    }
+
+    inline void notify_disconnection(BaseLink * l) {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            m_requirements[i]->notify_disconnection(l);
+        }
+
         if (checkRequirements()) intall_tasks_on_links();
         else unintall_tasks_on_links();
     }
 
     void clearLinkFromTasks(BaseLink* l) {
-        auto This = m_wptr_on_this.lock();
-        if (! This) return;
-
         for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
-            (*it)->clearLinkFromTasks(l,This);
+            (*it)->clearLinkFromTasks(l);
         }
         for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
-            (*it)->clearLinkFromTasks(l,This);
+            (*it)->clearLinkFromTasks(l);
         }
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            (*it)->clearLinkFromTasks(l,This);
+            (*it)->clearLinkFromTasks(l);
         }
     }
 
@@ -281,7 +316,6 @@ private:
     std::vector<TaskRequirements::SPtr > m_requirements;
     std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;
-    std::weak_ptr<LocalTask>             m_wptr_on_this;
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
@@ -289,7 +323,7 @@ private:
     inline bool checkRequirements() {
         for (unsigned i=0;i<getRequirements().size();i++) {
             auto & r = getRequirements()[i];
-            if (! r->canExecute(this)) {
+            if (! r->canExecute()) {
                 m_valid = false;
                 return false;
             }
@@ -299,20 +333,14 @@ private:
     }
 
     inline void intall_tasks_on_links() {
-        auto This = m_wptr_on_this.lock();
-        if (! This) return;
-
         for (unsigned i=0;i<m_inputs.size();i++) {
-            m_inputs[i]->install(This);
+            m_inputs[i]->install();
         }
     }
 
     inline void unintall_tasks_on_links() {
-        auto This = m_wptr_on_this.lock();
-        if (! This) return;
-
         for (unsigned i=0;i<getInputs().size();i++) {
-            m_inputs[i]->uninstall(This);
+            m_inputs[i]->uninstall();
         }
     }
 

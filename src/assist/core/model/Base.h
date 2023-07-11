@@ -84,7 +84,9 @@ public:
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
 
-    virtual void notify_connection_change() = 0;
+    virtual void notify_connection(BaseLink *) = 0;
+
+    virtual void notify_disconnection(BaseLink *) = 0;
 };
 
 class CanCast {

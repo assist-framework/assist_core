@@ -174,7 +174,6 @@ public:
     LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent::SPtr)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
         t->m_exec_id = m_tasks.size();
-        t->m_wptr_on_this = t;
         m_tasks.push_back(t);
         return LocalTask::TaskConstructor(t);
     }
@@ -342,10 +341,23 @@ public:
         }
     }
 
-    void notify_connection_change() override {
+    void notify_connection(BaseLink * l) override {
         for (unsigned i=0;i<m_tasks.size();i++) {
             bool valid = m_tasks[i]->isValid();
-            m_tasks[i]->notify_connection_change();
+            m_tasks[i]->notify_connection(l);
+
+            if (valid && ! m_tasks[i]->isValid()) {
+                notify_event(TaskEvent_TaskInvalidation::create());
+            } else if (! valid && m_tasks[i]->isValid()) {
+                notify_event(TaskEvent_TaskValidation::create());
+            }
+        }
+    }
+
+    void notify_disconnection(BaseLink * l) override {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            bool valid = m_tasks[i]->isValid();
+            m_tasks[i]->notify_disconnection(l);
 
             if (valid && ! m_tasks[i]->isValid()) {
                 notify_event(TaskEvent_TaskInvalidation::create());

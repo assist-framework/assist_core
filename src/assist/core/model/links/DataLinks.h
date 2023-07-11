@@ -61,7 +61,7 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_owner->notify_connection_change();
+            m_owner->notify_connection(this);
 
         }
     }
@@ -69,7 +69,7 @@ public:
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_owner->notify_connection_change();
+            m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -150,7 +150,7 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_owner->notify_connection_change();
+            m_owner->notify_connection(this);
             m_link->addWriter(this);
         }
     }
@@ -158,7 +158,7 @@ public:
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_owner->notify_connection_change();
+            m_owner->notify_disconnection(this);
             m_link->delWriter(this);
             m_link = NULL;
             m_disconnectionState = false;
@@ -242,7 +242,7 @@ public:
         m_link = l;
 
         if (m_link) {
-            m_owner->notify_connection_change();
+            m_owner->notify_connection(this);
         }
     }
 
@@ -263,7 +263,7 @@ public:
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
-            m_owner->notify_connection_change();
+            m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -366,7 +366,7 @@ public:
         if(!canConnect(l)) return;
 
         m_connectedLinks.insert(l);
-        m_owner->notify_connection_change();
+        m_owner->notify_connection(this);
 //		l->connect(this);
 //		onConnection(l);
 
@@ -380,7 +380,7 @@ public:
     void disconnect(BaseDataContainer * l) override {
         if(!l) return;
 
-        m_owner->notify_connection_change();
+        m_owner->notify_disconnection(this);
         m_connectedLinks.erase(l);
 
         m_last_data_change = l;

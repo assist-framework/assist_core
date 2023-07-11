@@ -45,7 +45,7 @@ public:
         if (! canConnect(l)) return;
 
 		m_connectedLinks.insert(l);
-        m_owner->notify_connection_change();
+        m_owner->notify_connection(this);
 //		l->connect(this);
 //		onConnection(l);
 
@@ -56,7 +56,7 @@ public:
 		if(!l) return;
 		if(!isConnected(l)) return;
 
-        m_owner->notify_connection_change();
+        m_owner->notify_disconnection(this);
 		m_connectedLinks.erase(l);
 
         m_last_data_change = l;
