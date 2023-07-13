@@ -33,6 +33,11 @@ void BaseParameter::setOwner(assist::core::ParametricContainer *owner) {
 	m_owner->registerParam(this);
 }
 
+BaseParameter::~BaseParameter() {
+    if (m_owner)
+        m_owner->unregisterParam(this);
+}
+
 
 
 //This buffer is needed for the upcast function but we don't really use it. We just need that it has sufficient size

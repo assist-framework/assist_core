@@ -41,8 +41,6 @@ public:
     , BaseParameter(init)
     , m_internalData(this) {}
 
-    virtual ~Params() {}
-
     const std::string & getName() const { return BaseParameter::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }

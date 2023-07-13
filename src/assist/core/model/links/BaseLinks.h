@@ -63,8 +63,6 @@ public:
     BaseDataLink(const BaseLink::InitLink & init)
     : BaseLink(init) {}
 
-    virtual ~BaseDataLink() = default;
-
     virtual bool isConnected() const = 0;
 
     //test is the link is actually linked to a real data. This is usefull for inout that may be connected to another inout but not yet to a data
@@ -92,10 +90,6 @@ public:
     : BaseDataLink(init) {}
 
     const std::string & getName() const { return m_name; }
-
-    virtual ~BaseDataLinkIn() {
-        m_owner->unregisterInputLink(this);
-    }
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -105,12 +99,6 @@ public:
 
     BaseDataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
-
-//    const std::string & getName() const override { return m_name; }
-
-    virtual ~BaseDataLinkOut() {
-        m_owner->unregisterOutputLink(this);
-    }
 
 };
 

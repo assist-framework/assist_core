@@ -269,6 +269,8 @@ public:
         setOwner(init.m_owner);
     }
 
+    virtual ~BaseParameter();
+
     void setOwner(ParametricContainer * owner) ;
 
     const std::string & getName() const { return m_name; }
@@ -395,8 +397,6 @@ public:
     BaseTDataContainer(const T & v)
     : m_value(v)
     , m_modifications(0) {}
-
-    virtual ~BaseTDataContainer() = default;
 
     inline T & beginEdit() { return m_value; }
 

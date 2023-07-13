@@ -34,6 +34,10 @@ public:
         init.m_owner->registerInputLink(this);
     }
 
+    virtual ~DataLinkIn() {
+        m_owner->unregisterInputLink(this);
+    }
+
     std::string getValueString() const override {
         if (m_link) return m_link->getValueString();
         return "";
@@ -137,6 +141,8 @@ public:
         if (m_link) {
             m_link->delWriter(this);
         }
+
+        m_owner->unregisterOutputLink(this);
     }
 
     bool canConnect(BaseDataContainer * l) {
@@ -226,6 +232,10 @@ public:
     , m_internalData(this)
     , m_disconnectionState(false) {
         init.m_owner->registerInOutputLink(this);
+    }
+
+    virtual ~DataLinkInOut() {
+        m_owner->unregisterInOutputLink(this);
     }
 
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -352,6 +362,10 @@ public:
     , m_internalData(this)
     , m_caster(CanCast::create(typeid(T))) {
         init.m_owner->registerListInput(this);
+    }
+
+    virtual ~DataListInput() {
+        m_owner->unregisterListInput(this);
     }
 
 //    const std::string & getName() const override { return m_name; }
