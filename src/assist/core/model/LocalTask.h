@@ -115,6 +115,11 @@ public:
 
         TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
 
+        //At the end of construction we need to install task that have no requirements
+        virtual ~TaskConstructor() {
+            m_task->checkRequirements();
+        }
+
         template<class P,class... ARGS>
         TaskConstructor addRequirements(ARGS... args){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
@@ -177,6 +182,9 @@ public:
             m_task->m_inputs.push_back(sptr);
             return *this;
         }
+
+        //cast operator to get the task at the end of installation
+        operator LocalTask::SPtr() const { return m_task; }
     };
 
     LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
@@ -297,5 +305,6 @@ private:
 //        m_requirements.push_back(r);
 //    }
 };
+
 
 }

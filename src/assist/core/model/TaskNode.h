@@ -347,12 +347,16 @@ public:
         for (unsigned i=0;i<m_tasks.size();i++) {
             m_tasks[i]->notify_connection(l);
         }
+
+        notify_event(TaskEvent_Connection::create());
     }
 
     void notify_disconnection(BaseLink * l) override {
         for (unsigned i=0;i<m_tasks.size();i++) {
             m_tasks[i]->notify_disconnection(l);
         }
+
+        notify_event(TaskEvent_Disconnection::create());
     }
 
     template<class EVENT>
