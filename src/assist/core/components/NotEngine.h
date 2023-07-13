@@ -30,9 +30,10 @@ public:
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
 	{
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
-		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
-        .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input,&d_output})
+        .addRequirements<TaskRequirement_Connected>({&d_output,&d_input})
+        .addRequirements<TaskRequirement_DataValid>({&d_input,&d_output})
         .addInputs<TaskInput_OnTaskValidation>()
+//        .addInputs<TaskInput_OnDataValidation>({&d_output,&d_input})
         .addInputs<TaskInput_OnModification>({&d_input})
         ;
 
