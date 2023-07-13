@@ -34,9 +34,9 @@ public:
 
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
-        .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input})
-        .addInputs< TaskInput_OnTaskValidation >()
-        .addInputs< TaskInput_OnModification >({&d_input})
+        .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input,&d_output})
+        .addInputs<TaskInput_OnTaskValidation>()
+        .addInputs<TaskInput_OnModification>({&d_input})
         ;
 
 //        installTask("inout", [this](TaskEvent::SPtr){serr <<"INOUT"<< sendl;})
@@ -58,10 +58,14 @@ public:
 	virtual ~NotEngine() = default;
 
     void execute(TaskEvent::SPtr) {
-        std::cout << "TASK NOT ENGINE EXECUTED" << std::endl;
+        std::cout << "TASK NOT ENGINE EXECUTED in:" << d_input.getValue() << " out:" << d_output.getValue() << std::endl;
+
+        std::cout << "NMODIFS in:" << d_input.getNumberOfModification() << " out:" << d_output.getNumberOfModification() << std::endl;
 //        d_output.beginEdit().p_validity.setValue(!d_input.getValue().p_validity.getValue());
 //        d_output.endEdit();
         d_output.setValue(! d_input.getValue());
+
+        std::cout << "END in:" << d_input.getValue() << " out:" << d_output.getValue() << std::endl;
 	}
 
 

@@ -156,6 +156,11 @@ public:
             return *this;
         }
 
+        template<class P>
+        TaskConstructor addInputs(){
+            return addInputs(std::shared_ptr<TaskInputs>(new P()));
+        }
+
         template<class P,class... ARGS>
         TaskConstructor addInputs(ARGS... args){
             return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));

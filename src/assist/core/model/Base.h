@@ -201,8 +201,9 @@ public:
             for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
                 LocalTask::SPtr task = (*it3);
 
-                if (ev->updateRequirements()) task->checkRequirements();
-                else task->execute(ev);
+                if (ev->updateRequirements()) {
+                    task->checkRequirements();
+                } else task->execute(ev);
             }
         }
     }

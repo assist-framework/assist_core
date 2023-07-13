@@ -12,15 +12,16 @@ void LocalTask::checkRequirements() {
         intall_tasks_on_links();
 
         // validation of the task
-        if (!valid)
-            m_owner->notify_event(TaskEvent_TaskInvalidation::create());
-
+        if (!valid) {
+            m_owner->notify_event(TaskEvent_TaskValidation::create());
+        }
     } else {
         unintall_tasks_on_links();
 
         // invalidation of the task
-        if (valid)
-            m_owner->notify_event(TaskEvent_TaskValidation::create());
+        if (valid) {
+            m_owner->notify_event(TaskEvent_TaskInvalidation::create());
+        }
 
     }
 }
