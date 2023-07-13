@@ -34,8 +34,10 @@ private:
     std::set<BaseDataListInput::SPtr > m_links_listinput;
     std::set<Signal::SPtr>  m_links_signal;
 
+
 public:
 
+    typedef std::map<ExecutionKey, std::vector<LocalTask::SPtr> > ExecMap;
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;
 
@@ -171,7 +173,7 @@ public:
 
     const std::set<BaseDataListInput::SPtr> & getDataListInput() const { return m_links_listinput; }
 
-    LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent::SPtr)> f) {
+    LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent *)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
         t->m_exec_id = m_tasks.size();
         m_tasks.push_back(t);
@@ -354,8 +356,82 @@ public:
     }
 
     template<class EVENT>
-    void addTask(LocalTask::SPtr t) {
-        auto & tasks = m_exec_tasks[ExecutionKey::create<EVENT>()];
+    void addRequirementTask(LocalTask::SPtr t) { addTask<EVENT>(t,m_requirement_tasks); }
+
+    template<class EVENT>
+    void delRequirementTask(LocalTask::SPtr t) { delTask<EVENT>(t,m_requirement_tasks); }
+
+    template<class EVENT>
+    void addInputTask(LocalTask::SPtr t) { addTask<EVENT>(t,m_input_tasks); }
+
+    template<class EVENT>
+    void delInputTask(LocalTask::SPtr t) { delTask<EVENT>(t,m_input_tasks); }
+
+    void notify_event(TaskEvent::SPtr ev) const {
+        notify_requirement_event(ev);
+        notify_input_event(ev);
+    }
+
+    const ExecMap & getInputTasks() {
+        return m_input_tasks;
+    }
+
+    const ExecMap & getRequirementTasks() {
+        return m_requirement_tasks;
+    }
+
+protected:
+    std::stringstream stream;
+    InternalDataContainer m_internalData;
+    std::vector<LocalTask::SPtr> m_tasks;
+
+    inline void notify_requirement_event(TaskEvent::SPtr ev) const {
+        auto it = m_requirement_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+        if (it == m_requirement_tasks.cend()) return;
+
+        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+            (*it2)->checkRequirements();
+        }
+    }
+
+    inline void notify_input_event(TaskEvent::SPtr ev) const {
+        auto it = m_input_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+        if (it == m_input_tasks.cend()) return;
+
+        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+            (*it2)->execute(ev.get());
+        }
+    }
+
+    ExecMap m_input_tasks; //event linstening for input of tasks
+    ExecMap m_requirement_tasks; //event linstening for checking requirements of tasks
+
+private:
+    template<class T>
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return typename std::weak_ptr<T>();
+    }
+
+    static void ReleaseLinkDestroy(BaseLink*) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+    }
+
+    inline void clearLinkFromTasks(BaseLink * l) {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            m_tasks[i]->clearLinkFromTasks(l);
+        }
+    }
+
+    template<class EVENT>
+    inline void addTask(LocalTask::SPtr t, ExecMap & task_map) {
+        auto & tasks = task_map[ExecutionKey::create<EVENT>()];
 
         //add the task in the correct order
         unsigned pos_id = 0;
@@ -380,10 +456,10 @@ public:
     }
 
     template<class EVENT>
-    void delTask(LocalTask::SPtr t) {
+    inline void delTask(LocalTask::SPtr t, ExecMap & task_map) {
         //find the event
-        auto it2 = m_exec_tasks.find(ExecutionKey::create<EVENT>());
-        if (it2==m_exec_tasks.cend()) return;
+        auto it2 = task_map.find(ExecutionKey::create<EVENT>());
+        if (it2==task_map.cend()) return;
 
         //remove the task sptr
         auto & tasks = it2->second;
@@ -395,50 +471,7 @@ public:
 
         //clear event
         if (it2->second.empty())
-            m_exec_tasks.erase(it2);
-    }
-
-    void notify_event(TaskEvent::SPtr ev) const {
-        auto it = m_exec_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
-        if (it == m_exec_tasks.cend()) return;
-
-        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-            LocalTask::SPtr task = (*it2);
-            task->execute(ev);
-        }
-    }
-
-    const std::map<ExecutionKey, std::vector<LocalTask::SPtr> > & getExecTasks() {
-        return m_exec_tasks;
-    }
-
-protected:
-    std::stringstream stream;
-    InternalDataContainer m_internalData;
-    std::vector<LocalTask::SPtr> m_tasks;
-    std::map<ExecutionKey, std::vector<LocalTask::SPtr> > m_exec_tasks;
-
-private:
-    template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return typename std::weak_ptr<T>();
-    }
-
-    static void ReleaseLinkDestroy(BaseLink*) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-    }
-
-    inline void clearLinkFromTasks(BaseLink * l) {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->clearLinkFromTasks(l);
-        }
+            task_map.erase(it2);
     }
 };
 

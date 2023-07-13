@@ -69,7 +69,7 @@ public:
         if (it == m_links.cend()) return;
         if (! (*it)->getLinked()) return;
 
-        (*it)->getLinked()->addTask<TaskEvent_DataValidation>(l,getTask());
+        (*it)->getLinked()->addRequirementTask<TaskEvent_DataValidation>(l,getTask());
     }
 
     void notify_disconnection(BaseLink * l) override {
@@ -77,7 +77,7 @@ public:
         if (it == m_links.cend()) return;
         if (! (*it)->getLinked()) return;
 
-        (*it)->getLinked()->delTask<TaskEvent_DataValidation>(l,getTask());
+        (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,getTask());
     }
 
     bool canExecute() override {
@@ -264,13 +264,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->addTask<TaskEvent_TaskValidation>(task);
+        task->getOwner()->addInputTask<TaskEvent_TaskValidation>(task);
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->delTask<TaskEvent_TaskValidation>(task);
+        task->getOwner()->delInputTask<TaskEvent_TaskValidation>(task);
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
@@ -322,7 +322,7 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->addTask<TaskEvent_Modification>(data,task);
+                data->getLinked()->addInputTask<TaskEvent_Modification>(data,task);
             }
         }
     }
@@ -334,7 +334,7 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->delTask<TaskEvent_Modification>(data,task);
+                data->getLinked()->delInputTask<TaskEvent_Modification>(data,task);
             }
         }
     }

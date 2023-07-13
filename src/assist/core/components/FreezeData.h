@@ -24,7 +24,7 @@ public:
         .template addInputs<core::TaskInput_OnModification >({&d_scheduler});
     }
 
-    virtual void execute(TaskEvent::SPtr){
+    virtual void execute(TaskEvent *){
         d_freezeData.setValue(d_inputDataToFreeze.getValue());
     }
 

@@ -22,7 +22,7 @@ public:
         .addInputs<TaskInput_OnModification>({&d_texfile});
     }
 
-    void execute(TaskEvent::SPtr) {
+    void execute(TaskEvent *) {
         d_string.beginEdit() = d_texfile.getValue().getText();
         d_string.endEdit();
 	}

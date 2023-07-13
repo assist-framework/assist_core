@@ -15,14 +15,15 @@
 #include <unordered_set>
 #include <list>
 
-#include <assist/core/model/TaskEvent.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/model/TaskEvent.h>
 
 namespace assist::core {
 
 class TaskNode;
 class LocalTask;
+class BaseLink;
 
 //Small structure to trigger task on events
 struct ExecutionKey {
@@ -178,7 +179,7 @@ public:
         }
     };
 
-    LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent::SPtr)> c)
+    LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
     : m_owner(tn)
     , m_sub_task_name(name)
     , m_task_function(c)
@@ -210,7 +211,7 @@ public:
 
     void checkRequirements();
 
-    inline void execute(TaskEvent::SPtr ev) {
+    inline void execute(TaskEvent * ev) {
         if (isConditionMet())
             m_task_function(ev);
     }
@@ -254,7 +255,7 @@ public:
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
-    std::function<void(TaskEvent::SPtr)> m_task_function;
+    std::function<void(TaskEvent *)>     m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;
     std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;

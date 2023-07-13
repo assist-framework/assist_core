@@ -2,6 +2,7 @@
 
 #include <memory>
 
+
 namespace assist::core {
 
 class BaseLink;
@@ -13,8 +14,6 @@ public:
 
     virtual const std::type_info & getTypeInfo() { return typeid(*this); }
 
-    virtual bool updateRequirements() = 0;
-
 };
 
 class TaskEvent_Connection : public TaskEvent {
@@ -23,8 +22,6 @@ public:
     TaskEvent_Connection() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_Connection()); }
-
-    bool updateRequirements() override { return true; }
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
@@ -32,8 +29,6 @@ public:
     TaskEvent_Disconnection() = default;
 
     static inline SPtr create() { return SPtr(new TaskEvent_Disconnection()); }
-
-    bool updateRequirements() override { return true; }
 };
 
 class BaseDataContainer;
@@ -47,8 +42,6 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
-    bool updateRequirements() override { return false; }
-
 private:
     BaseDataContainer * m_data;
 };
@@ -59,8 +52,6 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_TaskInvalidation()); }
 
-    bool updateRequirements() override { return false; }
-
 };
 
 class TaskEvent_TaskValidation : public TaskEvent {
@@ -69,7 +60,6 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_TaskValidation()); }
 
-    bool updateRequirements() override { return false; }
 };
 
 class TaskEvent_DataValidation : public TaskEvent {
@@ -78,7 +68,6 @@ public:
 
     static inline SPtr create() { return SPtr(new TaskEvent_DataValidation()); }
 
-    bool updateRequirements() override { return true; }
 };
 
 }

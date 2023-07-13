@@ -28,10 +28,7 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
-//    , d_inout(initLink(&d_inout, "inout", "Number of ms ellapsed between updates"))
 	{
-//		d_output.addOption(LinkOption::REQUIRED);
-
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
 		.addRequirements<TaskRequirement_Connected>(std::list<BaseLink*>{&d_output,&d_input})
         .addRequirements<TaskRequirement_DataValid>(std::list<BaseLink*>{&d_input,&d_output})
@@ -57,7 +54,7 @@ public:
 
 	virtual ~NotEngine() = default;
 
-    void execute(TaskEvent::SPtr) {
+    void execute(TaskEvent *) {
         std::cout << "TASK NOT ENGINE EXECUTED in:" << d_input.getValue() << " out:" << d_output.getValue() << std::endl;
 
         std::cout << "NMODIFS in:" << d_input.getNumberOfModification() << " out:" << d_output.getNumberOfModification() << std::endl;
