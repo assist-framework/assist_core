@@ -367,19 +367,17 @@ class DataEvent_Validity {
 public:
     DataEvent_Validity(const BaseDataContainer * owner) : m_owner(owner) {}
 
-    //default function for validity test
-    template<class T>
-    friend inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
-        return dv.m_owner->getNumberOfModification() >= 1;
-    }
-
-    const BaseDataContainer * getOwner() { return m_owner; }
+    inline const BaseDataContainer * getOwner() const { return m_owner; }
 
 private:
     const BaseDataContainer * m_owner;
 };
 
-
+//default function for validity test
+template<class T>
+inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
+    return dv.getOwner()->getNumberOfModification() >= 1;
+}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -413,9 +411,10 @@ public:
         bool last_valid = m_valid;
         m_valid = DataEvent_Validity(this) << m_value;
 
-        if(m_valid != last_valid) {
+        if (last_valid && !m_valid)
+            notify_event(TaskEvent_DataInvalidation::create());
+        else if(!last_valid && m_valid)
             notify_event(TaskEvent_DataValidation::create());
-        }
 
         notify_event(TaskEvent_Modification::create(this));
     }

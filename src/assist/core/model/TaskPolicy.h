@@ -202,27 +202,60 @@ private:
 
 
 //////This task policy will execute as soon as all required connection are
-//template<class... T>
-//class TaskInput_OnEvent : public TaskInputs {
-//public:
+template<class T>
+class TaskInput_OnEvent : public TaskInputs {
+public:
 
-//	TaskInput_OnEvent(const std::list<BaseLink*>& inputs) : TaskInputs(inputs) {}
+    TaskInput_OnEvent(const std::list<BaseLink*>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            BaseLink * l = *it;
+            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
+                m_inputs_data_link.insert(data);
+            }
+        }
+    }
 
+    void install() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
 
-//    virtual bool canExecute(TaskEvent::SPtr& ev,const BaseLink * l ) override
-//	{
-////		if(!testEventType<T...>(ev))
-////			return false;
+        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            BaseDataLink * data = *it;
+            if (data->getLinked()) {
+                data->getLinked()->addInputTask<T>(data,task);
+            }
+        }
+    }
 
-////		for(auto link : m_inputs)
-////		{
-////			if(link == l)
-////				return true;
-////		}
-////		return false;
-//        return true;
-//	}
-//};
+    void uninstall() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            BaseDataLink * data = *it;
+            if (data->getLinked()) {
+                data->getLinked()->delInputTask<T>(data,task);
+            }
+        }
+    }
+
+    void clearLinkFromTasks(BaseLink* l) override {
+        auto it = m_inputs_data_link.find((BaseDataLink*) l);
+        if (it == m_inputs_data_link.cend()) return;
+
+        if ((*it)->getLinked()) {
+            LocalTask::SPtr task = getTask();
+            if (!task) return;
+            (*it)->getLinked()->delInputTask<T>(*it,task);
+        }
+
+        m_inputs_data_link.erase(it);
+    }
+
+protected:
+//    std::list<BaseLink*> m_inputs_generic;
+    std::set<BaseDataLink*> m_inputs_data_link;
+};
 
 
 ////This task policy will execute as soon as all required connection are
@@ -307,232 +340,11 @@ public:
 };
 
 
-class TaskInput_OnModification : public TaskInputs {
-public:
-
-    TaskInput_OnModification(const std::list<BaseLink*>& inputs) {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            BaseLink * l = *it;
-            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
-                m_inputs_data_link.insert(data);
-            }
-        }
-    }
-
-    void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->addInputTask<TaskEvent_Modification>(data,task);
-            }
-        }
-    }
-
-    void uninstall() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->delInputTask<TaskEvent_Modification>(data,task);
-            }
-        }
-    }
-
-    void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((BaseDataLink*) l);
-        if (it == m_inputs_data_link.cend()) return;
-
-        if ((*it)->getLinked()) {
-            LocalTask::SPtr task = getTask();
-            if (!task) return;
-            (*it)->getLinked()->delInputTask<TaskEvent_Modification>(*it,task);
-        }
-
-        m_inputs_data_link.erase(it);
-    }
-
-protected:
-//    std::list<BaseLink*> m_inputs_generic;
-    std::set<BaseDataLink*> m_inputs_data_link;
-};
-
-
-class TaskInput_OnDataValidation : public TaskInputs {
-public:
-
-    TaskInput_OnDataValidation(const std::list<BaseLink*>& inputs)
-    {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            BaseLink * l = *it;
-            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
-                m_inputs_data_link.insert(data);
-            }
-        }
-    }
-
-//    virtual bool canExecute(TaskEvent::SPtr& ev,const BaseLink * l ) override
-//    {
-////        if(std::find(m_inputs.cbegin(),m_inputs.cend(),l) != m_inputs.cend())
-////            return testEventType<TaskEvent_DataValidation>(ev);
-////        else
-////            return false;
-//        return true;
-//    }
-
-    void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->addInputTask<TaskEvent_DataValidation>(data,task);
-            }
-        }
-    }
-
-    void uninstall() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->delInputTask<TaskEvent_DataValidation>(data,task);
-            }
-        }
-    }
-
-    void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((BaseDataLink*) l);
-        if (it == m_inputs_data_link.cend()) return;
-
-        if ((*it)->getLinked()) {
-            LocalTask::SPtr task = getTask();
-            if (!task) return;
-            (*it)->getLinked()->delInputTask<TaskEvent_DataValidation>(*it,task);
-        }
-
-        m_inputs_data_link.erase(it);
-    }
-
-protected:
-//    std::list<BaseLink*> m_inputs_generic;
-    std::set<BaseDataLink*> m_inputs_data_link;
-};
-
-class TaskInput_OnConnection : public TaskInputs {
-public:
-
-    TaskInput_OnConnection(const std::list<BaseLink*>& inputs) {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            BaseLink * l = *it;
-            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
-                m_inputs_data_link.insert(data);
-            }
-        }
-    }
-
-    void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->addInputTask<TaskEvent_Connection>(data,task);
-            }
-        }
-    }
-
-    void uninstall() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->delInputTask<TaskEvent_Connection>(data,task);
-            }
-        }
-    }
-
-    void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((BaseDataLink*) l);
-        if (it == m_inputs_data_link.cend()) return;
-
-        if ((*it)->getLinked()) {
-            LocalTask::SPtr task = getTask();
-            if (!task) return;
-            (*it)->getLinked()->delInputTask<TaskEvent_Connection>(*it,task);
-        }
-
-        m_inputs_data_link.erase(it);
-    }
-
-protected:
-//    std::list<BaseLink*> m_inputs_generic;
-    std::set<BaseDataLink*> m_inputs_data_link;
-};
-
-class TaskInput_OnDisconnection : public TaskInputs {
-public:
-
-    TaskInput_OnDisconnection(const std::list<BaseLink*>& inputs) {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            BaseLink * l = *it;
-            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
-                m_inputs_data_link.insert(data);
-            }
-        }
-    }
-
-    void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->addInputTask<TaskEvent_Disconnection>(data,task);
-            }
-        }
-    }
-
-    void uninstall() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->delInputTask<TaskEvent_Disconnection>(data,task);
-            }
-        }
-    }
-
-    void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((BaseDataLink*) l);
-        if (it == m_inputs_data_link.cend()) return;
-
-        if ((*it)->getLinked()) {
-            LocalTask::SPtr task = getTask();
-            if (!task) return;
-            (*it)->getLinked()->delInputTask<TaskEvent_Disconnection>(*it,task);
-        }
-
-        m_inputs_data_link.erase(it);
-    }
-
-protected:
-//    std::list<BaseLink*> m_inputs_generic;
-    std::set<BaseDataLink*> m_inputs_data_link;
-};
+typedef TaskInput_OnEvent<TaskEvent_Modification> TaskInput_OnModification;
+typedef TaskInput_OnEvent<TaskEvent_DataValidation> TaskInput_OnDataValidation;
+typedef TaskInput_OnEvent<TaskEvent_DataInvalidation> TaskInput_OnDataInValidation;
+typedef TaskInput_OnEvent<TaskEvent_Connection> TaskInput_OnConnection;
+typedef TaskInput_OnEvent<TaskEvent_Disconnection> TaskInput_OnDisconnection;
 
 //class TaskInput_OnDataInvalidation : public TaskInputs {
 //public:
