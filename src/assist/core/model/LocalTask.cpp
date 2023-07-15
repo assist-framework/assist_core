@@ -3,27 +3,8 @@
 
 namespace assist::core {
 
-void LocalTask::checkRequirements() {
-    bool valid = isValid();
-
-    updateValidity();
-
-    if (isValid()) {
-        intall_tasks_on_links();
-
-        // validation of the task
-        if (!valid) {
-            m_owner->notify_event(TaskEvent_TaskValidation::create());
-        }
-    } else {
-        unintall_tasks_on_links();
-
-        // invalidation of the task
-        if (valid) {
-            m_owner->notify_event(TaskEvent_TaskInvalidation::create());
-        }
-
-    }
+void LocalTask::notifyOwner(const TaskEvent::SPtr &ev) {
+    m_owner->notify_event(ev);
 }
 
 }

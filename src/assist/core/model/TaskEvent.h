@@ -14,21 +14,37 @@ public:
 
     virtual const std::type_info & getTypeInfo() { return typeid(*this); }
 
+    template<class EVENT>
+    inline EVENT * as() { return (EVENT*) this; }
+
+    template<class EVENT>
+    inline bool is() { return getTypeInfo() == typeid(EVENT); }
+
 };
 
 class TaskEvent_Connection : public TaskEvent {
 public:
 
-    TaskEvent_Connection() = default;
+    TaskEvent_Connection(BaseLink * l) : m_link(l) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_Connection()); }
+    static inline SPtr create(BaseLink * l) { return SPtr(new TaskEvent_Connection(l)); }
+
+    BaseLink * getLink() { return m_link; }
+
+private:
+    BaseLink * m_link;
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
 public:
-    TaskEvent_Disconnection() = default;
+    TaskEvent_Disconnection(BaseLink * l) : m_link(l) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_Disconnection()); }
+    static inline SPtr create(BaseLink * l) { return SPtr(new TaskEvent_Disconnection(l)); }
+
+    BaseLink * getLink() { return m_link; }
+
+private:
+    BaseLink * m_link;
 };
 
 class BaseDataContainer;

@@ -27,19 +27,31 @@ public:
             BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
             if (link) {
                 m_links.insert(link);
-                if (! link->isConnected()) m_to_connect.insert(link);
+                if (! link->isConnected())
+                    m_to_connect.insert(link);
             }
         }
     }
 
-    void notify_connection(BaseLink * l) override {
-        m_to_connect.erase((BaseDataLink*) l);
+    void notifyEvent(TaskEvent * ev) override {
+        if (ev->is<TaskEvent_Connection>()) {
+            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+            m_to_connect.erase((BaseDataLink*) link);
+        } else if (ev->is<TaskEvent_Disconnection>()) {
+            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+            auto it = m_links.find((BaseDataLink*) link);
+            if (it==m_links.cend()) return;
+            m_to_connect.insert(*it);
+        }
     }
 
-    void notify_disconnection(BaseLink * l) override {
-        auto it = m_links.find((BaseDataLink*) l);
-        if (it==m_links.cend()) return;
-        m_to_connect.insert(*it);
+    void install() override {
+        TaskNode * owner = getTask()->getOwner();
+
+        owner->addRequirementTask<TaskEvent_Connection>(this);
+        owner->addRequirementTask<TaskEvent_Disconnection>(this);
+
+
     }
 
     bool canExecute() override {
@@ -70,21 +82,38 @@ public:
         }
     }
 
-    void notify_connection(BaseLink * l) override {
-        auto it = m_links.find((BaseDataLink*)l);
-        if (it == m_links.cend()) return;
-        if (! (*it)->getLinked()) return;
-
-        (*it)->getLinked()->addRequirementTask<TaskEvent_DataValidation>(l,getTask());
+    void notifyEvent(TaskEvent * l) override {
+//        if (ev->is<TaskEvent_Connection>()) {
+//            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+//            m_to_connect.erase((BaseDataLink*) link);
+//        } else if (ev->is<TaskEvent_Disconnection>()) {
+//            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+//            auto it = m_links.find((BaseDataLink*) link);
+//            if (it==m_links.cend()) return;
+//            m_to_connect.insert(*it);
+//        }
     }
 
-    void notify_disconnection(BaseLink * l) override {
-        auto it = m_links.find((BaseDataLink*)l);
-        if (it == m_links.cend()) return;
-        if (! (*it)->getLinked()) return;
-
-        (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,getTask());
+    void install() override {
+//        getTask()->getOwner()->addRequirementTask<TaskEvent_Connection>(getTask());
+//        getTask()->getOwner()->addRequirementTask<TaskEvent_Disconnection>(getTask());
     }
+
+//    void notifyEvent(BaseLink * l) override {
+//        auto it = m_links.find((BaseDataLink*)l);
+//        if (it == m_links.cend()) return;
+//        if (! (*it)->getLinked()) return;
+
+//        (*it)->getLinked()->addRequirementTask<TaskEvent_DataValidation>(l,getTask());
+//    }
+
+//    void notify_disconnection(BaseLink * l) override {
+//        auto it = m_links.find((BaseDataLink*)l);
+//        if (it == m_links.cend()) return;
+//        if (! (*it)->getLinked()) return;
+
+//        (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,getTask());
+//    }
 
     bool canExecute() override {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
@@ -100,7 +129,7 @@ public:
         if (it==m_links.cend()) return;
 
         if ((*it)->getLinked())
-            (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,getTask());
+            (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,this);
 
         m_links.erase(it);
     }
@@ -222,7 +251,7 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->addInputTask<T>(data,task);
+                data->getLinked()->addInputTask<T>(data,this);
             }
         }
     }
@@ -234,7 +263,7 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->delInputTask<T>(data,task);
+                data->getLinked()->delInputTask<T>(data,this);
             }
         }
     }
@@ -246,7 +275,7 @@ public:
         if ((*it)->getLinked()) {
             LocalTask::SPtr task = getTask();
             if (!task) return;
-            (*it)->getLinked()->delInputTask<T>(*it,task);
+            (*it)->getLinked()->delInputTask<T>(*it,this);
         }
 
         m_inputs_data_link.erase(it);
@@ -309,13 +338,14 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->addInputTask<TaskEvent_TaskValidation>(task);
+
+        task->getOwner()->addInputTask<TaskEvent_TaskValidation>(this);
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->delInputTask<TaskEvent_TaskValidation>(task);
+        task->getOwner()->delInputTask<TaskEvent_TaskValidation>(this);
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -327,13 +357,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->addInputTask<TaskEvent_TaskInvalidation>(task);
+        task->getOwner()->addInputTask<TaskEvent_TaskInvalidation>(this);
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->delInputTask<TaskEvent_TaskInvalidation>(task);
+        task->getOwner()->delInputTask<TaskEvent_TaskInvalidation>(this);
     }
 
     void clearLinkFromTasks(BaseLink*) override {}

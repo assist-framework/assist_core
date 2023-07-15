@@ -3,23 +3,25 @@
 
 namespace assist::core {
 
-//BaseNode::WPtr BaseNode::duplicateToContext(const std::list<std::string>& omit) const
-//{
-//    core::BaseObjectDescription currObject;
-//    currObject.className = getClassName();
-//    currObject.templateName = getTemplateName();
-//    for(auto param : getParams())
-//        if((param->getName()!=std::string("name")) && (std::find(omit.begin(),omit.end(),param->getName()) == omit.end()))
-//            currObject.setAttribute(param->getName(),param->getValueString());
+void BaseDataContainer::notify_input_event(const TaskEvent::SPtr & ev) const {
+    auto it = m_input_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+    if (it == m_input_tasks.cend()) return;
 
-//    return Context::getRootContext()->createObject(&currObject);
-//}
+    for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+        BaseLink * link = it2->first;
+        link->getOwner()->notify_input(link,ev.get());
+    }
+}
 
-//BaseNode::WPtr BaseNode::duplicateToContext() const
-//{
-//    std::list<std::string> empty;
-//    return duplicateToContext(empty);
-//}
+void BaseDataContainer::notify_requirement_event(const TaskEvent::SPtr & ev) const {
+    auto it = m_requirement_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
+    if (it == m_requirement_tasks.cend()) return;
+
+    for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+        BaseLink * link = it2->first;
+        link->getOwner()->notify_requirement(link,ev.get());
+    }
+}
 
 void BaseParameter::setOwner(assist::core::ParametricContainer *owner) {
 	if(owner == NULL)

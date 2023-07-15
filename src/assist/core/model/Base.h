@@ -52,8 +52,9 @@ class BaseDataContainer;
 class BaseDataListInput;
 
 class BaseLinkContainer  {
-public:
+    friend class BaseDataContainer;
 
+public:
     virtual const std::string & getName() const = 0;
 
 //    virtual void notify_link(TaskEvent::UPtr& , const BaseLink * ) = 0;
@@ -87,6 +88,11 @@ public:
     virtual void notify_connection(BaseLink *) = 0;
 
     virtual void notify_disconnection(BaseLink *) = 0;
+
+private://only accessible from datacontainer or the node itself
+    virtual void notify_input(void * key, TaskEvent * ev) const = 0;
+
+    virtual void notify_requirement(void * key, TaskEvent * ev) const = 0;
 };
 
 class CanCast {
@@ -106,10 +112,11 @@ class BaseDataContainer : public virtual Base, public virtual InternalDataOwner 
     friend class LocalTask;
 
 protected:
-    typedef std::map<ExecutionKey, std::map<BaseLink*, std::vector<LocalTask::SPtr> > > ExecMap;
+    typedef std::map<ExecutionKey, std::map<BaseLink*, std::set<TaskInputs*> > > ExecInputMap;
+    typedef std::map<ExecutionKey, std::map<BaseLink*, std::set<TaskRequirements*> > > ExecRequirementMap;
 
-    ExecMap m_input_tasks;
-    ExecMap m_requirement_tasks;
+    ExecInputMap m_input_tasks;
+    ExecRequirementMap m_requirement_tasks;
 
 public:
     typedef std::shared_ptr<BaseDataContainer> SPtr;
@@ -140,23 +147,69 @@ public:
 
     virtual const BaseDataContainer*  getData() const { return this; }
 
-    const ExecMap & getInputTasks() { return m_input_tasks; }
+    const ExecInputMap & getInputTasks() { return m_input_tasks; }
 
-    const ExecMap & getRequirementTasks() { return m_requirement_tasks; }
-
-    template<class EVENT>
-    void addRequirementTask(BaseLink * l, LocalTask::SPtr t) { addTask<EVENT>(l,t,m_requirement_tasks); }
+    const ExecRequirementMap & getRequirementTasks() { return m_requirement_tasks; }
 
     template<class EVENT>
-    void delRequirementTask(BaseLink * l, LocalTask::SPtr t) { delTask<EVENT>(l,t,m_requirement_tasks); }
+    void addRequirementTask(BaseLink * l, TaskRequirements * r) {
+        ExecutionKey key = ExecutionKey::create<EVENT>();
+        m_requirement_tasks[key][l].insert(r);
+    }
 
     template<class EVENT>
-    void addInputTask(BaseLink * l, LocalTask::SPtr t) { addTask<EVENT>(l,t,m_input_tasks); }
+    void delRequirementTask(BaseLink * l, TaskRequirements * r) {
+        ExecutionKey key = ExecutionKey::create<EVENT>();
+        auto it = m_requirement_tasks.find(key);
+        if (it==m_requirement_tasks.cend()) return;
+
+        auto it2 = it->second.find(l);
+        if (it2==it->second.cend()) return;
+
+        auto it3=it2->second.find(r);
+        if (it3==it2->second.cend()) return;
+
+        it2->second.erase(it3);//delete the requirement (used as shared pointer ie.e )
+
+        if (it2->second.empty()) {//if the set os requirement on this link is empty ==> delete link
+            it->second.erase(it2);
+
+            if (it->second.empty()) { // if the set of link on the event is empty =+> delete event
+                m_requirement_tasks.erase(it);
+            }
+        }
+    }
 
     template<class EVENT>
-    void delInputTask(BaseLink * l, LocalTask::SPtr t) { delTask<EVENT>(l,t,m_input_tasks); }
+    void addInputTask(BaseLink * l, TaskInputs * i) {
+        ExecutionKey key = ExecutionKey::create<EVENT>();
+        m_input_tasks[key][l].insert(i);
+    }
 
-    void notify_event(TaskEvent::SPtr ev) const {
+    template<class EVENT>
+    void delInputTask(BaseLink * l, TaskInputs * i) {
+        ExecutionKey key = ExecutionKey::create<EVENT>();
+        auto it = m_input_tasks.find(key);
+        if (it==m_input_tasks.cend()) return;
+
+        auto it2 = it->second.find(l);
+        if (it2==it->second.cend()) return;
+
+        auto it3=it2->second.find(i);
+        if (it3==it2->second.cend()) return;
+
+        it2->second.erase(it3);//delete the requirement (used as shared pointer ie.e )
+
+        if (it2->second.empty()) {//if the set os requirement on this link is empty ==> delete link
+            it->second.erase(it2);
+
+            if (it->second.empty()) { // if the set of link on the event is empty =+> delete event
+                m_input_tasks.erase(it);
+            }
+        }
+    }
+
+    void notify_event(const TaskEvent::SPtr & ev) const {
         notify_requirement_event(ev);
         notify_input_event(ev);
     }
@@ -164,81 +217,9 @@ public:
 protected:
     bool m_valid;
 
-    void notify_input_event(TaskEvent::SPtr ev) const {
-        auto it = m_input_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
-        if (it == m_input_tasks.cend()) return;
+    void notify_input_event(const TaskEvent::SPtr &ev) const;
 
-        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-            for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
-                (*it3)->execute(ev.get());
-            }
-        }
-    }
-
-    void notify_requirement_event(TaskEvent::SPtr ev) const {
-        auto it = m_requirement_tasks.find(ExecutionKey::create(ev->getTypeInfo()));
-        if (it == m_requirement_tasks.cend()) return;
-
-        for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-            for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
-                (*it3)->checkRequirements();
-            }
-        }
-    }
-
-
-    template<class EVENT>
-    inline void addTask(BaseLink * l, LocalTask::SPtr t,ExecMap & exec_map) {
-        auto & tasks = exec_map[ExecutionKey::create<EVENT>()][l];
-
-        //add the task in the correct order
-        unsigned pos_id = 0;
-        //search for the if where to put the task
-        while (pos_id<tasks.size()) {
-            if (tasks[pos_id]->getExecId() > t->getExecId())
-                break;
-            pos_id++;
-        }
-
-        //reserve space for task
-        tasks.push_back(NULL);
-
-        //shift all tasks right in the vector
-        //note that this loop is not executed if the task is the last one
-        for (unsigned i=tasks.size()-1;i>pos_id;i--) {
-            tasks[i]=tasks[i-1];
-        }
-
-        //add the task at the correct location
-        tasks[pos_id] = t;
-    }
-
-    template<class EVENT>
-    inline void delTask(BaseLink * l, LocalTask::SPtr t,ExecMap & exec_map) {
-        //find the event
-        auto it = exec_map.find(ExecutionKey::create<EVENT>());
-        if (it==exec_map.cend()) return;
-
-        //find the link for this event
-        auto it2=it->second.find(l);
-        if (it2==it->second.cend()) return;
-
-        //remove the task sptr
-        auto & tasks = it2->second;
-        for (int i=tasks.size()-1;i>=0;i--) {
-            if (tasks[i] == t) {
-                tasks.erase(tasks.cbegin()+i);
-            }
-        }
-
-        //clear link if task is empty
-        if (tasks.empty())
-            it->second.erase(it2);
-
-        //clear event is no links
-        if (it->second.empty())
-            exec_map.erase(it);
-    }
+    void notify_requirement_event(const TaskEvent::SPtr &ev) const;
 };
 
 /// Base class to access internal parameter of a node

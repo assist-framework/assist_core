@@ -74,9 +74,9 @@ public:
 
     virtual bool canExecute() = 0;
 
-    virtual void notify_connection(BaseLink *) = 0;
+    virtual void install() = 0;
 
-    virtual void notify_disconnection(BaseLink *) = 0;
+    virtual void notifyEvent(TaskEvent *) = 0;
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
@@ -117,37 +117,38 @@ public:
 
         //At the end of construction we need to install task that have no requirements
         virtual ~TaskConstructor() {
-            m_task->checkRequirements();
+            m_task->updateValidity();
         }
 
         template<class P,class... ARGS>
-        TaskConstructor addRequirements(ARGS... args){
+        TaskConstructor & addRequirements(ARGS... args){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
         }
 
         template<class P>
-        TaskConstructor addRequirements(){
+        TaskConstructor & addRequirements(){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P()));
         }
 
         template<class P>
-        TaskConstructor addRequirements(const std::list<BaseLink*> & list){
+        TaskConstructor & addRequirements(const std::list<BaseLink*> & list){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
         }
 
-        TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr){
+        TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr){
             sptr->m_task = m_task;
+            sptr->install();
             m_task->m_requirements.push_back(sptr);
             return *this;
         }
 
         template<class P,class... ARGS>
-        TaskConstructor addCondition(ARGS... args){
+        TaskConstructor & addCondition(ARGS... args){
             return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
         }
 
         template<class P>
-        TaskConstructor addCondition(){
+        TaskConstructor & addCondition(){
             return addCondition(std::shared_ptr<TaskCondition>(new P()));
         }
 
@@ -156,28 +157,28 @@ public:
             return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
         }
 
-        TaskConstructor addCondition(std::shared_ptr<TaskCondition> sptr){
+        TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
             sptr->m_task = m_task;
             m_task->m_conditions.push_back(sptr);
             return *this;
         }
 
         template<class P>
-        TaskConstructor addInputs(){
+        TaskConstructor & addInputs(){
             return addInputs(std::shared_ptr<TaskInputs>(new P()));
         }
 
         template<class P,class... ARGS>
-        TaskConstructor addInputs(ARGS... args){
+        TaskConstructor & addInputs(ARGS... args){
             return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));
         }
 
         template<class P>
-        TaskConstructor addInputs(const std::list<BaseLink*> & list){
+        TaskConstructor & addInputs(const std::list<BaseLink*> & list){
             return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
         }
 
-        TaskConstructor addInputs(std::shared_ptr<TaskInputs> sptr){
+        TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
             sptr->m_task = m_task;
             m_task->m_inputs.push_back(sptr);
             return *this;
@@ -217,7 +218,14 @@ public:
         return true;
     }
 
-    void checkRequirements();
+    void checkRequirements(TaskEvent *ev) {
+        //notify all the requirement of the current event
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            m_requirements[i]->notifyEvent(ev);
+        }
+
+        updateValidity();
+    }
 
     inline void execute(TaskEvent * ev) {
         if (isConditionMet())
@@ -230,21 +238,21 @@ public:
         unintall_tasks_on_links();
     }
 
-    inline void notify_connection(BaseLink * l) {
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            m_requirements[i]->notify_connection(l);
-        }
+//    inline void notify_connection(BaseLink * l) {
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notify_connection(l);
+//        }
 
-        checkRequirements();
-    }
+//        checkRequirements();
+//    }
 
-    inline void notify_disconnection(BaseLink * l) {
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            m_requirements[i]->notify_disconnection(l);
-        }
+//    inline void notify_disconnection(BaseLink * l) {
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notify_disconnection(l);
+//        }
 
-        checkRequirements();
-    }
+//        checkRequirements();
+//    }
 
     void clearLinkFromTasks(BaseLink* l) {
         for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
@@ -273,7 +281,7 @@ private:
 
     bool isValid() { return m_valid; }
 
-    inline void updateValidity() {
+    inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
             if (! m_requirements[i]->canExecute()) {
                 m_valid = false;
@@ -283,6 +291,28 @@ private:
 
         m_valid = true;
         return;
+    }
+
+    inline void updateValidity() {
+        bool valid = isValid();
+
+        checkValidity();
+
+        if (isValid()) {
+            intall_tasks_on_links();
+
+            // validation of the task
+            if (!valid) {
+                notifyOwner(TaskEvent_TaskValidation::create());
+            }
+        } else {
+            unintall_tasks_on_links();
+
+            // invalidation of the task
+            if (valid) {
+                notifyOwner(TaskEvent_TaskInvalidation::create());
+            }
+        }
     }
 
     inline void intall_tasks_on_links() {
@@ -297,13 +327,8 @@ private:
         }
     }
 
-//    inline void install_requirement(TaskRequirements::SPtr r) {
-//        auto This = m_wptr_on_this.lock();
-//        if (! This) return;
+    void notifyOwner(const TaskEvent::SPtr & ev);
 
-//        r->install(This);
-//        m_requirements.push_back(r);
-//    }
 };
 
 
