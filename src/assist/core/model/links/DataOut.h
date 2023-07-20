@@ -80,8 +80,10 @@ public:
         bool last_valid = this->m_valid;
         this->m_valid = DataEvent_Validity(this) << this->m_value;
 
-        if(this->m_valid != last_valid) {
-            notify_event(TaskEvent_DataValidation::create());
+        if(this->m_valid && !last_valid) {
+            notify_event(TaskEvent_DataValidation::create(this));
+        } else if (! this->m_valid && last_valid) {
+            notify_event(TaskEvent_DataInvalidation::create(this));
         }
 
         notify_event(TaskEvent_Modification::create(this));

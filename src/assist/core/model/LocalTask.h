@@ -42,6 +42,23 @@ struct ExecutionKey {
     }
 };
 
+class TaskInputs;
+class TaskRequirements;
+
+
+class EventListener {
+public:
+
+    virtual void addInput(ExecutionKey , TaskInputs *) = 0;
+
+    virtual void addRequirement(ExecutionKey , TaskRequirements *) = 0;
+
+    virtual void delInput(ExecutionKey , TaskInputs *) = 0;
+
+    virtual void delRequirement(ExecutionKey , TaskRequirements *) = 0;
+
+};
+
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs {
@@ -51,16 +68,31 @@ public:
 
     std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-    virtual void install() = 0;
-
-    virtual void uninstall() = 0;
-
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
     inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
 
+    virtual void install() = 0;
+
+    virtual void uninstall() = 0;
+
+    template<class EVENT>
+    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->addInput(key,this);
+        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+    }
+
+    template<class EVENT>
+    inline void listen_stop(EventListener * l) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->delInput(key,this);
+        m_event_function.erase(key);
+    }
+
 protected:
     std::weak_ptr<LocalTask> m_task;
+    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //This requirements are tested for each new connection/deconnection
@@ -72,18 +104,31 @@ public:
 
     virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
 
-    virtual bool canExecute() = 0;
-
-    virtual void install() = 0;
-
-    virtual void notifyEvent(TaskEvent *) = 0;
-
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
     inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
 
+    virtual void install() = 0;
+
+    virtual bool canExecute() = 0;
+
+    template<class EVENT>
+    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->addRequirement(key,this);
+        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+    }
+
+    template<class EVENT>
+    inline void listen_stop(EventListener * l) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->delRequirement(key,this);
+        m_event_function.erase(key);
+    }
+
 protected:
     std::weak_ptr<LocalTask> m_task;
+    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //Task condition are specific conditions will be tested each time before the execution of the task
@@ -104,6 +149,7 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
+
 class LocalTask {
     friend class TaskNode;
 public:
@@ -116,9 +162,9 @@ public:
         TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
 
         //At the end of construction we need to install task that have no requirements
-        virtual ~TaskConstructor() {
-            m_task->updateValidity();
-        }
+//        virtual ~TaskConstructor() {
+//            m_task->updateValidity();
+//        }
 
         template<class P,class... ARGS>
         TaskConstructor & addRequirements(ARGS... args){
@@ -218,18 +264,27 @@ public:
         return true;
     }
 
-    void checkRequirements(TaskEvent *ev) {
-        //notify all the requirement of the current event
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            m_requirements[i]->notifyEvent(ev);
-        }
+    inline void checkRequirements(const TaskEvent::SPtr & ev) {
+//        //notify all the requirement of the current event
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notifyEvent(ev);
+//        }
 
-        updateValidity();
+//        updateValidity();
     }
 
-    inline void execute(TaskEvent * ev) {
+    inline void notifyInput(const TaskEvent::SPtr & ev) {
+//        //notify all the requirement of the current event
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notifyEvent(ev);
+//        }
+
+//        updateValidity();
+    }
+
+    inline void execute(const TaskEvent::SPtr & ev) {
         if (isConditionMet())
-            m_task_function(ev);
+            m_task_function(ev.get());
     }
 
     const std::string & getName() const { return m_sub_task_name; }
@@ -253,6 +308,10 @@ public:
 
 //        checkRequirements();
 //    }
+
+    inline void invalidate() {
+        std::cerr << "TODO INVALIDATE" << std::endl;
+    }
 
     void clearLinkFromTasks(BaseLink* l) {
         for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
@@ -330,6 +389,5 @@ private:
     void notifyOwner(const TaskEvent::SPtr & ev);
 
 };
-
 
 }

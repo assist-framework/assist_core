@@ -20,6 +20,13 @@ public:
     template<class EVENT>
     inline bool is() { return getTypeInfo() == typeid(EVENT); }
 
+    template<class EVENT>
+    inline bool is(std::function<void()> f) {
+        if (getTypeInfo() != typeid(EVENT)) return false;
+        f();
+        return true;
+    }
+
 };
 
 class TaskEvent_Connection : public TaskEvent {
@@ -80,16 +87,27 @@ public:
 
 class TaskEvent_DataValidation : public TaskEvent {
 public:
-    TaskEvent_DataValidation() = default;
+    TaskEvent_DataValidation(BaseDataContainer * d)
+    : m_data(d) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_DataValidation()); }
-};
+    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataValidation(d)); }
+
+    BaseDataContainer * getData() { return m_data;}
+
+private:
+    BaseDataContainer * m_data;};
 
 class TaskEvent_DataInvalidation : public TaskEvent {
 public:
-    TaskEvent_DataInvalidation() = default;
+    TaskEvent_DataInvalidation(BaseDataContainer * d)
+    : m_data(d) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_DataValidation()); }
+    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataInvalidation(d)); }
+
+    BaseDataContainer * getData() { return m_data;}
+
+private:
+    BaseDataContainer * m_data;
 };
 
 }

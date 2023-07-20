@@ -33,25 +33,24 @@ public:
         }
     }
 
-    void notifyEvent(TaskEvent * ev) override {
-        if (ev->is<TaskEvent_Connection>()) {
-            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
-            m_to_connect.erase((BaseDataLink*) link);
-        } else if (ev->is<TaskEvent_Disconnection>()) {
-            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
-            auto it = m_links.find((BaseDataLink*) link);
-            if (it==m_links.cend()) return;
-            m_to_connect.insert(*it);
-        }
+    void connection(TaskEvent_Connection * ev) {
+        BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+        m_to_connect.erase((BaseDataLink*) link);
+    }
+
+    void disconnection(TaskEvent_Disconnection * ev) {
+        BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
+        auto it = m_links.find((BaseDataLink*) link);
+        if (it==m_links.cend()) return;
+        m_to_connect.insert(*it);
     }
 
     void install() override {
-        TaskNode * owner = getTask()->getOwner();
+        listen_start<TaskEvent_Connection>(getTask()->getOwner(),
+                                           std::bind(&TaskRequirement_Connected::connection,this,std::placeholders::_1));
 
-        owner->addRequirementTask<TaskEvent_Connection>(this);
-        owner->addRequirementTask<TaskEvent_Disconnection>(this);
-
-
+        listen_start<TaskEvent_Disconnection>(getTask()->getOwner(),
+                                              std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
     }
 
     bool canExecute() override {
@@ -82,7 +81,7 @@ public:
         }
     }
 
-    void notifyEvent(TaskEvent * l) override {
+//    void notifyEvent(TaskEvent * l) override {
 //        if (ev->is<TaskEvent_Connection>()) {
 //            BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
 //            m_to_connect.erase((BaseDataLink*) link);
@@ -92,11 +91,56 @@ public:
 //            if (it==m_links.cend()) return;
 //            m_to_connect.insert(*it);
 //        }
+//    }
+
+    void connection(TaskEvent_Connection * ev) {
+        auto it = m_links.find((BaseDataLink *) ev->getLink());
+        if (it == m_links.cend()) return; //connection to a link that is not listen
+
+        BaseDataContainer* data = (*it)->getLinked()->getData();
+        if (data == NULL) {
+            getTask()->invalidate();
+            return;
+        }
+
+        listen_start<TaskEvent_DataValidation>(data,
+                                               std::bind(&TaskRequirement_DataValid::data_validation,this,std::placeholders::_1));
+
+        listen_start<TaskEvent_DataInvalidation>(data,
+                                                 std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
+    }
+
+    void disconnection(TaskEvent_Disconnection * ev) {
+        auto it = m_links.find((BaseDataLink *) ev->getLink());
+        if (it == m_links.cend()) return; //connection to a link that is not listen
+
+        BaseDataContainer* data = (*it)->getLinked()->getData();
+        if (data == NULL) {
+            getTask()->invalidate();
+            return;
+        }
+
+        listen_stop<TaskEvent_DataValidation>(data);
+
+        listen_stop<TaskEvent_DataInvalidation>(data);
+
+        getTask()->invalidate();
+    }
+
+    void data_validation(TaskEvent_DataValidation * ev) {
+
+    }
+
+    void data_invalidation(TaskEvent_DataInvalidation * ev) {
+
     }
 
     void install() override {
-//        getTask()->getOwner()->addRequirementTask<TaskEvent_Connection>(getTask());
-//        getTask()->getOwner()->addRequirementTask<TaskEvent_Disconnection>(getTask());
+        listen_start<TaskEvent_Connection>(getTask()->getOwner(),
+                                           std::bind(&TaskRequirement_DataValid::connection,this,std::placeholders::_1));
+
+        listen_start<TaskEvent_Disconnection>(getTask()->getOwner(),
+                                              std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
     }
 
 //    void notifyEvent(BaseLink * l) override {
@@ -125,6 +169,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
+#ifdef CLEAR_LINK
         auto it = m_links.find((BaseDataLink*)l);
         if (it==m_links.cend()) return;
 
@@ -132,6 +177,7 @@ public:
             (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,this);
 
         m_links.erase(it);
+#endif
     }
 
 private:
@@ -245,15 +291,31 @@ public:
     }
 
     void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
+        listen_start<TaskEvent_Connection>(getTask()->getOwner(),
+                                           std::bind(&TaskInput_OnEvent::connection,this,std::placeholders::_1));
+
+        listen_start<TaskEvent_Disconnection>(getTask()->getOwner(),
+                                              std::bind(&TaskInput_OnEvent::disconnection,this,std::placeholders::_1));
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->addInputTask<T>(data,this);
+                listen_start<T>(data->getLinked(),
+                                std::bind(&TaskInput_OnEvent::notify_event,this,std::placeholders::_1));
             }
         }
+    }
+
+    void connection(TaskEvent_Connection * ev) {
+
+    }
+
+    void disconnection(TaskEvent_Disconnection * ev) {
+
+    }
+
+    void notify_event(T * ev) {
+
     }
 
     void uninstall() override {
@@ -263,12 +325,13 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                data->getLinked()->delInputTask<T>(data,this);
+                data->getLinked()->del_task_on_event<T>(this,task);
             }
         }
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
+#ifdef CLEAR_LINK
         auto it = m_inputs_data_link.find((BaseDataLink*) l);
         if (it == m_inputs_data_link.cend()) return;
 
@@ -279,6 +342,7 @@ public:
         }
 
         m_inputs_data_link.erase(it);
+#endif
     }
 
 protected:
@@ -336,16 +400,20 @@ class TaskInput_OnTaskValidation : public TaskInputs {
 public:
 
     void install() override {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-
-        task->getOwner()->addInputTask<TaskEvent_TaskValidation>(this);
+        listen_start<TaskEvent_TaskValidation>(getTask()->getOwner(),
+                                               std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->delInputTask<TaskEvent_TaskValidation>(this);
+        task->getOwner()->del_task_on_event<TaskEvent_TaskValidation>(this, task);
+    }
+
+    void validation(TaskEvent_TaskValidation * ) {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(this, task);
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -355,15 +423,20 @@ class TaskInput_OnTaskInvalidation : public TaskInputs {
 public:
 
     void install() override {
+        listen_start<TaskEvent_TaskInvalidation>(getTask()->getOwner(),
+                                               std::bind(&TaskInput_OnTaskInvalidation::invalidation,this,std::placeholders::_1));
+            }
+
+    void invalidation(TaskEvent_TaskInvalidation *) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->addInputTask<TaskEvent_TaskInvalidation>(this);
+        task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(this, task);
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->delInputTask<TaskEvent_TaskInvalidation>(this);
+        task->getOwner()->del_task_on_event<TaskEvent_TaskInvalidation>(this, task);
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
