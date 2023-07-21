@@ -265,12 +265,15 @@ public:
     }
 
     inline void checkRequirements(const TaskEvent::SPtr & ev) {
-//        //notify all the requirement of the current event
-//        for (unsigned i=0;i<m_requirements.size();i++) {
-//            m_requirements[i]->notifyEvent(ev);
-//        }
+        //notify all the requirement of the current event
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            //First try to see if the requirement listen for this event
+            auto it = m_requirements[i]->m_event_function.find(ev->getTypeInfo());
+            if (it != m_requirements[i]->m_event_function.cend())
+                it->second(ev.get());
+        }
 
-//        updateValidity();
+        updateValidity();
     }
 
     inline void notifyInput(const TaskEvent::SPtr & ev) {
@@ -289,10 +292,6 @@ public:
 
     const std::string & getName() const { return m_sub_task_name; }
 
-    inline void uninstall() {
-        unintall_tasks_on_links();
-    }
-
 //    inline void notify_connection(BaseLink * l) {
 //        for (unsigned i=0;i<m_requirements.size();i++) {
 //            m_requirements[i]->notify_connection(l);
@@ -310,7 +309,11 @@ public:
 //    }
 
     inline void invalidate() {
-        std::cerr << "TODO INVALIDATE" << std::endl;
+        if (isValid()) {
+            m_valid = false;
+            unintall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskInvalidation::create());
+        }
     }
 
     void clearLinkFromTasks(BaseLink* l) {
@@ -353,34 +356,26 @@ private:
     }
 
     inline void updateValidity() {
-        bool valid = isValid();
+        bool prev_valid = isValid();
 
         checkValidity();
 
-        if (isValid()) {
-            intall_tasks_on_links();
-
-            // validation of the task
-            if (!valid) {
-                notifyOwner(TaskEvent_TaskValidation::create());
-            }
-        } else {
-            unintall_tasks_on_links();
-
-            // invalidation of the task
-            if (valid) {
-                notifyOwner(TaskEvent_TaskInvalidation::create());
-            }
+        if (!prev_valid && isValid()) {
+            intall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskValidation::create());
+        } else if (prev_valid && !isValid()) {
+            unintall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskInvalidation::create());
         }
     }
 
-    inline void intall_tasks_on_links() {
+    inline void intall_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {
             m_inputs[i]->install();
         }
     }
 
-    inline void unintall_tasks_on_links() {
+    inline void unintall_inputs_on_links() {
         for (unsigned i=0;i<getInputs().size();i++) {
             m_inputs[i]->uninstall();
         }

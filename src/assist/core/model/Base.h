@@ -264,6 +264,10 @@ public:
             m_tasks_exec.erase(it1);
     }
 
+    const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
+    const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
+    const std::map<ExecutionKey, std::map<TaskInputs*, std::vector<LocalTask::SPtr> > > & getExecMap() { return m_tasks_exec; }
+
 protected:
     bool m_valid;
 //    ListenerMap m_listeners;

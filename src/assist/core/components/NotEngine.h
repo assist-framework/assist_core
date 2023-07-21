@@ -31,7 +31,7 @@ public:
 	{
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
         .addRequirements<TaskRequirement_Connected>({&d_output,&d_input})
-        .addRequirements<TaskRequirement_DataValid>({&d_input,&d_output})
+        .addRequirements<TaskRequirement_DataValid>({&d_input})
         .addInputs<TaskInput_OnTaskValidation>()
 //        .addInputs<TaskInput_OnDataValidation>({&d_output,&d_input})
         .addInputs<TaskInput_OnModification>({&d_input})
