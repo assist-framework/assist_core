@@ -300,22 +300,29 @@ public:
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             BaseDataLink * data = *it;
             if (data->getLinked()) {
-                listen_start<T>(data->getLinked(),
-                                std::bind(&TaskInput_OnEvent::notify_event,this,std::placeholders::_1));
+                data->getLinked()->add_task_on_event<T>(this,getTask());
+//                listen_start<T>(data->getLinked(),
+//                                std::bind(&TaskInput_OnEvent::notify_event,this,std::placeholders::_1));
             }
         }
     }
 
     void connection(TaskEvent_Connection * ev) {
-
+        auto it = m_inputs_data_link.find((BaseDataLink*) ev->getLink());
+        if (it == m_inputs_data_link.cend()) return ;
+        BaseDataLink * data = *it;
+        if (data->getLinked()) {
+            data->getLinked()->add_task_on_event<T>(this,getTask());
+        }
     }
 
     void disconnection(TaskEvent_Disconnection * ev) {
-
-    }
-
-    void notify_event(T * ev) {
-
+        auto it = m_inputs_data_link.find((BaseDataLink*) ev->getLink());
+        if (it == m_inputs_data_link.cend()) return ;
+        BaseDataLink * data = *it;
+        if (data->getLinked()) {
+            data->getLinked()->del_task_on_event<T>(this,getTask());
+        }
     }
 
     void uninstall() override {
@@ -328,6 +335,9 @@ public:
                 data->getLinked()->del_task_on_event<T>(this,task);
             }
         }
+
+        listen_stop<TaskEvent_Connection>(getTask()->getOwner());
+        listen_stop<TaskEvent_Disconnection>(getTask()->getOwner());
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
@@ -400,21 +410,29 @@ class TaskInput_OnTaskValidation : public TaskInputs {
 public:
 
     void install() override {
-        listen_start<TaskEvent_TaskValidation>(getTask()->getOwner(),
-                                               std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(this, task);
+
+//        listen_start<TaskEvent_TaskValidation>(getTask()->getOwner(),
+//                                               std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
         task->getOwner()->del_task_on_event<TaskEvent_TaskValidation>(this, task);
+
+//        listen_stop<TaskEvent_TaskValidation>(getTask()->getOwner(),
+//                                              std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
+
     }
 
-    void validation(TaskEvent_TaskValidation * ) {
-        LocalTask::SPtr task = getTask();
-        if (!task) return;
-        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(this, task);
-    }
+//    void validation(TaskEvent_TaskValidation * ) {
+//        LocalTask::SPtr task = getTask();
+//        if (!task) return;
+//        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(this, task);
+//    }
 
     void clearLinkFromTasks(BaseLink*) override {}
 };
@@ -423,15 +441,18 @@ class TaskInput_OnTaskInvalidation : public TaskInputs {
 public:
 
     void install() override {
-        listen_start<TaskEvent_TaskInvalidation>(getTask()->getOwner(),
-                                               std::bind(&TaskInput_OnTaskInvalidation::invalidation,this,std::placeholders::_1));
-            }
-
-    void invalidation(TaskEvent_TaskInvalidation *) {
+//        listen_start<TaskEvent_TaskInvalidation>(getTask()->getOwner(),
+//                                               std::bind(&TaskInput_OnTaskInvalidation::invalidation,this,std::placeholders::_1));
         LocalTask::SPtr task = getTask();
         if (!task) return;
         task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(this, task);
     }
+
+//    void invalidation(TaskEvent_TaskInvalidation *) {
+//        LocalTask::SPtr task = getTask();
+//        if (!task) return;
+//        task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(this, task);
+//    }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
