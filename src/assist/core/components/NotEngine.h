@@ -28,7 +28,7 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
-	{
+    {
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
         .addRequirements<TaskRequirement_Connected>({&d_output,&d_input})
         .addRequirements<TaskRequirement_DataValid>({&d_input})

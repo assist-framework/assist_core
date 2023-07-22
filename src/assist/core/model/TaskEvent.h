@@ -12,7 +12,7 @@ public:
 
     typedef std::shared_ptr<TaskEvent> SPtr;
 
-    virtual const std::type_info & getTypeInfo() { return typeid(*this); }
+    virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
 
     template<class EVENT>
     inline EVENT * as() { return (EVENT*) this; }
@@ -27,6 +27,15 @@ public:
         return true;
     }
 
+    template<class EVENT, class... ARGS>
+    static inline SPtr create(ARGS... args) {
+        return SPtr( new EVENT(args...));
+    }
+
+    template<class EVENT>
+    static inline SPtr create() {
+        return SPtr( new EVENT());
+    }
 };
 
 class TaskEvent_Connection : public TaskEvent {

@@ -76,6 +76,12 @@ public:
 
     virtual void uninstall() = 0;
 
+    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
+        auto it = m_event_function.find(ev->getTypeInfo());
+        if (it == m_event_function.cend()) return;
+        it->second(ev.get()); // call the associated function on the event
+    }
+
     template<class EVENT>
     inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
         auto key = ExecutionKey::create(typeid(EVENT));
@@ -111,6 +117,12 @@ public:
     virtual void install() = 0;
 
     virtual bool canExecute() = 0;
+
+    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
+        auto it = m_event_function.find(ev->getTypeInfo());
+        if (it == m_event_function.cend()) return;
+        it->second(ev.get()); // call the associated function on the event
+    }
 
     template<class EVENT>
     inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
@@ -162,9 +174,9 @@ public:
         TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
 
         //At the end of construction we need to install task that have no requirements
-//        virtual ~TaskConstructor() {
-//            m_task->updateValidity();
-//        }
+        virtual ~TaskConstructor() {
+            m_task->updateValidity();
+        }
 
         template<class P,class... ARGS>
         TaskConstructor & addRequirements(ARGS... args){
@@ -264,25 +276,40 @@ public:
         return true;
     }
 
-    inline void checkRequirements(const TaskEvent::SPtr & ev) {
-        //notify all the requirement of the current event
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            //First try to see if the requirement listen for this event
-            auto it = m_requirements[i]->m_event_function.find(ev->getTypeInfo());
-            if (it != m_requirements[i]->m_event_function.cend())
-                it->second(ev.get());
-        }
-
-        updateValidity();
-    }
-
-    inline void notifyInput(const TaskEvent::SPtr & ev) {
+//    inline void checkRequirements(const TaskEvent::SPtr & ev) {
 //        //notify all the requirement of the current event
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            //First try to see if the requirement listen for this event
+//            auto it = m_requirements[i]->m_event_function.find(ev->getTypeInfo());
+//            if (it != m_requirements[i]->m_event_function.cend())
+//                it->second(ev.get());
+//        }
+
+//        updateValidity();
+//    }
+
+//    inline void notifyInput(const TaskEvent::SPtr & ev) {
+        //notify all the input of the current event
 //        for (unsigned i=0;i<m_requirements.size();i++) {
 //            m_requirements[i]->notifyEvent(ev);
 //        }
 
 //        updateValidity();
+//    }
+
+
+    inline void updateValidity() {
+        bool prev_valid = isValid();
+
+        checkValidity();
+
+        if (!prev_valid && isValid()) {
+            intall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskValidation::create());
+        } else if (prev_valid && !isValid()) {
+            unintall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskInvalidation::create());
+        }
     }
 
     inline void execute(const TaskEvent::SPtr & ev) {
@@ -355,19 +382,6 @@ private:
         return;
     }
 
-    inline void updateValidity() {
-        bool prev_valid = isValid();
-
-        checkValidity();
-
-        if (!prev_valid && isValid()) {
-            intall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskValidation::create());
-        } else if (prev_valid && !isValid()) {
-            unintall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskInvalidation::create());
-        }
-    }
 
     inline void intall_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {

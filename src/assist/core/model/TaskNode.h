@@ -372,15 +372,22 @@ public:
 
         auto it_req = m_requirements.find(key);
         if (it_req != m_requirements.cend()) {
+            std::set<LocalTask::SPtr> tasks;
+            //first we notify the requirements
             for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
-                (*it)->getTask()->checkRequirements(ev);
+                tasks.insert((*it)->getTask());
+                (*it)->notifyEvent(ev);
+            }
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
             }
         }
 
         auto it_in = m_inputs.find(key);
         if (it_in != m_inputs.cend()) {
             for (auto it=it_in->second.cbegin();it!=it_in->second.cend();it++) {
-                (*it)->getTask()->notifyInput(ev);
+                (*it)->notifyEvent(ev);
             }
         }
 
@@ -419,7 +426,7 @@ public:
     }
 
     template<class EVENT>
-    void add_task_on_event(TaskInputs * i,LocalTask::SPtr t) {
+    void add_task_on_event(TaskNode * i,LocalTask::SPtr t) {
         auto & installed_tasks = m_tasks_exec[ExecutionKey::create(typeid(EVENT))][i];
 
         //test if the tasks already exist
@@ -450,7 +457,7 @@ public:
     }
 
     template<class EVENT>
-    void del_task_on_event(TaskInputs * i,LocalTask::SPtr t) {
+    void del_task_on_event(TaskNode * i,LocalTask::SPtr t) {
         auto it1 = m_tasks_exec.find(ExecutionKey::create(typeid(EVENT)));
         if (it1 == m_tasks_exec.cend()) return;
 
@@ -475,7 +482,7 @@ public:
 
     const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
     const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskInputs*, std::vector<LocalTask::SPtr> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > & getExecMap() { return m_tasks_exec; }
 
 protected:
     std::stringstream stream;
@@ -484,7 +491,7 @@ protected:
 
     std::map<ExecutionKey, std::set<TaskRequirements*> > m_requirements; //event linstening for input of tasks
     std::map<ExecutionKey, std::set<TaskInputs*> > m_inputs;
-    std::map<ExecutionKey, std::map<TaskInputs*, std::vector<LocalTask::SPtr> > > m_tasks_exec;
+    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > m_tasks_exec;
 
 private:
     template<class T>
