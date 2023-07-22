@@ -66,7 +66,7 @@ public:
     virtual bool isConnected() const = 0;
 
     //test is the link is actually linked to a real data. This is usefull for inout that may be connected to another inout but not yet to a data
-    virtual bool isConnectedToData() const = 0;
+//    virtual bool isConnectedToData() const = 0;
 
     virtual bool canConnect(BaseDataContainer * l) = 0;
 

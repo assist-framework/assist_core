@@ -25,17 +25,20 @@ public:
     TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
-            if (link) {
-                m_links.insert(link);
-                if (! link->isConnected())
-                    m_to_connect.insert(link);
-            }
+            if (! link) continue;
+            m_links.insert(link); //list of links to track
+
+            if (! link->isConnected()) //check is the link is already connected
+                m_to_connect.insert(link); //if not we wait for connection
         }
     }
 
     void connection(TaskEvent_Connection * ev) {
         BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
-        m_to_connect.erase((BaseDataLink*) link);
+        auto it = m_links.find((BaseDataLink*) link);
+        if (it==m_links.cend()) return;
+        if (!(*it)->isConnected()) return;
+        m_to_connect.erase(*it);
     }
 
     void disconnection(TaskEvent_Disconnection * ev) {
@@ -209,7 +212,7 @@ public:
         }
 
         for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
-            if ((*it)->isConnectedToData()) {
+            if ((*it)->isConnected()) {
                 if (! (*it)->getLinked()->isValid())
                     return false;
             }

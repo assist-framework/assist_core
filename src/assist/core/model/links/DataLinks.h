@@ -52,7 +52,10 @@ public:
         return 0;
     }
 
-    inline BaseDataContainer * getLinked() const { return m_link; }
+    inline BaseDataContainer * getLinked() const {
+        if (m_link) return m_link->getData();
+        return NULL;
+    }
 
     inline bool canConnect(BaseDataContainer * l) {
         return m_caster->canCast(l->getTypeInfo());
@@ -79,25 +82,27 @@ public:
         }
     }
 
-    inline bool isConnected() const override { return (!m_disconnectionState) && (m_link != NULL); }
+    inline bool isConnected() const override {
+        return (!m_disconnectionState) && (getLinked() != NULL);
+    }
 
 
     virtual bool isValid() const override
     {
-        if(isConnectedToData())
+        if(isConnected())
             return getLinked()->isValid();
         else
             return false;
     }
 
 
-    bool isConnectedToData() const override {
-        if ((m_link == NULL )|| m_disconnectionState) return false;
-        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
-            return data->isConnectedToData();
-        }
-        return true;
-    }
+//    bool isConnectedToData() const override {
+//        if ((m_link == NULL )|| m_disconnectionState) return false;
+//        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
+//            return data->isConnectedToData();
+//        }
+//        return true;
+//    }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -172,14 +177,17 @@ public:
     }
 
     bool isConnected() const override {
-        return (!m_disconnectionState) && (m_link != NULL);
+        return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
-    bool isConnectedToData() const override {
-        return isConnected();
-    }
+//    bool isConnectedToData() const override {
+//        return isConnected();
+//    }
 
-    inline BaseDataContainer * getLinked() const { return m_link; }
+    inline BaseDataContainer * getLinked() const {
+        if (m_link) return m_link->getData();
+        return NULL;
+    }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -280,19 +288,20 @@ public:
     }
 
     bool isConnected() const override {
-        return (!m_disconnectionState) && (m_link != NULL);
+        return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
-    bool isConnectedToData() const override {
-        if ((m_link == NULL )|| m_disconnectionState) return false;
-        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
-            return data->isConnectedToData();
-        }
-        return true;
-    }
+//    bool isConnectedToData() const override {
+//        if ((m_link == NULL )|| m_disconnectionState) return false;
+//        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
+//            return data->isConnectedToData();
+//        }
+//        return true;
+//    }
 
     inline BaseDataContainer* getLinked() const {
-        return m_link;
+        if (m_link) return m_link->getData();
+        return NULL;
     }
 
     virtual void * getValueVoid() {
