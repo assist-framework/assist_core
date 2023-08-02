@@ -24,6 +24,7 @@ namespace assist::core {
 class TaskNode;
 class LocalTask;
 class BaseLink;
+class DataContainerAccessor;
 
 //Small structure to trigger task on events
 struct ExecutionKey {
@@ -232,7 +233,7 @@ public:
         }
 
         template<class P>
-        TaskConstructor & addInputs(const std::list<BaseLink*> & list){
+        TaskConstructor & addInputs(const std::list<DataContainerAccessor*> & list){
             return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
         }
 

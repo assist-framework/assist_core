@@ -19,7 +19,7 @@ public:
     DataLinkIn<bool> d_input;
     DataLinkOut<bool> d_output;
 //	DataLinkInOut<bool> d_inout;
-
+    Params<bool> d_trigger;
 
 /*!
 * \fn OpenCVScheduler()
@@ -28,14 +28,16 @@ public:
 	NotEngine()
     : d_input(initLink(&d_input, "input", "link to scheduling data"))
     , d_output(initLink(&d_output, "output", "Number of ms ellapsed between updates"))
+    , d_trigger(initParams(&d_trigger, "trigger", "Number of ms ellapsed between updates"))
     {
         installTask("Not engine", std::bind(&NotEngine::execute,this,std::placeholders::_1))
         .addRequirements<TaskRequirement_Connected>({&d_output,&d_input})
-        .addRequirements<TaskRequirement_DataValid>({&d_input})
+//        .addRequirements<TaskRequirement_DataValid>({&d_input})
         .addInputs<TaskInput_OnTaskValidation>()
 //        .addInputs<TaskInput_OnDataValidation>({&d_output,&d_input})
-        .addInputs<TaskInput_OnModification>({&d_input})
+        .addInputs<TaskInput_OnModification>({&d_input,&d_trigger})
         ;
+
 
 //        installTask("inout", [this](TaskEvent::SPtr){serr <<"INOUT"<< sendl;})
 //        .addInputs< TaskInput_OnDataValidation >({&d_inout});

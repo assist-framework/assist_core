@@ -55,7 +55,7 @@ protected:
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseLink {
+class BaseDataLink : public BaseLink, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<BaseDataLink> SPtr;
     typedef std::weak_ptr<BaseDataLink> WPtr;
@@ -77,6 +77,8 @@ public:
     virtual void disconnect() = 0;
 
     virtual long getNumberOfModification() const = 0;
+
+    inline BaseDataContainer * getData() override { return getLinked(); }
 
 };
 

@@ -287,12 +287,12 @@ template<class T>
 class TaskInput_OnEvent : public TaskInputs {
 public:
 
-    TaskInput_OnEvent(const std::list<BaseLink*>& inputs) {
+    TaskInput_OnEvent(const std::list<DataContainerAccessor *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            BaseLink * l = *it;
-            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
-                m_inputs_data_link.insert(data);
-            }
+//            BaseLink * l = *it;
+//            if (auto data = dynamic_cast<BaseDataLink*>(l)) {
+                m_inputs_data_link.insert(*it);
+//            }
         }
     }
 
@@ -307,9 +307,9 @@ public:
                                               std::bind(&TaskInput_OnEvent::disconnection,this,std::placeholders::_1));
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->add_task_on_event<T>(task->getOwner(),task);
+            DataContainerAccessor * accessor = *it;
+            if (accessor->getData()) {
+                accessor->getData()->add_task_on_event<T>(task->getOwner(),task);
 //                listen_start<T>(data->getLinked(),
 //                                std::bind(&TaskInput_OnEvent::notify_event,this,std::placeholders::_1));
             }
@@ -323,9 +323,9 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        BaseDataLink * data = *it;
-        if (data->getLinked()) {
-            data->getLinked()->add_task_on_event<T>(task->getOwner(),task);
+        DataContainerAccessor * accessor = *it;
+        if (accessor->getData()) {
+            accessor->getData()->add_task_on_event<T>(task->getOwner(),task);
         }
     }
 
@@ -336,9 +336,9 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        BaseDataLink * data = *it;
-        if (data->getLinked()) {
-            data->getLinked()->del_task_on_event<T>(task->getOwner(),task);
+        DataContainerAccessor * accessor = *it;
+        if (accessor->getData()) {
+            accessor->getData()->del_task_on_event<T>(task->getOwner(),task);
         }
     }
 
@@ -347,9 +347,9 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseDataLink * data = *it;
-            if (data->getLinked()) {
-                data->getLinked()->del_task_on_event<T>(task->getOwner(),task);
+            DataContainerAccessor * accessor = *it;
+            if (accessor->getData()) {
+                accessor->getData()->del_task_on_event<T>(task->getOwner(),task);
             }
         }
 
@@ -362,11 +362,11 @@ public:
         if (it == m_inputs_data_link.cend()) return;
 
 
-        if ((*it)->getLinked()) {
+        if ((*it)->getData()) {
             LocalTask::SPtr task = getTask();
             if (!task) return;
 
-            (*it)->getLinked()->del_task_on_event<T>(task->getOwner(),task);
+            (*it)->getData()->del_task_on_event<T>(task->getOwner(),task);
         }
 
         m_inputs_data_link.erase(it);
@@ -374,7 +374,7 @@ public:
 
 protected:
 //    std::list<BaseLink*> m_inputs_generic;
-    std::set<BaseDataLink*> m_inputs_data_link;
+    std::set<DataContainerAccessor*> m_inputs_data_link;
 };
 
 

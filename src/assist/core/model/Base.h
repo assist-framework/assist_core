@@ -284,11 +284,18 @@ protected:
 
 };
 
+///This class is a common class between BaseDataLink and TParams
+///It allows to set params and datalinks as input of tasks
+class DataContainerAccessor {
+public:
+    virtual BaseDataContainer * getData() = 0;
+};
+
 /// Base class to access internal parameter of a node
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseDataContainer {
+class BaseParameter : virtual public BaseDataContainer, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<BaseParameter> SPtr;
     typedef std::weak_ptr<BaseParameter> WPtr;
@@ -319,6 +326,8 @@ public:
     const std::string & getName() const { return m_name; }
 
     std::string getHelp() const { return m_help; }
+
+    inline BaseDataContainer * getData() override { return this; }
 
 //private:
     std::string m_name;
