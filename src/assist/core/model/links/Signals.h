@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class Signal : public BaseLink {
+class Signal : public BaseLink, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<Signal> SPtr;
     typedef std::weak_ptr<Signal> WPtr;
@@ -40,6 +40,8 @@ public:
     virtual bool isConnected(BaseDataContainer * l) {
 		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
     }
+
+    inline BaseDataContainer * getData() override { return getLastDataChange(); }
 
     virtual void connect(BaseDataContainer * l) {
         if (! canConnect(l)) return;

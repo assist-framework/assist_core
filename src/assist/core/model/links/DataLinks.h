@@ -359,7 +359,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput {
+class DataListInput : public BaseDataListInput, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
@@ -376,6 +376,8 @@ public:
     virtual ~DataListInput() {
         m_owner->unregisterListInput(this);
     }
+
+    inline BaseDataContainer * getData() override { return getLastDataChange(); }
 
 //    const std::string & getName() const override { return m_name; }
 

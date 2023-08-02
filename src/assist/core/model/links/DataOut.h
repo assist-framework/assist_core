@@ -31,7 +31,7 @@ public:
 };
 
 template<class T>
-class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
+class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<DataOut<T> > SPtr;
     typedef std::weak_ptr<DataOut<T> > WPtr;
@@ -73,6 +73,8 @@ public:
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
+
+    inline BaseDataContainer * getData() override { return this; }
 
     void endEdit() override {
 		this->m_modifications++;
