@@ -320,7 +320,7 @@ public:
 
     std::string getHelp() const { return m_help; }
 
-private:
+//private:
     std::string m_name;
     std::string m_help;
     ParametricContainer * m_owner;
@@ -571,7 +571,8 @@ public:
     template<class T>
     static void inline init(DataEvent_Init & init,T * v) {
         if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
-            const std::set<BaseParameter::SPtr> & params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
+            //Cannot use a reference here because "setOwner" delete its pointer from the set when unregistering from the original owner, invalidating the iterator.
+            const std::set<BaseParameter::SPtr>  params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
             for (auto it=params.cbegin();it!=params.cend();++it)
                 (*it)->setOwner(init.getOwner());
         } else {

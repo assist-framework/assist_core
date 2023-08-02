@@ -47,6 +47,6 @@ public:
 		}
 	}
 
-	LocalTask::SPtr m_task;
+	core::LocalTask::SPtr m_task;
 };
 }

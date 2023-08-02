@@ -40,7 +40,11 @@ public:
     }
 
     void setPath(const std::string & p) {
-        m_path = helper::FileRepository::getFullPath(p);
+        m_path = helper::FileRepository::getFullPath(p);        
+    }
+
+    void preparePath(const std::string & p) {
+        m_path = helper::FileRepository::preparePath(p);
     }
 
     std::string getPath() const {
