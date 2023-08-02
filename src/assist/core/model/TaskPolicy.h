@@ -130,13 +130,13 @@ public:
         getTask()->invalidate();
     }
 
-    void data_validation(TaskEvent_DataValidation * ev) {
+    //Nothing to do when the validation of the data will be called.
+    //The requirements will be tested afterward
+    void data_validation(TaskEvent_DataValidation * ) {}
 
-    }
-
-    void data_invalidation(TaskEvent_DataInvalidation * ev) {
-
-    }
+    //Nothing to do when the validation of the data will be called.
+    //The requirements will be tested afterward
+    void data_invalidation(TaskEvent_DataInvalidation * ) {}
 
     void install() override {
         listen_start<TaskEvent_Connection>(getTask()->getOwner(),
@@ -172,15 +172,18 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-#ifdef CLEAR_LINK
         auto it = m_links.find((BaseDataLink*)l);
         if (it==m_links.cend()) return;
 
-        if ((*it)->getLinked())
-            (*it)->getLinked()->delRequirementTask<TaskEvent_DataValidation>(l,this);
+        BaseDataContainer* data = (*it)->getLinked()->getData();
+        if (data == NULL) return;
+
+        if ((*it)->getLinked()) {
+            listen_stop<TaskEvent_DataValidation>(data);
+            listen_stop<TaskEvent_DataInvalidation>(data);
+        }
 
         m_links.erase(it);
-#endif
     }
 
 private:
@@ -355,18 +358,18 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-#ifdef CLEAR_LINK
         auto it = m_inputs_data_link.find((BaseDataLink*) l);
         if (it == m_inputs_data_link.cend()) return;
+
 
         if ((*it)->getLinked()) {
             LocalTask::SPtr task = getTask();
             if (!task) return;
-            (*it)->getLinked()->delInputTask<T>(*it,this);
+
+            (*it)->getLinked()->del_task_on_event<T>(task->getOwner(),task);
         }
 
         m_inputs_data_link.erase(it);
-#endif
     }
 
 protected:
