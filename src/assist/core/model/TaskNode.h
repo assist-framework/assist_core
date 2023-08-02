@@ -484,6 +484,12 @@ public:
     const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
     const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > & getExecMap() { return m_tasks_exec; }
 
+    inline void clearLinkFromTasks(BaseLink * l) {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            m_tasks[i]->clearLinkFromTasks(l);
+        }
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
@@ -510,11 +516,7 @@ private:
         //most of the time the pointer is a class member of this component
     }
 
-    inline void clearLinkFromTasks(BaseLink * l) {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->clearLinkFromTasks(l);
-        }
-    }
+
 
 };
 
