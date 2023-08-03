@@ -30,18 +30,17 @@ public:
 	, d_inVec(initLink(&d_inVec, "inVec","dataType"))
 	, d_outElem(initLink(&d_outElem, "outElem","dataType"))
 	{
-		m_task = installTask(std::bind(&VectorItemSelection::execute,this),"select")
-				.template addInputs<TaskInput_OnEvent<TaskEvent_Connection,TaskEvent_Modification> >({&d_inVec})
-				.template addInputs<TaskInput_OnTaskValidation >()
-				.template addRequirements<TaskRequirement_Connected >({&d_inVec,&d_outElem});
+//        m_task = installTask("select", std::bind(&VectorItemSelection::execute,this,std::placeholders::_1))
+//                .template addInputs<TaskInput_OnModification >({&d_inVec})
+//				.template addInputs<TaskInput_OnTaskValidation >()
+//				.template addRequirements<TaskRequirement_Connected >({&d_inVec,&d_outElem});
 
-		p_id.addCallback([this](){m_task.execute();});
+//        p_id.addCallback([this](){
+//            m_task.execute(ev);
+//        });
 	}
 
-	virtual ~VectorItemSelection() = default;
-
-    void execute()
-	{
+    void execute(TaskEvent::SPtr) {
 		if(d_inVec.getValue().size()>p_id.getValue())
 		{
 			d_outElem.setValue(d_inVec.getValue()[p_id.getValue()]);

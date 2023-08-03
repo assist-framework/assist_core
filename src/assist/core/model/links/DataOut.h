@@ -31,7 +31,7 @@ public:
 };
 
 template<class T>
-class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
+class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<DataOut<T> > SPtr;
     typedef std::weak_ptr<DataOut<T> > WPtr;
@@ -53,7 +53,7 @@ public:
     , BaseLink(init)
     , BaseDataLinkContainer(init)
     , m_internalData(this)
-    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
+    {
         init.m_owner->registerOutputData(this);
     }
 
@@ -62,7 +62,7 @@ public:
     , BaseLink(init)
     , BaseDataLinkContainer(init)
     , m_internalData(this)
-    , m_callback(std::bind(&DataOut::default_callback,this,std::placeholders::_1)){
+    {
         init.m_owner->registerOutputData(this);
     }
 
@@ -74,43 +74,25 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
+    inline BaseDataContainer * getData() override { return this; }
+
     void endEdit() override {
 		this->m_modifications++;
-		if(checkValidityChange())
-		{
-			if(m_lastValidityStatus)
-			{
-				TaskEvent_DataValidation::UPtr tempEvent = TaskEvent_DataValidation::create();
-				this->notify_event(tempEvent);
-			}
-			else
-			{
-				TaskEvent_DataInvalidation::UPtr tempEvent = TaskEvent_DataInvalidation::create();
-				this->notify_event(tempEvent);
-			}
-		}
-		TaskEvent::UPtr tempEvent = TaskEvent_Modification::create(this);
-		this->notify_event(tempEvent);
-        //        m_owner->notify_link();
-//        notify_event(TaskEvent_Modification::create(this));
-//        BaseTDataContainer<T>::endEdit();
-//        m_callback();
-    }
 
-    void notify_event(TaskEvent::UPtr& e) override {
-        m_owner->notify_link(e,this);
-        this->notify_listeners(e);
-        m_callback(e);
-    }
+        bool last_valid = this->m_valid;
+        this->m_valid = DataEvent_Validity(this) << this->m_value;
 
-    void setCallback(std::function<void(core::TaskEvent::UPtr& )> f) {
-        m_callback = f;
+        if(this->m_valid && !last_valid) {
+            notify_event(TaskEvent_DataValidation::create(this));
+        } else if (! this->m_valid && last_valid) {
+            notify_event(TaskEvent_DataInvalidation::create(this));
+        }
+
+        notify_event(TaskEvent_Modification::create(this));
     }
 
 private:
     InternalDataContainer m_internalData;
-    void default_callback(core::TaskEvent::UPtr& ) {}
-    std::function<void(core::TaskEvent::UPtr&)> m_callback;
 };
 
 }

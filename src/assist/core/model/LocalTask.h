@@ -15,207 +15,389 @@
 #include <unordered_set>
 #include <list>
 
-#include <assist/core/model/TaskEvent.h>
 #include <assist/core/helper/NameDecoder.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/model/TaskEvent.h>
 
 namespace assist::core {
 
 class TaskNode;
+class LocalTask;
+class BaseLink;
+class DataContainerAccessor;
+
+//Small structure to trigger task on events
+struct ExecutionKey {
+    const std::type_info & type;
+
+    ExecutionKey(const std::type_info & id)
+    : type(id) {}
+
+    template<class T>
+    static inline ExecutionKey create() { return ExecutionKey(typeid(T)); }
+
+    static inline ExecutionKey create(const std::type_info & id) { return ExecutionKey(id); }
+
+    bool operator< (const ExecutionKey& lhs) const {
+        return type.hash_code() < lhs.type.hash_code();
+    }
+};
+
+class TaskInputs;
+class TaskRequirements;
+
+
+class EventListener {
+public:
+
+    virtual void addInput(ExecutionKey , TaskInputs *) = 0;
+
+    virtual void addRequirement(ExecutionKey , TaskRequirements *) = 0;
+
+    virtual void delInput(ExecutionKey , TaskInputs *) = 0;
+
+    virtual void delRequirement(ExecutionKey , TaskRequirements *) = 0;
+
+};
+
+//This class should install the task on links on which the task will listen for events
+//When you install a task on a link you will need to provide the class type (see taskpolicy.h)
+class TaskInputs {
+    friend class LocalTask;
+public:
+    typedef std::shared_ptr<TaskInputs> SPtr;
+
+    std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+    virtual void install() = 0;
+
+    virtual void uninstall() = 0;
+
+    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
+        auto it = m_event_function.find(ev->getTypeInfo());
+        if (it == m_event_function.cend()) return;
+        it->second(ev.get()); // call the associated function on the event
+    }
+
+    template<class EVENT>
+    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->addInput(key,this);
+        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+    }
+
+    template<class EVENT>
+    inline void listen_stop(EventListener * l) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->delInput(key,this);
+        m_event_function.erase(key);
+    }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
+    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
+};
+
+//This requirements are tested for each new connection/deconnection
+//No task will be registered until all the requirements are met
+class TaskRequirements {
+    friend class LocalTask;
+public:
+    typedef std::shared_ptr<TaskRequirements> SPtr;
+
+    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+    virtual void install() = 0;
+
+    virtual bool canExecute() = 0;
+
+    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
+        auto it = m_event_function.find(ev->getTypeInfo());
+        if (it == m_event_function.cend()) return;
+        it->second(ev.get()); // call the associated function on the event
+    }
+
+    template<class EVENT>
+    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->addRequirement(key,this);
+        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+    }
+
+    template<class EVENT>
+    inline void listen_stop(EventListener * l) {
+        auto key = ExecutionKey::create(typeid(EVENT));
+        l->delRequirement(key,this);
+        m_event_function.erase(key);
+    }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
+    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
+};
+
+//Task condition are specific conditions will be tested each time before the execution of the task
+class TaskCondition {
+    friend class LocalTask;
+public:
+    typedef std::shared_ptr<TaskCondition> SPtr;
+
+    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+
+    virtual bool canExecute() = 0;
+
+    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+
+    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+
+protected:
+    std::weak_ptr<LocalTask> m_task;
+};
+
 
 class LocalTask {
     friend class TaskNode;
 public:
-//    typedef std::shared_ptr<LocalTask> SPtr;
-    class SPtr : public std::shared_ptr<LocalTask> {
-    public:
 
-        class TaskInputs {
-        public:
-            explicit TaskInputs(const std::list<BaseLink*>& inputs) : m_inputs(inputs) {}
+    typedef std::shared_ptr<LocalTask> SPtr;
 
-            std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));};
+    struct TaskConstructor {
+        LocalTask::SPtr m_task;
 
-            virtual bool canExecute(TaskEvent::UPtr& /*ev*/,const BaseLink * /*l*/ )	{ return true; }
+        TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
 
-            void removeInput(BaseLink * l) { m_inputs.remove(l); }
-
-            void addInput(BaseLink * l)
-            {
-                std::list<BaseLink*>::iterator it;
-                if((std::find(m_inputs.begin(), m_inputs.end(),l)) != m_inputs.end())
-                    m_inputs.push_back(l);
-            }
-
-            const std::list<BaseLink*>& getInputs() { return m_inputs; }
-
-        protected:
-            std::list<BaseLink*> m_inputs;
-        };
-
-        class TaskRequirements {
-        public:
-            std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
-
-            virtual bool canExecute(LocalTask * ) { return true; }
-
-            virtual void removeLink(BaseLink * l) { m_concernedLinks.remove(l); }
-
-            virtual void addLink(BaseLink * l)
-            {
-                std::list<BaseLink*>::iterator it;
-                if((std::find(m_concernedLinks.begin(), m_concernedLinks.end(),l)) != m_concernedLinks.end())
-                    m_concernedLinks.push_back(l);
-            }
-
-            const std::list<BaseLink*>& getConcernedLinks() { return m_concernedLinks; }
-        protected:
-
-            std::list<BaseLink*> m_concernedLinks;
-
-        };
-
-        SPtr() : std::shared_ptr<LocalTask>() {}
-
-        explicit SPtr(LocalTask * t) : std::shared_ptr<LocalTask>(t) {}
-
-        const std::string & getName() const
-        {
-            return get()->m_sub_task_name;
+        //At the end of construction we need to install task that have no requirements
+        virtual ~TaskConstructor() {
+            m_task->updateValidity();
         }
 
         template<class P,class... ARGS>
-        SPtr & addRequirements(ARGS... args){
+        TaskConstructor & addRequirements(ARGS... args){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
         }
 
         template<class P>
-        SPtr & addRequirements(){
+        TaskConstructor & addRequirements(){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P()));
         }
 
         template<class P>
-        SPtr & addRequirements(const std::list<BaseLink*> & list){
+        TaskConstructor & addRequirements(const std::list<BaseLink*> & list){
             return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
         }
 
-        SPtr & addRequirements(std::shared_ptr<TaskRequirements> sptr){
-            get()->m_requirementsMet = false;
-            get()->m_requirements.push_back(sptr);
-            for(auto link : sptr->getConcernedLinks())
-            {
-                get()->registerRequirementsLink(link,*this);
-            }
-
+        TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr){
+            sptr->m_task = m_task;
+            sptr->install();
+            m_task->m_requirements.push_back(sptr);
             return *this;
         }
 
+        template<class P,class... ARGS>
+        TaskConstructor & addCondition(ARGS... args){
+            return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
+        }
 
         template<class P>
-        SPtr & addInputs(){
+        TaskConstructor & addCondition(){
+            return addCondition(std::shared_ptr<TaskCondition>(new P()));
+        }
+
+        template<class P>
+        TaskConstructor addCondition(const std::list<BaseLink*> & list){
+            return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
+        }
+
+        TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
+            sptr->m_task = m_task;
+            m_task->m_conditions.push_back(sptr);
+            return *this;
+        }
+
+        template<class P>
+        TaskConstructor & addInputs(){
             return addInputs(std::shared_ptr<TaskInputs>(new P()));
         }
 
+        template<class P,class... ARGS>
+        TaskConstructor & addInputs(ARGS... args){
+            return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));
+        }
+
         template<class P>
-        SPtr & addInputs(const std::list<BaseLink*> & list){
+        TaskConstructor & addInputs(const std::list<DataContainerAccessor*> & list){
             return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
         }
 
-        SPtr & addInputs(std::shared_ptr<TaskInputs> sptr){
-            get()->m_inputs.push_back(sptr);
-            for(auto link : sptr->getInputs())
-            {
-                get()->registerTaskLink(link,*this);
-            }
-
+        TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
+            sptr->m_task = m_task;
+            m_task->m_inputs.push_back(sptr);
             return *this;
         }
 
-
-
-        inline void execute() { get()->execute(); }
+        //cast operator to get the task at the end of installation
+        operator LocalTask::SPtr() const { return m_task; }
     };
 
-    LocalTask(TaskNode * tn, std::string name, std::function<void()> c)
+    LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
     : m_owner(tn)
-    , m_sub_task_name(std::move(name))
-    , m_callback(std::move(c))
+    , m_sub_task_name(name)
+    , m_task_function(c)
     , m_numberOfExecution(0)
-    , m_requirementsMet(true)
+    , m_valid(false)
     {}
 
-    void notify_link(TaskEvent::UPtr& e,const BaseLink * l)
-    {
-        for (const auto& in : m_inputs)
-        {
-            if (in->canExecute(e,l))
-            {
-                execute();
-                return; // the policy is ok !
-            }
+    TaskNode * getOwner() { return m_owner;}
+
+    unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
+
+    const std::vector<TaskRequirements::SPtr > & getRequirements() { return m_requirements; }
+
+    const std::vector<TaskInputs::SPtr > & getInputs() { return m_inputs; }
+
+    inline bool isRequirementMet() {
+        for (unsigned i=0;i<m_requirements.size();i++)
+            if (! m_requirements[i]->canExecute())
+                return false;
+        return true;
+    }
+
+    inline bool isConditionMet() {
+        for (unsigned i=0;i<m_conditions.size();i++)
+            if (! m_conditions[i]->canExecute())
+                return false;
+        return true;
+    }
+
+//    inline void checkRequirements(const TaskEvent::SPtr & ev) {
+//        //notify all the requirement of the current event
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            //First try to see if the requirement listen for this event
+//            auto it = m_requirements[i]->m_event_function.find(ev->getTypeInfo());
+//            if (it != m_requirements[i]->m_event_function.cend())
+//                it->second(ev.get());
+//        }
+
+//        updateValidity();
+//    }
+
+//    inline void notifyInput(const TaskEvent::SPtr & ev) {
+        //notify all the input of the current event
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notifyEvent(ev);
+//        }
+
+//        updateValidity();
+//    }
+
+
+    inline void updateValidity() {
+        bool prev_valid = isValid();
+
+        checkValidity();
+
+        if (!prev_valid && isValid()) {
+            intall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskValidation::create());
+        } else if (prev_valid && !isValid()) {
+            unintall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskInvalidation::create());
         }
     }
 
-    bool inline testRequirements(TaskEvent::UPtr& e,const BaseLink * /*l*/)
-    {
-        if((m_requirementsMet && testEventType<TaskEvent_Disconnection,TaskEvent_TaskInvalidation,TaskEvent_DataInvalidation>(e)) || !m_requirementsMet)
-        {
-            m_requirementsMet = true;
-            for (const auto & requirement : m_requirements)
-            {
-                m_requirementsMet &= requirement->canExecute(this);
-            }
+    inline void execute(const TaskEvent::SPtr & ev) {
+        if (isConditionMet())
+            m_task_function(ev.get());
+    }
+
+    const std::string & getName() const { return m_sub_task_name; }
+
+//    inline void notify_connection(BaseLink * l) {
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notify_connection(l);
+//        }
+
+//        checkRequirements();
+//    }
+
+//    inline void notify_disconnection(BaseLink * l) {
+//        for (unsigned i=0;i<m_requirements.size();i++) {
+//            m_requirements[i]->notify_disconnection(l);
+//        }
+
+//        checkRequirements();
+//    }
+
+    inline void invalidate() {
+        if (isValid()) {
+            m_valid = false;
+            unintall_inputs_on_links();
+            notifyOwner(TaskEvent_TaskInvalidation::create());
         }
-        return m_requirementsMet;
     }
 
-    TaskNode * getNode() { return m_owner;}
-
-    std::vector<std::shared_ptr<SPtr::TaskRequirements> > & getRequirements()
-    {
-        return m_requirements;
+    void clearLinkFromTasks(BaseLink* l) {
+        for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
+            (*it)->clearLinkFromTasks(l);
+        }
+        for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
+            (*it)->clearLinkFromTasks(l);
+        }
+        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
+            (*it)->clearLinkFromTasks(l);
+        }
     }
 
-    std::vector<std::shared_ptr<SPtr::TaskInputs> >		  & getInputs()
-    {
-        return m_inputs;
-    }
-
-    unsigned long getNumberOfExecution() const
-    {
-        return m_numberOfExecution;
-    }
+    unsigned getExecId() { return m_exec_id; }
 
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
-    std::function<void()> m_callback;
-    std::vector<std::shared_ptr<SPtr::TaskRequirements> > m_requirements;
-    std::vector<std::shared_ptr<SPtr::TaskInputs> >       m_inputs;
+    std::function<void(TaskEvent *)>     m_task_function;
+    std::vector<TaskRequirements::SPtr > m_requirements;
+    std::vector<TaskCondition::SPtr >    m_conditions;
+    std::vector<TaskInputs::SPtr >       m_inputs;
     unsigned long m_numberOfExecution;
+    unsigned m_exec_id;
+    bool m_valid;
 
-    bool m_requirementsMet;
+    bool isValid() { return m_valid; }
 
-    void execute() {
-        if (!m_requirementsMet) return;
+    inline void checkValidity() {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            if (! m_requirements[i]->canExecute()) {
+                m_valid = false;
+                return;
+            }
+        }
 
-        forceExecute();
+        m_valid = true;
+        return;
     }
 
-    void notify_link_force(TaskEvent::UPtr& e,const BaseLink * l)
-    {
+
+    inline void intall_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {
-            if (m_inputs[i]->canExecute(e,l)) {
-                forceExecute();
-                return; // the policy is ok !
-            }
+            m_inputs[i]->install();
         }
     }
 
-    void forceExecute();
+    inline void unintall_inputs_on_links() {
+        for (unsigned i=0;i<getInputs().size();i++) {
+            m_inputs[i]->uninstall();
+        }
+    }
 
-    void registerTaskLink(BaseLink* l, LocalTask::SPtr task);
+    void notifyOwner(const TaskEvent::SPtr & ev);
 
-    void registerRequirementsLink(BaseLink* l, LocalTask::SPtr task);
 };
 
 }

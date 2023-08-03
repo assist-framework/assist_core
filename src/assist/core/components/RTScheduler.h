@@ -6,6 +6,7 @@
 
 #include <assist/core/model/DataNode.h>
 #include <assist/core/model/TaskNode.h>
+#include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
 
@@ -56,14 +57,17 @@ public:
     {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
-        d_ellapsed.addCallback([&]() {
-            helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
-        });
+        installTask("ChangeEllapsed", std::bind(&RTScheduler::changeEllapsed,this,std::placeholders::_1))
+        .addInputs<TaskInput_OnModification>({&d_ellapsed});
     }
 
     virtual ~RTScheduler() {
         helper::Scheduler::removeScheduler(this);
 	}
+
+    void changeEllapsed(core::TaskEvent * ) {
+        helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
+    }
 
     void execute() {
         double diff = helper::Scheduler::getSchedulingData(this)->m_ellapsed;
