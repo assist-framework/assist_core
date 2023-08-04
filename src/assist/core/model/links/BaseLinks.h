@@ -65,9 +65,6 @@ public:
 
     virtual bool isConnected() const = 0;
 
-    //test is the link is actually linked to a real data. This is usefull for inout that may be connected to another inout but not yet to a data
-//    virtual bool isConnectedToData() const = 0;
-
     virtual bool canConnect(BaseDataContainer * l) = 0;
 
     virtual void connect(BaseDataContainer * l) = 0;
@@ -78,12 +75,16 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
-    inline BaseDataContainer * getData() override { return getLinked(); }
-
+    inline bool isValid() const {
+        if(isConnected())
+            return getLinked()->isValid();
+        else
+            return false;
+    }
 };
 
 
-class BaseDataLinkIn : public BaseDataLink, public virtual BaseDataContainer {
+class BaseDataLinkIn : public BaseDataLink {
 public:
     typedef std::shared_ptr<BaseDataLinkIn> SPtr;
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
@@ -111,17 +112,11 @@ public:
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
-//    , m_callback([&](TaskEvent::UPtr&){})
     {}
 
     const std::string & getName() const { return m_name; }
 
-//    void setCallback(std::function<void(TaskEvent::UPtr&)> f) {
-//        m_callback = f;
-//    }
-
-//private:
-//    std::function<void(TaskEvent::UPtr&)> m_callback;
+    virtual bool isValid() const = 0;
 };
 
 

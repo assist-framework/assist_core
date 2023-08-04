@@ -133,9 +133,7 @@ public:
 
     virtual void endEdit() {}
 
-    virtual BaseDataContainer*  getData() { return this; }
-
-    virtual const BaseDataContainer*  getData() const { return this; }
+    virtual BaseDataContainer*  getData() = 0;
 
 //    const ListenerMap & getInputTasks() { return m_listeners; }
 

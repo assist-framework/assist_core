@@ -38,13 +38,14 @@ public:
         m_owner->unregisterInputLink(this);
     }
 
-    std::string getValueString() const override {
-        if (m_link) return m_link->getValueString();
-        return "";
+    virtual BaseDataContainer*  getData() override {
+        if (m_link) return m_link->getData();
+        return NULL;
     }
 
-    void setValueString(const char * ) override {
-        //nothing to do the value will never be saved here
+    std::string getValueString() const {
+        if (m_link) return m_link->getValueString();
+        return std::string("");
     }
 
     long getNumberOfModification() const override {
@@ -87,13 +88,7 @@ public:
     }
 
 
-    virtual bool isValid() const override
-    {
-        if(isConnected())
-            return getLinked()->isValid();
-        else
-            return false;
-    }
+
 
 
 //    bool isConnectedToData() const override {
@@ -174,6 +169,11 @@ public:
             m_link = NULL;
             m_disconnectionState = false;
         }
+    }
+
+    virtual BaseDataContainer*  getData() override {
+        if (m_link) return m_link->getData();
+        return NULL;
     }
 
     bool isConnected() const override {
@@ -309,12 +309,7 @@ public:
         else return NULL;
     }
 
-    BaseDataContainer*  getData() override {
-        if (m_link) return m_link->getData();
-        return NULL;
-    }
-
-    const BaseDataContainer*  getData() const override {
+    virtual BaseDataContainer*  getData() override {
         if (m_link) return m_link->getData();
         return NULL;
     }

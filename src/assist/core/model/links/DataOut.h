@@ -77,7 +77,7 @@ public:
     inline BaseDataContainer * getData() override { return this; }
 
     void endEdit() override {
-		this->m_modifications++;
+        this->m_modifications++;
 
         bool last_valid = this->m_valid;
         this->m_valid = DataEvent_Validity(this) << this->m_value;

@@ -55,6 +55,8 @@ public:
 
     bool hasWriter() const override { return !m_writer.empty(); }
 
+    BaseDataContainer*  getData() override { return this; }
+
     template<class R>
     static inline std::string decodeClassName() {
         return helper::NameDecoder::decodeClassName(typeid(R));

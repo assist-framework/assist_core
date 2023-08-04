@@ -45,6 +45,8 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
+    virtual BaseDataContainer*  getData() override { return this; }
+
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
     }
