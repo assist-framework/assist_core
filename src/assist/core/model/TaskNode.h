@@ -238,42 +238,71 @@ public:
             if ((*it).get() == l) return;
         }
 
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterInputLink(l);
+
         m_links_input.insert(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void registerOutputLink(BaseDataLinkOut * l) override {
         for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
             if ((*it).get() == l) return;
         }
+
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterOutputLink(l);
+
         m_links_output.insert(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void registerOutputData(BaseDataLinkContainer * l) override {
         for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
             if ((*it).get() == l) return;
         }
+
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterOutputData(l);
+
         m_data_output.insert(std::shared_ptr<BaseDataLinkContainer>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void registerInOutputLink(BaseDataLinkInOut * l) override {
         for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
             if ((*it).get() == l) return;
         }
+
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterInOutputLink(l);
+
         m_links_inoutput.insert(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void registerSignal(Signal * l) override {
         for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
             if ((*it).get() == l) return;
         }
+
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterSignal(l);
+
         m_links_signal.insert(std::shared_ptr<Signal>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void registerListInput(BaseDataListInput * l) override {
         for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
             if ((*it).get() == l) return;
         }
+
+        if (l->getOwner()!=NULL)
+            l->getOwner()->unregisterListInput(l);
+
         m_links_listinput.insert(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
+        l->m_owner = this;
     }
 
     void unregisterInputLink(BaseDataLinkIn * l) override {
@@ -282,9 +311,11 @@ public:
         for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
             if ((*it).get() == l) {
                 m_links_input.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
+
     }
 
     void unregisterOutputLink(BaseDataLinkOut * l) override {
@@ -293,6 +324,7 @@ public:
         for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
             if ((*it).get() == l) {
                 m_links_output.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
@@ -304,6 +336,7 @@ public:
         for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
             if ((*it).get() == l) {
                 m_links_inoutput.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
@@ -313,6 +346,7 @@ public:
         for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
             if ((*it).get() == l) {
                 m_data_output.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
@@ -324,6 +358,7 @@ public:
         for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
             if ((*it).get() == l) {
                 m_links_signal.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
@@ -335,6 +370,7 @@ public:
         for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
             if ((*it).get() == l) {
                 m_links_listinput.erase(it);
+                l->m_owner = NULL;
                 return;
             }
         }
