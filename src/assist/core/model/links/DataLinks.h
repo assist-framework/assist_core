@@ -35,7 +35,8 @@ public:
     }
 
     virtual ~DataLinkIn() {
-        m_owner->unregisterInputLink(this);
+        if (m_owner)
+            m_owner->unregisterInputLink(this);
     }
 
     virtual BaseDataContainer*  getData() override {
@@ -142,7 +143,8 @@ public:
             m_link->delWriter(this);
         }
 
-        m_owner->unregisterOutputLink(this);
+        if (m_owner)
+            m_owner->unregisterOutputLink(this);
     }
 
     bool canConnect(BaseDataContainer * l) {
@@ -243,7 +245,8 @@ public:
     }
 
     virtual ~DataLinkInOut() {
-        m_owner->unregisterInOutputLink(this);
+        if (m_owner)
+            m_owner->unregisterInOutputLink(this);
     }
 
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -369,7 +372,8 @@ public:
     }
 
     virtual ~DataListInput() {
-        m_owner->unregisterListInput(this);
+        if (m_owner)
+            m_owner->unregisterListInput(this);
     }
 
     inline BaseDataContainer * getData() override { return getLastDataChange(); }

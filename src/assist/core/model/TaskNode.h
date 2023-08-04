@@ -311,7 +311,6 @@ public:
         for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
             if ((*it).get() == l) {
                 m_links_input.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -324,7 +323,6 @@ public:
         for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
             if ((*it).get() == l) {
                 m_links_output.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -336,7 +334,6 @@ public:
         for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
             if ((*it).get() == l) {
                 m_links_inoutput.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -346,7 +343,6 @@ public:
         for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
             if ((*it).get() == l) {
                 m_data_output.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -358,7 +354,6 @@ public:
         for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
             if ((*it).get() == l) {
                 m_links_signal.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -370,7 +365,6 @@ public:
         for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
             if ((*it).get() == l) {
                 m_links_listinput.erase(it);
-                l->m_owner = NULL;
                 return;
             }
         }
@@ -544,12 +538,13 @@ private:
         return typename std::weak_ptr<T>();
     }
 
-    static void ReleaseLinkDestroy(BaseLink*) {
+    static void ReleaseLinkDestroy(BaseLink* l) {
         //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
         //The destruction of the pointer is supposed to be handeled by the component who created it
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
         //until the link is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
+        l->m_owner = NULL;
     }
 
 
