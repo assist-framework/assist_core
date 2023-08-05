@@ -15,7 +15,6 @@
 #include <memory>
 #include <tinyxml.h>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/Utils.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/model/LocalTask.h>
 

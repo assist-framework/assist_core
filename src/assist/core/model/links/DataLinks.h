@@ -457,7 +457,9 @@ public:
 
         inline bool operator!=(const ConstListIterator & it) const { return m_iterator!=it.m_iterator; }
 
-        inline const T & operator*() const { return (*reinterpret_cast<T*>((*m_iterator)->getValueVoid())); }
+        inline const T & operator*() const {
+            return (*reinterpret_cast<T*>((*m_iterator)->getValueVoid()));
+        }
 
         inline void operator++(int) { m_iterator++; }
     private:

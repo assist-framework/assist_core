@@ -1,5 +1,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/Context.h>
+#include <cxxabi.h>
 
 namespace assist::core {
 
