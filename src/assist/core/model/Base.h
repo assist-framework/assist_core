@@ -100,19 +100,30 @@ public:
     static UPtr create(const std::type_info & p);
 };
 
+class BaseDataContainer;
+
+class DataDeleteListener {
+public:
+    virtual void notify_data_deleted(BaseDataContainer *) = 0;
+};
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataContainer : public virtual Base, public virtual InternalDataOwner, public EventListener {
     friend class LocalTask;
 
 public:
-//    typedef std::map<ExecutionKey, std::set<EventListener*> > ListenerMap;
 
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
     BaseDataContainer()
     : m_valid(false) {}
+
+    virtual ~BaseDataContainer() {
+        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+            (*it)->notify_data_deleted(this);
+    }
 
     virtual const std::string & getName() const = 0;
 
@@ -126,34 +137,15 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
-    virtual void addWriter(BaseDataLinkOut * ) {}
+    inline void addListner(DataDeleteListener * l) { m_listeners.insert(l); }
 
-    virtual void delWriter(BaseDataLinkOut * ) {}
+    inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
 
     virtual void endEdit() {}
 
     virtual BaseDataContainer*  getData() = 0;
 
 //    const ListenerMap & getInputTasks() { return m_listeners; }
-
-//    template<class EVENT>
-//    void addListener(EventListener * r) {
-//        ExecutionKey key = ExecutionKey::create<EVENT>();
-//        m_listeners[key].insert(r);
-//    }
-
-//    template<class EVENT>
-//    void delListener(EventListener * l) {
-//        ExecutionKey key = ExecutionKey::create<EVENT>();
-//        auto it = m_listeners.find(key);
-//        if (it==m_listeners.cend()) return;
-
-//        it->second.erase(l);//delete the requirement (used as shared pointer ie.e )
-
-//        if (it->second.empty()) {//if the set os requirement on this link is empty ==> delete link
-//            m_listeners.erase(it);
-//        }
-//    }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
         auto key = ExecutionKey::create(ev->getTypeInfo());
@@ -274,7 +266,7 @@ public:
 
 protected:
     bool m_valid;
-//    ListenerMap m_listeners;
+    std::set<DataDeleteListener*> m_listeners;
     std::map<ExecutionKey,std::set<TaskInputs*> > m_inputs;
     std::map<ExecutionKey,std::set<TaskRequirements*> > m_requirements;
     std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > m_tasks_exec;
@@ -541,7 +533,7 @@ public:
 
     virtual bool saveValue() = 0;
 
-    virtual bool hasWriter() const = 0;
+//    virtual bool hasWriter() const = 0;
 
     virtual const std::string & getName() const = 0;
 

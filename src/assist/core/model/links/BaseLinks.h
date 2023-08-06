@@ -82,6 +82,7 @@ public:
         else
             return false;
     }
+
 };
 
 
@@ -94,6 +95,8 @@ public:
     : BaseDataLink(init) {}
 
     const std::string & getName() const { return m_name; }
+
+
 };
 
 class BaseDataLinkOut : public BaseDataLink {

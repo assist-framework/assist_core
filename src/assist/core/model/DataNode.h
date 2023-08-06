@@ -49,11 +49,11 @@ public:
 
     bool saveValue() override { return d_saveValue.getValue(); }
 
-    void addWriter(BaseDataLinkOut* link ) override { m_writer.insert(link); }
+//    void addWriter(BaseDataLinkOut* link ) override { m_writer.insert(link); }
 
-    void delWriter(BaseDataLinkOut* link ) override { m_writer.erase(link); }
+//    void delWriter(BaseDataLinkOut* link ) override { m_writer.erase(link); }
 
-    bool hasWriter() const override { return !m_writer.empty(); }
+//    bool hasWriter() const override { return !m_writer.empty(); }
 
     BaseDataContainer*  getData() override { return this; }
 
@@ -80,7 +80,7 @@ public:
 
 private:
     InternalDataContainer m_internalData;
-    std::set<BaseDataLinkOut*> m_writer;
+//    std::set<BaseDataLinkOut*> m_writer;
 
     template<class P>
     inline std::weak_ptr<P> getObjectFromName(std::string name,const std::set<std::shared_ptr<P> > & ctx) {

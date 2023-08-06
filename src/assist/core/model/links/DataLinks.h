@@ -19,7 +19,7 @@
 namespace assist::core {
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn {
+class DataLinkIn : public BaseDataLinkIn, public DataDeleteListener {
 public:
     typedef std::shared_ptr<DataLinkIn<T> > SPtr;
     typedef std::weak_ptr<DataLinkIn<T> > WPtr;
@@ -35,6 +35,8 @@ public:
     }
 
     virtual ~DataLinkIn() {
+        disconnect();
+
         if (m_owner)
             m_owner->unregisterInputLink(this);
     }
@@ -70,14 +72,15 @@ public:
         m_link = l;
 
         if (m_link) {
+            m_link->addListner(this);
             m_owner->notify_connection(this);
-
         }
     }
 
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
+            m_link->delListner(this);
             m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
@@ -88,9 +91,9 @@ public:
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
-
-
-
+    void notify_data_deleted(BaseDataContainer * l) override {
+        if (l==m_link) disconnect();
+    }
 
 //    bool isConnectedToData() const override {
 //        if ((m_link == NULL )|| m_disconnectionState) return false;
@@ -124,7 +127,7 @@ private:
 
 
 template<class T>
-class DataLinkOut : public BaseDataLinkOut {
+class DataLinkOut : public BaseDataLinkOut, public DataDeleteListener {
 public:
     typedef std::shared_ptr<DataLinkOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkOut<T> > WPtr;
@@ -139,9 +142,7 @@ public:
     }
 
     virtual ~DataLinkOut() {
-        if (m_link) {
-            m_link->delWriter(this);
-        }
+        disconnect();
 
         if (m_owner)
             m_owner->unregisterOutputLink(this);
@@ -158,16 +159,16 @@ public:
         m_link = l;
 
         if (m_link) {
+            m_link->addListner(this);
             m_owner->notify_connection(this);
-            m_link->addWriter(this);
         }
     }
 
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
+            m_link->delListner(this);
             m_owner->notify_disconnection(this);
-            m_link->delWriter(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -222,6 +223,10 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
+    void notify_data_deleted(BaseDataContainer * l) override {
+        if (l==m_link) disconnect();
+    }
+
 private:
     BaseDataContainer * m_link;
     CanCast::UPtr m_caster;
@@ -230,7 +235,7 @@ private:
 };
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut   {
+class DataLinkInOut : public BaseDataLinkInOut, public DataDeleteListener {
 public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
@@ -245,6 +250,8 @@ public:
     }
 
     virtual ~DataLinkInOut() {
+        disconnect();
+
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
     }
@@ -263,6 +270,7 @@ public:
         m_link = l;
 
         if (m_link) {
+            m_link->addListner(this);
             m_owner->notify_connection(this);
         }
     }
@@ -284,6 +292,7 @@ public:
     void disconnect() override {
         if (m_link) {
             m_disconnectionState = true;
+            m_link->delListner(this);
             m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
@@ -345,6 +354,10 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
+    void notify_data_deleted(BaseDataContainer * l) override {
+        if (l==m_link) disconnect();
+    }
+
 private:
     BaseDataContainer* m_link;
     CanCast::UPtr m_caster;
@@ -357,7 +370,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput, public DataContainerAccessor {
+class DataListInput : public BaseDataListInput, public DataContainerAccessor, public DataDeleteListener {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
@@ -372,6 +385,11 @@ public:
     }
 
     virtual ~DataListInput() {
+        std::set<BaseDataContainer*> connected = m_connectedLinks;
+        for (auto it=connected.cbegin();it!=connected.cend();it++) {
+            disconnect(*it);
+        }
+
         if (m_owner)
             m_owner->unregisterListInput(this);
     }
@@ -390,6 +408,7 @@ public:
         if(!canConnect(l)) return;
 
         m_connectedLinks.insert(l);
+        l->addListner(this);
         m_owner->notify_connection(this);
 //		l->connect(this);
 //		onConnection(l);
@@ -404,6 +423,7 @@ public:
     void disconnect(BaseDataContainer * l) override {
         if(!l) return;
 
+        l->delListner(this);
         m_owner->notify_disconnection(this);
         m_connectedLinks.erase(l);
 
@@ -413,6 +433,10 @@ public:
 //        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
 //        notify_event(disconnection);
 //        notify_event(modification);
+    }
+
+    void notify_data_deleted(BaseDataContainer * l) override {
+        disconnect(l);
     }
 
 //    void notify_data(TaskEvent::UPtr& ev) override {
