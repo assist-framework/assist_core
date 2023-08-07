@@ -294,6 +294,7 @@ private:
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
 class BaseParameter : virtual public BaseDataContainer, public DataContainerAccessor {
+    friend class ParametricContainer;
 public:
     typedef std::shared_ptr<BaseParameter> SPtr;
     typedef std::weak_ptr<BaseParameter> WPtr;
@@ -345,8 +346,6 @@ public:
 
 public:
 
-    virtual ~ParametricContainer() {}
-
     template<class T>
     inline typename Params<T>::InitParams initParams(Params<T> * , const T & v, const char * name, const char * help) {
         return typename Params<T>::InitParams(v,name,help,this);
@@ -362,12 +361,13 @@ public:
     }
 
 private:
-    static void ReleaseParamDestroy(BaseParameter*) {
+    static void ReleaseParamDestroy(BaseParameter* p) {
         //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)
         //The destruction of the pointer is supposed to be handeled by the component who created it
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
         //until the param is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
+        p->m_owner = NULL;
     }
 
     inline void registerParam(BaseParameter * p) {

@@ -41,7 +41,9 @@ public:
     , BaseParameter(init)
     , m_internalData(this) {}
 
-    virtual ~Params() {}
+    virtual ~Params() {
+
+    }
 
     const std::string & getName() const { return BaseParameter::getName(); }
 
