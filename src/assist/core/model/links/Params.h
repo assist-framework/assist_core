@@ -45,7 +45,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    virtual BaseDataContainer*  getData() override { return this; }
+//    virtual BaseDataContainer*  getData() override { return this; }
 
     void addCallback(std::function<void()> f) {
         m_callbacks.push_back(f);
@@ -59,6 +59,14 @@ public:
         for (unsigned i=0;i<m_callbacks.size();i++) {
             m_callbacks[i]();
         }
+    }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+        BaseTDataContainer<T>::add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+        BaseTDataContainer<T>::del_task_on_event(info,i,t);
     }
 
 private:

@@ -41,9 +41,16 @@ public:
             m_owner->unregisterInputLink(this);
     }
 
-    virtual BaseDataContainer*  getData() override {
-        if (m_link) return m_link->getData();
-        return NULL;
+//    virtual BaseDataContainer*  getData() override {
+//        if (m_link) return m_link->getData();
+//        return NULL;
+//    }
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
     std::string getValueString() const {
@@ -57,7 +64,7 @@ public:
     }
 
     inline BaseDataContainer * getLinked() const {
-        if (m_link) return m_link->getData();
+        if (m_link) return m_link;
         return NULL;
     }
 
@@ -174,9 +181,16 @@ public:
         }
     }
 
-    virtual BaseDataContainer*  getData() override {
-        if (m_link) return m_link->getData();
-        return NULL;
+//    virtual BaseDataContainer*  getData() override {
+//        if (m_link) return m_link->getData();
+//        return NULL;
+//    }
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
     bool isConnected() const override {
@@ -188,8 +202,8 @@ public:
 //    }
 
     inline BaseDataContainer * getLinked() const {
-        if (m_link) return m_link->getData();
-        return NULL;
+        if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
+        return m_link;
     }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -312,8 +326,8 @@ public:
 //    }
 
     inline BaseDataContainer* getLinked() const {
-        if (m_link) return m_link->getData();
-        return NULL;
+        if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
+        return m_link;
     }
 
     virtual void * getValueVoid() {
@@ -321,9 +335,16 @@ public:
         else return NULL;
     }
 
-    virtual BaseDataContainer*  getData() override {
-        if (m_link) return m_link->getData();
-        return NULL;
+//    virtual BaseDataContainer*  getData() override {
+//        if (m_link) return m_link->getData();
+//        return NULL;
+//    }
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
     inline const T & getValue() const {
@@ -340,7 +361,7 @@ public:
     }
 
     void globalEndEdit() {
-        getData()->endEdit();
+        getLinked()->endEdit();
     }
 
     void localEndEdit() {
@@ -394,7 +415,25 @@ public:
             m_owner->unregisterListInput(this);
     }
 
-    inline BaseDataContainer * getData() override { return getLastDataChange(); }
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_last_data_change)
+            m_last_data_change->add_task_on_event(info,i,t);
+        else {
+            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+                (*it)->add_task_on_event(info,i,t);
+            }
+        }
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_last_data_change)
+            m_last_data_change->del_task_on_event(info,i,t);
+        else {
+            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+                (*it)->del_task_on_event(info,i,t);
+            }
+        }
+    }
 
 //    const std::string & getName() const override { return m_name; }
 
@@ -407,32 +446,19 @@ public:
     void connect(BaseDataContainer * l) override {
         if(!canConnect(l)) return;
 
-        m_connectedLinks.insert(l);
         l->addListner(this);
-        m_owner->notify_connection(this);
-//		l->connect(this);
-//		onConnection(l);
-
         m_last_data_change = l;
-//        core::TaskEvent::UPtr connection = TaskEvent_Connection::create();
-//        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
-//        notify_event(connection);
-//        notify_event(modification);
+        m_connectedLinks.insert(l);
+        m_owner->notify_connection(this);
     }
 
     void disconnect(BaseDataContainer * l) override {
         if(!l) return;
 
         l->delListner(this);
-        m_owner->notify_disconnection(this);
-        m_connectedLinks.erase(l);
-
         m_last_data_change = l;
-
-//        core::TaskEvent::UPtr disconnection = TaskEvent_Disconnection::create();
-//        core::TaskEvent::UPtr modification = TaskEvent_Modification::create(l);
-//        notify_event(disconnection);
-//        notify_event(modification);
+        m_connectedLinks.erase(l);
+        m_owner->notify_disconnection(this);
     }
 
     void notify_data_deleted(BaseDataContainer * l) override {

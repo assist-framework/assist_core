@@ -74,7 +74,15 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    inline BaseDataContainer * getData() override { return this; }
+//    inline BaseDataContainer * getData() override { return this; }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+        BaseTDataContainer<T>::add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+        BaseTDataContainer<T>::del_task_on_event(info,i,t);
+    }
 
     void endEdit() override {
         this->m_modifications++;

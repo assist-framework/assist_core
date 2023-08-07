@@ -55,29 +55,43 @@ public:
 		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
     }
 
-    inline BaseDataContainer * getData() override { return getLastDataChange(); }
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_last_data_change)
+            m_last_data_change->add_task_on_event(info,i,t);
+        else {
+            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+                (*it)->add_task_on_event(info,i,t);
+            }
+        }
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+        if (m_last_data_change)
+            m_last_data_change->del_task_on_event(info,i,t);
+        else {
+            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+                (*it)->del_task_on_event(info,i,t);
+            }
+        }
+    }
 
     virtual void connect(BaseDataContainer * l) {
         if (! canConnect(l)) return;
 
-		m_connectedLinks.insert(l);
         l->addListner(this);
-        m_owner->notify_connection(this);
-//		l->connect(this);
-//		onConnection(l);
-
+		m_connectedLinks.insert(l);
         m_last_data_change = l;
+        m_owner->notify_connection(this);
     }
 
-    virtual void disconnect(BaseDataContainer * l) {
+    void disconnect(BaseDataContainer * l) {
 		if(!l) return;
 		if(!isConnected(l)) return;
 
         l->delListner(this);
+        m_last_data_change = l;
         m_owner->notify_disconnection(this);
 		m_connectedLinks.erase(l);
-
-        m_last_data_change = l;
     }
 
     virtual bool canConnect(BaseDataContainer * l) {

@@ -67,7 +67,7 @@ class TaskInputs {
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
-    std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+    std::string getClassName() { return core::helper::NameDecoder::decodeFullName(typeid(*this)); }
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
@@ -109,7 +109,7 @@ class TaskRequirements {
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
-    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+    virtual std::string getClassName() {return core::helper::NameDecoder::decodeFullName(typeid(*this));}
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 

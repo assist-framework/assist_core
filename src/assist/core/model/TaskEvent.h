@@ -7,6 +7,7 @@ namespace assist::core {
 
 class BaseLink;
 
+
 class TaskEvent {
 public:
 

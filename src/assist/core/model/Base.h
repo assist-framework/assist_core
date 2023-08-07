@@ -143,7 +143,7 @@ public:
 
     virtual void endEdit() {}
 
-    virtual BaseDataContainer*  getData() = 0;
+//    virtual BaseDataContainer*  getData() = 0;
 
 //    const ListenerMap & getInputTasks() { return m_listeners; }
 
@@ -205,9 +205,8 @@ public:
         if (it->second.empty()) m_inputs.erase(it);
     }
 
-    template<class EVENT>
-    void add_task_on_event(TaskNode * i,LocalTask::SPtr t) {
-        auto & installed_tasks = m_tasks_exec[ExecutionKey::create(typeid(EVENT))][i];
+    void add_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask::SPtr t) {
+        auto & installed_tasks = m_tasks_exec[ExecutionKey::create(event_type)][i];
 
         //test if the tasks already exist
         for (unsigned i=0;i<installed_tasks.size();i++) {
@@ -236,9 +235,8 @@ public:
         installed_tasks[pos_id] = t;
     }
 
-    template<class EVENT>
-    void del_task_on_event(TaskNode * i,LocalTask::SPtr t) {
-        auto it1 = m_tasks_exec.find(ExecutionKey::create(typeid(EVENT)));
+    void del_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask::SPtr t) {
+        auto it1 = m_tasks_exec.find(ExecutionKey::create(event_type));
         if (it1 == m_tasks_exec.cend()) return;
 
         auto it2 = it1->second.find(i);
@@ -277,7 +275,18 @@ protected:
 ///It allows to set params and datalinks as input of tasks
 class DataContainerAccessor {
 public:
-    virtual BaseDataContainer * getData() = 0;
+
+    template<class EVENT>
+    inline void add_task_on_event(TaskNode * i,std::shared_ptr<LocalTask> t) { add_task_on_event(typeid(EVENT),i,t); }
+
+    template<class EVENT>
+    inline void del_task_on_event(TaskNode * i,std::shared_ptr<LocalTask> t) { del_task_on_event(typeid(EVENT),i,t); }
+
+private:
+    virtual void add_task_on_event(const std::type_info & info, TaskNode * i,std::shared_ptr<LocalTask> t) = 0;
+
+    virtual void del_task_on_event(const std::type_info & info, TaskNode * i,std::shared_ptr<LocalTask> t) = 0;
+
 };
 
 /// Base class to access internal parameter of a node
@@ -316,9 +325,9 @@ public:
 
     std::string getHelp() const { return m_help; }
 
-    inline BaseDataContainer * getData() override { return this; }
+//    inline BaseDataContainer * getData() override { return this; }
 
-//private:
+private:
     std::string m_name;
     std::string m_help;
     ParametricContainer * m_owner;

@@ -100,7 +100,7 @@ public:
         auto it = m_links.find((BaseDataLink *) ev->getLink());
         if (it == m_links.cend()) return; //connection to a link that is not listen
 
-        BaseDataContainer* data = (*it)->getLinked()->getData();
+        BaseDataContainer* data = (*it)->getLinked();
         if (data == NULL) {
             getTask()->invalidate();
             return;
@@ -117,7 +117,7 @@ public:
         auto it = m_links.find((BaseDataLink *) ev->getLink());
         if (it == m_links.cend()) return; //connection to a link that is not listen
 
-        BaseDataContainer* data = (*it)->getLinked()->getData();
+        BaseDataContainer* data = (*it)->getLinked();
         if (data == NULL) {
             getTask()->invalidate();
             return;
@@ -175,7 +175,7 @@ public:
         auto it = m_links.find((BaseDataLink*)l);
         if (it==m_links.cend()) return;
 
-        BaseDataContainer* data = (*it)->getLinked()->getData();
+        BaseDataContainer* data = (*it)->getLinked();
         if (data == NULL) return;
 
         if ((*it)->getLinked()) {
@@ -308,38 +308,36 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             DataContainerAccessor * accessor = *it;
-            if (accessor->getData()) {
-                accessor->getData()->add_task_on_event<T>(task->getOwner(),task);
-//                listen_start<T>(data->getLinked(),
-//                                std::bind(&TaskInput_OnEvent::notify_event,this,std::placeholders::_1));
-            }
+            accessor->add_task_on_event<T>(task->getOwner(),task);
         }
     }
 
     void connection(TaskEvent_Connection * ev) {
-        auto it = m_inputs_data_link.find((BaseDataLink*) ev->getLink());
+        DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+        if (acc == NULL) return;
+
+        auto it = m_inputs_data_link.find(acc);
         if (it == m_inputs_data_link.cend()) return ;
 
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
         DataContainerAccessor * accessor = *it;
-        if (accessor->getData()) {
-            accessor->getData()->add_task_on_event<T>(task->getOwner(),task);
-        }
+        accessor->add_task_on_event<T>(task->getOwner(),task);
     }
 
     void disconnection(TaskEvent_Disconnection * ev) {
-        auto it = m_inputs_data_link.find((BaseDataLink*) ev->getLink());
+        DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+        if (acc == NULL) return;
+
+        auto it = m_inputs_data_link.find(acc);
         if (it == m_inputs_data_link.cend()) return ;
 
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
         DataContainerAccessor * accessor = *it;
-        if (accessor->getData()) {
-            accessor->getData()->del_task_on_event<T>(task->getOwner(),task);
-        }
+        accessor->del_task_on_event<T>(task->getOwner(),task);
     }
 
     void uninstall() override {
@@ -348,9 +346,7 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             DataContainerAccessor * accessor = *it;
-            if (accessor->getData()) {
-                accessor->getData()->del_task_on_event<T>(task->getOwner(),task);
-            }
+            accessor->del_task_on_event<T>(task->getOwner(),task);
         }
 
         listen_stop<TaskEvent_Connection>(task->getOwner());
@@ -358,16 +354,13 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((BaseDataLink*) l);
+        auto it = m_inputs_data_link.find((DataContainerAccessor*) l);
         if (it == m_inputs_data_link.cend()) return;
 
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
 
-        if ((*it)->getData()) {
-            LocalTask::SPtr task = getTask();
-            if (!task) return;
-
-            (*it)->getData()->del_task_on_event<T>(task->getOwner(),task);
-        }
+        (*it)->del_task_on_event<T>(task->getOwner(),task);
 
         m_inputs_data_link.erase(it);
     }
