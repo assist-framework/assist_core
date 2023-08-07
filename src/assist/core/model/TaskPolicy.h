@@ -360,7 +360,10 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_inputs_data_link.find((DataContainerAccessor*) l);
+        DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(l);
+        if (acc == NULL) return;
+
+        auto it = m_inputs_data_link.find(acc);
         if (it == m_inputs_data_link.cend()) return;
 
         LocalTask::SPtr task = getTask();
