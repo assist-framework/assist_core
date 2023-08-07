@@ -22,6 +22,8 @@ namespace assist::core {
 class TaskRequirement_Connected : public TaskRequirements {
 public:
 
+    typedef std::shared_ptr<TaskRequirement_Connected> SPtr;
+
     TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
@@ -33,18 +35,39 @@ public:
         }
     }
 
+    void addLink(BaseLink* l) {
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
+
+        auto it = m_links.find(link);
+        if (it != m_links.cend()) return; // the link is already there
+
+        m_links.insert(link);
+        if (!link->isConnected()) {
+            m_to_connect.insert(link);
+
+        } else {
+
+        }
+    }
+
     void connection(TaskEvent_Connection * ev) {
-        BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
-        auto it = m_links.find((BaseDataLink*) link);
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
+        if (!link) return;
+
+        auto it = m_links.find(link);
         if (it==m_links.cend()) return;
+
         if (!(*it)->isConnected()) return;
         m_to_connect.erase(*it);
     }
 
     void disconnection(TaskEvent_Disconnection * ev) {
-        BaseLink * link = ev->as<TaskEvent_Connection>()->getLink();
-        auto it = m_links.find((BaseDataLink*) link);
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
+        if (!link) return;
+
+        auto it = m_links.find(link);
         if (it==m_links.cend()) return;
+
         m_to_connect.insert(*it);
     }
 
@@ -61,7 +84,10 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_links.find((BaseDataLink*)l);
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
+        if (!link) return;
+
+        auto it = m_links.find(link);
         if (it==m_links.cend()) return;
 
         m_links.erase(it);

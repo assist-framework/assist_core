@@ -24,6 +24,7 @@ namespace assist::core {
 class TaskNode;
 class LocalTask;
 class BaseLink;
+class BaseDataLink;
 class DataContainerAccessor;
 
 //Small structure to trigger task on events
