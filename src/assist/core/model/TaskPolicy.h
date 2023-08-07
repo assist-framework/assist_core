@@ -287,6 +287,8 @@ template<class T>
 class TaskInput_OnEvent : public TaskInputs {
 public:
 
+    typedef std::shared_ptr<TaskInput_OnEvent<T>> SPtr;
+
     TaskInput_OnEvent(const std::list<DataContainerAccessor *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
 //            BaseLink * l = *it;
@@ -294,6 +296,10 @@ public:
                 m_inputs_data_link.insert(*it);
 //            }
         }
+    }
+
+    void addInput(DataContainerAccessor * in) {
+        m_inputs_data_link.insert(in);
     }
 
     void install() override {
