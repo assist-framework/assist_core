@@ -80,7 +80,7 @@ public:
 
         if (m_link) {
             m_link->addListner(this);
-            m_owner->notify_connection(this);
+            if (m_owner) m_owner->notify_connection(this);
         }
     }
 
@@ -88,7 +88,7 @@ public:
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
-            m_owner->notify_disconnection(this);
+            if (m_owner) m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -167,7 +167,7 @@ public:
 
         if (m_link) {
             m_link->addListner(this);
-            m_owner->notify_connection(this);
+            if (m_owner) m_owner->notify_connection(this);
         }
     }
 
@@ -175,7 +175,7 @@ public:
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
-            m_owner->notify_disconnection(this);
+            if (m_owner) m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -285,7 +285,7 @@ public:
 
         if (m_link) {
             m_link->addListner(this);
-            m_owner->notify_connection(this);
+            if (m_owner) m_owner->notify_connection(this);
         }
     }
 
@@ -307,7 +307,7 @@ public:
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
-            m_owner->notify_disconnection(this);
+            if (m_owner) m_owner->notify_disconnection(this);
             m_link = NULL;
             m_disconnectionState = false;
         }
@@ -449,7 +449,7 @@ public:
         l->addListner(this);
         m_last_data_change = l;
         m_connectedLinks.insert(l);
-        m_owner->notify_connection(this);
+        if (m_owner) m_owner->notify_connection(this);
     }
 
     void disconnect(BaseDataContainer * l) override {
@@ -458,7 +458,7 @@ public:
         l->delListner(this);
         m_last_data_change = l;
         m_connectedLinks.erase(l);
-        m_owner->notify_disconnection(this);
+        if (m_owner) m_owner->notify_disconnection(this);
     }
 
     void notify_data_deleted(BaseDataContainer * l) override {

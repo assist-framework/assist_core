@@ -51,7 +51,7 @@ public:
 
     virtual const std::set<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
 
-    virtual bool isConnected(BaseDataContainer * l) {
+    bool isConnected(BaseDataContainer * l) {
 		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
     }
 
@@ -81,7 +81,7 @@ public:
         l->addListner(this);
 		m_connectedLinks.insert(l);
         m_last_data_change = l;
-        m_owner->notify_connection(this);
+        if (m_owner) m_owner->notify_connection(this);
     }
 
     void disconnect(BaseDataContainer * l) {
@@ -90,7 +90,7 @@ public:
 
         l->delListner(this);
         m_last_data_change = l;
-        m_owner->notify_disconnection(this);
+        if (m_owner) m_owner->notify_disconnection(this);
 		m_connectedLinks.erase(l);
     }
 

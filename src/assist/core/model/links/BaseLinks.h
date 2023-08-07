@@ -94,6 +94,8 @@ public:
     BaseDataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
+    virtual ~BaseDataLinkIn() {}
+
     const std::string & getName() const { return m_name; }
 
 
@@ -107,6 +109,7 @@ public:
     BaseDataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLink(init) {}
 
+    virtual ~BaseDataLinkOut() {}
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
@@ -117,6 +120,8 @@ public:
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
     {}
+
+    virtual ~BaseDataLinkInOut() {}
 
     const std::string & getName() const { return m_name; }
 
@@ -131,6 +136,8 @@ public:
 
     BaseDataListInput(const BaseLink::InitLink & init)
     : BaseLink(init) {}
+
+    virtual ~BaseDataListInput() {}
 
     virtual const std::set<BaseDataContainer*> & getLinked() const = 0;
 
