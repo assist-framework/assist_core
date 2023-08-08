@@ -68,7 +68,7 @@ class TaskInputs {
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
-    std::string getClassName() { return core::helper::NameDecoder::decodeFullName(typeid(*this)); }
+    std::string getClassName();
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
@@ -110,7 +110,7 @@ class TaskRequirements {
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
-    virtual std::string getClassName() {return core::helper::NameDecoder::decodeFullName(typeid(*this));}
+    virtual std::string getClassName();
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
@@ -151,7 +151,7 @@ class TaskCondition {
 public:
     typedef std::shared_ptr<TaskCondition> SPtr;
 
-    virtual std::string getClassName() {return core::helper::NameDecoder::decodeClassName(typeid(*this));}
+    virtual std::string getClassName();
 
     virtual bool canExecute() = 0;
 
@@ -263,6 +263,8 @@ public:
     const std::vector<TaskRequirements::SPtr > & getRequirements() { return m_requirements; }
 
     const std::vector<TaskInputs::SPtr > & getInputs() { return m_inputs; }
+
+    const std::vector<TaskCondition::SPtr > & getConditions() { return m_conditions; }
 
     inline bool isRequirementMet() {
         for (unsigned i=0;i<m_requirements.size();i++)

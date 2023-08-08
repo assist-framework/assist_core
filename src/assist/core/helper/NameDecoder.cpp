@@ -7,7 +7,6 @@
 
 namespace assist::core::helper {
 
-/// Helper method to BaseClass::decode the type name
 std::string NameDecoder::decodeFullName(const std::type_info& t) {
     std::string name;
 #ifdef __GNUC__
@@ -36,7 +35,6 @@ std::string NameDecoder::decodeFullName(const std::type_info& t) {
     return name;
 }
 
-/// Extract the class name (removing namespaces and templates)
 std::string NameDecoder::decodeClassName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
 
@@ -50,7 +48,6 @@ std::string NameDecoder::decodeClassName(const std::type_info& t) {
     else return realname.substr(npos+1,realname.size());
 }
 
-/// Extract the namespace (removing class name and templates)
 std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
 
@@ -64,7 +61,6 @@ std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
     else return realname.substr(0,npos-1);
 }
 
-/// Decode the template name (removing namespaces and class name)
 std::string NameDecoder::decodeTemplateName(const std::type_info& t) {
     std::string realname = decodeFullName(t);
 
@@ -75,6 +71,35 @@ std::string NameDecoder::decodeTemplateName(const std::type_info& t) {
     if (npos_end==std::string::npos) return "";
 
     return realname.substr(npos_begin+1,npos_end-npos_begin-1);
+}
+
+std::string NameDecoder::decodeFullClassName(const std::type_info& t) {
+    std::string full_name = core::helper::NameDecoder::decodeFullName(t);
+    std::string class_name = full_name;
+    std::string template_name = "";
+
+
+    size_t ntemplate = class_name.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        template_name = class_name.substr(ntemplate,class_name.size()-1);
+        size_t npos = template_name.find_last_of(':');
+        if (npos!=std::string::npos) {
+            template_name = template_name.substr(npos+1,template_name.size());
+        }
+
+        class_name = class_name.substr(0,ntemplate);
+    }
+
+    size_t npos = class_name.find_last_of(':');
+    if (npos!=std::string::npos) {
+        class_name = class_name.substr(npos+1,full_name.size());
+    }
+
+    if (template_name.empty()) {
+        return class_name;
+    } else {
+        return class_name + "<" + template_name + ">";
+    }
 }
 
 }
