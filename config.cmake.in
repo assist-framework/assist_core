@@ -3,4 +3,4 @@
 @PACKAGE_GUARD@
 @PACKAGE_INIT@
 
-find_package(tinyxml REQUIRED)
+find_package(mytinyxml REQUIRED)
