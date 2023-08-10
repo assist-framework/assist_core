@@ -35,10 +35,10 @@ public:
     }
 
     virtual ~DataLinkIn() {
-        disconnect();
-
         if (m_owner)
             m_owner->unregisterInputLink(this);
+
+        disconnect();
     }
 
 //    virtual BaseDataContainer*  getData() override {
@@ -152,10 +152,10 @@ public:
     }
 
     virtual ~DataLinkOut() {
-        disconnect();
-
         if (m_owner)
             m_owner->unregisterOutputLink(this);
+
+        disconnect();
     }
 
     bool canConnect(BaseDataContainer * l) {
@@ -270,10 +270,10 @@ public:
     }
 
     virtual ~DataLinkInOut() {
-        disconnect();
-
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
+
+        disconnect();
     }
 
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
@@ -415,13 +415,13 @@ public:
     }
 
     virtual ~DataListInput() {
+        if (m_owner)
+            m_owner->unregisterListInput(this);
+
         std::set<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
             disconnect(*it);
         }
-
-        if (m_owner)
-            m_owner->unregisterListInput(this);
     }
 
     bool hasData(BaseDataContainer * d) override {

@@ -120,6 +120,8 @@ public:
 
     virtual void install() = 0;
 
+    virtual void uninstall() = 0;
+
     virtual bool canExecute() = 0;
 
     inline void notifyEvent(const TaskEvent::SPtr & ev) const {
@@ -257,6 +259,12 @@ public:
     , m_numberOfExecution(0)
     , m_valid(false)
     {}
+
+    virtual ~LocalTask() {
+        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
+            (*it)->uninstall();
+
+    }
 
     TaskNode * getOwner() { return m_owner;}
 

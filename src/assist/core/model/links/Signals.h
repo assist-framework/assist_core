@@ -34,13 +34,13 @@ public:
     }
 
     virtual ~Signal() {
+        if (m_owner)
+            m_owner->unregisterSignal(this);
+
         std::set<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
             disconnect(*it);
         }
-
-        if (m_owner)
-            m_owner->unregisterSignal(this);
     }
 
     void notify_data_deleted(BaseDataContainer * l) override {

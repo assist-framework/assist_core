@@ -41,9 +41,9 @@ public:
     , BaseParameter(init)
     , m_internalData(this) {}
 
-    virtual ~Params() {
-
-    }
+//    virtual ~Params() {
+//        if (m_owner)
+//    }
 
 
     const std::string & getName() const { return BaseParameter::getName(); }
@@ -72,7 +72,7 @@ public:
         BaseTDataContainer<T>::add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask*  t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         BaseTDataContainer<T>::del_task_on_event(info,i,t);
     }
 

@@ -78,6 +78,12 @@ public:
                                               std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
     }
 
+    void uninstall() override {
+        listen_stop<TaskEvent_Connection>(getTask()->getOwner());
+        listen_stop<TaskEvent_Disconnection>(getTask()->getOwner());
+    }
+
+
     bool canExecute() override {
         return m_to_connect.empty();
     }
@@ -175,6 +181,11 @@ public:
                                               std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
     }
 
+    void uninstall() override {
+        listen_stop<TaskEvent_Connection>(getTask()->getOwner());
+        listen_stop<TaskEvent_Disconnection>(getTask()->getOwner());
+    }
+
 //    void notifyEvent(BaseLink * l) override {
 //        auto it = m_links.find((BaseDataLink*)l);
 //        if (it == m_links.cend()) return;
@@ -223,7 +234,7 @@ private:
 class TaskCondition_DataValid : public TaskCondition {
 public:
 
-    typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
+    typedef std::shared_ptr<TaskCondition> SPtr;
 
     TaskCondition_DataValid(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
@@ -237,7 +248,7 @@ public:
         }
     }
 
-    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
+    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskCondition_DataValid(i)); }
 
     bool canExecute() override {
         for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {

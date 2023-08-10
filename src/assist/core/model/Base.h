@@ -122,7 +122,8 @@ public:
     : m_valid(false) {}
 
     virtual ~BaseDataContainer() {
-        for (auto it=m_listeners.cbegin();it!=m_listeners.cend();it++)
+        std::set<DataDeleteListener*> listeners = m_listeners;
+        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
             (*it)->notify_data_deleted(this);
     }
 
@@ -263,7 +264,7 @@ public:
 
     const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
     const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask *> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
 protected:
     bool m_valid;
@@ -280,10 +281,10 @@ class DataContainerAccessor {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(TaskNode * i,LocalTask * t) { add_task_on_event(typeid(EVENT),i,t); }
+    inline void add_task_on_event(TaskNode * i,LocalTask* t) { add_task_on_event(typeid(EVENT),i,t); }
 
     template<class EVENT>
-    inline void del_task_on_event(TaskNode * i,LocalTask * t) { del_task_on_event(typeid(EVENT),i,t); }
+    inline void del_task_on_event(TaskNode * i,LocalTask* t) { del_task_on_event(typeid(EVENT),i,t); }
 
     virtual bool hasData(BaseDataContainer * ) = 0;
 

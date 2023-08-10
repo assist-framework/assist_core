@@ -430,7 +430,7 @@ public:
         if (it_task != m_tasks_exec.cend()) {
             for (auto it1=it_task->second.cbegin();it1!=it_task->second.cend();it1++) {
                 for (auto it2=it1->second.cbegin();it2!=it1->second.cend();it2++) {
-                    LocalTask * task = (*it2);
+                    LocalTask* task = (*it2);
                     task->execute(ev.get());
                 }
             }
@@ -462,7 +462,7 @@ public:
     }
 
     template<class EVENT>
-    void add_task_on_event(TaskNode * i,LocalTask * t) {
+    void add_task_on_event(TaskNode * i,LocalTask* t) {
         auto & installed_tasks = m_tasks_exec[ExecutionKey::create(typeid(EVENT))][i];
 
         //test if the tasks already exist
@@ -493,7 +493,7 @@ public:
     }
 
     template<class EVENT>
-    void del_task_on_event(TaskNode * i,LocalTask * t) {
+    void del_task_on_event(TaskNode * i,LocalTask* t) {
         auto it1 = m_tasks_exec.find(ExecutionKey::create(typeid(EVENT)));
         if (it1 == m_tasks_exec.cend()) return;
 
@@ -518,7 +518,7 @@ public:
 
     const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
     const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask *> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
     inline void clearLinkFromTasks(BaseLink * l) {
         for (unsigned i=0;i<m_tasks.size();i++) {
@@ -533,7 +533,7 @@ protected:
 
     std::map<ExecutionKey, std::set<TaskRequirements*> > m_requirements; //event linstening for input of tasks
     std::map<ExecutionKey, std::set<TaskInputs*> > m_inputs;
-    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask *> > > m_tasks_exec;
+    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
 private:
     template<class T>
