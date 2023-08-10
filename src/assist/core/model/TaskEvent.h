@@ -1,12 +1,16 @@
 #pragma once
 
 #include <memory>
-
+#include <functional>
 
 namespace assist::core {
 
 class BaseLink;
-
+class LocalTask;
+class TaskInputs;
+class BaseDataContainer;
+class BaseDataLink;
+class BaseConnectableLink;
 
 class TaskEvent {
 public:
@@ -37,34 +41,41 @@ public:
     static inline SPtr create() {
         return SPtr( new EVENT());
     }
+
+    virtual void * trigger_object() = 0;
+
 };
 
 class TaskEvent_Connection : public TaskEvent {
 public:
 
-    TaskEvent_Connection(BaseLink * l) : m_link(l) {}
+    TaskEvent_Connection(BaseConnectableLink * l)
+    : m_link(l) {}
 
-    static inline SPtr create(BaseLink * l) { return SPtr(new TaskEvent_Connection(l)); }
+    static inline SPtr create(BaseConnectableLink * l) { return SPtr(new TaskEvent_Connection(l)); }
 
-    BaseLink * getLink() { return m_link; }
+    BaseConnectableLink * getLink() { return m_link; }
+
+    void * trigger_object() override { return m_link; }
 
 private:
-    BaseLink * m_link;
+    BaseConnectableLink * m_link;
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
 public:
-    TaskEvent_Disconnection(BaseLink * l) : m_link(l) {}
+    TaskEvent_Disconnection(BaseConnectableLink * l)
+    : m_link(l) {}
 
-    static inline SPtr create(BaseLink * l) { return SPtr(new TaskEvent_Disconnection(l)); }
+    static inline SPtr create(BaseConnectableLink * l) { return SPtr(new TaskEvent_Disconnection(l)); }
 
-    BaseLink * getLink() { return m_link; }
+    BaseConnectableLink * getLink() { return m_link; }
+
+    void * trigger_object() override { return m_link; }
 
 private:
-    BaseLink * m_link;
+    BaseConnectableLink * m_link;
 };
-
-class BaseDataContainer;
 
 class TaskEvent_Modification : public TaskEvent {
 public:
@@ -75,24 +86,36 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
+    void * trigger_object() override { return m_data; }
+
 private:
     BaseDataContainer * m_data;
 };
 
 class TaskEvent_TaskInvalidation : public TaskEvent {
 public:
-    TaskEvent_TaskInvalidation() = default;
+    TaskEvent_TaskInvalidation(LocalTask * t)
+    : m_task(t) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_TaskInvalidation()); }
+    static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskInvalidation(t)); }
 
+    void * trigger_object() override { return m_task; }
+
+private:
+    LocalTask * m_task;
 };
 
 class TaskEvent_TaskValidation : public TaskEvent {
 public:
-    TaskEvent_TaskValidation() = default;
+    TaskEvent_TaskValidation(LocalTask * t)
+    : m_task(t) {}
 
-    static inline SPtr create() { return SPtr(new TaskEvent_TaskValidation()); }
+    static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskValidation(t)); }
 
+    void * trigger_object() override { return m_task; }
+
+private:
+    LocalTask * m_task;
 };
 
 class TaskEvent_DataValidation : public TaskEvent {
@@ -104,8 +127,11 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
+    void * trigger_object() override { return m_data; }
+
 private:
-    BaseDataContainer * m_data;};
+    BaseDataContainer * m_data;
+};
 
 class TaskEvent_DataInvalidation : public TaskEvent {
 public:
@@ -115,6 +141,8 @@ public:
     static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataInvalidation(d)); }
 
     BaseDataContainer * getData() { return m_data;}
+
+    void * trigger_object() override { return m_data; }
 
 private:
     BaseDataContainer * m_data;

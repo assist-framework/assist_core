@@ -49,6 +49,7 @@ class Signal;
 class BaseDataLinkContainer;
 class BaseDataContainer;
 class BaseDataListInput;
+class BaseConnectableLink;
 
 class BaseLinkContainer  {
     friend class BaseDataContainer;
@@ -84,9 +85,9 @@ public:
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
 
-    virtual void notify_connection(BaseLink *) = 0;
+    virtual void notify_connection(BaseConnectableLink *) = 0;
 
-    virtual void notify_disconnection(BaseLink *) = 0;
+    virtual void notify_disconnection(BaseConnectableLink *) = 0;
 };
 
 class CanCast {
@@ -150,18 +151,20 @@ public:
     void notify_event(const TaskEvent::SPtr & ev) const {
         auto key = ExecutionKey::create(ev->getTypeInfo());
 
+        std::set<LocalTask*> tasks;
+
         auto it_req = m_requirements.find(key);
         if (it_req != m_requirements.cend()) {
-            std::set<LocalTask::SPtr> tasks;
             //first we notify the requirements
             for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
-                tasks.insert((*it)->getTask());
+                tasks.insert((*it)->getTask().get());
                 (*it)->notifyEvent(ev);
-            }
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
+            }        
+        }
+
+        //now we test the validity of tasks whth a requirement changed
+        for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+            (*it)->updateValidity();
         }
 
         auto it_in = m_inputs.find(key);
@@ -175,7 +178,7 @@ public:
         if (it_task != m_tasks_exec.cend()) {
             for (auto it1=it_task->second.cbegin();it1!=it_task->second.cend();it1++) {
                 for (auto it2=it1->second.cbegin();it2!=it1->second.cend();it2++) {
-                    (*it2)->execute(ev);
+                    (*it2)->execute(ev.get());
                 }
             }
         }
@@ -205,7 +208,7 @@ public:
         if (it->second.empty()) m_inputs.erase(it);
     }
 
-    void add_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask::SPtr t) {
+    void add_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask* t) {
         auto & installed_tasks = m_tasks_exec[ExecutionKey::create(event_type)][i];
 
         //test if the tasks already exist
@@ -235,14 +238,14 @@ public:
         installed_tasks[pos_id] = t;
     }
 
-    void del_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask::SPtr t) {
+    void del_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask* t) {
         auto it1 = m_tasks_exec.find(ExecutionKey::create(event_type));
         if (it1 == m_tasks_exec.cend()) return;
 
         auto it2 = it1->second.find(i);
         if (it2 == it1->second.cend()) return;
 
-        std::vector<LocalTask::SPtr> & installed_tasks = it2->second;
+        std::vector<LocalTask*> & installed_tasks = it2->second;
 
         //remove the task sptr
         for (int i=installed_tasks.size()-1;i>=0;i--) {
@@ -260,14 +263,14 @@ public:
 
     const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
     const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask *> > > & getExecMap() { return m_tasks_exec; }
 
 protected:
     bool m_valid;
     std::set<DataDeleteListener*> m_listeners;
     std::map<ExecutionKey,std::set<TaskInputs*> > m_inputs;
     std::map<ExecutionKey,std::set<TaskRequirements*> > m_requirements;
-    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask::SPtr> > > m_tasks_exec;
+    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
 };
 
@@ -277,15 +280,17 @@ class DataContainerAccessor {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(TaskNode * i,std::shared_ptr<LocalTask> t) { add_task_on_event(typeid(EVENT),i,t); }
+    inline void add_task_on_event(TaskNode * i,LocalTask * t) { add_task_on_event(typeid(EVENT),i,t); }
 
     template<class EVENT>
-    inline void del_task_on_event(TaskNode * i,std::shared_ptr<LocalTask> t) { del_task_on_event(typeid(EVENT),i,t); }
+    inline void del_task_on_event(TaskNode * i,LocalTask * t) { del_task_on_event(typeid(EVENT),i,t); }
+
+    virtual bool hasData(BaseDataContainer * ) = 0;
 
 private:
-    virtual void add_task_on_event(const std::type_info & info, TaskNode * i,std::shared_ptr<LocalTask> t) = 0;
+    virtual void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & info, TaskNode * i,std::shared_ptr<LocalTask> t) = 0;
+    virtual void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) = 0;
 
 };
 

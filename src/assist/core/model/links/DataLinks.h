@@ -45,11 +45,14 @@ public:
 //        if (m_link) return m_link->getData();
 //        return NULL;
 //    }
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
@@ -185,11 +188,14 @@ public:
 //        if (m_link) return m_link->getData();
 //        return NULL;
 //    }
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
@@ -339,11 +345,14 @@ public:
 //        if (m_link) return m_link->getData();
 //        return NULL;
 //    }
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
@@ -391,7 +400,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput, public DataContainerAccessor, public DataDeleteListener {
+class DataListInput : public BaseDataListInput, public DataDeleteListener {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
@@ -415,7 +424,11 @@ public:
             m_owner->unregisterListInput(this);
     }
 
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    bool hasData(BaseDataContainer * d) override {
+        return m_connectedLinks.find(d)!=m_connectedLinks.cend();
+    }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->add_task_on_event(info,i,t);
         else {
@@ -425,7 +438,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->del_task_on_event(info,i,t);
         else {

@@ -45,6 +45,7 @@ public:
 
     }
 
+
     const std::string & getName() const { return BaseParameter::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
@@ -65,11 +66,13 @@ public:
         }
     }
 
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+    bool hasData(BaseDataContainer * d) override { return d==this; }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         BaseTDataContainer<T>::add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask*  t) override {
         BaseTDataContainer<T>::del_task_on_event(info,i,t);
     }
 

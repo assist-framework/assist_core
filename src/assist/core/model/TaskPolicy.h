@@ -35,6 +35,8 @@ public:
         }
     }
 
+    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_Connected(i)); }
+
     void addLink(BaseLink* l) {
         BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
 
@@ -44,9 +46,6 @@ public:
         m_links.insert(link);
         if (!link->isConnected()) {
             m_to_connect.insert(link);
-
-        } else {
-
         }
     }
 
@@ -103,12 +102,16 @@ private:
 class TaskRequirement_DataValid : public TaskRequirements {
 public:
 
+    typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
+
     TaskRequirement_DataValid(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
             if (link) m_links.insert(link);
         }
     }
+
+    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
 //    void notifyEvent(TaskEvent * l) override {
 //        if (ev->is<TaskEvent_Connection>()) {
@@ -220,6 +223,8 @@ private:
 class TaskCondition_DataValid : public TaskCondition {
 public:
 
+    typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
+
     TaskCondition_DataValid(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
@@ -231,6 +236,8 @@ public:
             }
         }
     }
+
+    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
     bool canExecute() override {
         for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
@@ -324,6 +331,8 @@ public:
         }
     }
 
+    static inline SPtr create(const std::list<DataContainerAccessor *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
+
     void addInput(DataContainerAccessor * in) {
         m_inputs_data_link.insert(in);
     }
@@ -340,36 +349,38 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             DataContainerAccessor * accessor = *it;
-            accessor->add_task_on_event<T>(task->getOwner(),task);
+            accessor->add_task_on_event<T>(task->getOwner(),task.get());
         }
     }
 
-    void connection(TaskEvent_Connection * ev) {
+    bool connection(TaskEvent_Connection * ev) {
         DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
-        if (acc == NULL) return;
+        if (acc == NULL) return false;
 
         auto it = m_inputs_data_link.find(acc);
-        if (it == m_inputs_data_link.cend()) return ;
+        if (it == m_inputs_data_link.cend()) return false;
 
         LocalTask::SPtr task = getTask();
-        if (!task) return;
+        if (!task) return false;
 
         DataContainerAccessor * accessor = *it;
-        accessor->add_task_on_event<T>(task->getOwner(),task);
+        accessor->add_task_on_event<T>(task->getOwner(),task.get());
+        return true;
     }
 
-    void disconnection(TaskEvent_Disconnection * ev) {
+    bool disconnection(TaskEvent_Disconnection * ev) {
         DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
-        if (acc == NULL) return;
+        if (acc == NULL) return false;
 
         auto it = m_inputs_data_link.find(acc);
-        if (it == m_inputs_data_link.cend()) return ;
+        if (it == m_inputs_data_link.cend()) return false;
 
         LocalTask::SPtr task = getTask();
-        if (!task) return;
+        if (!task) return false;
 
         DataContainerAccessor * accessor = *it;
-        accessor->del_task_on_event<T>(task->getOwner(),task);
+        accessor->del_task_on_event<T>(task->getOwner(),task.get());
+        return true;
     }
 
     void uninstall() override {
@@ -378,7 +389,7 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             DataContainerAccessor * accessor = *it;
-            accessor->del_task_on_event<T>(task->getOwner(),task);
+            accessor->del_task_on_event<T>(task->getOwner(),task.get());
         }
 
         listen_stop<TaskEvent_Connection>(task->getOwner());
@@ -395,9 +406,18 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event<T>(task->getOwner(),task);
+        (*it)->del_task_on_event<T>(task->getOwner(),task.get());
 
         m_inputs_data_link.erase(it);
+    }
+
+    bool accept_event(TaskEvent * ev) {
+        BaseDataContainer * data = (BaseDataContainer *) ev->trigger_object();
+        for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            if ((*it)->hasData(data))
+                return true;
+        }
+        return false;
     }
 
 protected:
@@ -406,58 +426,157 @@ protected:
 };
 
 
-////This task policy will execute as soon as all required connection are
-//template<class... T>
-//class TaskInput_OneEventEach : public TaskInput_OnEvent<T...> {
-//public:
-
-//	TaskInput_OneEventEach(const std::list<BaseLink*>& inputs) : TaskInputs(inputs)
-//	{
-//		for(auto link : inputs)
-//		{
-//			m_inputModification[link] = 0;
-//		}
-//	}
-
-
-//    virtual bool canExecute(TaskEvent::SPtr& ev,const BaseLink * l ) override
-//	{
-//		if(!testEventType<T...>(ev))
-//			return false;
-
-//		std::map<const BaseLink*,long>::iterator it;
-//		if((it = m_inputModification.find(l)) == m_inputModification.end())
-//			return false;
-//		else
-//			it->second += 1;
-
-//		bool trigger = true;
-//		for(auto it = m_inputModification.begin(); it!=m_inputModification.end(); ++it)
-//		{
-//			trigger &= (it->second != 0);
-//		}
-
-//		if(!trigger)
-//			return false;
-
-//		for(auto it = m_inputModification.begin(); it!=m_inputModification.end(); ++it)
-//		{
-//			it->second = 0;
-//		}
-//	}
-
-//	std::map<const BaseLink*,long> m_inputModification;
-
-
-//};
-
-class TaskInput_OnTaskValidation : public TaskInputs {
+//////This task policy will execute as soon as all required connection are
+class TaskInput_OnConnection : public TaskInputs {
 public:
+
+    typedef std::shared_ptr<TaskInput_OnConnection> SPtr;
+
+    TaskInput_OnConnection(const std::list<BaseDataLink *>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            m_inputs_link.insert(*it);
+        }
+    }
+
+    static inline SPtr create(const std::list<BaseDataLink *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
+
+    void addInput(BaseDataLink * in) {
+        m_inputs_link.insert(in);
+    }
 
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(task->getOwner(), task);
+        task->getOwner()->add_task_on_event<TaskEvent_Connection>(task->getOwner(),task.get());
+    }
+
+    void uninstall() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->del_task_on_event<TaskEvent_Connection>(task->getOwner(),task.get());
+    }
+
+    void clearLinkFromTasks(BaseLink* l) override {
+        auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
+        if (it == m_inputs_link.cend()) return;
+
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        task->getOwner()->del_task_on_event<TaskEvent_Connection>(task->getOwner(),task.get());
+
+        m_inputs_link.erase(it);
+    }
+
+    bool accept_event(TaskEvent * ev) {
+        BaseDataLink * data = (BaseDataLink *) ev->trigger_object();
+        return m_inputs_link.find(data)!=m_inputs_link.cend();
+    }
+
+protected:
+    std::set<BaseDataLink*> m_inputs_link;
+};
+
+//////This task policy will execute as soon as all required connection are
+class TaskInput_OnDisconnection : public TaskInputs {
+public:
+
+    typedef std::shared_ptr<TaskInput_OnDisconnection> SPtr;
+
+    TaskInput_OnDisconnection(const std::list<BaseDataLink *>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            m_inputs_link.insert(*it);
+        }
+    }
+
+    static inline SPtr create(const std::list<BaseDataLink *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
+
+    void addInput(BaseDataLink * in) {
+        m_inputs_link.insert(in);
+    }
+
+    void install() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->add_task_on_event<TaskEvent_Disconnection>(task->getOwner(),task.get());
+    }
+
+    void uninstall() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->del_task_on_event<TaskEvent_Disconnection>(task->getOwner(),task.get());
+    }
+
+    void clearLinkFromTasks(BaseLink* l) override {
+        auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
+        if (it == m_inputs_link.cend()) return;
+
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        task->getOwner()->del_task_on_event<TaskEvent_Disconnection>(task->getOwner(),task.get());
+
+        m_inputs_link.erase(it);
+    }
+
+    bool accept_event(TaskEvent * ev) {
+        BaseDataLink * data = (BaseDataLink *) ev->trigger_object();
+        return m_inputs_link.find(data)!=m_inputs_link.cend();
+    }
+
+protected:
+    std::set<BaseDataLink*> m_inputs_link;
+};
+
+
+////Special case of connection
+////The input is not yet installed on the data so the event that is triggering the install will not be vcalled
+////In this specific scenario we force the call of the task after installation
+//template<>
+//inline bool TaskInput_OnEvent<TaskEvent_Connection>::connection(TaskEvent_Connection * ev) {
+//    DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+//    if (acc == NULL) return;
+
+//    auto it = m_inputs_data_link.find(acc);
+//    if (it == m_inputs_data_link.cend()) return ;
+
+//    LocalTask::SPtr task = getTask();
+//    if (!task) return;
+
+////    DataContainerAccessor * accessor = *it;
+////    accessor->add_task_on_event<TaskEvent_Connection>(task->getOwner(),task);
+
+//    task->execute(ev);
+//}
+
+//template<>
+//inline void TaskInput_OnEvent<TaskEvent_Disconnection>::disconnection(TaskEvent_Disconnection * ev) {
+//    DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+//    if (acc == NULL) return;
+
+//    auto it = m_inputs_data_link.find(acc);
+//    if (it == m_inputs_data_link.cend()) return ;
+
+//    LocalTask::SPtr task = getTask();
+//    if (!task) return;
+
+////    DataContainerAccessor * accessor = *it;
+////    accessor->del_task_on_event<TaskEvent_Disconnection>(task->getOwner(),task);
+
+//    task->execute(ev);
+//}
+
+class TaskInput_OnTaskValidation : public TaskInputs {
+public:
+
+    TaskInput_OnTaskValidation() {}
+
+    static inline SPtr create() { return SPtr(new TaskInput_OnTaskValidation()); }
+
+    void install() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(getTask()->getOwner(), task.get());
 
 //        listen_start<TaskEvent_TaskValidation>(getTask()->getOwner(),
 //                                               std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
@@ -466,18 +585,23 @@ public:
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_event<TaskEvent_TaskValidation>(task->getOwner(), task);
+        task->getOwner()->del_task_on_event<TaskEvent_TaskValidation>(getTask()->getOwner(), task.get());
 
-//        listen_stop<TaskEvent_TaskValidation>(getTask()->getOwner(),
-//                                              std::bind(&TaskInput_OnTaskValidation::validation,this,std::placeholders::_1));
-
+//        listen_stop<TaskEvent_TaskValidation>(getTask()->getOwner());
     }
 
-//    void validation(TaskEvent_TaskValidation * ) {
+//    bool validation(TaskEvent_TaskValidation * ev) {
 //        LocalTask::SPtr task = getTask();
-//        if (!task) return;
-//        task->getOwner()->add_task_on_event<TaskEvent_TaskValidation>(this, task);
+//        if (!task) return false;
+//        if (ev->m_task==task.get()) return true;
+//        return false;
 //    }
+
+    bool accept_event(TaskEvent * ev) {
+        LocalTask::SPtr task = getTask();
+        if (!task) return false;
+        return ev->trigger_object() == getTask().get();
+    }
 
     void clearLinkFromTasks(BaseLink*) override {}
 };
@@ -485,25 +609,43 @@ public:
 class TaskInput_OnTaskInvalidation : public TaskInputs {
 public:
 
+    TaskInput_OnTaskInvalidation() {}
+
+    static inline SPtr create() { return SPtr(new TaskInput_OnTaskInvalidation()); }
+
     void install() override {
 //        listen_start<TaskEvent_TaskInvalidation>(getTask()->getOwner(),
 //                                               std::bind(&TaskInput_OnTaskInvalidation::invalidation,this,std::placeholders::_1));
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(task->getOwner(), task);
-    }
+        task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(getTask()->getOwner(), task.get());
 
-//    void invalidation(TaskEvent_TaskInvalidation *) {
-//        LocalTask::SPtr task = getTask();
-//        if (!task) return;
-//        task->getOwner()->add_task_on_event<TaskEvent_TaskInvalidation>(this, task);
-//    }
+//        listen_start<TaskEvent_TaskInvalidation>(getTask()->getOwner(),
+//                                                 std::bind(&TaskInput_OnTaskInvalidation::invalidation,this,std::placeholders::_1));
+    }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_event<TaskEvent_TaskInvalidation>(task->getOwner(), task);
+        task->getOwner()->del_task_on_event<TaskEvent_TaskInvalidation>(getTask()->getOwner(), task.get());
+
+//        listen_stop<TaskEvent_TaskInvalidation>(getTask()->getOwner());
     }
+
+    bool accept_event(TaskEvent * ev) {
+        LocalTask::SPtr task = getTask();
+        if (!task) return false;
+        return ev->trigger_object() == getTask().get();
+    }
+
+//    //Nothing to do the function will be executed in the global tasks
+//    bool invalidation(TaskEvent_TaskInvalidation * ev) {
+//        LocalTask::SPtr task = getTask();
+//        if (!task) return false;
+//        if (ev->m_task==task.get()) return true;
+//        return false;
+
+//    }
 
     void clearLinkFromTasks(BaseLink*) override {}
 };
@@ -512,8 +654,6 @@ public:
 typedef TaskInput_OnEvent<TaskEvent_Modification> TaskInput_OnModification;
 typedef TaskInput_OnEvent<TaskEvent_DataValidation> TaskInput_OnDataValidation;
 typedef TaskInput_OnEvent<TaskEvent_DataInvalidation> TaskInput_OnDataInValidation;
-typedef TaskInput_OnEvent<TaskEvent_Connection> TaskInput_OnConnection;
-typedef TaskInput_OnEvent<TaskEvent_Disconnection> TaskInput_OnDisconnection;
 
 //class TaskInput_OnDataInvalidation : public TaskInputs {
 //public:

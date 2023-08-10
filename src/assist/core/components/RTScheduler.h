@@ -5,7 +5,6 @@
 #include <chrono>
 
 #include <assist/core/model/DataNode.h>
-#include <assist/core/model/TaskNode.h>
 #include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
@@ -58,7 +57,7 @@ public:
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
         installTask("ChangeEllapsed", std::bind(&RTScheduler::changeEllapsed,this,std::placeholders::_1))
-        .addInputs<TaskInput_OnModification>({&d_ellapsed});
+        .addInputs(TaskInput_OnModification::create({&d_ellapsed}));
     }
 
     virtual ~RTScheduler() {

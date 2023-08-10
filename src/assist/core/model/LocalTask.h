@@ -98,6 +98,8 @@ public:
         m_event_function.erase(key);
     }
 
+    virtual bool accept_event(TaskEvent * ev) = 0;
+
 protected:
     std::weak_ptr<LocalTask> m_task;
     std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
@@ -180,20 +182,20 @@ public:
             m_task->updateValidity();
         }
 
-        template<class P,class... ARGS>
-        TaskConstructor & addRequirements(ARGS... args){
-            return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
-        }
+//        template<class P,class... ARGS>
+//        TaskConstructor & addRequirements(ARGS... args){
+//            return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
+//        }
 
-        template<class P>
-        TaskConstructor & addRequirements(){
-            return addRequirements(std::shared_ptr<TaskRequirements>(new P()));
-        }
+//        template<class P>
+//        TaskConstructor & addRequirements(){
+//            return addRequirements(std::shared_ptr<TaskRequirements>(new P()));
+//        }
 
-        template<class P>
-        TaskConstructor & addRequirements(const std::list<BaseLink*> & list){
-            return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
-        }
+//        template<class P>
+//        TaskConstructor & addRequirements(const std::list<BaseLink*> & list){
+//            return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
+//        }
 
         TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr){
             sptr->m_task = m_task;
@@ -202,20 +204,20 @@ public:
             return *this;
         }
 
-        template<class P,class... ARGS>
-        TaskConstructor & addCondition(ARGS... args){
-            return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
-        }
+//        template<class P,class... ARGS>
+//        TaskConstructor & addCondition(ARGS... args){
+//            return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
+//        }
 
-        template<class P>
-        TaskConstructor & addCondition(){
-            return addCondition(std::shared_ptr<TaskCondition>(new P()));
-        }
+//        template<class P>
+//        TaskConstructor & addCondition(){
+//            return addCondition(std::shared_ptr<TaskCondition>(new P()));
+//        }
 
-        template<class P>
-        TaskConstructor addCondition(const std::list<BaseLink*> & list){
-            return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
-        }
+//        template<class P>
+//        TaskConstructor addCondition(const std::list<BaseLink*> & list){
+//            return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
+//        }
 
         TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
             sptr->m_task = m_task;
@@ -223,20 +225,20 @@ public:
             return *this;
         }
 
-        template<class P>
-        TaskConstructor & addInputs(){
-            return addInputs(std::shared_ptr<TaskInputs>(new P()));
-        }
+//        template<class P>
+//        TaskConstructor & addInputs(){
+//            return addInputs(std::shared_ptr<TaskInputs>(new P()));
+//        }
 
-        template<class P,class... ARGS>
-        TaskConstructor & addInputs(ARGS... args){
-            return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));
-        }
+//        template<class P,class... ARGS>
+//        TaskConstructor & addInputs(ARGS... args){
+//            return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));
+//        }
 
-        template<class P>
-        TaskConstructor & addInputs(const std::list<DataContainerAccessor*> & list){
-            return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
-        }
+//        template<class P>
+//        TaskConstructor & addInputs(const std::list<DataContainerAccessor*> & list){
+//            return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
+//        }
 
         TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
             sptr->m_task = m_task;
@@ -309,16 +311,19 @@ public:
 
         if (!prev_valid && isValid()) {
             intall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskValidation::create());
+            notifyOwner(TaskEvent_TaskValidation::create(this));
         } else if (prev_valid && !isValid()) {
             unintall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskInvalidation::create());
+            notifyOwner(TaskEvent_TaskInvalidation::create(this));
         }
     }
 
-    inline void execute(const TaskEvent::SPtr & ev) {
+    inline void execute(TaskEvent * ev) {
+        if (! acceptEvent(ev))
+            return;
+
         if (isConditionMet())
-            m_task_function(ev.get());
+            m_task_function(ev);
     }
 
     const std::string & getName() const { return m_sub_task_name; }
@@ -343,7 +348,7 @@ public:
         if (isValid()) {
             m_valid = false;
             unintall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskInvalidation::create());
+            notifyOwner(TaskEvent_TaskInvalidation::create(this));
         }
     }
 
@@ -371,6 +376,15 @@ private:
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
+
+    inline bool acceptEvent(TaskEvent * ev) {
+        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
+            if ((*it)->accept_event(ev)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     bool isValid() { return m_valid; }
 

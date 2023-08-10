@@ -53,28 +53,33 @@ protected:
     BaseLinkContainer * m_owner;
 };
 
-/// Base class for links
-/// Note that a DataNodes do not have internal pointers to BaseDataLink
-/// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseLink, public DataContainerAccessor {
+//share interface betwwen datalinks / signal/ listlinks
+class BaseConnectableLink : public BaseLink, public DataContainerAccessor {
 public:
-    typedef std::shared_ptr<BaseDataLink> SPtr;
-    typedef std::weak_ptr<BaseDataLink> WPtr;
 
-    BaseDataLink(const BaseLink::InitLink & init)
+    BaseConnectableLink(const InitLink & init)
     : BaseLink(init) {}
-
-    virtual bool isConnected() const = 0;
 
     virtual bool canConnect(BaseDataContainer * l) = 0;
 
     virtual void connect(BaseDataContainer * l) = 0;
 
+};
+
+/// Base class for links
+/// Note that a DataNodes do not have internal pointers to BaseDataLink
+/// Instead they know which link they have to notify to warn they have been modified
+class BaseDataLink : public BaseConnectableLink {
+public:
+    typedef std::shared_ptr<BaseDataLink> SPtr;
+    typedef std::weak_ptr<BaseDataLink> WPtr;
+
+    BaseDataLink(const BaseLink::InitLink & init)
+    : BaseConnectableLink(init) {}
+
     virtual BaseDataContainer * getLinked() const = 0;
 
     virtual void disconnect() = 0;
-
-    virtual long getNumberOfModification() const = 0;
 
     inline bool isValid() const {
         if(isConnected())
@@ -83,6 +88,9 @@ public:
             return false;
     }
 
+    virtual bool isConnected() const = 0;
+
+    virtual long getNumberOfModification() const = 0;
 };
 
 
@@ -129,25 +137,22 @@ public:
 };
 
 
-class BaseDataListInput : public BaseLink {
+class BaseDataListInput : public BaseConnectableLink {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
 
     BaseDataListInput(const BaseLink::InitLink & init)
-    : BaseLink(init) {}
+    : BaseConnectableLink(init) {}
 
     virtual ~BaseDataListInput() {}
 
     virtual const std::set<BaseDataContainer*> & getLinked() const = 0;
 
-    virtual void connect(BaseDataContainer * l) = 0;
-
     virtual void disconnect(BaseDataContainer * l) = 0;
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    virtual bool canConnect(BaseDataContainer * l) = 0;
 };
 
 

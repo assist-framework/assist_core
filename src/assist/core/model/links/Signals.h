@@ -21,13 +21,13 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class Signal : public BaseLink, public DataContainerAccessor, public DataDeleteListener {
+class Signal : public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<Signal> SPtr;
     typedef std::weak_ptr<Signal> WPtr;
 
     Signal(const BaseLink::InitLink & init)
-    : BaseLink(init)
+    : BaseConnectableLink(init)
     , m_last_data_change(NULL)
     , m_internalData(this) {
         init.m_owner->registerSignal(this);
@@ -55,7 +55,11 @@ public:
 		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
     }
 
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    bool hasData(BaseDataContainer * d) override {
+        return m_connectedLinks.find(d)!=m_connectedLinks.cend();
+    }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->add_task_on_event(info,i,t);
         else {
@@ -65,7 +69,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask::SPtr t) override {
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->del_task_on_event(info,i,t);
         else {
@@ -75,7 +79,7 @@ public:
         }
     }
 
-    virtual void connect(BaseDataContainer * l) {
+    void connect(BaseDataContainer * l) override {
         if (! canConnect(l)) return;
 
         l->addListner(this);
@@ -94,7 +98,7 @@ public:
 		m_connectedLinks.erase(l);
     }
 
-    virtual bool canConnect(BaseDataContainer * l) {
+    bool canConnect(BaseDataContainer * l) override {
         auto it = m_connectedLinks.find(l);
         return it == m_connectedLinks.cend();
     }
