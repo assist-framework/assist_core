@@ -32,16 +32,6 @@ public:
         return true;
     }
 
-    template<class EVENT, class... ARGS>
-    static inline SPtr create(ARGS... args) {
-        return SPtr( new EVENT(args...));
-    }
-
-    template<class EVENT>
-    static inline SPtr create() {
-        return SPtr( new EVENT());
-    }
-
     virtual void * trigger_object() = 0;
 
 };
