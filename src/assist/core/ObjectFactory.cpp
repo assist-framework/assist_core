@@ -11,8 +11,8 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
 }
 
-int data_factory = ObjectFactory::add<core::BaseDataNode,DataFactory>();
+int data_factory = ObjectFactory::register_factory<core::BaseDataNode,DataFactory>();
 //int link_factory = ObjectFactory::add<core::BaseDataLinkIn,DataLinkInFactory>();
-int task_factory = ObjectFactory::add<core::TaskNode,TaskFactory>();
+int task_factory = ObjectFactory::register_factory<core::TaskNode,TaskFactory>();
 
 }

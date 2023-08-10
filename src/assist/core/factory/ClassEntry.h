@@ -39,13 +39,13 @@ public:
 
     ClassEntry(const std::string & c,const std::string & n,const std::string & t)
     : _className(c)
-    , _namespace(n)
+    , _namespaceName(n)
     , _templateName(t) {}
 
     virtual BaseNode::SPtr create() = 0;
 
     const std::string _className;
-    const std::string _namespace;
+    const std::string _namespaceName;
     const std::string _templateName;
 
     inline std::string getDefaultName() {

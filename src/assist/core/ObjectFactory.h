@@ -95,15 +95,15 @@ public:
     static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
             ClassEntry::SPtr entry = it->second->getEntry(arg);
-            if(entry!=NULL) {
-                return create(entry);
-            }
+            if(entry!=NULL) return create(entry);
         }
         return NULL;
     }
 
     static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
         BaseNode::SPtr res = entry->create();
+        if (res == NULL) return NULL;
+
         res->m_className = entry->_className;
         res->m_templateName = entry->_templateName;
         res->setName(entry->getDefaultName());
@@ -113,7 +113,7 @@ public:
     static std::map<size_t, ObjectFactory* > & getFactories();
 
     template<class T,class FACTORY>
-    static int add() {
+    static int register_factory() {
         size_t hash = typeid(T).hash_code();
         if (getFactories().find(hash)!=getFactories().cend()) {
             std::cerr << "Error the factory is already registered for type " << core::helper::NameDecoder::decodeFullName(typeid(T)) << std::endl;
@@ -135,7 +135,23 @@ public:
 
     virtual const std::string getName() const = 0;
 
-    virtual ClassEntry::SPtr getEntry(BaseObjectDescription* arg) = 0;
+    inline core::ClassEntry::SPtr getEntry(core::BaseObjectDescription* arg) {
+        std::string className = arg->className;
+        std::string templateName = arg->templateName;
+        std::string namespaceName = arg->namespaceName;
+
+        for (auto it=iterator();! it->end();it->next()) {
+            core::ClassEntry::SPtr entry = it->get();
+
+            if (entry->_className == className &&
+                (templateName.empty() || templateName==arg->templateName) &&
+                (namespaceName.empty() || namespaceName==arg->namespaceName)) {
+                return entry;
+            }
+        }
+
+        return NULL;
+    }
 
     virtual FactoryIterator::SPtr iterator() const = 0;
 
