@@ -6,14 +6,18 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/DataNode.h>
-#include <assist/core/factory/ClassEntry.h>
+#include <assist/core/ObjectFactory.h>
 #include <assist/core/factory/LinkFactory.h>
+#include <assist/core/factory/ClassEntry.h>
 
-namespace assist::core::factory {
+namespace assist::core {
 
-class DataFactory {
+class DataFactory : public ObjectFactory {
     friend class RegisterObject;
+    friend class ObjectFactory;
 public:
+
+/*
     class ClassEntry {
     public:
         typedef std::function<core::BaseDataNode*()> CreatFunc_BaseDataNode;
@@ -107,10 +111,38 @@ private:
 
         LinkFactory::add<RealObject>();
     }
+*/
+    ClassEntry::SPtr getEntry(BaseObjectDescription* arg) override {
+        std::string className = arg->className;
+        std::string templateName = arg->templateName;
+        std::string namespaceName = arg->namespaceName;
+
+        for (auto it=m_entries.cbegin();it!=m_entries.cend();it++) {
+            ClassEntry::SPtr entry = *it;
+
+            if (entry->_className == className &&
+                (templateName.empty() || templateName==arg->templateName) &&
+                (namespaceName.empty() || namespaceName==arg->namespaceName)) {
+                return entry;
+            }
+        }
+
+        return NULL;
+    }
+
+    void register_entry(ClassEntry::SPtr arg) override {
+        m_entries.insert(arg);
+    }
+
+    const std::string getName() const override { return "Data"; }
+
+    FactoryIterator::SPtr iterator() const override {
+        return FactoryIterator::SPtr(new DefaultFactoryIterator(m_entries));
+    }
 
 private:
-    EntryMap m_data_entries;
-
+//    EntryMap m_data_entries;
+    std::set<ClassEntry::SPtr> m_entries;
     DataFactory() {}
 
 };

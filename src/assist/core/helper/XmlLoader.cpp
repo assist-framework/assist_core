@@ -37,6 +37,12 @@ std::string decodeTemplateName(std::string realname) {
     return "";
 }
 
+std::string decodeNamespaceName(std::string realname) {
+    std::cerr << "decodeNamespaceName not implemented" << std::endl;
+    return "";
+}
+
+
 void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * task_to) {
     if (l->Attribute("in")) {
         if (BaseDataLinkIn::SPtr dataLinkIn =  task_from->getInputLink(std::string( l->Attribute("in"))).lock()) { //If it is an input link
@@ -357,10 +363,12 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
             if (e->Attribute("classname")) {
                 arg.className = e->Attribute("classname");
                 if (e->Attribute("template")) arg.templateName = e->Attribute("template");
+                if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
             } else {
                 std::cerr << "ERROR I didnt' find attribute classname !!! I USE THE TEMPLATE FOR COMPATIBILITY" << std::endl;
                 arg.className = decodeClassName(e->Attribute("template"));
                 arg.templateName = decodeTemplateName(e->Attribute("template"));
+                arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
             }
 
             for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
@@ -428,6 +436,7 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
             assist::core::BaseObjectDescription arg;
             arg.className = e->Value();
             if (e->Attribute("template")) arg.templateName = e->Attribute("template");
+            if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
 
             for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
             {
@@ -672,7 +681,9 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 
 		if (! object->getTemplateName().empty())
 			component.SetAttribute("template", object->getTemplateName().c_str());
-		if(object->saveValue())
+        if (! object->getNamespaceName().empty())
+            component.SetAttribute("namespace", object->getNamespaceName().c_str());
+        if(object->saveValue())
 			component.SetAttribute("value",object->getValueString());
 
 		component.SetAttribute("id",object->getId());
@@ -689,6 +700,10 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 		if (! object->getTemplateName().empty()) {
 			component.SetAttribute("template", object->getTemplateName());
 		}
+        if (! object->getNamespaceName().empty()) {
+            component.SetAttribute("namespace", object->getNamespaceName());
+        }
+
 
 		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
 			auto d = (*itd);

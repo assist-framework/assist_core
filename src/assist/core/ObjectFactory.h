@@ -5,56 +5,146 @@
 #include <iostream>
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/factory/DataFactory.h>
+#include <assist/core/factory/ClassEntry.h>
+#include <assist/core/model/DataNode.h>
 #include <assist/core/factory/LinkFactory.h>
-#include <assist/core/factory/TaskFactory.h>
 
 namespace assist::core {
 
+class FactoryIterator {
+public:
+    typedef std::shared_ptr<FactoryIterator> SPtr;
+
+    virtual ClassEntry::SPtr get() = 0;
+
+    virtual void next() = 0;
+
+    virtual bool end() = 0;
+};
+
+template<class CONTAINER>
+class DefaultFactoryIterator : public FactoryIterator {
+public:
+    typedef std::shared_ptr<FactoryIterator> SPtr;
+
+    DefaultFactoryIterator(const CONTAINER & c) {
+        m_iterator = c.cbegin();
+        m_end = c.cend();
+    }
+
+    ClassEntry::SPtr get() override { return *m_iterator; }
+
+    void next() override { m_iterator++; }
+
+    bool end() override { return m_iterator == m_end; }
+
+private:
+    typename CONTAINER::const_iterator m_iterator;
+    typename CONTAINER::const_iterator m_end;
+};
+
 class ObjectFactory {
     friend class Context;
+public:
+//    static BaseNode::SPtr createObject(BaseObjectDescription* arg) {
+//        if (BaseNode::SPtr node = createData(arg)) return node;
+//        else if (TaskNode::SPtr task = createTask(arg)) return task;
+//        else return NULL;
+//    }
 
-    static BaseNode::SPtr createObject(BaseObjectDescription* arg) {
-        if (BaseNode::SPtr node = createData(arg)) return node;
-        else if (TaskNode::SPtr task = createTask(arg)) return task;
-        else return NULL;
+//    static BaseDataNode::SPtr createData(BaseObjectDescription* arg) {
+//        if (factory::DataFactory::ClassEntry * entry = core::factory::DataFactory::getEntry(arg)) {
+//            auto res = entry->_creatorFuncData();
+//            res->m_className = entry->_classname;
+//            res->m_templateName = entry->_templateName;
+//            res->setName(entry->getDefaultName());
+//            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
+//                res->setAttribute(it->first.c_str(),it->second.c_str());
+//            }
+//            return BaseDataNode::SPtr(res);
+//        }
+
+//        return NULL;
+//    }
+
+//    static TaskNode::SPtr createTask(BaseObjectDescription* arg) {
+//        if (factory::TaskFactory::ClassEntry * entry = core::factory::TaskFactory::getEntry(arg)) {
+//            auto res = entry->_creatorFuncTask();
+//            res->m_className = entry->_classname;
+//            res->m_templateName = entry->_templateName;
+//            res->setName(entry->getDefaultName());
+//            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
+//                res->setAttribute(it->first.c_str(),it->second.c_str());
+//            }
+//            return TaskNode::SPtr(res);
+//        }
+
+//        return NULL;
+//    }
+
+    template<class T>
+    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
+        auto it = getFactories().find(typeid(T).hash_code());
+        if (it == getFactories().cend()) return NULL;
+
+        ClassEntry::SPtr entry = it->second->getEntry(arg);
+        if(entry==NULL) return NULL;
+        return create(entry);
     }
 
-    static BaseDataNode::SPtr createData(BaseObjectDescription* arg) {
-        if (factory::DataFactory::ClassEntry * entry = core::factory::DataFactory::getEntry(arg)) {
-            auto res = entry->_creatorFuncData();
-            res->m_className = entry->_classname;
-            res->m_templateName = entry->_templateName;
-            res->setName(entry->getDefaultName());
-            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-                res->setAttribute(it->first.c_str(),it->second.c_str());
+    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
+        for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
+            ClassEntry::SPtr entry = it->second->getEntry(arg);
+            if(entry!=NULL) {
+                return create(entry);
             }
-            return BaseDataNode::SPtr(res);
         }
-
         return NULL;
     }
 
-    static TaskNode::SPtr createTask(BaseObjectDescription* arg) {
-        if (factory::TaskFactory::ClassEntry * entry = core::factory::TaskFactory::getEntry(arg)) {
-            auto res = entry->_creatorFuncTask();
-            res->m_className = entry->_classname;
-            res->m_templateName = entry->_templateName;
-            res->setName(entry->getDefaultName());
-            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-                res->setAttribute(it->first.c_str(),it->second.c_str());
-            }
-            return TaskNode::SPtr(res);
-        }
-
-        return NULL;
+    static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
+        BaseNode::SPtr res = entry->create();
+        res->m_className = entry->_className;
+        res->m_templateName = entry->_templateName;
+        res->setName(entry->getDefaultName());
+        return res;
     }
 
+    static std::map<size_t, ObjectFactory* > & getFactories();
+
+    template<class T,class FACTORY>
+    static int add() {
+        size_t hash = typeid(T).hash_code();
+        if (getFactories().find(hash)!=getFactories().cend()) {
+            std::cerr << "Error the factory is already registered for type " << core::helper::NameDecoder::decodeFullName(typeid(T)) << std::endl;
+            return 1;
+        }
+        getFactories()[hash] = new FACTORY();
+        return 0;
+    }
+
+    template<class T>
+    static void register_entry_to_factory(ClassEntry::SPtr entry) {
+        size_t hash = typeid(T).hash_code();
+        if (getFactories().find(hash)==getFactories().cend()) {
+            std::cerr << "Error no factory registered for type " << core::helper::NameDecoder::decodeFullName(typeid(T)) << std::endl;
+            return;
+        }
+        getFactories()[hash]->register_entry(entry);
+    }
+
+    virtual const std::string getName() const = 0;
+
+    virtual ClassEntry::SPtr getEntry(BaseObjectDescription* arg) = 0;
+
+    virtual FactoryIterator::SPtr iterator() const = 0;
+
+private:
+
+    virtual void register_entry(ClassEntry::SPtr arg) = 0;
 
 };
 
-
-namespace factory {
 
 class RegisterObject {
 public:
@@ -63,22 +153,21 @@ public:
 
     template<class RealObject>
     RegisterObject& add_task() {
-        factory::TaskFactory::add<RealObject>();
+        ClassEntry::SPtr entry(new TaskClassEntry<RealObject>());
+        ObjectFactory::register_entry_to_factory<TaskNode>(entry);
         return *this;
     }
 
     template<class RealObject>
     RegisterObject& add_data() {
-        factory::DataFactory::add<RealObject>();
+        ClassEntry::SPtr entry(new DataClassEntry<RealObject >());
+        ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
+        LinkFactory::add<RealObject>();
         return *this;
     }
 
     operator int() { return 0; }
 
 };
-
-}
-
-typedef factory::RegisterObject RegisterObject;
 
 }

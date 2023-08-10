@@ -7,12 +7,15 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/factory/ClassEntry.h>
+#include <assist/core/ObjectFactory.h>
 
-namespace assist::core::factory {
+namespace assist::core {
 
-class TaskFactory {
+class TaskFactory : public ObjectFactory {
     friend class RegisterObject;
-public:
+    friend class ObjectFactory;
+private:
+/*
     class ClassEntry {
 
     public:
@@ -105,9 +108,55 @@ private:
         TaskFactory::getInstance()->addEntry(name,name_space,templateName,
                                              &create_task<RealObject>);
     }
+*/
+    typedef std::map<std::string, std::map<std::string, ClassEntry::SPtr> > EntryMap;
+
+    ClassEntry::SPtr getEntry(BaseObjectDescription* arg) override {
+        std::string className = arg->className;
+        std::string templateName = arg->templateName;
+        std::string namespaceName = arg->namespaceName;
+
+        for (auto it=m_entries.cbegin();it!=m_entries.cend();it++) {
+            ClassEntry::SPtr entry = *it;
+
+            if (entry->_className == className &&
+                (templateName.empty() || templateName==arg->templateName) &&
+                (namespaceName.empty() || namespaceName==arg->namespaceName)) {
+                return entry;
+            }
+        }
+
+        return NULL;
+    }
+
+    void register_entry(ClassEntry::SPtr entry) override {
+        m_entries.insert(entry);
+
+//        auto it = m_task_entries.find(entry->_templateName);
+//        if (it!=m_task_entries.cend()) {
+//            std::map<std::string, ClassEntry::SPtr> & class_template_data = m_task_entries[entry->_className];
+
+//            auto it_template = class_template_data.find(entry->_templateName);
+//            if (it_template!=class_template_data.cend()) {
+//                std::cerr << "Error " << entry->_className << " has already registered template " << entry->_templateName << std::endl;
+//            }
+
+//            class_template_data[entry->_templateName] = entry;
+//        } else {
+//            m_task_entries[entry->_className][entry->_templateName] = entry;
+//        }
+    }
+
+    const std::string getName() const override { return "Task"; }
+
+    FactoryIterator::SPtr iterator() const override {
+        return FactoryIterator::SPtr(new DefaultFactoryIterator(m_entries));
+    }
 
 private:
-    EntryMap m_task_entries;
+//    EntryMap m_task_entries;
+//    EntryMap m_task_entries;
+    std::set<ClassEntry::SPtr> m_entries;
 
     TaskFactory() {}
 

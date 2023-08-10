@@ -40,15 +40,37 @@ public:
     const std::set<std::shared_ptr<ContextNode> > & getContexts() const { return m_contexts; }
 
     BaseDataNode::WPtr createData(BaseObjectDescription* arg) {
-        BaseDataNode::SPtr obj = core::ObjectFactory::createData(arg);
-        if (obj) m_data.insert(obj);
-        return obj;
+        BaseNode::SPtr obj = core::ObjectFactory::create<BaseDataNode>(arg);
+        if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
+            m_data.insert(data);
+            return data;
+        }
+        return BaseDataNode::WPtr();
     }
 
     TaskNode::WPtr createTask(BaseObjectDescription* arg) {
-        TaskNode::SPtr obj = core::ObjectFactory::createTask(arg);
-        if (obj) m_tasks.insert(obj);
-        return obj;
+        BaseNode::SPtr obj = core::ObjectFactory::create<TaskNode>(arg);
+        if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
+            m_tasks.insert(task);
+            return task;
+        }
+        return TaskNode::WPtr();
+    }
+
+    BaseNode::WPtr createObject(BaseObjectDescription* arg) {
+        BaseNode::SPtr obj = core::ObjectFactory::create(arg);
+
+        if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
+            m_data.insert(data);
+            return data;
+        }
+
+        if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
+            m_tasks.insert(task);
+            return task;
+        }
+
+        return BaseNode::WPtr();
     }
 
     std::weak_ptr<ContextNode> createContext(BaseObjectDescription* arg);

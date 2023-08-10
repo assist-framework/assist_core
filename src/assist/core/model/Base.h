@@ -523,6 +523,8 @@ public:
 
     inline std::string getTemplateName() const { return m_templateName; }
 
+    inline std::string getNamespaceName() const { return m_namespaceName; }
+
     virtual InternalDataContainer & internalData() = 0;
 
     inline size_t getId() const { return m_id;}
@@ -532,6 +534,7 @@ public:
 private:
     std::string m_className;
     std::string m_templateName;
+    std::string m_namespaceName;
     size_t m_id;
 };
 

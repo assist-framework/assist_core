@@ -10,9 +10,10 @@
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/factory/ClassEntry.h>
 
-namespace assist::core::factory {
+namespace assist::core {
 
 class LinkFactory {
+    friend class RegisterObject;
 private:
     class LinkClassEntry {
     public:

@@ -1,6 +1,6 @@
 #include <assist/core/factory/LinkFactory.h>
 
-namespace assist::core::factory {
+namespace assist::core {
 
 static LinkFactory * s_link_instance = NULL;
 
