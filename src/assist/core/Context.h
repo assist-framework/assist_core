@@ -15,6 +15,8 @@ public:
 
     void delObject(BaseNode::SPtr obj);
 
+    void delObject(BaseNode * obj);
+
     void delData(BaseDataNode::SPtr dn) {
         m_data.erase(dn);
     }

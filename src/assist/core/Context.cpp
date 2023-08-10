@@ -10,6 +10,29 @@ assist::core::Context * Context::getRootContext() {
     return s_root;
 }
 
+void Context::delObject(BaseNode * obj) {
+    for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
+        if ((*it).get() == obj) {
+            delData(*it);
+            return;
+        }
+    }
+
+    for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
+        if ((*it).get() == obj) {
+            delTask(*it);
+            return;
+        }
+    }
+
+    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
+        if ((*it).get() == obj) {
+            delContext(*it);
+            return;
+        }
+    }
+}
+
 void Context::delObject(BaseNode::SPtr obj) {
     if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(obj)) delData(dn);
     else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj)) delTask(tn);
