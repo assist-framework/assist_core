@@ -34,11 +34,18 @@ std::string decodeTemplateName(std::string realname) {
         return realname.substr(ntemplate_begin+1,ntemplate_end-ntemplate_begin-1);
     }
 
-    return "";
+    size_t npos = realname.find_last_of(':');
+    if (npos==std::string::npos) return std::string("");
+    else return realname.substr(0,npos);
 }
 
 std::string decodeNamespaceName(std::string realname) {
     std::cerr << "decodeNamespaceName not implemented" << std::endl;
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        realname = realname.substr(0,ntemplate);
+    }
+
     return "";
 }
 

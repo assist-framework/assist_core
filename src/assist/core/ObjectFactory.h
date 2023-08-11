@@ -82,15 +82,15 @@ public:
 //        return NULL;
 //    }
 
-    template<class T>
-    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
-        auto it = getFactories().find(typeid(T).hash_code());
-        if (it == getFactories().cend()) return NULL;
+//    template<class T>
+//    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
+//        auto it = getFactories().find(typeid(T).hash_code());
+//        if (it == getFactories().cend()) return NULL;
 
-        ClassEntry::SPtr entry = it->second->getEntry(arg);
-        if(entry==NULL) return NULL;
-        return create(entry);
-    }
+//        ClassEntry::SPtr entry = it->second->getEntry(arg);
+//        if(entry==NULL) return NULL;
+//        return create(entry);
+//    }
 
     static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
@@ -154,6 +154,10 @@ public:
     }
 
     virtual FactoryIterator::SPtr iterator() const = 0;
+
+    virtual bool hasTask() const = 0;
+
+    virtual bool hasData() const = 0;
 
 private:
 

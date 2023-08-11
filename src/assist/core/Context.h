@@ -40,34 +40,52 @@ public:
     const std::set<std::shared_ptr<ContextNode> > & getContexts() const { return m_contexts; }
 
     BaseDataNode::WPtr createData(BaseObjectDescription* arg) {
-        BaseNode::SPtr obj = core::ObjectFactory::create<BaseDataNode>(arg);
-        if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
-            m_data.insert(data);
-            return data;
+        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+            core::ObjectFactory * factory = it->second;
+            if (!factory->hasData()) continue;
+
+            BaseNode::SPtr obj = factory->create(arg);
+            if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
+                m_data.insert(data);
+                return data;
+            }
         }
+
         return BaseDataNode::WPtr();
     }
 
     TaskNode::WPtr createTask(BaseObjectDescription* arg) {
-        BaseNode::SPtr obj = core::ObjectFactory::create<TaskNode>(arg);
-        if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
-            m_tasks.insert(task);
-            return task;
+        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+            core::ObjectFactory * factory = it->second;
+            if (!factory->hasTask()) continue;
+
+            BaseNode::SPtr obj = factory->create(arg);
+            if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
+                m_tasks.insert(task);
+                return task;
+            }
         }
+
         return TaskNode::WPtr();
     }
 
     BaseNode::WPtr createObject(BaseObjectDescription* arg) {
         BaseNode::SPtr obj = core::ObjectFactory::create(arg);
 
-        if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
-            m_data.insert(data);
-            return data;
-        }
+        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+            core::ObjectFactory * factory = it->second;
 
-        if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
-            m_tasks.insert(task);
-            return task;
+            BaseNode::SPtr obj = factory->create(arg);
+
+            if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
+                m_data.insert(data);
+                return data;
+            }
+
+            if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
+                m_tasks.insert(task);
+                return task;
+            }
         }
 
         return BaseNode::WPtr();

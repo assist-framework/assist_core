@@ -27,6 +27,10 @@ public:
         return FactoryIterator::SPtr(new DefaultFactoryIterator(m_entries));
     }
 
+    bool hasTask() const override { return false; }
+
+    bool hasData() const override { return true; }
+
 private:
     std::set<ClassEntry::SPtr> m_entries;
     DataFactory() {}
