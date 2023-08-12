@@ -143,7 +143,7 @@ public:
 
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
 
-    virtual void endEdit() {}
+    virtual void endEdit() = 0;
 
 //    virtual BaseDataContainer*  getData() = 0;
 

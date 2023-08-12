@@ -321,8 +321,8 @@ public:
             intall_inputs_on_links();
             notifyOwner(TaskEvent_TaskValidation::create(this));
         } else if (prev_valid && !isValid()) {
-            unintall_inputs_on_links();
             notifyOwner(TaskEvent_TaskInvalidation::create(this));
+            unintall_inputs_on_links();
         }
     }
 
@@ -355,8 +355,8 @@ public:
     inline void invalidate() {
         if (isValid()) {
             m_valid = false;
-            unintall_inputs_on_links();
             notifyOwner(TaskEvent_TaskInvalidation::create(this));
+            unintall_inputs_on_links();
         }
     }
 

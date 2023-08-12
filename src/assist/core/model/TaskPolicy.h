@@ -346,6 +346,13 @@ public:
 
     void addInput(DataContainerAccessor * in) {
         m_inputs_data_link.insert(in);
+
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        if (task->isRequirementMet()) {
+            in->add_task_on_event<T>(task->getOwner(),task.get());
+        }
     }
 
     void install() override {

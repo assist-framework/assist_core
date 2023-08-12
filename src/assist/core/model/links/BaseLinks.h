@@ -90,7 +90,6 @@ public:
 
     virtual bool isConnected() const = 0;
 
-    virtual long getNumberOfModification() const = 0;
 };
 
 

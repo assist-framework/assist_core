@@ -18,20 +18,20 @@
 
 namespace assist::core {
 
-class BaseDataLinkContainer : public virtual BaseLink, public virtual BaseDataContainer {
+class BaseDataLinkContainer : public virtual BaseLink, public virtual BaseDataContainer, public DataContainerAccessor {
 public:
     typedef std::shared_ptr<BaseDataLinkContainer> SPtr;
     typedef std::weak_ptr<BaseDataLinkContainer> WPtr;
 
-    BaseDataLinkContainer(const BaseLink::InitLink & init)
-    : BaseLink(init)
-    , BaseDataContainer() {}
+//    BaseDataLinkContainer(const BaseLink::InitLink & init)
+//    : BaseLink(init)
+//    , BaseDataContainer() {}
 
     const std::string & getName() const { return BaseLink::getName(); }
 };
 
 template<class T>
-class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer, public DataContainerAccessor {
+class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
 public:
     typedef std::shared_ptr<DataOut<T> > SPtr;
     typedef std::weak_ptr<DataOut<T> > WPtr;
@@ -51,7 +51,7 @@ public:
     DataOut(const BaseLink::InitLink & init)
     : BaseTDataContainer<T>()
     , BaseLink(init)
-    , BaseDataLinkContainer(init)
+    , BaseDataLinkContainer()
     , m_internalData(this)
     {
         init.m_owner->registerOutputData(this);
@@ -60,7 +60,7 @@ public:
     DataOut(const InitData & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseLink(init)
-    , BaseDataLinkContainer(init)
+    , BaseDataLinkContainer()
     , m_internalData(this)
     {
         init.m_owner->registerOutputData(this);

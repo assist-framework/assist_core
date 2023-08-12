@@ -61,10 +61,10 @@ public:
         return std::string("");
     }
 
-    long getNumberOfModification() const override {
-        if (m_link) return m_link->getNumberOfModification();
-        return 0;
-    }
+//    long getNumberOfModification() const override {
+//        if (m_link) return m_link->getNumberOfModification();
+//        return 0;
+//    }
 
     inline BaseDataContainer * getLinked() const {
         if (m_link) return m_link;
@@ -236,10 +236,10 @@ public:
         return m_link->endEdit();
     }
 
-    long getNumberOfModification() const override {
-        if (m_link) return m_link->getNumberOfModification();
-        return 0;
-    }
+//    long getNumberOfModification() const override {
+//        if (m_link) return m_link->getNumberOfModification();
+//        return 0;
+//    }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -369,8 +369,10 @@ public:
         return *(reinterpret_cast<T*>(m_link->getValueVoid()));
     }
 
-    void globalEndEdit() {
-        getLinked()->endEdit();
+    void endEdit() override {
+        auto link = getLinked();
+        if (link)
+            return link->endEdit();
     }
 
     void localEndEdit() {
