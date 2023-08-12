@@ -17,6 +17,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/model/LocalTask.h>
+#include <assist/core/helper/Cast.h>
 
 namespace assist::core {
 
@@ -88,17 +89,6 @@ public:
     virtual void notify_connection(BaseConnectableLink *) = 0;
 
     virtual void notify_disconnection(BaseConnectableLink *) = 0;
-};
-
-class CanCast {
-public:
-    typedef std::unique_ptr<CanCast> UPtr;
-
-    virtual bool canCast(const std::type_info &) = 0;
-
-    virtual bool isEq(const std::type_info & p) = 0;
-
-    static UPtr create(const std::type_info & p);
 };
 
 class BaseDataContainer;

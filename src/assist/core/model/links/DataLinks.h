@@ -27,7 +27,7 @@ public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T)))
+    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
     {
@@ -130,7 +130,7 @@ public:
 
 private:
     BaseDataContainer * m_link;
-    CanCast::UPtr m_caster;
+    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
 };
@@ -145,7 +145,7 @@ public:
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T)))
+    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false) {
         init.m_owner->registerOutputLink(this);
@@ -249,7 +249,7 @@ public:
 
 private:
     BaseDataContainer * m_link;
-    CanCast::UPtr m_caster;
+    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
 };
@@ -263,7 +263,7 @@ public:
     DataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
-    , m_caster(CanCast::create(typeid(T)))
+    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false) {
         init.m_owner->registerInOutputLink(this);
@@ -392,7 +392,7 @@ public:
 
 private:
     BaseDataContainer* m_link;
-    CanCast::UPtr m_caster;
+    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
 
@@ -412,7 +412,7 @@ public:
     : BaseDataListInput(init)
     , m_last_data_change(NULL)
     , m_internalData(this)
-    , m_caster(CanCast::create(typeid(T))) {
+    , m_caster(helper::CanCast::create(typeid(T))) {
         init.m_owner->registerListInput(this);
     }
 
@@ -541,7 +541,7 @@ protected:
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;
     InternalDataContainer m_internalData;
-    CanCast::UPtr m_caster;
+    helper::CanCast::UPtr m_caster;
 };
 
 }

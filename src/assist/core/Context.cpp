@@ -51,7 +51,7 @@ void Context::delContext(ContextNode::WPtr cn) {
 void Context::clear() {
 	m_data.clear();
 	m_tasks.clear();
-	m_contexts.clear();
+    m_contexts.clear();
 }
 
 BaseNode::WPtr Context::getLocalObject(std::string name)
