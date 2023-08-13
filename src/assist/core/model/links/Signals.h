@@ -74,7 +74,8 @@ public:
     }
 
     void connect(BaseDataContainer * l) override {
-        if (! canConnect(l)) return;
+        if (l==NULL) return;
+        if (! canConnect(l->getTypeInfo())) return;
 
         l->addListner(this);
 		m_connectedLinks.insert(l);
@@ -92,9 +93,8 @@ public:
 		m_connectedLinks.erase(l);
     }
 
-    bool canConnect(BaseDataContainer * l) override {
-        auto it = m_connectedLinks.find(l);
-        return it == m_connectedLinks.cend();
+    bool canConnect(const std::type_info & ) override {
+        return true;
     }
 
     BaseDataContainer * getLastDataChange() {

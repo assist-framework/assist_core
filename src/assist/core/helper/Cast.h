@@ -5,6 +5,9 @@
 
 namespace assist::core::helper {
 
+//Special class to notify that a pin is asking for type conversion
+class CastConversionType {};
+
 class CanCast {
 public:
     typedef std::unique_ptr<CanCast> UPtr;

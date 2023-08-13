@@ -60,10 +60,11 @@ public:
     BaseConnectableLink(const InitLink & init)
     : BaseLink(init) {}
 
-    virtual bool canConnect(BaseDataContainer * l) = 0;
+    virtual bool canConnect(const std::type_info & l) = 0;
 
     virtual void connect(BaseDataContainer * l) = 0;
 
+    virtual void disconnect(BaseDataContainer * l = NULL) = 0;
 };
 
 /// Base class for links
@@ -79,8 +80,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    virtual void disconnect() = 0;
-
     virtual bool isConnected() const = 0;
 
     inline bool isValid() const {
@@ -92,7 +91,7 @@ public:
 
     void notify_data_deleted(BaseDataContainer * l) override {
         if (getLinked()==l)
-            disconnect();
+            disconnect(l);
     }
 };
 
@@ -118,6 +117,7 @@ public:
     void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
+
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -139,6 +139,7 @@ public:
     void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
+
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
@@ -167,6 +168,7 @@ public:
     void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
         if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
     }
+
 };
 
 

@@ -278,6 +278,28 @@ private:
     std::set<BaseDataLink*> m_links_data;
 };
 
+
+////This task policy will execute as soon as all required connection are
+class TaskCondition_Lambda : public TaskCondition {
+public:
+
+    typedef std::shared_ptr<TaskCondition_Lambda> SPtr;
+
+    TaskCondition_Lambda(std::function<bool()> f)
+    : m_function(f) {}
+
+    static inline SPtr create(std::function<bool()> f) { return SPtr(new TaskCondition_Lambda(f)); }
+
+    bool canExecute() override {
+        return m_function();
+    }
+
+    void clearLinkFromTasks(BaseLink* ) override {}
+
+private:
+    std::function<bool()> m_function;
+};
+
 ////This task policy will execute as soon as all required connection are
 //class TaskRequirement_AllLinkInputConnected : public TaskRequirements {
 //public:

@@ -38,21 +38,22 @@ public:
         if (m_owner)
             m_owner->unregisterInputLink(this);
 
-        disconnect();
+        disconnect(m_link);
     }
 
     inline BaseDataContainer * getLinked() const override {
-        if (m_link) return m_link;
-        return NULL;
+        if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
+        return m_link;
     }
 
-    inline bool canConnect(BaseDataContainer * l) override {
-        return m_caster->canCast(l->getTypeInfo());
+    inline bool canConnect(const std::type_info & l) override {
+        return m_caster->canCast(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        if (!canConnect(l)) return;
-        disconnect();
+        if (l==NULL) return;
+        if (!canConnect(l->getTypeInfo())) return;
+        disconnect(m_link);
 
         m_link = l;
 
@@ -62,7 +63,7 @@ public:
         }
     }
 
-    void disconnect() override {
+    void disconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
@@ -123,16 +124,17 @@ public:
         if (m_owner)
             m_owner->unregisterOutputLink(this);
 
-        disconnect();
+        disconnect(m_link);
     }
 
-    bool canConnect(BaseDataContainer * l) {
-        return m_caster->canCast(l->getTypeInfo());
+    bool canConnect(const std::type_info & l) override {
+        return m_caster->canCast(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        if (!canConnect(l)) return;
-        disconnect();
+        if (l==NULL) return;
+        if (!canConnect(l->getTypeInfo())) return;
+        disconnect(m_link);
 
         m_link = l;
 
@@ -142,7 +144,7 @@ public:
         }
     }
 
-    void disconnect() override {
+    void disconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
@@ -157,14 +159,13 @@ public:
     }
 
     inline BaseDataContainer * getLinked() const {
-        if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
         return m_link;
     }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
     inline T & beginEdit() {
-        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
+        return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
     }
 
     inline const T & getValue() const {
@@ -213,19 +214,19 @@ public:
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
 
-        disconnect();
+        disconnect(m_link);
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
-    bool canConnect(BaseDataContainer * l) override {
-        if (l==this) return false;
-        return m_caster->canCast(l->getTypeInfo());
+    bool canConnect(const std::type_info & l) override {
+        return m_caster->canCast(l);
     }
 
     void connect(BaseDataContainer * l) override {
-        if (!canConnect(l)) return;
-        disconnect();
+        if (l==NULL) return;
+        if (!canConnect(l->getTypeInfo())) return;
+        disconnect(m_link);
 
         m_link = l;
 
@@ -235,7 +236,7 @@ public:
         }
     }
 
-    virtual bool isValid() const {
+    virtual bool isValid() const override {
         if (m_link) return m_link->isValid();
         return false;
     }
@@ -249,7 +250,7 @@ public:
         //nothing to do the value will never be saved here
     }
 
-    void disconnect() override {
+    void disconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
@@ -272,8 +273,13 @@ public:
         return m_link;
     }
 
-    virtual void * getValueVoid() {
+    const void * getValueVoid() override {
         if (m_link) return m_link->getValueVoid();
+        else return NULL;
+    }
+
+    void * beginEditVoid() override {
+        if (m_link) return m_link->beginEditVoid();
         else return NULL;
     }
 
@@ -287,7 +293,7 @@ public:
     }
 
     T & beginEdit() {
-        return *(reinterpret_cast<T*>(m_link->getValueVoid()));
+        return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
     }
 
     void endEdit() override {
@@ -376,7 +382,8 @@ public:
     }
 
     void connect(BaseDataContainer * l) override {
-        if(!canConnect(l)) return;
+        if (l==NULL) return;
+        if(!canConnect(l->getTypeInfo())) return;
 
         l->addListner(this);
         m_last_data_change = l;
@@ -402,13 +409,8 @@ public:
 //        notify_event(ev);
 //    }
 
-    bool canConnect(BaseDataContainer * l) override {
-        if(!l) return false;
-
-        auto it = m_connectedLinks.find(l);
-        if (it != m_connectedLinks.cend()) return false;;
-
-        return m_caster->canCast(l->getTypeInfo());
+    bool canConnect(const std::type_info & l) override {
+        return m_caster->canCast(l);
     }
 
     BaseDataContainer * getLastDataChange() {

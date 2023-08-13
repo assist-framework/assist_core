@@ -123,7 +123,9 @@ public:
 
     virtual void setValueString(const char * str) = 0;
 
-    virtual void * getValueVoid() = 0;
+    virtual const void * getValueVoid() = 0;
+
+    virtual void * beginEditVoid() = 0;
 
     virtual long getNumberOfModification() const = 0;
 
@@ -465,7 +467,9 @@ public:
         return m_modifications;
     }
 
-    void * getValueVoid() override  { return (void*) &m_value; }
+    const void * getValueVoid() override  { return (const void*) &m_value; }
+
+    void * beginEditVoid() override  { return (void*) &m_value; }
 
     std::string getValueString() const override {
         std::ostringstream ss;

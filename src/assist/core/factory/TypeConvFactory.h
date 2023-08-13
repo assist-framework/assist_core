@@ -12,8 +12,8 @@ namespace assist::core {
 
 class TypeConvFactory {
     friend class RegisterObject;
-private:
-    typedef std::function<void(void*,void*)> ConvFunc;
+public:
+    typedef std::function<void(const void*,void*)> ConvFunc;
 
     class TypeConvEntry {
     public:
@@ -32,6 +32,22 @@ private:
             return _t2->canCast(t);
         }
 
+        bool canCastInputOutput(const std::type_info & t1,const std::type_info & t2) {
+            return _t1->canCast(t1) && _t2->canCast(t2);
+        }
+
+        void conv(const std::type_info & real_type_1,const void * d1,
+                  const std::type_info & real_type_2,void * d2) {
+
+            void * src = (void*) d1;
+            void * dst = (void*) d2;
+
+            _t1->doCast(real_type_1,(void**) &src,(void*) d1);
+            _t2->doCast(real_type_2,(void**) &dst,(void*) d2);
+
+            _func(d1,d2);
+        }
+
     private:
         helper::CanCast::UPtr _t1;
         helper::CanCast::UPtr _t2;
@@ -43,8 +59,10 @@ public:
     typedef std::map<size_t, TypeConvEntry> FromT2ToT1;
 
 
-    static bool conv(const std::type_info & t1,const std::type_info & t2,void ** d1,void * d2) {
-        return false;
+
+
+    static inline TypeConvEntry::SPtr getEntry(const std::type_info & t1,const std::type_info & t2) {
+        return getInstance()->_getEntry(t1,t2);
     }
 
     static inline bool hasInput(const std::type_info & t1) {
@@ -55,13 +73,17 @@ public:
         return getInstance()->_hasOutput(t1);
     }
 
+    static inline bool hasInputOutput(const std::type_info & t1,const std::type_info & t2) {
+        return getInstance()->_hasInputOutput(t1,t2);
+    }
+
     class RegisterConversion {
     public:
 
         RegisterConversion(const std::string& /*description*/) {}
 
         template<class T1,class T2>
-        inline RegisterConversion& add(std::function<void(T1*,T2*)> func) {
+        inline RegisterConversion& add(std::function<void(const T1*,T2*)> func) {
             getInstance()->resgister_conversion<T1,T2>(func);
             return *this;
         }
@@ -77,10 +99,10 @@ private:
     }
 
     template<class T1,class T2>
-    inline void resgister_conversion(std::function<void(T1*,T2*)> func) {
+    inline void resgister_conversion(std::function<void(const T1*,T2*)> func) {
         TypeConvEntry::SPtr entry(new TypeConvEntry(helper::CanCast::create(typeid(T1)),
                                                     helper::CanCast::create(typeid(T2)),
-                                                    *((std::function<void(void*,void*)> *) &func)));
+                                                    *((ConvFunc*) &func)));
 
         m_entries.push_back(entry);
     }
@@ -106,6 +128,29 @@ private:
 
         return false;
     }
+
+    inline bool _hasInputOutput(const std::type_info & t1,const std::type_info & t2) {
+        for (unsigned i=0;i<m_entries.size();i++) {
+            TypeConvEntry::SPtr conv = m_entries[i];
+
+            if (conv->canCastInputOutput(t1,t2))
+                return true;
+        }
+
+        return false;
+    }
+
+    inline TypeConvEntry::SPtr _getEntry(const std::type_info & t1,const std::type_info & t2) {
+        for (unsigned i=0;i<m_entries.size();i++) {
+            TypeConvEntry::SPtr conv = m_entries[i];
+
+            if (conv->canCastInputOutput(t1,t2))
+                return conv;
+        }
+
+        return NULL;
+    }
+
 
 private:
     std::vector<TypeConvEntry::SPtr> m_entries;
