@@ -69,7 +69,7 @@ public:
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseConnectableLink {
+class BaseDataLink : public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLink> SPtr;
     typedef std::weak_ptr<BaseDataLink> WPtr;
@@ -81,6 +81,8 @@ public:
 
     virtual void disconnect() = 0;
 
+    virtual bool isConnected() const = 0;
+
     inline bool isValid() const {
         if(isConnected())
             return getLinked()->isValid();
@@ -88,8 +90,10 @@ public:
             return false;
     }
 
-    virtual bool isConnected() const = 0;
-
+    void notify_data_deleted(BaseDataContainer * l) override {
+        if (getLinked()==l)
+            disconnect();
+    }
 };
 
 
@@ -105,7 +109,15 @@ public:
 
     const std::string & getName() const { return m_name; }
 
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
 
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
+    }
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -117,6 +129,16 @@ public:
     : BaseDataLink(init) {}
 
     virtual ~BaseDataLinkOut() {}
+
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
+    }
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
@@ -133,10 +155,22 @@ public:
     const std::string & getName() const { return m_name; }
 
     virtual bool isValid() const = 0;
+
+    virtual BaseDataContainer* getDirectLinked() const = 0;
+
+    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
+
+    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
+    }
 };
 
 
-class BaseDataListInput : public BaseConnectableLink {
+class BaseDataListInput : public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
@@ -151,6 +185,10 @@ public:
     virtual void disconnect(BaseDataContainer * l) = 0;
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
+
+    void notify_data_deleted(BaseDataContainer * l) override {
+        disconnect(l);
+    }
 
 };
 

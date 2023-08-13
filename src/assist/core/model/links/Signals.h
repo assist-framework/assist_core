@@ -21,13 +21,13 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class Signal : public BaseConnectableLink, public DataDeleteListener {
+class Signal : public BaseDataListInput {
 public:
     typedef std::shared_ptr<Signal> SPtr;
     typedef std::weak_ptr<Signal> WPtr;
 
     Signal(const BaseLink::InitLink & init)
-    : BaseConnectableLink(init)
+    : BaseDataListInput(init)
     , m_last_data_change(NULL)
     , m_internalData(this) {
         init.m_owner->registerSignal(this);
@@ -42,12 +42,6 @@ public:
             disconnect(*it);
         }
     }
-
-    void notify_data_deleted(BaseDataContainer * l) override {
-        disconnect(l);
-    }
-
-//    const std::string & getName() const override { return m_name; }
 
     virtual const std::set<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
 

@@ -19,7 +19,7 @@
 namespace assist::core {
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn, public DataDeleteListener {
+class DataLinkIn : public BaseDataLinkIn {
 public:
     typedef std::shared_ptr<DataLinkIn<T> > SPtr;
     typedef std::weak_ptr<DataLinkIn<T> > WPtr;
@@ -41,37 +41,12 @@ public:
         disconnect();
     }
 
-//    virtual BaseDataContainer*  getData() override {
-//        if (m_link) return m_link->getData();
-//        return NULL;
-//    }
-
-    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->del_task_on_event(info,i,t);
-    }
-
-    std::string getValueString() const {
-        if (m_link) return m_link->getValueString();
-        return std::string("");
-    }
-
-//    long getNumberOfModification() const override {
-//        if (m_link) return m_link->getNumberOfModification();
-//        return 0;
-//    }
-
-    inline BaseDataContainer * getLinked() const {
+    inline BaseDataContainer * getLinked() const override {
         if (m_link) return m_link;
         return NULL;
     }
 
-    inline bool canConnect(BaseDataContainer * l) {
+    inline bool canConnect(BaseDataContainer * l) override {
         return m_caster->canCast(l->getTypeInfo());
     }
 
@@ -101,21 +76,14 @@ public:
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
-    void notify_data_deleted(BaseDataContainer * l) override {
-        if (l==m_link) disconnect();
-    }
-
-//    bool isConnectedToData() const override {
-//        if ((m_link == NULL )|| m_disconnectionState) return false;
-//        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
-//            return data->isConnectedToData();
-//        }
-//        return true;
-//    }
-
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    virtual void * getValueVoid() { return m_link->getValueVoid(); }
+    void * getValueVoid() { return m_link->getValueVoid(); }
+
+    std::string getValueString() const {
+        if (m_link) return m_link->getValueString();
+        return std::string("");
+    }
 
     inline const T & getValue() const {
         return (*reinterpret_cast<const T*>(m_link->getValueVoid()));
@@ -137,7 +105,7 @@ private:
 
 
 template<class T>
-class DataLinkOut : public BaseDataLinkOut, public DataDeleteListener {
+class DataLinkOut : public BaseDataLinkOut {
 public:
     typedef std::shared_ptr<DataLinkOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkOut<T> > WPtr;
@@ -184,28 +152,9 @@ public:
         }
     }
 
-//    virtual BaseDataContainer*  getData() override {
-//        if (m_link) return m_link->getData();
-//        return NULL;
-//    }
-
-    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->del_task_on_event(info,i,t);
-    }
-
     bool isConnected() const override {
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
-
-//    bool isConnectedToData() const override {
-//        return isConnected();
-//    }
 
     inline BaseDataContainer * getLinked() const {
         if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
@@ -236,16 +185,7 @@ public:
         return m_link->endEdit();
     }
 
-//    long getNumberOfModification() const override {
-//        if (m_link) return m_link->getNumberOfModification();
-//        return 0;
-//    }
-
     InternalDataContainer & internalData() override { return m_internalData; }
-
-    void notify_data_deleted(BaseDataContainer * l) override {
-        if (l==m_link) disconnect();
-    }
 
 private:
     BaseDataContainer * m_link;
@@ -255,7 +195,7 @@ private:
 };
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut, public DataDeleteListener {
+class DataLinkInOut : public BaseDataLinkInOut {
 public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
@@ -276,7 +216,7 @@ public:
         disconnect();
     }
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     bool canConnect(BaseDataContainer * l) override {
         if (l==this) return false;
@@ -323,15 +263,11 @@ public:
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
-//    bool isConnectedToData() const override {
-//        if ((m_link == NULL )|| m_disconnectionState) return false;
-//        if (BaseDataLinkInOut* data = dynamic_cast<BaseDataLinkInOut*>(m_link)) {
-//            return data->isConnectedToData();
-//        }
-//        return true;
-//    }
+    BaseDataContainer* getDirectLinked() const override {
+        return m_link;
+    }
 
-    inline BaseDataContainer* getLinked() const {
+    BaseDataContainer* getLinked() const override {
         if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
         return m_link;
     }
@@ -339,21 +275,6 @@ public:
     virtual void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
         else return NULL;
-    }
-
-//    virtual BaseDataContainer*  getData() override {
-//        if (m_link) return m_link->getData();
-//        return NULL;
-//    }
-
-    bool hasData(BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
-        if (m_link) m_link->del_task_on_event(info,i,t);
     }
 
     inline const T & getValue() const {
@@ -386,10 +307,6 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    void notify_data_deleted(BaseDataContainer * l) override {
-        if (l==m_link) disconnect();
-    }
-
 private:
     BaseDataContainer* m_link;
     helper::CanCast::UPtr m_caster;
@@ -402,7 +319,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput, public DataDeleteListener {
+class DataListInput : public BaseDataListInput {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
@@ -476,10 +393,6 @@ public:
         if (m_owner) m_owner->notify_disconnection(this);
     }
 
-    void notify_data_deleted(BaseDataContainer * l) override {
-        disconnect(l);
-    }
-
 //    void notify_data(TaskEvent::UPtr& ev) override {
 //        if (ev->dynamicType() == TaskEvent_Modification::staticType())
 //            m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
@@ -487,11 +400,6 @@ public:
 //            m_last_data_change = NULL;
 
 //        notify_event(ev);
-//    }
-
-//    void notify_data_deleted(BaseDataContainer * d) override {
-//        m_last_data_change = NULL;
-//        disconnect(d);
 //    }
 
     bool canConnect(BaseDataContainer * l) override {

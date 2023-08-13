@@ -134,7 +134,10 @@ public:
     }
 
 private:
-    static LinkFactory* getInstance();
+    static LinkFactory * getInstance() {
+        static LinkFactory s_link_instance;
+        return &s_link_instance;
+    }
 
     template<class T>
     static core::BaseDataLinkIn * create_link_in(const core::BaseLink::InitLink & init) {

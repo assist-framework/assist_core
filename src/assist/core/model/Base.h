@@ -127,17 +127,13 @@ public:
 
     virtual long getNumberOfModification() const = 0;
 
+    virtual void endEdit() = 0;
+
     virtual bool isValid() const { return m_valid; }
 
     inline void addListner(DataDeleteListener * l) { m_listeners.insert(l); }
 
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
-
-    virtual void endEdit() = 0;
-
-//    virtual BaseDataContainer*  getData() = 0;
-
-//    const ListenerMap & getInputTasks() { return m_listeners; }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
         auto key = ExecutionKey::create(ev->getTypeInfo());
