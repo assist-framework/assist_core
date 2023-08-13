@@ -6,86 +6,11 @@
 #include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
-//class TypeConvLink : public BaseDataLinkInOut {
-//public:
-//    TypeConvLink(const BaseLink::InitLink & init)
-//    : BaseDataLinkInOut(init)
-//    , m_internalData(this) {
-//        init.m_owner->registerInOutputLink(this);
-//    }
-
-//    virtual ~TypeConvLink() {
-//        if (m_owner)
-//            m_owner->unregisterInOutputLink(this);
-
-//        disconnect();
-//    }
-
-//    BaseDataContainer * getLinked() const override {
-//        return NULL;
-//    }
-
-//    void disconnect() override {
-
-//    }
-
-//    bool isConnected() const override {
-//        return false;
-//    }
-
-//    bool canConnect(BaseDataContainer * l) override {
-//        if (getValueVoid())
-//            TypeConvFactory::hasInputOutput(l->getTypeInfo(),getTypeInfo());
-//        else
-//            return TypeConvFactory::hasInput(l->getTypeInfo());
-//    }
-
-//    BaseDataContainer* getDirectLinked() const {
-//        return NULL;
-//    }
-
-//    void connect(BaseDataContainer * /*l*/) override { }
-
-//    InternalDataContainer & internalData() override { return m_internalData; }
-
-//    const std::type_info & getTypeInfo() const { return typeid(PinConversionType); }
-
-//    bool isValid() const {
-//        return false;
-//    }
-
-//    const std::string & getName() const {
-//        return BaseDataLinkInOut::getName();
-//    }
-
-//    std::string getValueString() const {
-//        return std::string ("");
-//    }
-
-//    void setValueString(const char * str) {
-
-//    }
-
-//    void * getValueVoid() {
-//        return NULL;
-//    }
-
-//    long getNumberOfModification() const {
-//        return 0;
-//    }
-
-//    void endEdit() {}
-
-//private:
-//    InternalDataContainer m_internalData;
-//};
 
 /*!
 * \class TypeConv
 * \brief Component for type conversion of registered types in factory
 */
-
-
 
 class TypeConv : public TaskNode {
 public:
@@ -116,7 +41,7 @@ public:
 
         void connect(BaseDataContainer * l) override { m_conv_owner->in_connect(l); }
 
-        const std::type_info & getTypeInfo() const override { return m_conv_owner->in_getTypeInfo(); }
+        const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -151,7 +76,7 @@ public:
 
         void connect(BaseDataContainer * l) override { m_conv_owner->out_connect(l); }
 
-        const std::type_info & getTypeInfo() const override { return m_conv_owner->out_getTypeInfo(); }
+        const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -244,10 +169,6 @@ public:
         }
     }
 
-    const std::type_info & in_getTypeInfo() const {
-        return typeid(helper::CastConversionType);
-    }
-
     //////////////////////////////////////////////
     //////////////////// OUT /////////////////////
     //////////////////////////////////////////////
@@ -285,10 +206,6 @@ public:
             m_link_out->addListner(&d_conv_out);
             notify_connection(&d_conv_out);
         }
-    }
-
-    const std::type_info & out_getTypeInfo() const {
-        return typeid(helper::CastConversionType);
     }
 
 private:

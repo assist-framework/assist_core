@@ -95,7 +95,13 @@ public:
     static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
             ClassEntry::SPtr entry = it->second->getEntry(arg);
-            if(entry!=NULL) return create(entry);
+            if(entry!=NULL) {
+                BaseNode::SPtr node = create(entry);
+                for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
+                    node->setAttribute(it->first.c_str(),it->second.c_str());
+                }
+                return node;
+            }
         }
         return NULL;
     }
