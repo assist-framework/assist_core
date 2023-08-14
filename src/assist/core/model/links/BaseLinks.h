@@ -90,8 +90,7 @@ public:
     }
 
     void notify_data_deleted(BaseDataContainer * l) override {
-        if (getLinked()==l)
-            disconnect(l);
+        disconnect(l);
     }
 };
 

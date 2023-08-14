@@ -112,9 +112,8 @@ public:
     : m_valid(false) {}
 
     virtual ~BaseDataContainer() {
-        std::set<DataDeleteListener*> listeners = m_listeners;
-        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
-            (*it)->notify_data_deleted(this);
+        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        notify_delete_to_listeners();
     }
 
     virtual const std::string & getName() const = 0;
@@ -268,6 +267,11 @@ protected:
     std::map<ExecutionKey,std::set<TaskRequirements*> > m_requirements;
     std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
+    inline void notify_delete_to_listeners() {
+        std::set<DataDeleteListener*> listeners = m_listeners;
+        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
+            (*it)->notify_data_deleted(this);
+    }
 };
 
 ///This class is a common class between BaseDataLink and TParams
@@ -447,6 +451,11 @@ public:
     : m_value(v)
     , m_modifications(0) {}
 
+    virtual ~BaseTDataContainer() {
+        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        notify_delete_to_listeners();
+    }
+
     inline T & beginEdit() { return m_value; }
 
     inline const T & getValue() const { return m_value; }
@@ -510,7 +519,7 @@ public:
 
     BaseNode() : m_id(((size_t) this)) {}
 
-    virtual ~BaseNode() = default;
+    virtual ~BaseNode() {}
 
     virtual void setName(const std::string & name) = 0;
 
@@ -540,9 +549,7 @@ public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;
 
-    BaseDataNode() = default;
-
-    virtual ~BaseDataNode() = default;
+    virtual ~BaseDataNode() {}
 
     virtual InternalDataContainer & internalData() = 0;
 

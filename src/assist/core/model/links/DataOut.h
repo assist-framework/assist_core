@@ -67,6 +67,10 @@ public:
     }
 
     virtual ~DataOut() {
+        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
+        notify_delete_to_listeners();
+
         if (m_owner)
             m_owner->unregisterOutputData(this);
     }

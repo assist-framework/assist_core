@@ -22,7 +22,11 @@ public:
         init<<this->m_value;
     }
 
-    virtual ~DataNode() {}
+    virtual ~DataNode() {
+        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
+        notify_delete_to_listeners();
+    }
 
     const std::string & getName() const override { return d_name.getValue(); }
 
