@@ -406,7 +406,7 @@ public:
 
 //    virtual const std::string & getName() const = 0;
 
-    virtual inline void setAttribute(const char * name, const char * value) {
+    virtual void setAttribute(const char * name, const char * value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             auto data = *it;
 
