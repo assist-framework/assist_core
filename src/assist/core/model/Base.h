@@ -165,9 +165,16 @@ public:
 
         auto it_task = m_tasks_exec.find(key);
         if (it_task != m_tasks_exec.cend()) {
-            for (auto it1=it_task->second.cbegin();it1!=it_task->second.cend();it1++) {
-                for (auto it2=it1->second.cbegin();it2!=it1->second.cend();it2++) {
-                    (*it2)->execute(ev.get());
+            //Warning !!! during execution of tasks
+            //the following tasks may be uninstalled !
+            auto it1=it_task->second.cbegin();
+            while(it1 != it_task->second.cend()) {
+                auto current = it1++;
+                auto & task_to_execute = (*current).second;
+
+                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
+                    LocalTask* task = task_to_execute[tid];
+                    task->execute(ev.get());
                 }
             }
         }
