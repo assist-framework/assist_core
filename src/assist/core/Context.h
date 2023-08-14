@@ -70,7 +70,7 @@ public:
     }
 
     BaseNode::WPtr createObject(BaseObjectDescription* arg) {
-        BaseNode::SPtr obj = core::ObjectFactory::create(arg);
+//        BaseNode::SPtr obj = core::ObjectFactory::create(arg);
 
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;

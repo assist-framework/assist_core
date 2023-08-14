@@ -149,9 +149,10 @@ public:
         for (auto it=iterator();! it->end();it->next()) {
             core::ClassEntry::SPtr entry = it->get();
 
-            if (entry->_className == className &&
-                (templateName.empty() || templateName==arg->templateName) &&
-                (namespaceName.empty() || namespaceName==arg->namespaceName)) {
+            if ((className == entry->_className) &&
+                (templateName.empty() || templateName==entry->_templateName) &&
+                (namespaceName.empty() || namespaceName==entry->_namespaceName)) {
+
                 return entry;
             }
         }

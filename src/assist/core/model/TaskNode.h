@@ -26,7 +26,7 @@
 namespace assist::core {
 
 class TaskNode : public BaseNode, public virtual BaseLinkContainer, public EventListener {
-private:
+protected:
     std::set<BaseDataLinkIn::SPtr > m_links_input;
     std::set<BaseDataLinkOut::SPtr > m_links_output;
     std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
@@ -209,27 +209,27 @@ public:
         return getObjectFromName(name,m_setParams);
     }
 
-    inline BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
+    virtual BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
     }
 
-    inline BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
+    virtual BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_output);
     }
 
-    inline BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
+    virtual BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    inline BaseDataLinkContainer::WPtr getOutputData(const std::string & name) {
+    virtual BaseDataLinkContainer::WPtr getOutputData(const std::string & name) {
         return getObjectFromName(name,m_data_output);
     }
 
-    inline Signal::WPtr getSignal(const std::string & name) {
+    virtual Signal::WPtr getSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal);
     }
 
-    inline BaseDataListInput::WPtr getDataListInput(const std::string & name) {
+    virtual BaseDataListInput::WPtr getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
     }
 
@@ -541,7 +541,7 @@ protected:
     std::map<ExecutionKey, std::set<TaskInputs*> > m_inputs;
     std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
-private:
+protected:
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
