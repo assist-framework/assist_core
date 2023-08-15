@@ -472,15 +472,15 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnConnection> SPtr;
 
-    TaskInput_OnConnection(const std::list<BaseDataLink *>& inputs) {
+    TaskInput_OnConnection(const std::list<BaseConnectableLink *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<BaseDataLink *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
+    static inline SPtr create(const std::list<BaseConnectableLink *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
 
-    void addInput(BaseDataLink * in) {
+    void addInput(BaseConnectableLink * in) {
         m_inputs_link.insert(in);
     }
 
@@ -514,7 +514,7 @@ public:
     }
 
 protected:
-    std::set<BaseDataLink*> m_inputs_link;
+    std::set<BaseConnectableLink*> m_inputs_link;
 };
 
 //////This task policy will execute as soon as all required connection are

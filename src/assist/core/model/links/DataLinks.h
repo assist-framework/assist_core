@@ -418,7 +418,7 @@ public:
     }
 
     const T & getLastValueChange() {
-        return (*reinterpret_cast<T*>(m_last_data_change->getValueVoid()));
+        return (*reinterpret_cast<const T*>(m_last_data_change->getValueVoid()));
     }
 
 
@@ -433,7 +433,7 @@ public:
         inline bool operator!=(const ConstListIterator & it) const { return m_iterator!=it.m_iterator; }
 
         inline const T & operator*() const {
-            return (*reinterpret_cast<T*>((*m_iterator)->getValueVoid()));
+            return (*reinterpret_cast<const T*>((*m_iterator)->getValueVoid()));
         }
 
         inline void operator++(int) { m_iterator++; }
