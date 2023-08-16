@@ -13,7 +13,6 @@
 #include <vector>
 #include <functional>
 #include <memory>
-#include <tinyxml.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/model/LocalTask.h>
@@ -406,12 +405,12 @@ public:
 
 //    virtual const std::string & getName() const = 0;
 
-    virtual void setAttribute(const char * name, const char * value) {
+    virtual void setAttribute(const std::string & name, const std::string & value) {
         for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
             auto data = *it;
 
-            if (data->getName() == std::string(name)) {
-                data->setValueString(value);
+            if (data->getName() == name) {
+                data->setValueString(value.c_str());
                 return;
             }
         }

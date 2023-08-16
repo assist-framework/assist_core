@@ -37,11 +37,15 @@ static std::string os_independent_plugin_name(std::string fileName) {
 }
 
 static std::string os_plugin_name(std::string pluginName) {
+    return s_plugin_dir + "/plugins/lib" + pluginName + ".so";
+}
+
+static std::string os_real_lib_name(std::string pluginName) {
     return s_plugin_dir + "/lib" + pluginName + ".so";
 }
 
 static void * load_plugin_internal(std::string pluginName) {
-    std::string absolute = os_plugin_name(pluginName);
+    std::string absolute = os_real_lib_name(pluginName);
 
     if (! FileRepository::exists(absolute))  return NULL;
 

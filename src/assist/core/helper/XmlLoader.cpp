@@ -10,8 +10,61 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/type/vector.h>
+#include <tinyxml.h>
 
 namespace assist::core::helper {
+
+static void recursive_load_from_xml(TreeElement::SPtr & root, TiXmlElement * rootElement) {
+    for (const TiXmlAttribute *attr = rootElement->FirstAttribute(); attr != 0; attr = attr->Next()) {
+        root->setAttribute(attr->Name(),attr->Value());
+    }
+
+    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement()) {
+        TreeElement::SPtr child = TreeElement::create(e->Value());
+        recursive_load_from_xml(child,e);
+        root->insertEndChild(child);
+    }
+}
+
+static bool load_document(TreeElement::SPtr & root, const std::string filename) {
+    TiXmlDocument doc;
+    if (!doc.LoadFile(filename)) {
+        return false;
+    }
+
+    TiXmlElement * rootElement = doc.RootElement();
+    root = TreeElement::create(rootElement->Value());
+    recursive_load_from_xml(root,rootElement);
+    return true;
+}
+
+static void recursive_save_to_xml(TreeElement::SPtr & root, TiXmlElement * rootXml) {
+    for (auto it=root->attributes().cbegin();it!=root->attributes().cend();it++) {
+        rootXml->SetAttribute(it->first.c_str(),it->second.c_str());
+    }
+
+    for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
+        TiXmlElement child(e->Value());
+        recursive_save_to_xml(e,&child);
+        rootXml->InsertEndChild(child);
+    }
+}
+
+static bool save_document(TreeElement::SPtr root, const std::string filename) {
+
+    TiXmlDocument xmlDoc;
+
+    TiXmlDeclaration decl( "1.0", "", "" );
+    xmlDoc.InsertEndChild(decl);
+
+    TiXmlElement node(root->Value());
+    recursive_save_to_xml(root,&node);
+
+    xmlDoc.InsertEndChild(node);
+    return xmlDoc.SaveFile(filename);
+}
 
 
 /// Decode the template name (removing namespaces and class name)
@@ -50,7 +103,7 @@ std::string decodeNamespaceName(std::string realname) {
 }
 
 
-void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * task_to) {
+void load_link_with_task_id(TreeElement::SPtr l,TaskNode * task_from,TaskNode * task_to) {
     if (l->Attribute("in")) {
         if (BaseDataLinkIn::SPtr dataLinkIn =  task_from->getInputLink(std::string( l->Attribute("in"))).lock()) { //If it is an input link
             if (l->Attribute("link_inout")) {
@@ -116,7 +169,7 @@ void load_link_with_task_id(TiXmlElement * l,TaskNode * task_from,TaskNode * tas
     }
 }
 
-void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode::SPtr dataNode) {
+void load_link_with_data_id(TreeElement::SPtr l,TaskNode * task,BaseDataNode::SPtr dataNode) {
     if (l->Attribute("in")) {
         if (BaseDataLinkIn::SPtr dataLinkIn =  task->getInputLink(l->Attribute("in")).lock()) { //If it is an input link
             if (dataLinkIn->canConnect(dataNode->getTypeInfo())) dataLinkIn->connect(dataNode.get());
@@ -155,7 +208,7 @@ void load_link_with_data_id(TiXmlElement * l,TaskNode * task,BaseDataNode::SPtr 
     }
 }
 
-void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
+void load_link_with_link(TreeElement::SPtr l,TaskNode * task,Context * ctx) {
     std::cerr << "Warning use linked as key word (no id) resave your scene, soon, it will not be supported. " << std::endl;
 
     std::string linked = std::string( l->Attribute("linked"));
@@ -264,7 +317,7 @@ void load_link_with_link(TiXmlElement * l,TaskNode * task,Context * ctx) {
     }
 }
 
-void load_task_connection(TiXmlElement * l,TaskNode * task,Context * ctx) {
+void load_task_connection(TreeElement::SPtr l,TaskNode * task,Context * ctx) {
 
     if (l->Attribute("task_id")) {
         size_t linked_id;
@@ -308,21 +361,22 @@ void initTasks(Context * ctx)
 
 bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsynch )
 {
-    TiXmlDocument doc;
-    if (!doc.LoadFile(filename)) {
+    TreeElement::SPtr rootElement;
+
+    if (! load_document(rootElement,filename)) {
         std::cout << "cannot parse xml filename = " << filename << std::endl;
         return false;
     }
 
     assist::core::helper::FileRepository::setScenePath(filename);
 
-    TiXmlElement * rootElement = doc.RootElement ();
-
     ctx->clear();
     ctx->internalData().clear();
 
     //load plugins
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement() ) {
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
         // get the name attribute of student
         if (std::string(e->Value()) == std::string("RequiredPlugin")) {
             if(e->Attribute("plugin")==NULL) continue;
@@ -356,11 +410,12 @@ bool XmlLoader::loadXML(const std::string & filename,Context * ctx, bool initAsy
 }
 
 //Recursive method
-void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
+void XmlLoader::createNodesFromXML(TreeElement::SPtr rootElement, Context *ctx)
 {
     //First pass (creation of every node)
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-    {
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
 
         if(std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
@@ -378,14 +433,13 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
                 arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
             }
 
-            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
-            {
-                if (std::string(attr->Name()) == "classname") continue;
-                if (std::string(attr->Name()) == "template") continue;
-                if (std::string(attr->Name()) == "value") continue;
-                if (std::string(attr->Name()) == "id") continue;
+            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+                if (it->first == "classname") continue;
+                if (it->first == "template") continue;
+                if (it->first == "value") continue;
+                if (it->first == "id") continue;
 
-                arg.setAttribute(attr->Name(),attr->Value());
+                arg.setAttribute(it->first,it->second);
             }
 
 //            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getDatas()); //Find corresponding data and connect
@@ -400,8 +454,8 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
             }
 //            }
 
-            size_t id;
             if (e->Attribute("id")) {
+                size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
                 dataNode->setId(id);
@@ -412,14 +466,13 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
             assist::core::BaseObjectDescription arg;
 
 
-            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
-            {
-                if (std::string(attr->Name()) == "classname") continue;
-                if (std::string(attr->Name()) == "template") continue;
-                if (std::string(attr->Name()) == "value") continue;
-                if (std::string(attr->Name()) == "id") continue;
+            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+                if (it->first == "classname") continue;
+                if (it->first == "template") continue;
+                if (it->first == "value") continue;
+                if (it->first == "id") continue;
 
-                arg.setAttribute(attr->Name(),attr->Value());
+                arg.setAttribute(it->first,it->second);
             }
 
             auto context = ctx->createContext(&arg).lock();
@@ -431,8 +484,8 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
 
             createNodesFromXML(e,context.get());
 
-            size_t id;
             if (e->Attribute("id")) {
+                size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
                 context->setId(id);
@@ -445,13 +498,12 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
             if (e->Attribute("template")) arg.templateName = e->Attribute("template");
             if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
 
-            for (const TiXmlAttribute * attr = e->FirstAttribute(); attr!=0; attr = attr->Next())
-            {
-                if (std::string(attr->Name()) == "template") continue;
-                if (std::string(attr->Name()) == "value") continue;
-                if (std::string(attr->Name()) == "id") continue;
+            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+                if (it->first == "template") continue;
+                if (it->first == "value") continue;
+                if (it->first == "id") continue;
 
-                arg.setAttribute(attr->Name(),attr->Value());
+                arg.setAttribute(it->first,it->second);
             }
 
             core::TaskNode::SPtr obj = ctx->createTask(&arg).lock();
@@ -462,8 +514,8 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
                 continue;
             }
 
-            size_t id;
             if (e->Attribute("id")) {
+                size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
                 obj->setId(id);
@@ -473,11 +525,11 @@ void XmlLoader::createNodesFromXML(TiXmlElement * rootElement, Context *ctx)
 
 }
 
-void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
-{
+void XmlLoader::createLinksFromXML(TreeElement::SPtr rootElement, Context *ctx) {
     //Second pass (links creation)
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-    {
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("DataNode")) continue;
         if (std::string(e->Value()) == std::string("ContextNode"))
@@ -501,8 +553,9 @@ void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
 
         if(task)
         {
-            for (TiXmlElement * l = e->FirstChildElement(); l != NULL; l = l->NextSiblingElement())
-            {
+            for (auto it=e->childs().cbegin();it!=e->childs().cend();it++) {
+                TreeElement::SPtr l = *it;
+
                 if (l->Value()==std::string("Connection")) {
                     load_task_connection(l,task.get(),ctx);
                 } else {
@@ -513,10 +566,11 @@ void XmlLoader::createLinksFromXML(TiXmlElement * rootElement, Context *ctx)
     }
 }
 
-void XmlLoader::initializeDataFromXML(TiXmlElement * rootElement, Context *ctx)
+void XmlLoader::initializeDataFromXML(TreeElement::SPtr rootElement, Context *ctx)
 {
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-    {
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("ContextNode"))
         {
@@ -546,22 +600,22 @@ void XmlLoader::initializeDataFromXML(TiXmlElement * rootElement, Context *ctx)
 
 bool XmlLoader::loadView(const std::string & filename,Context * ctx)
 {
+    TreeElement::SPtr rootElement;
 
-	TiXmlDocument doc;
-	if (!doc.LoadFile(filename)) {
+    if (! load_document(rootElement,filename)) {
 		std::cout << "cannot parse view filename = " << filename << std::endl;
 		return false;
 	}
 
-	TiXmlElement * rootElement = doc.RootElement ();
-	//Last pass to initialize the datas
-	for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-	{
+    //Last pass to initialize the datas
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
+
 		if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
 
 		if (std::string(e->Value()) == std::string("Context")) //Context
 		{
-			ctx->internalData().setXmlElements(*e);
+            ctx->internalData().setXmlElements(e);
 		}
 		else if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
 		{
@@ -578,7 +632,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
             }
 
             if(dataNode)
-				dataNode->internalData().setXmlElements(*e);
+                dataNode->internalData().setXmlElements(e);
 			else
                 std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
         }
@@ -596,7 +650,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
                 context = ctx->getGlobalContext(dataName).lock();
 			}
 
-			if(context) context->internalData().setXmlElements(*e);
+            if(context) context->internalData().setXmlElements(e);
 			else std::cout<<"XmlLoader ERROR : could not find context with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
 
 		}
@@ -615,7 +669,7 @@ bool XmlLoader::loadView(const std::string & filename,Context * ctx)
                 task = ctx->getGlobalTask(dataName).lock();
 			}
 
-			if(task) task->internalData().setXmlElements(*e);
+            if(task) task->internalData().setXmlElements(e);
 			else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
 
 		}
@@ -632,9 +686,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
     std::cout <<"Saving xml in : "<<filename<<" ..."<<std::endl;
 
-    TiXmlDocument xmlDoc;
-
-    TiXmlElement node("Node");
+    TreeElement::SPtr node=TreeElement::create("Node");
 
 	//plugins
 	std::set<std::string> plugins;
@@ -642,22 +694,20 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 
 	for (auto it=plugins.cbegin();it!=plugins.cend();it++)
 	{
-		TiXmlElement plugin("RequiredPlugin");
-		plugin.SetAttribute("plugin",it->c_str());
-		node.InsertEndChild(plugin);
+        TreeElement::SPtr plugin=TreeElement::create("RequiredPlugin");
+        plugin->setAttribute("plugin",it->c_str());
+        node->insertEndChild(plugin);
 	}
 
 	//recursive
-	saveContextToXML(&node,ctx);
+    saveContextToXML(node,ctx);
 
-    TiXmlDeclaration decl( "1.0", "", "" );
-    xmlDoc.InsertEndChild(decl);
-    xmlDoc.InsertEndChild(node);
-    if (! xmlDoc.SaveFile(filename))
+    if (! save_document(node,filename))
     {
         std::cout << "WARNING : Failed to save xml file ! "<<std::endl;
         return false;
     }
+
 
     std::cout << "Xml saving complete ! "<<std::endl;
     assist::core::helper::FileRepository::setScenePath(filename);
@@ -666,7 +716,7 @@ bool XmlLoader::saveXML(const std::string & filename, const Context *ctx) {
 }
 
 
-void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
+void XmlLoader::saveContextToXML(TreeElement::SPtr node, const Context *ctx)
 {
 
 	const auto & datas = ctx->getDatas();
@@ -677,70 +727,70 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 	{
         BaseDataNode::SPtr object = *it;
 
-		TiXmlElement component("DataNode");
-		component.SetAttribute("classname", object->getClassName().c_str());
+        TreeElement::SPtr component = TreeElement::create("DataNode");
+        component->setAttribute("classname", object->getClassName().c_str());
 
 		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
 			auto d = (*itd);
 
-			component.SetAttribute(d->getName(), d->getValueString());
+            component->setAttribute(d->getName(), d->getValueString());
 		}
 
 		if (! object->getTemplateName().empty())
-			component.SetAttribute("template", object->getTemplateName().c_str());
+            component->setAttribute("template", object->getTemplateName().c_str());
         if (! object->getNamespaceName().empty())
-            component.SetAttribute("namespace", object->getNamespaceName().c_str());
+            component->setAttribute("namespace", object->getNamespaceName().c_str());
         if(object->saveValue())
-			component.SetAttribute("value",object->getValueString());
+            component->setAttribute("value",object->getValueString());
 
-		component.SetAttribute("id",object->getId());
+        component->setAttribute("id",object->getId());
 
-		node->InsertEndChild(component);
+        node->insertEndChild(component);
 	}
 
 	//Then we export task
 	for (auto it=tasks.cbegin();it!=tasks.cend();it++)
 	{
         TaskNode::SPtr object = *it;
-		TiXmlElement component(object->getClassName());
+        TreeElement::SPtr component = TreeElement::create(object->getClassName());
 
 		if (! object->getTemplateName().empty()) {
-			component.SetAttribute("template", object->getTemplateName());
+            component->setAttribute("template", object->getTemplateName());
 		}
         if (! object->getNamespaceName().empty()) {
-            component.SetAttribute("namespace", object->getNamespaceName());
+            component->setAttribute("namespace", object->getNamespaceName());
         }
 
 
 		for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
 			auto d = (*itd);
-			component.SetAttribute(d->getName(), d->getValueString());
+            component->setAttribute(d->getName(), d->getValueString());
 		}
 
-		component.SetAttribute("id",object->getId());
+        component->setAttribute("id",object->getId());
 
 		//Do input links
 		for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
 			auto d = (*itd);
-			TiXmlElement inputLink("Connection");
+            TreeElement::SPtr inputLink = TreeElement::create("Connection");
 
-			inputLink.SetAttribute("in", d->getName());
+            inputLink->setAttribute("in", d->getName());
 
 			if(d->isConnected()) {
 				BaseDataNode* dataNodePtr;
 				BaseDataLinkInOut* dataLinkInOutPtr;
 				BaseDataLinkContainer* dataLinkContainerPtr;
 				if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("data_id",dataNodePtr->getId());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("data_id",dataNodePtr->getId());
+                    component->insertEndChild(inputLink);
 				} else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
-					inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink->setAttribute("link_inout",dataLinkInOutPtr->getName());
+                    component->insertEndChild(inputLink);
 				} else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
-					inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink->setAttribute("link_out",dataLinkContainerPtr->getName());
+                    component->insertEndChild(inputLink);
 				}
 			}
 		}
@@ -748,14 +798,14 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 		//Do output links
 		for (auto itd=object->getOutputLinks().cbegin();itd!=object->getOutputLinks().cend();itd++) {
 			auto d = (*itd);
-			TiXmlElement inputLink("Connection");
+            TreeElement::SPtr inputLink = TreeElement::create("Connection");
 
-			inputLink.SetAttribute("out", d->getName());
+            inputLink->setAttribute("out", d->getName());
 
 			if(d->isConnected()) {
 				if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
-					inputLink.SetAttribute("data_id",dataNodePtr->getId());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("data_id",dataNodePtr->getId());
+                    component->insertEndChild(inputLink);
 				}
 			}
 		}
@@ -764,25 +814,25 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 		//Do output links
 		for (auto itd=object->getInOutputLinks().cbegin();itd!=object->getInOutputLinks().cend();itd++) {
 			auto d = (*itd);
-			TiXmlElement inputLink("Connection");
+            TreeElement::SPtr inputLink = TreeElement::create("Connection");
 
-			inputLink.SetAttribute("inout", d->getName());
+            inputLink->setAttribute("inout", d->getName());
 
 			if(d->isConnected()) {
 				BaseDataNode* dataNodePtr;
 				BaseDataLinkInOut* dataLinkInOutPtr;
 				BaseDataLinkContainer* dataLinkContainerPtr;
 				if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("data_id",dataNodePtr->getId());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("data_id",dataNodePtr->getId());
+                    component->insertEndChild(inputLink);
 				} else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
-					inputLink.SetAttribute("link_inout",dataLinkInOutPtr->getName());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("task_id",dataLinkInOutPtr->getOwner()->getId());
+                    inputLink->setAttribute("link_inout",dataLinkInOutPtr->getName());
+                    component->insertEndChild(inputLink);
 				} else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-					inputLink.SetAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
-					inputLink.SetAttribute("link_out",dataLinkContainerPtr->getName());
-					component.InsertEndChild(inputLink);
+                    inputLink->setAttribute("task_id",dataLinkContainerPtr->getOwner()->getId());
+                    inputLink->setAttribute("link_out",dataLinkContainerPtr->getName());
+                    component->insertEndChild(inputLink);
 				}
 
 			}
@@ -794,24 +844,23 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 
 			for(BaseDataContainer* sig : d->getLinked())
 			{
-				TiXmlElement sigInputLink("Connection");
-				sigInputLink.SetAttribute("signal", d->getName());
+                TreeElement::SPtr sigInputLink = TreeElement::create("Connection");
+                sigInputLink->setAttribute("signal", d->getName());
 				if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-					sigInputLink.SetAttribute("task_id",dlc->getOwner()->getId());
-					sigInputLink.SetAttribute("link_out",sig->getName());
-					component.InsertEndChild(sigInputLink);
+                    sigInputLink->setAttribute("task_id",dlc->getOwner()->getId());
+                    sigInputLink->setAttribute("link_out",sig->getName());
+                    component->insertEndChild(sigInputLink);
 				}
 				else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig))
 				{
-					sigInputLink.SetAttribute("task_id",dlio->getOwner()->getId());
-					sigInputLink.SetAttribute("link_inout",sig->getName());
-					component.InsertEndChild(sigInputLink);
+                    sigInputLink->setAttribute("task_id",dlio->getOwner()->getId());
+                    sigInputLink->setAttribute("link_inout",sig->getName());
+                    component->insertEndChild(sigInputLink);
 				}
 				else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-					sigInputLink.SetAttribute("data_id",dc->getId());
-					component.InsertEndChild(sigInputLink);
+                    sigInputLink->setAttribute("data_id",dc->getId());
+                    component->insertEndChild(sigInputLink);
 				}
-
 			}
 		}
 
@@ -822,41 +871,41 @@ void XmlLoader::saveContextToXML(TiXmlElement * node, const Context *ctx)
 
 			for(BaseDataContainer* sig : d->getLinked())
 			{
-				TiXmlElement sigInputLink("Connection");
-				sigInputLink.SetAttribute("ListInput", d->getName());
+                TreeElement::SPtr sigInputLink = TreeElement::create("Connection");
+                sigInputLink->setAttribute("ListInput", d->getName());
 				if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-					sigInputLink.SetAttribute("task_id",dlc->getOwner()->getId());
-					sigInputLink.SetAttribute("link_out",sig->getName());
-					component.InsertEndChild(sigInputLink);
+                    sigInputLink->setAttribute("task_id",dlc->getOwner()->getId());
+                    sigInputLink->setAttribute("link_out",sig->getName());
+                    component->insertEndChild(sigInputLink);
 				} else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-					sigInputLink.SetAttribute("data_id",dc->getId());
-					component.InsertEndChild(sigInputLink);
+                    sigInputLink->setAttribute("data_id",dc->getId());
+                    component->insertEndChild(sigInputLink);
 				}
 
 			}
 		}
 
-		node->InsertEndChild(component);
+        node->insertEndChild(component);
 	}
 
 	//Then we export task
 	for (auto it=ctx->getContexts().cbegin();it!=ctx->getContexts().cend();it++)
 	{
-		TiXmlElement component("ContextNode");
+        TreeElement::SPtr component = TreeElement::create("ContextNode");
 		for (auto itd=(*it)->getParams().cbegin();itd!=(*it)->getParams().cend();itd++) {
 			auto d = (*itd);
-			component.SetAttribute(d->getName(), d->getValueString());
+            component->setAttribute(d->getName(), d->getValueString());
 		}
-		component.SetAttribute("id",(*it)->getId());
+        component->setAttribute("id",(*it)->getId());
 
-        saveContextToXML(&component, (*it).get());
-		node->InsertEndChild(component);
+        saveContextToXML(component, (*it).get());
+        node->insertEndChild(component);
 	}
 
 
 }
 
-bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement* globalXmlElem,TiXmlElement& currXmlElem)
+bool saveNodeInternalData(const InternalDataContainer&  IDC ,TreeElement::SPtr globalXmlElem,TreeElement::SPtr currXmlElem)
 {
 
 
@@ -878,16 +927,16 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,TiXmlElement* globa
 	}
 
 	//Save back all the unused XML elements
-	for (const TiXmlElement * e = IDC.getXmlElements().FirstChildElement(); e != NULL; e = e->NextSiblingElement())
-	{
+    for (auto it=IDC.getXmlElements()->childs().cbegin();it!=IDC.getXmlElements()->childs().cend();it++) {
+        TreeElement::SPtr e = *it;
 		hasParametricInternalData  = true;
-		currXmlElem.InsertEndChild(*e);
+        currXmlElem->insertEndChild(e);
 	}
 
 	//If there have been parametrincInternalData, push the node
 	if(hasParametricInternalData)
 	{
-		globalXmlElem->InsertEndChild(currXmlElem);
+        globalXmlElem->insertEndChild(currXmlElem);
 	}
 	return hasParametricInternalData;
 }
@@ -897,20 +946,16 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 
     std::cout << "Saving view in : " << filename << " ... " << std::endl;
 
-    TiXmlDocument xmlDoc;
 
-    TiXmlElement node("Node");
 
+    TreeElement::SPtr node = TreeElement::create("Node");
 
 	//Save context
-	TiXmlElement elem("Context");
-	saveNodeInternalData(ctx->internalData() ,&node,elem);
-	saveContextViewToXML(&node,ctx);
+    TreeElement::SPtr elem = TreeElement::create("Context");
+    saveNodeInternalData(ctx->internalData() ,node,elem);
+    saveContextViewToXML(node,ctx);
 
-    TiXmlDeclaration decl( "1.0", "", "" );
-    xmlDoc.InsertEndChild(decl);
-    xmlDoc.InsertEndChild(node);
-    if (! xmlDoc.SaveFile(filename))
+    if (! save_document(node,filename))
     {
         std::cout << "WARNING : Failed to save view file ! "<<std::endl;
         return false;
@@ -921,7 +966,7 @@ bool XmlLoader::saveView(const std::string & filename, const Context *ctx)
 	return true;
 }
 
-void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
+void XmlLoader::saveContextViewToXML(TreeElement::SPtr node,const  Context *ctx)
 {
 	const auto & datas = ctx->getDatas();
 	const auto & tasks = ctx->getTasks();
@@ -932,24 +977,24 @@ void XmlLoader::saveContextViewToXML(TiXmlElement * node,const  Context *ctx)
 	//First we export datas
 	for (auto it=datas.cbegin();it!=datas.cend();it++)
 	{
-		TiXmlElement _elem("DataNode");
-		_elem.SetAttribute("id", (*it)->getId());
+        TreeElement::SPtr _elem = TreeElement::create("DataNode");
+        _elem->setAttribute("id", (*it)->getId());
 
 		saveNodeInternalData((*it)->internalData() ,node,_elem);
 	}
 	//Then we export task
 	for (auto it=tasks.cbegin();it!=tasks.cend();it++)
 	{
-		TiXmlElement _elem((*it)->getClassName());
-		_elem.SetAttribute("id", (*it)->getId());
+        TreeElement::SPtr _elem = TreeElement::create((*it)->getClassName());
+        _elem->setAttribute("id", (*it)->getId());
 
 		saveNodeInternalData((*it)->internalData() ,node,_elem);
 	}
 	//Then we export context
 	for (auto it=contexts.cbegin();it!=contexts.cend();it++)
 	{
-		TiXmlElement _elem("ContextNode");
-		_elem.SetAttribute("id", (*it)->getId());
+        TreeElement::SPtr _elem = TreeElement::create("ContextNode");
+        _elem->setAttribute("id", (*it)->getId());
 
 		saveNodeInternalData((*it)->internalData() ,node,_elem);
 
