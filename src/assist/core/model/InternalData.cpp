@@ -6,7 +6,7 @@ static std::set<InternalDataContainer*> s_registered_internal_data;
 
 InternalDataContainer::InternalDataContainer(InternalDataOwner * o)
 : m_owner(o)
-, m_loadedXMLElements(TreeElement::create("none")) {
+, m_loadedXMLElements(helper::TreeElement::create("none")) {
     s_registered_internal_data.insert(this);
 }
 

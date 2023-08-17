@@ -158,6 +158,22 @@ public:
         return typeid(Context);
     }
 
+    inline bool loadXML(const std::string & fn, bool initAsynch = false) {
+        return loadXML(fn,this,initAsynch);
+    }
+
+    inline bool loadView(const std::string & fn) {
+        return loadView(fn,this);
+    }
+
+    inline bool saveXML(const std::string & fn) {
+        return saveXML(fn,this);
+    }
+
+    inline bool saveView(const std::string & fn) {
+        return saveView(fn,this);
+    }
+
 protected:
     Context()
     : m_internalDatas(this) {}
@@ -170,7 +186,25 @@ private:
     std::set<TaskNode::SPtr > m_tasks;
     std::set<std::shared_ptr<ContextNode>> m_contexts;
 
+private:
 
+    static bool loadXML(const std::string & fn, Context *ctx, bool initAsynch = false);
+
+    static bool loadView(const std::string & fn, Context* ctx);
+
+    static bool saveXML(const std::string & fn,const Context* ctx);
+
+    static bool saveView(const std::string & fn,const Context* ctx);
+
+    static void createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+
+    static void createLinksFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+
+    static void initializeDataFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+
+    static void saveContextToXML(helper::TreeElement::SPtr node,const  Context *ctx);
+
+    static void saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx);
 };
 
 }

@@ -1,67 +1,9 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
+#include <assist/core/helper/XmlLoader.h>
 
 namespace assist::core {
-
-
-class TreeElement {
-public:
-    typedef std::shared_ptr<TreeElement> SPtr;
-    typedef std::vector<SPtr> ChildElements;
-
-    TreeElement(const std::string & v)
-    : m_value(v) {}
-
-    const std::string & Value() const { return m_value; }
-
-    const std::map<std::string,std::string> & attributes() const { return m_attributes; }
-
-    const char * Attribute(const std::string & n) const {
-        auto it = m_attributes.find(n);
-        if (it != m_attributes.cend()) {
-            return it->second.c_str();
-        }
-        return NULL;
-    }
-
-    const ChildElements & childs() const { return m_childs; }
-
-    const SPtr findFirstChild(const std::string & value) const {
-        for (auto it=m_childs.cbegin();it!=m_childs.cend();it++) {
-            if ((*it)->Value() == value)
-                return *it;
-        }
-        return NULL;
-    }
-
-    void removeChild(SPtr c) {
-        for (auto it=m_childs.begin();it!=m_childs.end();it++) {
-            if ((*it) == c) {
-                m_childs.erase(it);
-                return;
-            }
-        }
-    }
-
-    inline void addAttribute(const std::string & n,const std::string & v) { m_attributes[n] = v; }
-
-    template<class T>
-    inline void setAttribute(const std::string & key,const T & v) {
-        std::ostringstream ss;
-        ss << v;
-        m_attributes[key] = ss.str();
-    }
-
-    inline void insertEndChild(SPtr child) { m_childs.push_back(child); }
-
-    static inline TreeElement::SPtr create(const std::string & name) { return TreeElement::SPtr(new TreeElement(name)); }
-
-private:
-    std::string m_value;
-    std::map<std::string,std::string> m_attributes;
-    ChildElements m_childs;
-};
 
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
@@ -91,13 +33,13 @@ public:
 
         virtual const std::string & getName() const override { return InternalDataContainer::InternalData::getName(); }
 
-        virtual void loadFromXml(TreeElement::SPtr loadedInternalData) {
+        virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData) {
             for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++)
                 this->setAttribute(it->first, it->second);
         }
 
-        virtual void saveToXml(TreeElement::SPtr currXmlElem) {
-            TreeElement::SPtr internalDataXml = TreeElement::create(this->getName());
+        virtual void saveToXml(helper::TreeElement::SPtr currXmlElem) {
+            helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getName());
 
             for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
                 internalDataXml->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
@@ -173,7 +115,7 @@ public:
         InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
         if(po == NULL) return;
 
-        TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
+        helper::TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
         if (loadedInternalData) {
             po->loadFromXml(loadedInternalData);
             m_loadedXMLElements->removeChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
@@ -186,9 +128,9 @@ public:
 
     std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
 
-    inline void setXmlElements(TreeElement::SPtr elem) { m_loadedXMLElements = elem; }
+    inline void setXmlElements(helper::TreeElement::SPtr elem) { m_loadedXMLElements = elem; }
 
-    inline const TreeElement::SPtr getXmlElements() const  { return m_loadedXMLElements; }
+    inline const helper::TreeElement::SPtr getXmlElements() const  { return m_loadedXMLElements; }
 
     static const std::set<InternalDataContainer*> & getRegisteredInternalData();
 
@@ -196,7 +138,7 @@ public:
 
 private:
     InternalDataOwner * m_owner;
-    TreeElement::SPtr m_loadedXMLElements;
+    helper::TreeElement::SPtr m_loadedXMLElements;
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
 };
 
