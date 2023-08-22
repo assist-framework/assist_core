@@ -41,6 +41,12 @@ public:
         disconnect(m_link);
     }
 
+    long getNumberOfModification() const {
+        if (m_link) return m_link->getNumberOfModification();
+        return 0;
+    }
+
+
     inline BaseDataContainer * getLinked() const override {
         if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
         return m_link;
@@ -126,6 +132,7 @@ public:
 
         disconnect(m_link);
     }
+
 
     bool canConnect(const std::type_info & l) override {
         return m_caster->canCast(l);
