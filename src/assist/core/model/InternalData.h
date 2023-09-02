@@ -115,11 +115,17 @@ public:
         InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
         if(po == NULL) return;
 
-        helper::TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
-        if (loadedInternalData) {
-            po->loadFromXml(loadedInternalData);
-            m_loadedXMLElements->removeChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
+        for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
+            po->loadFromXml(m_loadedXMLElements->childs()[i]);
         }
+
+        m_loadedXMLElements->clearChilds(); //Delete XML component: avoids saving it twice afterwards
+
+//        helper::TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
+//        if (loadedInternalData) {
+//            po->loadFromXml(loadedInternalData);
+//            m_loadedXMLElements->removeChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
+//        }
     }
 
     unsigned size() const { return m_internalData.size(); }

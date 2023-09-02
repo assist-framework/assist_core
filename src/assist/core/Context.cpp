@@ -29,37 +29,19 @@ void Context::delObject(BaseNode * obj) {
             return;
         }
     }
-
-    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
-        if ((*it).get() == obj) {
-            delContext(*it);
-            return;
-        }
-    }
 }
 
 void Context::delObject(BaseNode::SPtr obj) {
     if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(obj)) delData(dn);
     else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj)) delTask(tn);
-    else if (ContextNode::SPtr cn = dynamic_pointer_cast<ContextNode>(obj)) delContext(cn);
-}
-
-void Context::delContext(ContextNode::WPtr cn) {
-    auto c = cn.lock();
-    if (!c) return;
-
-    auto it = m_contexts.find(c);
-	if (it == m_contexts.cend()) return;
-	m_contexts.erase(it);
 }
 
 void Context::clear() {
 	m_data.clear();
 	m_tasks.clear();
-    m_contexts.clear();
 }
 
-BaseNode::WPtr Context::getLocalObject(std::string name)
+BaseNode::WPtr Context::getObject(std::string name)
 {
 	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
 	{
@@ -75,33 +57,10 @@ BaseNode::WPtr Context::getLocalObject(std::string name)
 			return (*it);
 		}
 	}
-	for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++)
-	{
-		if ((*it)->getName() == name)
-		{
-			return (*it);
-		}
-	}
     return BaseNode::WPtr();
 }
 
-BaseNode::WPtr Context::getGlobalObject(std::string name)
-{
-    BaseNode::WPtr local = getLocalObject(name);
-    if(local.lock())
-    {
-        return local;
-    }
-    for(auto context : m_contexts)
-    {
-        local = context->getGlobalObject(name);
-        if(local.lock())
-            return local;
-    }
-    return BaseNode::WPtr();
-}
-
-BaseNode::WPtr Context::getLocalObject(size_t id)
+BaseNode::WPtr Context::getObject(size_t id)
 {
 	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
 	{
@@ -117,162 +76,8 @@ BaseNode::WPtr Context::getLocalObject(size_t id)
 			return (*it);
 		}
 	}
-	for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++)
-	{
-		if ((*it)->getId() == id)
-		{
-			return (*it);
-		}
-	}
     return BaseNode::WPtr();
 }
-
-ContextNode::WPtr Context::getLocalContext(size_t id)
-{
-    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
-        if ((*it)->getId() == id) return *it;
-    }
-    return ContextNode::WPtr();
-}
-
-ContextNode::WPtr Context::getLocalContext(std::string name)
-{
-    for (auto it=m_contexts.cbegin();it!=m_contexts.cend();it++) {
-        if ((*it)->getName() == name) return *it;
-    }
-    return ContextNode::WPtr();
-}
-
-TaskNode::WPtr Context::getGlobalTask(size_t id)
-{
-    TaskNode::WPtr local = getLocalTask(id);
-    if (local.lock()) {
-        return local;
-    } else {
-        for(auto context : m_contexts)
-        {
-            local = context->getGlobalTask(id);
-            if (local.lock())
-                return local;
-        }
-    }
-    return TaskNode::WPtr();
-}
-
-TaskNode::WPtr Context::getGlobalTask(std::string name)
-{
-    TaskNode::WPtr local = getLocalTask(name);
-    if (local.lock()) {
-        return local;
-    } else {
-        for(auto context : m_contexts)
-        {
-            local = context->getGlobalTask(name);
-            if (local.lock())
-                return local;
-        }
-    }
-    return TaskNode::WPtr();
-}
-
-BaseDataNode::WPtr Context::getGlobalData(size_t id)
-{
-    BaseDataNode::WPtr local =  getLocalData(id);
-    if (local.lock()) {
-        return local;
-    } else {
-        for(auto context : m_contexts)
-        {
-            local = context->getGlobalData(id);
-            if (local.lock())
-                return local;
-        }
-    }
-    return BaseDataNode::WPtr();
-}
-
-
-BaseDataNode::WPtr Context::getGlobalData(std::string name)
-{
-    BaseDataNode::WPtr local = getLocalData(name);
-    if (local.lock()) {
-        return local;
-    } else {
-        for(auto context : m_contexts) {
-            local = context->getGlobalData(name);
-            if (local.lock())
-                return local;
-        }
-    }
-    return BaseDataNode::WPtr();
-}
-
-
-BaseNode::WPtr Context::getGlobalObject(size_t id)
-{
-    BaseNode::WPtr local = getLocalObject(id);
-    if(local.lock()) {
-        return local;
-    }
-
-    for(auto context : m_contexts) {
-        local = context->getGlobalObject(id);
-
-        if(local.lock())
-            return local;
-    }
-
-    return BaseNode::WPtr();
-}
-
-ContextNode::WPtr Context::getGlobalContext(size_t id) {
-    ContextNode::WPtr local = getLocalContext(id);
-    if(local.lock()) {
-        return local;
-    }
-
-    for(auto context : m_contexts) {
-        local = context->getGlobalContext(id);
-
-        if(local.lock())
-            return local;
-    }
-
-    return ContextNode::WPtr();
-}
-
-
-ContextNode::WPtr Context::getGlobalContext(std::string id)
-{
-    ContextNode::WPtr local = getLocalContext(id);
-    if (local.lock()) {
-        return local;
-    }
-
-    for(auto context : m_contexts) {
-        local = context->getGlobalContext(id);
-
-        if(local.lock())
-            return local;
-    }
-
-    return ContextNode::WPtr();
-}
-
-
-ContextNode::WPtr Context::createContext(BaseObjectDescription* arg)
-{
-    ContextNode::SPtr obj = ContextNode::SPtr(new ContextNode());
-	std::string value;
-	for(auto& param : obj->getParams())
-	{
-		if(( value = arg->getAttribute(param->getName())).size())
-			param->setValueString(value.c_str());
-	}
-    if (obj) m_contexts.insert(obj);
-	return obj;
-}
-
 
 /// Decode the template name (removing namespaces and class name)
 std::string decodeClassName(std::string realname) {
@@ -428,7 +233,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
         std::string::size_type pointPose = linked.find('.');
         if( pointPose != std::string::npos) //If the linked node is an inout link
         {
-            core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
+            core::TaskNode::SPtr taskTo = ctx->getTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
             if(taskTo) {
                 BaseDataLinkInOut::SPtr dataLinkInOut_To =  taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
                 BaseDataLinkContainer::SPtr dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1)).lock();
@@ -439,7 +244,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
+            core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
 
             if(dataNode) {
                 if (dataLinkIn->canConnect(dataNode->getTypeInfo()))
@@ -449,7 +254,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
     }
     else if(dataLinkOut) //If it is an output link
     {
-        core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
+        core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
         if(dataNode) {
             if (dataLinkOut->canConnect(dataNode->getTypeInfo()))
                 dataLinkOut->connect(dataNode.get());
@@ -460,7 +265,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
         std::string::size_type pointPose = linked.find('.');
         if( pointPose != std::string::npos) //If the linked node is another inout link
         {
-            core::TaskNode::SPtr taskTo = ctx->getGlobalTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
+            core::TaskNode::SPtr taskTo = ctx->getTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
             if(taskTo)
             {
                 BaseDataLinkInOut::SPtr dataLinkInOut_To = taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
@@ -472,7 +277,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
         }
         else //If the linked node is a data
         {
-            core::BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked).lock(); //Find the owner of the linked inout link
+            core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
             if(dataNode) {
                 if (dataLinkInOut->canConnect(dataNode->getTypeInfo()))
                     dataLinkInOut->connect(dataNode.get());
@@ -498,7 +303,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
             std::string::size_type pointPose = token.find('.');
             if (pointPose != std::string::npos) //If the linked node is another inout link
             {
-                core::TaskNode::SPtr taskTo = ctx->getGlobalTask(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
+                core::TaskNode::SPtr taskTo = ctx->getTask(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
 
                 if (taskTo) {
                     BaseDataContainer::SPtr data_Out = taskTo->getOutputData(token.substr(pointPose + 1)).lock();
@@ -511,7 +316,7 @@ void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * c
                     std::cout << "Signal link in '" << token << "' invalid." << std::endl;
                 }
             } else {
-                core::BaseDataNode::SPtr dataTo  = ctx->getGlobalData(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
+                core::BaseDataNode::SPtr dataTo  = ctx->getData(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
 
                 if (dataTo && signal->canConnect(dataTo->getTypeInfo())) {
                     signal->connect(dataTo.get());
@@ -529,7 +334,7 @@ void load_task_connection(helper::TreeElement::SPtr l,TaskNode * task,Context * 
         size_t linked_id;
         std::stringstream ss(l->Attribute("task_id"));
         ss>>linked_id;
-        TaskNode::SPtr task_to = ctx->getGlobalTask(linked_id).lock();
+        TaskNode::SPtr task_to = ctx->getTask(linked_id).lock();
 
         if (task_to) {
             load_link_with_task_id(l,task,task_to.get());
@@ -539,7 +344,7 @@ void load_task_connection(helper::TreeElement::SPtr l,TaskNode * task,Context * 
         size_t linked_id;
         std::stringstream ss(l->Attribute("data_id"));
         ss>>linked_id;
-        BaseDataNode::SPtr dataNode = ctx->getGlobalData(linked_id).lock();
+        BaseDataNode::SPtr dataNode = ctx->getData(linked_id).lock();
 
         if (dataNode) {
             load_link_with_data_id(l,task,dataNode);
@@ -558,11 +363,6 @@ void initTasks(Context * ctx)
     {
         (*taskIt)->init();
     }
-    for (auto contextIt = ctx->getContexts().begin(); contextIt != ctx->getContexts().end(); ++contextIt)
-    {
-        initTasks((*contextIt).get());
-    }
-
 }
 
 bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsynch )
@@ -641,36 +441,18 @@ bool Context::loadView(const std::string & filename,Context * ctx)
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                dataNode = ctx->getGlobalData(id).lock();
+                dataNode = ctx->getData(id).lock();
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                dataNode = ctx->getGlobalData(dataName).lock();
+                dataNode = ctx->getData(dataName).lock();
             }
 
             if(dataNode)
                 dataNode->internalData().setXmlElements(e);
             else
                 std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-        }
-        else if (std::string(e->Value()) == std::string("ContextNode"))
-        {//Context
-            ContextNode::SPtr context=NULL;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                context = ctx->getGlobalContext(id).lock();
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-                context = ctx->getGlobalContext(dataName).lock();
-            }
-
-            if(context) context->internalData().setXmlElements(e);
-            else std::cout<<"XmlLoader ERROR : could not find context with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-
-        }
+        }        
         else
         {//Task node
 
@@ -679,11 +461,11 @@ bool Context::loadView(const std::string & filename,Context * ctx)
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss>>id;
-                task = ctx->getGlobalTask(id).lock();
+                task = ctx->getTask(id).lock();
             } else {
                 std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
                 std::string dataName = std::string( e->Attribute("name"));
-                task = ctx->getGlobalTask(dataName).lock();
+                task = ctx->getTask(dataName).lock();
             }
 
             if(task) task->internalData().setXmlElements(e);
@@ -749,36 +531,6 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 dataNode->setId(id);
             }
         }
-        else if(std::string(e->Value()) == std::string("ContextNode")) //If it is a ContextNode
-        {
-            assist::core::BaseObjectDescription arg;
-
-
-            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-                if (it->first == "classname") continue;
-                if (it->first == "template") continue;
-                if (it->first == "value") continue;
-                if (it->first == "id") continue;
-
-                arg.setAttribute(it->first,it->second);
-            }
-
-            auto context = ctx->createContext(&arg).lock();
-            if (! context)
-            {
-                std::cerr << "Error cannot create object with type " << arg.className << std::endl;
-                continue;
-            }
-
-            createNodesFromXML(e,context.get());
-
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                context->setId(id);
-            }
-        }
         else //It is a Task Node
         {
             assist::core::BaseObjectDescription arg;
@@ -831,12 +583,12 @@ void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context 
             size_t id;
             std::stringstream ss(e->Attribute("id"));
             ss >> id;
-            task = ctx->getGlobalTask(id).lock();
+            task = ctx->getTask(id).lock();
 
         }
         else
         {
-            task = ctx->getGlobalTask(std::string(e->Attribute("name"))).lock();
+            task = ctx->getTask(std::string(e->Attribute("name"))).lock();
         }
 
         if(task)
@@ -872,11 +624,11 @@ void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement, Conte
                 size_t id;
                 std::stringstream ss(e->Attribute("id"));
                 ss >> id;
-                dataNode = ctx->getGlobalData(id).lock();
+                dataNode = ctx->getData(id).lock();
             }
             else
             {
-                dataNode = ctx->getGlobalData(std::string(e->Attribute("name"))).lock();
+                dataNode = ctx->getData(std::string(e->Attribute("name"))).lock();
             }
             if (dataNode == NULL) continue;
 
@@ -1091,22 +843,6 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
 
         node->insertEndChild(component);
     }
-
-    //Then we export task
-    for (auto it=ctx->getContexts().cbegin();it!=ctx->getContexts().cend();it++)
-    {
-        helper::TreeElement::SPtr component = helper::TreeElement::create("ContextNode");
-        for (auto itd=(*it)->getParams().cbegin();itd!=(*it)->getParams().cend();itd++) {
-            auto d = (*itd);
-            component->setAttribute(d->getName(), d->getValueString());
-        }
-        component->setAttribute("id",(*it)->getId());
-
-        saveContextToXML(component, (*it).get());
-        node->insertEndChild(component);
-    }
-
-
 }
 
 bool saveNodeInternalData(const InternalDataContainer&  IDC ,helper::TreeElement::SPtr globalXmlElem,helper::TreeElement::SPtr currXmlElem)
@@ -1174,9 +910,6 @@ void Context::saveContextViewToXML(helper::TreeElement::SPtr node,const  Context
 {
     const auto & datas = ctx->getDatas();
     const auto & tasks = ctx->getTasks();
-    const auto & contexts = ctx->getContexts();
-
-
 
     //First we export datas
     for (auto it=datas.cbegin();it!=datas.cend();it++)
@@ -1194,17 +927,6 @@ void Context::saveContextViewToXML(helper::TreeElement::SPtr node,const  Context
 
         saveNodeInternalData((*it)->internalData() ,node,_elem);
     }
-    //Then we export context
-    for (auto it=contexts.cbegin();it!=contexts.cend();it++)
-    {
-        helper::TreeElement::SPtr _elem = helper::TreeElement::create("ContextNode");
-        _elem->setAttribute("id", (*it)->getId());
-
-        saveNodeInternalData((*it)->internalData() ,node,_elem);
-
-        saveContextViewToXML(node,(*it).get());
-
-    }
-
 }
+
 }

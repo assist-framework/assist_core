@@ -50,6 +50,10 @@ public:
         }
     }
 
+    void clearChilds() {
+        m_childs.clear();
+    }
+
     inline void addAttribute(const std::string & n,const std::string & v) { m_attributes[n] = v; }
 
     template<class T>
@@ -57,6 +61,15 @@ public:
         std::ostringstream ss;
         ss << v;
         m_attributes[key] = ss.str();
+    }
+
+    template<class T>
+    inline void getAttribute(const std::string & key,T & v) {
+        if (!Attribute(key)) return;
+
+        std::string line(Attribute(key));
+        std::stringstream ss(line);
+        ss >> v;
     }
 
     inline void insertEndChild(SPtr child) { m_childs.push_back(child); }
