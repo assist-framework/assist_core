@@ -115,11 +115,19 @@ public:
         InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
         if(po == NULL) return;
 
+        std::vector<core::helper::TreeElement::SPtr> to_remove;
         for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
-            po->loadFromXml(m_loadedXMLElements->childs()[i]);
+            if (m_loadedXMLElements->childs()[i]->Value() == po->getName()) {
+                po->loadFromXml(m_loadedXMLElements->childs()[i]);
+                to_remove.push_back(m_loadedXMLElements->childs()[i]);
+            }
         }
 
-        m_loadedXMLElements->clearChilds(); //Delete XML component: avoids saving it twice afterwards
+        //Delete XML component: avoids saving it twice afterwards
+        for (unsigned i=0;i<to_remove.size();i++)
+            m_loadedXMLElements->removeChild(to_remove[i]);
+
+//        m_loadedXMLElements->clearChilds(); //Delete XML component: avoids saving it twice afterwards
 
 //        helper::TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
 //        if (loadedInternalData) {

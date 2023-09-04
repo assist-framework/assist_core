@@ -50,10 +50,6 @@ public:
         }
     }
 
-    void clearChilds() {
-        m_childs.clear();
-    }
-
     inline void addAttribute(const std::string & n,const std::string & v) { m_attributes[n] = v; }
 
     template<class T>
