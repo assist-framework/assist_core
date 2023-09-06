@@ -17,6 +17,7 @@
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/model/LocalTask.h>
 #include <assist/core/helper/Cast.h>
+#include <assist/core/helper/XmlLoader.h>
 
 namespace assist::core {
 
@@ -535,6 +536,10 @@ public:
     inline size_t getId() const { return m_id;}
 
     inline void setId(size_t s) { m_id = s;}
+
+    virtual void load_object(core::helper::TreeElement::SPtr node) = 0;
+
+    virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
 
 private:
     std::string m_className;

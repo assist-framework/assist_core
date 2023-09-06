@@ -67,6 +67,35 @@ public:
         return getObjectFromName(name,m_setParams);
     }
 
+    void load_object(core::helper::TreeElement::SPtr node) override {
+
+    }
+
+
+    void save_object(core::helper::TreeElement::SPtr node) override {
+        auto object = this;
+
+        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
+        component->setAttribute("classname", object->getClassName().c_str());
+
+        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+            auto d = (*itd);
+
+            component->setAttribute(d->getName(), d->getValueString());
+        }
+
+        if (! object->getTemplateName().empty())
+            component->setAttribute("template", object->getTemplateName().c_str());
+        if (! object->getNamespaceName().empty())
+            component->setAttribute("namespace", object->getNamespaceName().c_str());
+        if(object->saveValue())
+            component->setAttribute("value",object->getValueString());
+
+        component->setAttribute("id",object->getId());
+
+        node->insertEndChild(component);
+    }
+
 private:
     InternalDataContainer m_internalData;
 //    std::set<BaseDataLinkOut*> m_writer;
