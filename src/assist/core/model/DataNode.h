@@ -68,7 +68,12 @@ public:
     }
 
     void load_object(core::helper::TreeElement::SPtr node) override {
-
+        if (node->Attribute("id")) {
+            size_t id;
+            std::stringstream ss(node->Attribute("id"));
+            ss>>id;
+            setId(id);
+        }
     }
 
 

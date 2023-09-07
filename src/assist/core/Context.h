@@ -178,6 +178,7 @@ private:
     static void saveContextToXML(helper::TreeElement::SPtr node,const  Context *ctx);
 
     static void saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx);
+
 };
 
 }

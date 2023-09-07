@@ -16,9 +16,6 @@ public:
     typedef std::shared_ptr<TreeElement> SPtr;
     typedef std::vector<SPtr> ChildElements;
 
-    TreeElement(const std::string & v)
-    : m_value(v) {}
-
     const std::string & Value() const { return m_value; }
 
     const std::map<std::string,std::string> & attributes() const { return m_attributes; }
@@ -68,14 +65,38 @@ public:
         ss >> v;
     }
 
-    inline void insertEndChild(SPtr child) { m_childs.push_back(child); }
+    inline void insertEndChild(SPtr child) {
+        m_childs.push_back(child);
+        child->m_parent = m_this;
+    }
 
-    static inline TreeElement::SPtr create(const std::string & name) { return TreeElement::SPtr(new TreeElement(name)); }
+    static inline TreeElement::SPtr create(const std::string & name) {
+        TreeElement::SPtr res(new TreeElement(name));
+        res->m_this = res;
+        return res;
+    }
+
+    TreeElement::SPtr getRoot() {
+        TreeElement::SPtr root = m_this.lock();
+        while (auto p = root->m_parent.lock()) {
+            root = p;
+        }
+        return root;
+    }
 
 private:
     std::string m_value;
     std::map<std::string,std::string> m_attributes;
     ChildElements m_childs;
+
+    std::weak_ptr<TreeElement> m_this;
+    std::weak_ptr<TreeElement> m_parent;
+
+    TreeElement(const std::string & v)
+    : m_value(v)
+    , m_this(std::weak_ptr<TreeElement>())
+    , m_parent(std::weak_ptr<TreeElement>())
+    {}
 };
 
 class XmlLoader {
