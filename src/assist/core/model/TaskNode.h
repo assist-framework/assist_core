@@ -568,8 +568,24 @@ public:
                     connection->setAttribute("src_type","inout");
                     connection->setAttribute("src_pin",c->Attribute("inout"));
                 }
+                if (c->Attribute("out")) {
+                    connection->setAttribute("src_type","out");
+                    connection->setAttribute("src_pin",c->Attribute("out"));
+                }
+                if (c->Attribute("signal")) {
+                    connection->setAttribute("src_type","signal");
+                    connection->setAttribute("src_pin",c->Attribute("signal"));
+                }
+                if (c->Attribute("ListInput")) {
+                    connection->setAttribute("src_type","list");
+                    connection->setAttribute("src_pin",c->Attribute("ListInput"));
+                }
 
 
+                if (c->Attribute("link_inout")) {
+                    connection->setAttribute("dst_type","inout");
+                    connection->setAttribute("dst_pin",c->Attribute("link_inout"));
+                }
                 if (c->Attribute("link_out")) {
                     connection->setAttribute("dst_type","out");
                     connection->setAttribute("dst_pin",c->Attribute("link_out"));
