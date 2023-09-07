@@ -384,10 +384,10 @@ bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsync
         helper::TreeElement::SPtr e = *it;
 
         // get the name attribute of student
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) {
-            if(e->Attribute("plugin")==NULL) continue;
-            assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
-        }
+        if (e->Value() != std::string("RequiredPlugin")) continue;
+        if (! e->Attribute("plugin")) continue;
+
+        assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
     }
 
     //Recursive for every context
@@ -483,8 +483,8 @@ bool Context::loadView(const std::string & filename,Context * ctx)
 void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx)
 {
     //First pass (creation of every node)
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
+    for (unsigned i=0;i<rootElement->childs().size();i++) {
+        helper::TreeElement::SPtr e = rootElement->childs()[i];
 
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
         if (std::string(e->Value()) == std::string("Connection")) continue;
@@ -523,14 +523,8 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
                 continue;
             }
-//            }
 
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                dataNode->setId(id);
-            }
+            dataNode->load_object(e);
         }
         else //It is a Task Node
         {
@@ -867,26 +861,26 @@ void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context 
 
         if (std::string(e->Value()) != std::string("Connection")) continue;
 
-        helper::TreeElement::SPtr src = NULL;
-        helper::TreeElement::SPtr dst = NULL;
+//        helper::TreeElement::SPtr src = NULL;
+//        helper::TreeElement::SPtr dst = NULL;
 
-        for (auto it2=e->childs().cbegin();it2!=e->childs().cend();it2++) {
-            if ((*it2)->Value() == "Src") src = *it2;
-            else if ((*it2)->Value() == "Dst") dst = *it2;
-            else std::cerr << "Cannot load connection with child " << (*it2)->Value() << " =+> ignored " << std::endl;
-        }
+//        for (auto it2=e->childs().cbegin();it2!=e->childs().cend();it2++) {
+//            if ((*it2)->Value() == "Src") src = *it2;
+//            else if ((*it2)->Value() == "Dst") dst = *it2;
+//            else std::cerr << "Cannot load connection with child " << (*it2)->Value() << " =+> ignored " << std::endl;
+//        }
 
-        if (src == NULL) {
-            std::cerr << "Connection need a Src child" << std::endl;
-            continue;
-        }
-        if (dst == NULL) {
-            std::cerr << "Connection need a Dst child" << std::endl;
-            continue;
-        }
+//        if (src == NULL) {
+//            std::cerr << "Connection need a Src child" << std::endl;
+//            continue;
+//        }
+//        if (dst == NULL) {
+//            std::cerr << "Connection need a Dst child" << std::endl;
+//            continue;
+//        }
 
-        load_connection(src->Attribute("id"),src->Attribute("pin"),src->Attribute("type"),
-                        dst->Attribute("id"),dst->Attribute("pin"),dst->Attribute("type"),ctx);
+        load_connection(e->Attribute("src_id"),e->Attribute("src_pin"),e->Attribute("src_type"),
+                        e->Attribute("dst_id"),e->Attribute("dst_pin"),e->Attribute("dst_type"),ctx);
 
     }
 }
@@ -902,30 +896,30 @@ static void save_connections(core::helper::TreeElement::SPtr root,const Context 
             if(d->isConnected()) {
                 helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
-                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-                connection->insertEndChild(src);
-                connection->insertEndChild(dst);
+//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
+//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
+//                connection->insertEndChild(src);
+//                connection->insertEndChild(dst);
                 root->insertEndChild(connection);
 
-                src->setAttribute("id", object->getId());
-                src->setAttribute("pin", d->getName());
-                src->setAttribute("type", "in");
+                connection->setAttribute("src_id", object->getId());
+                connection->setAttribute("src_pin", d->getName());
+                connection->setAttribute("src_type", "in");
 
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataNodePtr->getId());
-                    dst->setAttribute("type","data");
+                    connection->setAttribute("dst_id",dataNodePtr->getId());
+                    connection->setAttribute("dst_type","data");
                 } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataLinkInOutPtr->getOwner()->getId());
-                    dst->setAttribute("pin",dataLinkInOutPtr->getName());
-                    dst->setAttribute("type","inout");
+                    connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
+                    connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
+                    connection->setAttribute("dst_type","inout");
                 } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataLinkContainerPtr->getOwner()->getId());
-                    dst->setAttribute("pin",dataLinkContainerPtr->getName());
-                    dst->setAttribute("type","out");
+                    connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
+                    connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
+                    connection->setAttribute("dst_type","out");
                 }
             }
         }
@@ -937,19 +931,19 @@ static void save_connections(core::helper::TreeElement::SPtr root,const Context 
             if(d->isConnected()) {
                 helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
-                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-                connection->insertEndChild(src);
-                connection->insertEndChild(dst);
+//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
+//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
+//                connection->insertEndChild(src);
+//                connection->insertEndChild(dst);
                 root->insertEndChild(connection);
 
-                src->setAttribute("id", object->getId());
-                src->setAttribute("pin", d->getName());
-                src->setAttribute("type", "out");
+                connection->setAttribute("src_id", object->getId());
+                connection->setAttribute("src_pin", d->getName());
+                connection->setAttribute("src_type", "out");
 
                 if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
-                    dst->setAttribute("id",dataNodePtr->getId());
-                    dst->setAttribute("type","data");
+                    connection->setAttribute("dst_id",dataNodePtr->getId());
+                    connection->setAttribute("dst_type","data");
                 }
             }
         }
@@ -962,30 +956,30 @@ static void save_connections(core::helper::TreeElement::SPtr root,const Context 
             if(d->isConnected()) {
                 helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
-                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-                connection->insertEndChild(src);
-                connection->insertEndChild(dst);
+//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
+//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
+//                connection->insertEndChild(src);
+//                connection->insertEndChild(dst);
                 root->insertEndChild(connection);
 
-                src->setAttribute("id", object->getId());
-                src->setAttribute("pin", d->getName());
-                src->setAttribute("type", "inout");
+                connection->setAttribute("src_id", object->getId());
+                connection->setAttribute("src_pin", d->getName());
+                connection->setAttribute("src_type", "inout");
 
                 BaseDataNode* dataNodePtr;
                 BaseDataLinkInOut* dataLinkInOutPtr;
                 BaseDataLinkContainer* dataLinkContainerPtr;
                 if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataNodePtr->getId());
-                    dst->setAttribute("type","data");
+                    connection->setAttribute("dst_id",dataNodePtr->getId());
+                    connection->setAttribute("dst_type","data");
                 } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataLinkInOutPtr->getOwner()->getId());
-                    dst->setAttribute("pin",dataLinkInOutPtr->getName());
-                    dst->setAttribute("type","inout");
+                    connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
+                    connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
+                    connection->setAttribute("dst_type","inout");
                 } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    dst->setAttribute("id",dataLinkContainerPtr->getOwner()->getId());
-                    dst->setAttribute("pin",dataLinkContainerPtr->getName());
-                    dst->setAttribute("type","out");
+                    connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
+                    connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
+                    connection->setAttribute("dst_type","out");
                 }
 
             }
@@ -998,27 +992,27 @@ static void save_connections(core::helper::TreeElement::SPtr root,const Context 
             for(BaseDataContainer* sig : d->getLinked()) {
                 helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
-                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-                connection->insertEndChild(src);
-                connection->insertEndChild(dst);
+//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
+//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
+//                connection->insertEndChild(src);
+//                connection->insertEndChild(dst);
                 root->insertEndChild(connection);
 
-                src->setAttribute("id", object->getId());
-                src->setAttribute("pin", d->getName());
-                src->setAttribute("type", "signal");
+                connection->setAttribute("src_id", object->getId());
+                connection->setAttribute("src_pin", d->getName());
+                connection->setAttribute("src_type", "signal");
 
                 if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    dst->setAttribute("id",dlc->getOwner()->getId());
-                    dst->setAttribute("pin",sig->getName());
-                    dst->setAttribute("type","out");
+                    connection->setAttribute("dst_id",dlc->getOwner()->getId());
+                    connection->setAttribute("dst_pin",sig->getName());
+                    connection->setAttribute("dst_type","out");
                 } else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig)) {
-                    dst->setAttribute("id",dlio->getOwner()->getId());
-                    dst->setAttribute("pin",sig->getName());
-                    dst->setAttribute("type","inout");
+                    connection->setAttribute("dst_id",dlio->getOwner()->getId());
+                    connection->setAttribute("dst_pin",sig->getName());
+                    connection->setAttribute("dst_type","inout");
                 } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    dst->setAttribute("id",dc->getId());
-                    dst->setAttribute("type","data");
+                    connection->setAttribute("dst_id",dc->getId());
+                    connection->setAttribute("dst_type","data");
                 }
             }
         }
@@ -1030,23 +1024,23 @@ static void save_connections(core::helper::TreeElement::SPtr root,const Context 
             for(BaseDataContainer* sig : d->getLinked()) {
                 helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
-                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-                connection->insertEndChild(src);
-                connection->insertEndChild(dst);
+//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
+//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
+//                connection->insertEndChild(src);
+//                connection->insertEndChild(dst);
                 root->insertEndChild(connection);
 
-                src->setAttribute("id", object->getId());
-                src->setAttribute("pin", d->getName());
-                src->setAttribute("type", "list");
+                connection->setAttribute("src_id", object->getId());
+                connection->setAttribute("src_pin", d->getName());
+                connection->setAttribute("src_type", "list");
 
                 if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    dst->setAttribute("id",dlc->getOwner()->getId());
-                    dst->setAttribute("pin",sig->getName());
-                    dst->setAttribute("type","out");
+                    connection->setAttribute("dst_id",dlc->getOwner()->getId());
+                    connection->setAttribute("dst_pin",sig->getName());
+                    connection->setAttribute("dst_type","out");
                 } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    dst->setAttribute("id",dc->getId());
-                    dst->setAttribute("type","data");
+                    connection->setAttribute("dst_id",dc->getId());
+                    connection->setAttribute("dst_type","data");
                 }
             }
         }

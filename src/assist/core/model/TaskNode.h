@@ -542,7 +542,43 @@ public:
             setId(id);
         }
 
-//        for (unsigned i=0;i<)
+
+        //This loop is here for comptability
+        //It will soon be removed
+        for (unsigned i=0;i<node->childs().size();i++) {
+            core::helper::TreeElement::SPtr c = node->childs()[i];
+
+            if (c->Value() == "Connection") {
+                std::cerr << "WARNING YOU ARE YING AN OLD .flow FILE ==> RESAVE YORU FILE" << std::endl;
+
+                core::helper::TreeElement::SPtr connection = core::helper::TreeElement::create("Connection");
+
+                connection->setAttribute("src_id",this->getId());
+                if (c->Attribute("task_id")) connection->setAttribute("dst_id",c->Attribute("task_id"));
+                if (c->Attribute("data_id")) {
+                    connection->setAttribute("dst_id",c->Attribute("data_id"));
+                    connection->setAttribute("dst_type","data");
+                }
+
+                if (c->Attribute("in")) {
+                    connection->setAttribute("src_type","in");
+                    connection->setAttribute("src_pin",c->Attribute("in"));
+                }
+                if (c->Attribute("inout")) {
+                    connection->setAttribute("src_type","inout");
+                    connection->setAttribute("src_pin",c->Attribute("inout"));
+                }
+
+
+                if (c->Attribute("link_out")) {
+                    connection->setAttribute("dst_type","out");
+                    connection->setAttribute("dst_pin",c->Attribute("link_out"));
+                }
+
+
+                node->getRoot()->insertEndChild(connection);
+            }
+        }
     }
 
     void save_object(core::helper::TreeElement::SPtr node) override {
@@ -568,7 +604,6 @@ public:
 
             node->insertEndChild(component);
         }
-
     }
 
 protected:
