@@ -38,18 +38,45 @@ bool XmlLoader::load_document(TreeElement::SPtr & root, const std::string filena
     return true;
 }
 
-static void recursive_save_to_xml(TreeElement::SPtr & root, TiXmlElement * rootXml) {
+static void recursive_save_to_xml(const TreeElement::SPtr & root, TiXmlElement * parent) {
+    if (root->Value() == std::string("Connection")) return;
+
+    TiXmlElement node(root->Value());
+
     for (auto it=root->attributes().cbegin();it!=root->attributes().cend();it++) {
-        rootXml->SetAttribute(it->first.c_str(),it->second.c_str());
+        node.SetAttribute(it->first.c_str(),it->second.c_str());
     }
 
     for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
         TreeElement::SPtr e = *it;
 
-        TiXmlElement child(e->Value());
-        recursive_save_to_xml(e,&child);
-        rootXml->InsertEndChild(child);
+        recursive_save_to_xml(e,&node);
+//        node.InsertEndChild(child);
     }
+
+    parent->InsertEndChild(node);
+}
+
+template<class T>
+static void save_connections_to_xml(const TreeElement::SPtr & root, T * rootXml) {
+    if (root->Value() != std::string("Connection")) return;
+
+    TiXmlElement connection("Connection");
+    for (auto it=root->attributes().cbegin();it!=root->attributes().cend();it++) {
+        connection.SetAttribute(it->first.c_str(),it->second.c_str());
+    }
+
+    for (unsigned i=0;i<root->childs().size();i++) {
+        TiXmlElement c(root->childs()[i]->Value());
+
+        for (auto it=root->childs()[i]->attributes().cbegin();it!=root->childs()[i]->attributes().cend();it++) {
+            c.SetAttribute(it->first.c_str(),it->second.c_str());
+        }
+
+        connection.InsertEndChild(c);
+    }
+
+    rootXml->InsertEndChild(connection);
 }
 
 bool XmlLoader::save_document(TreeElement::SPtr root, const std::string filename) {
@@ -59,7 +86,14 @@ bool XmlLoader::save_document(TreeElement::SPtr root, const std::string filename
     xmlDoc.InsertEndChild(decl);
 
     TiXmlElement node(root->Value());
-    recursive_save_to_xml(root,&node);
+
+    for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
+        recursive_save_to_xml(*it,&node);
+    }
+
+    for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
+        save_connections_to_xml(*it,&node);
+    }
 
     xmlDoc.InsertEndChild(node);
     return xmlDoc.SaveFile(filename);

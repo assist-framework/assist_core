@@ -487,6 +487,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
         helper::TreeElement::SPtr e = *it;
 
         if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+        if (std::string(e->Value()) == std::string("Connection")) continue;
 
         if(std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
         {
@@ -554,12 +555,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 continue;
             }
 
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                obj->setId(id);
-            }
+            obj->load_object(e);
         }
     }
 
@@ -570,39 +566,120 @@ void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context 
     for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
         helper::TreeElement::SPtr e = *it;
 
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-        if (std::string(e->Value()) == std::string("DataNode")) continue;
-        if (std::string(e->Value()) == std::string("ContextNode"))
-        {
-            createLinksFromXML(e, ctx); //Keep the root context to make global research
+        if (std::string(e->Value()) != std::string("Connection")) continue;
+
+        helper::TreeElement::SPtr src = NULL;
+        helper::TreeElement::SPtr dst = NULL;
+
+        for (auto it2=e->childs().cbegin();it2!=e->childs().cend();it2++) {
+            if ((*it2)->Value() == "Src") src = *it2;
+            else if ((*it2)->Value() == "Dst") dst = *it2;
+            else std::cerr << "Cannot load connection with child " << (*it2)->Value() << " =+> ignored " << std::endl;
         }
 
-        TaskNode::SPtr task;/*ctx->getGlobalTask(id);*/
-        if (e->Attribute("id"))
-        {
-            size_t id;
-            std::stringstream ss(e->Attribute("id"));
-            ss >> id;
-            task = ctx->getTask(id).lock();
-
-        }
-        else
-        {
-            task = ctx->getTask(std::string(e->Attribute("name"))).lock();
+        if (src == NULL) {
+            std::cerr << "Connection need a Src child" << std::endl;
+            continue;
         }
 
-        if(task)
-        {
-            for (auto it=e->childs().cbegin();it!=e->childs().cend();it++) {
-                helper::TreeElement::SPtr l = *it;
+        if (! src->Attribute("id")) {
+            std::cerr << "Cannot load Src without id" << std::endl;
+            continue;
+        }
+        if (! src->Attribute("type")) {
+            std::cerr << "Cannot load Src without type" << std::endl;
+            continue;
+        }
 
-                if (l->Value()==std::string("Connection")) {
-                    load_task_connection(l,task.get(),ctx);
-                } else {
-                    load_link_with_link(l,task.get(),ctx);
+        if (dst == NULL) {
+            std::cerr << "Connection need a Dst child" << std::endl;
+            continue;
+        }
+        if (! dst->Attribute("id")) {
+            std::cerr << "Cannot load Dst without id" << std::endl;
+            continue;
+        }
+        if (! dst->Attribute("type")) {
+            std::cerr << "Cannot load Dst without type" << std::endl;
+            continue;
+        }
+
+        size_t src_id;
+        std::string src_type = src->Attribute("type");
+        std::stringstream ss_src(src->Attribute("id"));
+        ss_src >> src_id;
+
+        size_t dst_id;
+        std::string dst_type = dst->Attribute("type");
+        std::stringstream ss_dst(dst->Attribute("id"));
+        ss_dst >> dst_id;
+
+        if (src_type=="in") {
+            core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
+            if (! task) {
+                std::cerr << "Cannot find task with id " << src_id << std::endl;
+                continue;
+            }
+            if (! src->Attribute("pin")) {
+                std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
+                continue;
+            }
+
+            BaseDataLinkIn::SPtr dataLinkIn =  task->getInputLink(std::string(src->Attribute("pin"))).lock();
+            if (! dataLinkIn) {
+                std::cerr << "Connection Src cannot pin " << src->Attribute("pin") << std::endl;
+                continue;
+            }
+//            auto in = task->getIn
+
+            if (dst_type == "data") {
+                core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
+
+                if (! data) {
+                    std::cerr << "Cannot find data with id " << dst_id << std::endl;
+                    continue;
                 }
+
+                if(dataLinkIn->canConnect(data->getTypeInfo())) dataLinkIn->connect(data.get());
+                else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << data->getName() << std::endl;
             }
         }
+
+
+//        task = ctx->getTask(id).lock();
+//        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+//        if (std::string(e->Value()) == std::string("DataNode")) continue;
+//        if (std::string(e->Value()) == std::string("ContextNode"))
+//        {
+//            createLinksFromXML(e, ctx); //Keep the root context to make global research
+//        }
+
+//        TaskNode::SPtr task;/*ctx->getGlobalTask(id);*/
+//        if (e->Attribute("id"))
+//        {
+//            size_t id;
+//            std::stringstream ss(e->Attribute("id"));
+//            ss >> id;
+//            task = ctx->getTask(id).lock();
+
+//        }
+//        else
+//        {
+//            task = ctx->getTask(std::string(e->Attribute("name"))).lock();
+//        }
+
+//        if(task)
+//        {
+//            for (auto it=e->childs().cbegin();it!=e->childs().cend();it++) {
+//                helper::TreeElement::SPtr l = *it;
+
+//                if (l->Value()==std::string("Connection")) {
+//                    load_task_connection(l,task.get(),ctx);
+//                } else {
+//                    load_link_with_link(l,task.get(),ctx);
+//                }
+//            }
+//        }
     }
 }
 
