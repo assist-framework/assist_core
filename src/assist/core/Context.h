@@ -50,6 +50,10 @@ public:
         return BaseDataNode::WPtr();
     }
 
+    void addTask(TaskNode::SPtr t) {
+        m_tasks.insert(t);
+    }
+
     TaskNode::WPtr createTask(BaseObjectDescription* arg) {
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;

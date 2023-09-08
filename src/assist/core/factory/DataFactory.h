@@ -16,7 +16,6 @@ class DataFactory : public ObjectFactory {
     friend class RegisterObject;
     friend class ObjectFactory;
 public:
-
     void register_entry(ClassEntry::SPtr arg) override {
         m_entries.insert(arg);
     }
@@ -31,10 +30,12 @@ public:
 
     bool hasData() const override { return true; }
 
+    static DataFactory * getInstance();
+
 private:
     std::set<ClassEntry::SPtr> m_entries;
-    DataFactory() {}
 
+    DataFactory() {}
 };
 
 }

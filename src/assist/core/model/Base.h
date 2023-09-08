@@ -541,6 +541,10 @@ public:
 
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
 
+    virtual void load_connection(core::helper::TreeElement::SPtr node) = 0;
+
+    virtual void save_connection(core::helper::TreeElement::SPtr node) = 0;
+
 private:
     std::string m_className;
     std::string m_templateName;

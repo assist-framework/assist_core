@@ -62,11 +62,14 @@ public:
     void load_object(core::helper::TreeElement::SPtr e) override {
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
-            if (it->first == "template") continue;
-            if (it->first == "value") continue;
-            if (it->first == "id") continue;
-
-            setAttribute(it->first,it->second);
+            else if (it->first == "template") continue;
+            else if (it->first == "value") continue;
+            else if (it->first == "id") {
+                size_t id;
+                std::stringstream ss(it->second);
+                ss>>id;
+                setId(id);
+            } else setAttribute(it->first,it->second);
         }
     }
 
@@ -93,6 +96,10 @@ public:
 
         node->insertEndChild(component);
     }
+
+    void load_connection(core::helper::TreeElement::SPtr ) override {}
+
+    void save_connection(core::helper::TreeElement::SPtr ) override {}
 
 private:
     InternalDataContainer m_internalData;

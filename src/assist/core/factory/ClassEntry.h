@@ -34,6 +34,7 @@ public:
 class BaseNode;
 
 class ClassEntry {
+    friend class ObjectFactory;
 public:
     typedef std::shared_ptr<ClassEntry> SPtr;
 
@@ -42,7 +43,6 @@ public:
     , _namespaceName(n)
     , _templateName(t) {}
 
-    virtual BaseNode::SPtr create() = 0;
 
     const std::string _className;
     const std::string _namespaceName;
@@ -54,6 +54,8 @@ public:
         return _className + std::to_string(_ncreated);
     }
 
+private:
+    virtual BaseNode::SPtr create() = 0;
 };
 
 template<class T>

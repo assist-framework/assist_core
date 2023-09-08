@@ -1,5 +1,4 @@
 #include <assist/core/Context.h>
-#include <assist/core/model/ContextNode.h>
 #include <assist/core/type/Vec.h>
 #include <assist/core/type/vector.h>
 #include <assist/core/helper/XmlLoader.h>
@@ -282,13 +281,6 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 continue;
             }
 
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                dataNode->setId(id);
-            }
-
             dataNode->load_object(e);
         }
         else //It is a Task Node
@@ -314,316 +306,10 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 continue;
             }
 
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                obj->setId(id);
-            }
-
             obj->load_object(e);
         }
     }
 
-}
-
-static void load_connection(const char * _src_id,const char * _src_pin,const char * _src_type,
-                            const char * _dst_id,const char * _dst_pin,const char * _dst_type,
-                            Context *ctx) {
-
-
-    if (! _src_id) {
-        std::cerr << "Cannot load Src without id" << std::endl;
-        return;
-    }
-    if (! _src_type) {
-        std::cerr << "Cannot load Src without type" << std::endl;
-        return;
-    }
-    if (! _dst_id) {
-        std::cerr << "Cannot load Dst without id" << std::endl;
-        return;
-    }
-    if (! _dst_type) {
-        std::cerr << "Cannot load Dst without type" << std::endl;
-        return;
-    }
-
-    size_t src_id;
-    std::string src_type(_src_type);
-    std::stringstream ss_src(_src_id);
-    ss_src >> src_id;
-
-    size_t dst_id;
-    std::string dst_type(_dst_type);
-    std::stringstream ss_dst(_dst_id);
-    ss_dst >> dst_id;
-
-    if (src_type=="in") {
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
-        if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
-            return;
-        }
-        if (! _src_pin) {
-            std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-            return;
-        }
-
-        BaseDataLinkIn::SPtr dataLinkIn = task->getInputLink(_src_pin).lock();
-        if (! dataLinkIn) {
-            std::cerr << "Connection Src cannot find input pin " << _src_pin << " in task " << task->getName() << std::endl;
-            return;
-        }
-
-        if (dst_type == "data") {
-            core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
-
-            if (! data) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            if(dataLinkIn->canConnect(data->getTypeInfo())) dataLinkIn->connect(data.get());
-            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << data->getName() << std::endl;
-        } else if (dst_type == "inout") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find inout pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(dataLinkIn->canConnect(link_dst->getTypeInfo())) dataLinkIn->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << link_dst->getName() << std::endl;
-        } else if (dst_type == "out") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find out pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(dataLinkIn->canConnect(link_dst->getTypeInfo())) dataLinkIn->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << link_dst->getName() << std::endl;
-        } else {
-            std::cerr << "Input links can only be linked to data/inout/out destination type" << std::endl;
-            return;
-        }
-    } else if (src_type=="out") {
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
-        if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
-            return;
-        }
-        if (! _src_pin) {
-            std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-            return;
-        }
-        BaseDataLinkOut::SPtr dataLinkOut =  task->getOutputLink(_src_pin).lock();
-        if (! dataLinkOut) {
-            std::cerr << "Connection Src cannot find out pin " << _src_pin << " in task " << task->getName() << std::endl;
-            return;
-        }
-
-        if (dst_type == "data") {
-            core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
-
-            if (! data) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            if(dataLinkOut->canConnect(data->getTypeInfo())) dataLinkOut->connect(data.get());
-            else std::cerr << "Cannot connect " << dataLinkOut->getName() << " to " << data->getName() << std::endl;
-        } else {
-            std::cerr << "Output links can only be linked to data destination type" << std::endl;
-            return;
-        }
-    } else if (src_type=="inout") {
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
-        if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
-            return;
-        }
-        if (! _src_pin) {
-            std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-            return;
-        }
-        BaseDataLinkInOut::SPtr dataLinkInOut =  task->getInOutputLink(_src_pin).lock();
-        if (! dataLinkInOut) {
-            std::cerr << "Connection Src cannot find inout pin " << _src_pin << " in task " << task->getName() << std::endl;
-            return;
-        }
-
-        if (dst_type == "data") {
-            core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
-
-            if (! data) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            if(dataLinkInOut->canConnect(data->getTypeInfo())) dataLinkInOut->connect(data.get());
-            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << data->getName() << std::endl;
-        } else if (dst_type == "inout") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(dataLinkInOut->canConnect(link_dst->getTypeInfo())) dataLinkInOut->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << link_dst->getName() << std::endl;
-        } else if (dst_type == "out") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(dataLinkInOut->canConnect(link_dst->getTypeInfo())) dataLinkInOut->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << link_dst->getName() << std::endl;
-        } else {
-            std::cerr << "Inout links can only be linked to data/inout/out destination type" << std::endl;
-            return;
-        }
-    } else if (src_type=="signal") {
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
-        if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
-            return;
-        }
-        if (! _src_pin) {
-            std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-            return;
-        }
-        Signal::SPtr signal = task->getSignal(_src_pin).lock();
-        if (! signal) {
-            std::cerr << "Connection Src cannot find signal pin " << _src_pin << " in task " << task->getName() << std::endl;
-            return;
-        }
-
-
-        if (dst_type == "data") {
-            core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
-
-            if (! data) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            if(signal->canConnect(data->getTypeInfo())) signal->connect(data.get());
-            else std::cerr << "Cannot connect " << signal->getName() << " to " << data->getName() << std::endl;
-        } else if (dst_type == "inout") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(signal->canConnect(link_dst->getTypeInfo())) signal->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << signal->getName() << " to " << link_dst->getName() << std::endl;
-        } else if (dst_type == "out") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(signal->canConnect(link_dst->getTypeInfo())) signal->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << signal->getName() << " to " << link_dst->getName() << std::endl;
-        } else {
-            std::cerr << "Signal links can only be linked to data/inout/out destination type" << std::endl;
-            return;
-        }
-    } else if (src_type=="list") {
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
-        if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
-            return;
-        }
-        if (! _src_pin) {
-            std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-            return;
-        }
-        BaseDataListInput::SPtr list =  task->getDataListInput(_src_pin).lock();
-        if (! list) {
-            std::cerr << "Connection Src cannot find list pin " << _src_pin << " in task " << task->getName() << std::endl;
-            return;
-        }
-
-        if (dst_type == "data") {
-            core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
-
-            if (! data) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            if(list->canConnect(data->getTypeInfo())) list->connect(data.get());
-            else std::cerr << "Cannot connect " << list->getName() << " to " << data->getName() << std::endl;
-        } else if (dst_type == "out") {
-            core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
-
-            if (! task_dst) {
-                std::cerr << "Cannot find data with id " << dst_id << std::endl;
-                return;
-            }
-
-            BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
-            if (! link_dst) {
-                std::cerr << "Connection Dst cannot find out pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-                return;
-            }
-
-            if(list->canConnect(link_dst->getTypeInfo())) list->connect(link_dst.get());
-            else std::cerr << "Cannot connect " << list->getName() << " to " << link_dst->getName() << std::endl;
-        } else {
-            std::cerr << "Inout links can only be linked to data/out destination type" << std::endl;
-            return;
-        }
-    }
 }
 
 void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context *ctx) {
@@ -633,189 +319,23 @@ void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context 
 
         if (std::string(e->Value()) != std::string("Connection")) continue;
 
-//        helper::TreeElement::SPtr src = NULL;
-//        helper::TreeElement::SPtr dst = NULL;
-
-//        for (auto it2=e->childs().cbegin();it2!=e->childs().cend();it2++) {
-//            if ((*it2)->Value() == "Src") src = *it2;
-//            else if ((*it2)->Value() == "Dst") dst = *it2;
-//            else std::cerr << "Cannot load connection with child " << (*it2)->Value() << " =+> ignored " << std::endl;
-//        }
-
-//        if (src == NULL) {
-//            std::cerr << "Connection need a Src child" << std::endl;
-//            continue;
-//        }
-//        if (dst == NULL) {
-//            std::cerr << "Connection need a Dst child" << std::endl;
-//            continue;
-//        }
-
-        load_connection(e->Attribute("src_id"),e->Attribute("src_pin"),e->Attribute("src_type"),
-                        e->Attribute("dst_id"),e->Attribute("dst_pin"),e->Attribute("dst_type"),ctx);
-
-    }
-}
-
-static void save_connections(core::helper::TreeElement::SPtr root,const Context *ctx) {
-
-    for(auto it=ctx->getTasks().cbegin();it!=ctx->getTasks().cend();it++) {
-        core::TaskNode::SPtr object = *it;
-
-        //Do input links
-        for (auto itd=object->getInputLinks().cbegin();itd!=object->getInputLinks().cend();itd++) {
-            auto d = (*itd);
-            if(d->isConnected()) {
-                helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-                root->insertEndChild(connection);
-
-                connection->setAttribute("src_id", object->getId());
-                connection->setAttribute("src_pin", d->getName());
-                connection->setAttribute("src_type", "in");
-
-                BaseDataNode* dataNodePtr;
-                BaseDataLinkInOut* dataLinkInOutPtr;
-                BaseDataLinkContainer* dataLinkContainerPtr;
-                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) { //Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataNodePtr->getId());
-                    connection->setAttribute("dst_type","data");
-                } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
-                    connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
-                    connection->setAttribute("dst_type","inout");
-                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
-                    connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
-                    connection->setAttribute("dst_type","out");
-                }
-            }
+        const char * _src_id = e->Attribute("src_id");
+        if (! _src_id) {
+            std::cerr << "Cannot load Connection without src_id" << std::endl;
+            continue;
         }
 
-        //Do output links
-        for (auto itd=object->getOutputLinks().cbegin();itd!=object->getOutputLinks().cend();itd++) {
-            auto d = (*itd);
+        size_t src_id;
+        std::stringstream ss_src(_src_id);
+        ss_src >> src_id;
 
-            if(d->isConnected()) {
-                helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-                root->insertEndChild(connection);
-
-                connection->setAttribute("src_id", object->getId());
-                connection->setAttribute("src_pin", d->getName());
-                connection->setAttribute("src_type", "out");
-
-                if(BaseDataNode* dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked())) {
-                    connection->setAttribute("dst_id",dataNodePtr->getId());
-                    connection->setAttribute("dst_type","data");
-                }
-            }
+        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
+        if (! task) {
+            std::cerr << "Cannot find task with id " << src_id << std::endl;
+            continue;
         }
 
-
-        //Do output links
-        for (auto itd=object->getInOutputLinks().cbegin();itd!=object->getInOutputLinks().cend();itd++) {
-            auto d = (*itd);
-
-            if(d->isConnected()) {
-                helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-                root->insertEndChild(connection);
-
-                connection->setAttribute("src_id", object->getId());
-                connection->setAttribute("src_pin", d->getName());
-                connection->setAttribute("src_type", "inout");
-
-                BaseDataNode* dataNodePtr;
-                BaseDataLinkInOut* dataLinkInOutPtr;
-                BaseDataLinkContainer* dataLinkContainerPtr;
-                if((dataNodePtr = dynamic_cast<BaseDataNode*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataNodePtr->getId());
-                    connection->setAttribute("dst_type","data");
-                } else if((dataLinkInOutPtr = dynamic_cast<BaseDataLinkInOut*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
-                    connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
-                    connection->setAttribute("dst_type","inout");
-                } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(d->getLinked()))) {//Optimization to avoid doing all the dynamic casts
-                    connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
-                    connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
-                    connection->setAttribute("dst_type","out");
-                }
-
-            }
-        }
-
-        //Do signalIn links
-        for (auto itd=object->getSignal().cbegin();itd!=object->getSignal().cend();itd++) {
-            auto d = (*itd);
-
-            for(BaseDataContainer* sig : d->getLinked()) {
-                helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-                root->insertEndChild(connection);
-
-                connection->setAttribute("src_id", object->getId());
-                connection->setAttribute("src_pin", d->getName());
-                connection->setAttribute("src_type", "signal");
-
-                if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    connection->setAttribute("dst_id",dlc->getOwner()->getId());
-                    connection->setAttribute("dst_pin",sig->getName());
-                    connection->setAttribute("dst_type","out");
-                } else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig)) {
-                    connection->setAttribute("dst_id",dlio->getOwner()->getId());
-                    connection->setAttribute("dst_pin",sig->getName());
-                    connection->setAttribute("dst_type","inout");
-                } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    connection->setAttribute("dst_id",dc->getId());
-                    connection->setAttribute("dst_type","data");
-                }
-            }
-        }
-
-        //Do datalist links
-        for (auto itd=object->getDataListInput().cbegin();itd!=object->getDataListInput().cend();itd++) {
-            auto d = (*itd);
-
-            for(BaseDataContainer* sig : d->getLinked()) {
-                helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-                root->insertEndChild(connection);
-
-                connection->setAttribute("src_id", object->getId());
-                connection->setAttribute("src_pin", d->getName());
-                connection->setAttribute("src_type", "list");
-
-                if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
-                    connection->setAttribute("dst_id",dlc->getOwner()->getId());
-                    connection->setAttribute("dst_pin",sig->getName());
-                    connection->setAttribute("dst_type","out");
-                } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-                    connection->setAttribute("dst_id",dc->getId());
-                    connection->setAttribute("dst_type","data");
-                }
-            }
-        }
+        task->load_connection(e);
     }
 }
 
@@ -895,23 +415,28 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
     node->insertEndChild(helper::CommentTreeElement::create("Data"));
 
 
-    for (auto it=datas.cbegin();it!=datas.cend();it++)
-    {
+    for (auto it=datas.cbegin();it!=datas.cend();it++) {
         (*it)->save_object(node);
     }
 
     node->insertEndChild(helper::NewLineTreeElement::create());
     node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
 
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++)
-    {
+    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
         (*it)->save_object(node);
     }
 
     node->insertEndChild(helper::NewLineTreeElement::create());
     node->insertEndChild(helper::CommentTreeElement::create("Connections"));
 
-    save_connections(node,ctx);
+
+    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+        (*it)->save_connection(node);
+    }
+
+    for(auto it=ctx->getTasks().cbegin();it!=ctx->getTasks().cend();it++) {
+        (*it)->save_connection(node);
+    }
 }
 
 bool saveNodeInternalData(const InternalDataContainer&  IDC ,helper::TreeElement::SPtr globalXmlElem,helper::TreeElement::SPtr currXmlElem)

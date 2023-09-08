@@ -95,11 +95,7 @@ public:
     static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
             ClassEntry::SPtr entry = it->second->getEntry(arg);
-            if(entry!=NULL) {
-                return create(entry);
-//                setAttributes(node,arg);
-//                return node;
-            }
+            if(entry!=NULL) return create(entry);
         }
         return NULL;
     }
@@ -117,13 +113,13 @@ public:
     static std::map<size_t, ObjectFactory* > & getFactories();
 
     template<class T,class FACTORY>
-    static int register_factory() {
+    static int register_factory(FACTORY * f) {
         size_t hash = typeid(T).hash_code();
         if (getFactories().find(hash)!=getFactories().cend()) {
             std::cerr << "Error the factory is already registered for type " << core::helper::NameDecoder::decodeFullName(typeid(T)) << std::endl;
             return 1;
         }
-        getFactories()[hash] = new FACTORY();
+        getFactories()[hash] = f;
         return 0;
     }
 

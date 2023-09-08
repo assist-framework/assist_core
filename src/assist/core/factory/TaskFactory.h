@@ -14,7 +14,7 @@ namespace assist::core {
 class TaskFactory : public ObjectFactory {
     friend class RegisterObject;
     friend class ObjectFactory;
-private:
+public:
     void register_entry(ClassEntry::SPtr entry) override {
         m_entries.insert(entry);
     }
@@ -29,11 +29,12 @@ private:
 
     bool hasData() const override { return false; }
 
+    static TaskFactory * getInstance();
+
 private:
     std::set<ClassEntry::SPtr> m_entries;
 
     TaskFactory() {}
-
 };
 
 }
