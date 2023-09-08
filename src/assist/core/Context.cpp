@@ -79,283 +79,6 @@ BaseNode::WPtr Context::getObject(size_t id)
     return BaseNode::WPtr();
 }
 
-/// Decode the template name (removing namespaces and class name)
-std::string decodeClassName(std::string realname) {
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        realname = realname.substr(0,ntemplate);
-    }
-
-    size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return realname;
-    else return realname.substr(npos+1,realname.size());
-}
-
-/// Decode the template name (removing namespaces and class name)
-std::string decodeTemplateName(std::string realname) {
-    size_t ntemplate_begin = realname.find_first_of('<');
-    size_t ntemplate_end = realname.find_last_of('>');
-    if (ntemplate_begin!=std::string::npos && ntemplate_end!=std::string::npos) {
-        return realname.substr(ntemplate_begin+1,ntemplate_end-ntemplate_begin-1);
-    }
-
-    size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return std::string("");
-    else return realname.substr(0,npos);
-}
-
-std::string decodeNamespaceName(std::string realname) {
-    std::cerr << "decodeNamespaceName not implemented" << std::endl;
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        realname = realname.substr(0,ntemplate);
-    }
-
-    return "";
-}
-
-void load_link_with_task_id(helper::TreeElement::SPtr l,TaskNode * task_from,TaskNode * task_to) {
-    if (l->Attribute("in")) {
-        if (BaseDataLinkIn::SPtr dataLinkIn =  task_from->getInputLink(std::string( l->Attribute("in"))).lock()) { //If it is an input link
-            if (l->Attribute("link_inout")) {
-                BaseDataLinkInOut::SPtr dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout")).lock();
-                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To->getTypeInfo())) dataLinkIn->connect(dataLinkInOut_To.get());
-                else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_inout") << std::endl;
-            } else if (l->Attribute("link_out")) {
-                BaseDataLinkContainer::SPtr dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out")).lock();
-                if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To->getTypeInfo())) dataLinkIn->connect(dataContainerOut_To.get());
-                else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to " << l->Attribute("link_out") << std::endl;
-            } else {
-                std::cerr << "Cannot connect " << dataLinkIn->getName() << " to task without link_inout or link_out attribute " << std::endl;
-            }
-        } else {
-            std::cerr << "Cannot find inputlink with name " << l->Attribute("in") << std::endl;
-        }
-    } else if (l->Attribute("inout")) {
-        if(BaseDataLinkInOut::SPtr dataLinkInOut =  task_from->getInOutputLink(l->Attribute("inout")).lock()) {//If it is an inout link
-            if (l->Attribute("link_inout")) {
-                BaseDataLinkInOut::SPtr dataLinkInOut_To =  task_to->getInOutputLink(l->Attribute("link_inout")).lock();
-                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To->getTypeInfo())) dataLinkInOut->connect(dataLinkInOut_To.get());
-                else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_inout") << std::endl;
-            } else if (l->Attribute("link_out")) {
-                BaseDataLinkContainer::SPtr dataContainerOut_To =  task_to->getOutputData(l->Attribute("link_out")).lock();
-                if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To->getTypeInfo())) dataLinkInOut->connect(dataContainerOut_To.get());
-                else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to " << l->Attribute("link_out") << std::endl;
-            } else {
-                std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to task without link_inout or link_out attribute " << std::endl;
-            }
-        } else {
-            std::cerr << "Cannot find inoutputlink with name " << l->Attribute("inout") << std::endl;
-        }
-    } else if (l->Attribute("signal")) {
-        if(Signal::SPtr signal = task_from->getSignal(l->Attribute("signal")).lock()) {
-            if (l->Attribute("link_out"))
-            {
-                BaseDataContainer::SPtr data_Out = task_to->getOutputData(l->Attribute("link_out")).lock();
-                if (data_Out && signal->canConnect(data_Out->getTypeInfo())) signal->connect(data_Out.get());
-                else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_out") << std::endl;
-            }
-            else if(l->Attribute("link_inout"))
-            {
-                BaseDataLinkInOut::SPtr data_Out = task_to->getInOutputLink(l->Attribute("link_inout")).lock();
-                if (data_Out && signal->canConnect(data_Out->getTypeInfo())) signal->connect(data_Out.get());
-                else std::cerr << "Cannot connect " << signal->getName() << " to " << l->Attribute("link_inout") << std::endl;
-            }
-            else std::cerr << "Cannot connect " << signal->getName() << " to task without link_out attribute " << std::endl;
-        } else {
-            std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
-        }
-    } else if (l->Attribute("ListInput")) {
-        if(BaseDataListInput::SPtr list =  task_from->getDataListInput(l->Attribute("ListInput")).lock()) {
-            if (l->Attribute("link_out")) {
-                BaseDataContainer::SPtr data_Out = task_to->getOutputData(l->Attribute("link_out")).lock();
-                if (data_Out && list->canConnect(data_Out->getTypeInfo())) list->connect(data_Out.get());
-                else std::cerr << "Cannot connect " << list->getName() << " to " << l->Attribute("link_out") << std::endl;
-            } else std::cerr << "Cannot connect " << list->getName() << " to task without link_out attribute " << std::endl;
-        } else {
-            std::cerr << "Cannot find DataListInput with name " << l->Attribute("ListInput") << std::endl;
-        }
-    } else {
-        std::cerr << "No in/inout/signal attribut in the connection of task" << std::endl;
-    }
-}
-
-void load_link_with_data_id(helper::TreeElement::SPtr l,TaskNode * task,BaseDataNode::SPtr dataNode) {
-    if (l->Attribute("in")) {
-        if (BaseDataLinkIn::SPtr dataLinkIn =  task->getInputLink(l->Attribute("in")).lock()) { //If it is an input link
-            if (dataLinkIn->canConnect(dataNode->getTypeInfo())) dataLinkIn->connect(dataNode.get());
-            else std::cerr << "Cannot connect " << dataLinkIn->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot find linkin with name " << l->Attribute("in") << std::endl;
-        }
-    } else if (l->Attribute("out")) {
-        if(BaseDataLinkOut::SPtr dataLinkOut = task->getOutputLink(l->Attribute("out")).lock()) { //If it is an output link
-            if(dataNode && dataLinkOut->canConnect(dataNode->getTypeInfo())) dataLinkOut->connect(dataNode.get());
-            else std::cerr << "Cannot connect " << dataLinkOut->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot find linkout with name " << l->Attribute("out") << std::endl;
-        }
-    } else if (l->Attribute("inout")) {
-        if(BaseDataLinkInOut::SPtr dataLinkInOut = task->getInOutputLink(l->Attribute("inout")).lock()) {//If it is an inout link
-            if(dataNode && dataLinkInOut->canConnect(dataNode->getTypeInfo())) dataLinkInOut->connect(dataNode.get());
-            else std::cerr << "Cannot connect " << dataLinkInOut->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot find linkinout with name " << l->Attribute("inout") << std::endl;
-        }
-    } else if (l->Attribute("signal")) {
-        if(Signal::SPtr signal = task->getSignal(l->Attribute("signal")).lock()) {
-            if (dataNode && signal->canConnect(dataNode->getTypeInfo())) signal->connect(dataNode.get());
-            else std::cerr << "Cannot connect " << signal->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot find signal with name " << l->Attribute("signal") << std::endl;
-        }
-    } else if (l->Attribute("ListInput")) {
-        if(BaseDataListInput::SPtr list = task->getDataListInput(l->Attribute("ListInput")).lock()) {
-            if (dataNode && list->canConnect(dataNode->getTypeInfo())) list->connect(dataNode.get());
-            else std::cerr << "Cannot connect " << list->getName() << " to data " << dataNode->getName() << std::endl;
-        } else {
-            std::cerr << "Cannot find list with name " << l->Attribute("ListInput") << std::endl;
-        }
-    }
-}
-
-void load_link_with_link(helper::TreeElement::SPtr l,TaskNode * task,Context * ctx) {
-    std::cerr << "Warning use linked as key word (no id) resave your scene, soon, it will not be supported. " << std::endl;
-
-    std::string linked = std::string( l->Attribute("linked"));
-
-    BaseDataLinkIn::SPtr    dataLinkIn =  task->getInputLink(l->Attribute("name")).lock();
-    BaseDataLinkOut::SPtr   dataLinkOut =  task->getOutputLink(l->Attribute("name")).lock();
-    BaseDataLinkInOut::SPtr dataLinkInOut =  task->getInOutputLink(l->Attribute("name")).lock();
-    Signal::SPtr            signal =  task->getSignal(l->Attribute("name")).lock();
-    if(dataLinkIn) //If it is an input link
-    {
-        std::string::size_type pointPose = linked.find('.');
-        if( pointPose != std::string::npos) //If the linked node is an inout link
-        {
-            core::TaskNode::SPtr taskTo = ctx->getTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
-            if(taskTo) {
-                BaseDataLinkInOut::SPtr dataLinkInOut_To =  taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
-                BaseDataLinkContainer::SPtr dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1)).lock();
-
-                if(dataLinkInOut_To && dataLinkIn->canConnect(dataLinkInOut_To->getTypeInfo())) dataLinkIn->connect(dataLinkInOut_To.get());
-                else if(dataContainerOut_To && dataLinkIn->canConnect(dataContainerOut_To->getTypeInfo())) dataLinkIn->connect(dataContainerOut_To.get());
-            }
-        }
-        else //If the linked node is a data
-        {
-            core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
-
-            if(dataNode) {
-                if (dataLinkIn->canConnect(dataNode->getTypeInfo()))
-                    dataLinkIn->connect(dataNode.get());
-            }
-        }
-    }
-    else if(dataLinkOut) //If it is an output link
-    {
-        core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
-        if(dataNode) {
-            if (dataLinkOut->canConnect(dataNode->getTypeInfo()))
-                dataLinkOut->connect(dataNode.get());
-        }
-    }
-    else if(dataLinkInOut) //If it is an inout link
-    {
-        std::string::size_type pointPose = linked.find('.');
-        if( pointPose != std::string::npos) //If the linked node is another inout link
-        {
-            core::TaskNode::SPtr taskTo = ctx->getTask(linked.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
-            if(taskTo)
-            {
-                BaseDataLinkInOut::SPtr dataLinkInOut_To = taskTo->getInOutputLink(linked.substr(pointPose+1)).lock();
-                BaseDataLinkContainer::SPtr dataContainerOut_To = taskTo->getOutputData(linked.substr(pointPose+1)).lock();
-
-                if(dataLinkInOut_To && dataLinkInOut->canConnect(dataLinkInOut_To->getTypeInfo())) dataLinkInOut->connect(dataLinkInOut_To.get());
-                else if(dataContainerOut_To && dataLinkInOut->canConnect(dataContainerOut_To->getTypeInfo())) dataLinkInOut->connect(dataContainerOut_To.get());
-            }
-        }
-        else //If the linked node is a data
-        {
-            core::BaseDataNode::SPtr dataNode = ctx->getData(linked).lock(); //Find the owner of the linked inout link
-            if(dataNode) {
-                if (dataLinkInOut->canConnect(dataNode->getTypeInfo()))
-                    dataLinkInOut->connect(dataNode.get());
-            }
-        }
-    }
-    else if(signal)
-    {
-        std::stringstream ss(linked);
-        std::vector<std::string> tokens;
-        ss >> tokens;
-        for (auto token : tokens)
-        {
-//						std::string token = s.substr(0, pos);
-//						s.erase(0, pos + 1);
-            if (token=="~")
-                continue;
-
-            token = token.substr(token.find_first_not_of(' '));
-            token = token.substr(0,token.find_first_of(' '));
-
-
-            std::string::size_type pointPose = token.find('.');
-            if (pointPose != std::string::npos) //If the linked node is another inout link
-            {
-                core::TaskNode::SPtr taskTo = ctx->getTask(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
-
-                if (taskTo) {
-                    BaseDataContainer::SPtr data_Out = taskTo->getOutputData(token.substr(pointPose + 1)).lock();
-                    if (data_Out && signal->canConnect(data_Out->getTypeInfo())) {
-                        signal->connect(data_Out.get());
-                    } else {
-                        std::cout << "Signal link in '" << token << "' invalid." << std::endl;
-                    }
-                } else {
-                    std::cout << "Signal link in '" << token << "' invalid." << std::endl;
-                }
-            } else {
-                core::BaseDataNode::SPtr dataTo  = ctx->getData(token.substr(0,pointPose)).lock(); //Find the owner of the linked inout link
-
-                if (dataTo && signal->canConnect(dataTo->getTypeInfo())) {
-                    signal->connect(dataTo.get());
-                } else {
-                    std::cout << "Signal link in '" << token << "' invalid." << std::endl;
-                }
-            }
-        }
-    }
-}
-
-void load_task_connection(helper::TreeElement::SPtr l,TaskNode * task,Context * ctx) {
-
-    if (l->Attribute("task_id")) {
-        size_t linked_id;
-        std::stringstream ss(l->Attribute("task_id"));
-        ss>>linked_id;
-        TaskNode::SPtr task_to = ctx->getTask(linked_id).lock();
-
-        if (task_to) {
-            load_link_with_task_id(l,task,task_to.get());
-            return;
-        } else std::cerr << "Cannot find task with id = " << l->Attribute("node_id") << std::endl;
-    } else if (l->Attribute("data_id")) {
-        size_t linked_id;
-        std::stringstream ss(l->Attribute("data_id"));
-        ss>>linked_id;
-        BaseDataNode::SPtr dataNode = ctx->getData(linked_id).lock();
-
-        if (dataNode) {
-            load_link_with_data_id(l,task,dataNode);
-            return;
-        } else std::cerr << "Cannot find object with id = " << l->Attribute("node_id") << std::endl;
-
-    }
-
-    std::cerr << "Cannot load connection" << std::endl;
-}
-
 //Recursive too
 void initTasks(Context * ctx)
 {
@@ -479,6 +202,41 @@ bool Context::loadView(const std::string & filename,Context * ctx)
 
 }
 
+/// Decode the template name (removing namespaces and class name)
+std::string decodeClassName(std::string realname) {
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        realname = realname.substr(0,ntemplate);
+    }
+
+    size_t npos = realname.find_last_of(':');
+    if (npos==std::string::npos) return realname;
+    else return realname.substr(npos+1,realname.size());
+}
+
+/// Decode the template name (removing namespaces and class name)
+std::string decodeTemplateName(std::string realname) {
+    size_t ntemplate_begin = realname.find_first_of('<');
+    size_t ntemplate_end = realname.find_last_of('>');
+    if (ntemplate_begin!=std::string::npos && ntemplate_end!=std::string::npos) {
+        return realname.substr(ntemplate_begin+1,ntemplate_end-ntemplate_begin-1);
+    }
+
+    size_t npos = realname.find_last_of(':');
+    if (npos==std::string::npos) return std::string("");
+    else return realname.substr(0,npos);
+}
+
+std::string decodeNamespaceName(std::string realname) {
+    std::cerr << "decodeNamespaceName not implemented" << std::endl;
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        realname = realname.substr(0,ntemplate);
+    }
+
+    return "";
+}
+
 //Recursive method
 void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx)
 {
@@ -504,14 +262,14 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
             }
 
-            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-                if (it->first == "classname") continue;
-                if (it->first == "template") continue;
-                if (it->first == "value") continue;
-                if (it->first == "id") continue;
+//            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+//                if (it->first == "classname") continue;
+//                if (it->first == "template") continue;
+//                if (it->first == "value") continue;
+//                if (it->first == "id") continue;
 
-                arg.setAttribute(it->first,it->second);
-            }
+//                arg.setAttribute(it->first,it->second);
+//            }
 
 //            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getDatas()); //Find corresponding data and connect
 
@@ -524,6 +282,13 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 continue;
             }
 
+            if (e->Attribute("id")) {
+                size_t id;
+                std::stringstream ss(e->Attribute("id"));
+                ss>>id;
+                dataNode->setId(id);
+            }
+
             dataNode->load_object(e);
         }
         else //It is a Task Node
@@ -533,13 +298,13 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
             if (e->Attribute("template")) arg.templateName = e->Attribute("template");
             if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
 
-            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-                if (it->first == "template") continue;
-                if (it->first == "value") continue;
-                if (it->first == "id") continue;
+//            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+//                if (it->first == "template") continue;
+//                if (it->first == "value") continue;
+//                if (it->first == "id") continue;
 
-                arg.setAttribute(it->first,it->second);
-            }
+//                arg.setAttribute(it->first,it->second);
+//            }
 
             core::TaskNode::SPtr obj = ctx->createTask(&arg).lock();
 
@@ -547,6 +312,13 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
             {
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
                 continue;
+            }
+
+            if (e->Attribute("id")) {
+                size_t id;
+                std::stringstream ss(e->Attribute("id"));
+                ss>>id;
+                obj->setId(id);
             }
 
             obj->load_object(e);
@@ -1122,13 +894,41 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
     for (auto it=datas.cbegin();it!=datas.cend();it++)
     {
         BaseDataNode::SPtr object = *it;
-        object->save_object(node);
+
+        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
+        component->setAttribute("classname", object->getClassName().c_str());
+
+        if (! object->getTemplateName().empty())
+            component->setAttribute("template", object->getTemplateName().c_str());
+
+        if (! object->getNamespaceName().empty())
+            component->setAttribute("namespace", object->getNamespaceName().c_str());
+
+        component->setAttribute("id",object->getId());
+
+        object->save_object(component);
+
+        node->insertEndChild(component);
     }
 
     for (auto it=tasks.cbegin();it!=tasks.cend();it++)
     {
         TaskNode::SPtr object = *it;
-        object->save_object(node);
+
+        helper::TreeElement::SPtr component = helper::TreeElement::create(object->getClassName());
+
+        if (! object->getTemplateName().empty()) {
+            component->setAttribute("template", object->getTemplateName());
+        }
+        if (! object->getNamespaceName().empty()) {
+            component->setAttribute("namespace", object->getNamespaceName());
+        }
+
+        component->setAttribute("id",object->getId());
+
+        object->save_object(component);
+
+        node->insertEndChild(component);
     }
 
     save_connections(node,ctx);

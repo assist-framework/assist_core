@@ -96,9 +96,9 @@ public:
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
             ClassEntry::SPtr entry = it->second->getEntry(arg);
             if(entry!=NULL) {
-                BaseNode::SPtr node = create(entry);
-                setAttributes(node,arg);
-                return node;
+                return create(entry);
+//                setAttributes(node,arg);
+//                return node;
             }
         }
         return NULL;
@@ -169,13 +169,13 @@ private:
     virtual void register_entry(ClassEntry::SPtr arg) = 0;
 
 
-    static inline void setAttributes(BaseNode::SPtr node, BaseObjectDescription* arg) {
-        if (!node) return;
+//    static inline void setAttributes(BaseNode::SPtr node, BaseObjectDescription* arg) {
+//        if (!node) return;
 
-        for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-            node->setAttribute(it->first.c_str(),it->second.c_str());
-        }
-    }
+//        for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
+//            node->setAttribute(it->first.c_str(),it->second.c_str());
+//        }
+//    }
 
 };
 

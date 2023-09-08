@@ -15,19 +15,19 @@ public:
      std::string className;
      std::string templateName;
      std::string namespaceName;
-     std::map<std::string, std::string> attributes;
+//     std::map<std::string, std::string> attributes;
 
-     void setAttribute(const std::string name, const std::string val) {
-        attributes[name] = val;
-     }
+//     void setAttribute(const std::string name, const std::string val) {
+//        attributes[name] = val;
+//     }
 
-     std::string getAttribute(const std::string name) const {
-         std::map<std::string, std::string>::const_iterator it;
-        if((it = attributes.find(name)) != attributes.cend())
-            return it->second;
-         else
-            return std::string("");
-     }
+//     std::string getAttribute(const std::string name) const {
+//         std::map<std::string, std::string>::const_iterator it;
+//        if((it = attributes.find(name)) != attributes.cend())
+//            return it->second;
+//         else
+//            return std::string("");
+//     }
 
 };
 

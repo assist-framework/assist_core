@@ -533,15 +533,15 @@ public:
     }
 
 
-    void load_object(core::helper::TreeElement::SPtr node) override {
-//        for (unsigned i=0;i<node->getChil)
-        if (node->Attribute("id")) {
-            size_t id;
-            std::stringstream ss(node->Attribute("id"));
-            ss>>id;
-            setId(id);
-        }
+    virtual void load_object(core::helper::TreeElement::SPtr node) override {
+        for (auto it=node->attributes().cbegin();it!=node->attributes().cend();it++) {
+            if (it->first == "classname") continue;
+            if (it->first == "template") continue;
+            if (it->first == "value") continue;
+            if (it->first == "id") continue;
 
+            setAttribute(it->first,it->second);
+        }
 
         //This loop is here for comptability
         //It will soon be removed
@@ -597,28 +597,10 @@ public:
         }
     }
 
-    void save_object(core::helper::TreeElement::SPtr node) override {
-        auto object = this;
-
-        {
-            helper::TreeElement::SPtr component = helper::TreeElement::create(object->getClassName());
-
-            if (! object->getTemplateName().empty()) {
-                component->setAttribute("template", object->getTemplateName());
-            }
-            if (! object->getNamespaceName().empty()) {
-                component->setAttribute("namespace", object->getNamespaceName());
-            }
-
-
-            for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
-                auto d = (*itd);
-                component->setAttribute(d->getName(), d->getValueString());
-            }
-
-            component->setAttribute("id",object->getId());
-
-            node->insertEndChild(component);
+    virtual void save_object(core::helper::TreeElement::SPtr component) override {
+        for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
+            auto d = (*itd);
+            component->setAttribute(d->getName(), d->getValueString());
         }
     }
 

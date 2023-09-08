@@ -70,53 +70,45 @@ public:
         return getInstance()->m_link_entries;
     }
 
-    static core::BaseDataLinkIn * create_link_in(core::BaseObjectDescription * args,core::BaseLinkContainer * owner) {
+    static core::BaseDataLinkIn * create_link_in(core::BaseObjectDescription * args,const std::string & name,const std::string & help,core::BaseLinkContainer * owner) {
         LinkClassEntry * entry = getEnty(args);
         if (entry==NULL) {
             std::cerr << "Error class "  << args->className << " is not registered for template = " << args->templateName << std::endl;
             return NULL;
         }
 
-        return entry->_creatorFuncLinkIn(core::BaseLink::InitLink(args->getAttribute("name"),
-                                                                  args->getAttribute("help"),
-                                                                  owner));
+        return entry->_creatorFuncLinkIn(core::BaseLink::InitLink(name,help,owner));
     }
 
-    static core::BaseDataLinkInOut * create_link_inout(core::BaseObjectDescription * args,core::BaseLinkContainer * owner) {
+    static core::BaseDataLinkInOut * create_link_inout(core::BaseObjectDescription * args,const std::string & name,const std::string & help,core::BaseLinkContainer * owner) {
         LinkClassEntry * entry = getEnty(args);
         if (entry==NULL) {
             std::cerr << "Error class "  << args->className << " is not registered for template = " << args->templateName << std::endl;
             return NULL;
         }
 
-        return entry->_creatorFuncLinkInOut(core::BaseLink::InitLink(args->getAttribute("name"),
-                                                                     args->getAttribute("help"),
-                                                                     owner));
+        return entry->_creatorFuncLinkInOut(core::BaseLink::InitLink(name,help,owner));
     }
 
-    static core::BaseDataLinkOut * create_link_out(core::BaseObjectDescription * args,core::BaseLinkContainer * owner) {
+    static core::BaseDataLinkOut * create_link_out(core::BaseObjectDescription * args,const std::string & name,const std::string & help,core::BaseLinkContainer * owner) {
         LinkClassEntry * entry = getEnty(args);
         if (entry==NULL) {
             std::cerr << "Error class "  << args->className << " is not registered for template = " << args->templateName << std::endl;
             return NULL;
         }
 
-        return entry->_creatorFuncLinkOut(core::BaseLink::InitLink(args->getAttribute("name"),
-                                                                   args->getAttribute("help"),
-                                                                   owner));
+        return entry->_creatorFuncLinkOut(core::BaseLink::InitLink(name,help,owner));
     }
 
 
-    static core::BaseDataLinkContainer * create_data_out(core::BaseObjectDescription * args,core::BaseLinkContainer * owner) {
+    static core::BaseDataLinkContainer * create_data_out(core::BaseObjectDescription * args,const std::string & name,const std::string & help,core::BaseLinkContainer * owner) {
         LinkClassEntry * entry = getEnty(args);
         if (entry==NULL) {
             std::cerr << "Error class "  << args->className << " is not registered for template = " << args->templateName << std::endl;
             return NULL;
         }
 
-        return entry->_creatorFuncDataOut(core::BaseLink::InitLink(args->getAttribute("name"),
-                                                                   args->getAttribute("help"),
-                                                                   owner));
+        return entry->_creatorFuncDataOut(core::BaseLink::InitLink(name,help,owner));
     }
 
 

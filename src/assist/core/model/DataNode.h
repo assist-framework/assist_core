@@ -67,38 +67,26 @@ public:
         return getObjectFromName(name,m_setParams);
     }
 
-    void load_object(core::helper::TreeElement::SPtr node) override {
-        if (node->Attribute("id")) {
-            size_t id;
-            std::stringstream ss(node->Attribute("id"));
-            ss>>id;
-            setId(id);
+    virtual void load_object(core::helper::TreeElement::SPtr e) override {
+        for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
+            if (it->first == "classname") continue;
+            if (it->first == "template") continue;
+            if (it->first == "value") continue;
+            if (it->first == "id") continue;
+
+            setAttribute(it->first,it->second);
         }
     }
 
-
-    void save_object(core::helper::TreeElement::SPtr node) override {
-        auto object = this;
-
-        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
-        component->setAttribute("classname", object->getClassName().c_str());
-
-        for (auto itd=object->getParams().cbegin();itd!=object->getParams().cend();itd++) {
+    virtual void save_object(core::helper::TreeElement::SPtr component) override {
+        for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
             auto d = (*itd);
 
             component->setAttribute(d->getName(), d->getValueString());
         }
 
-        if (! object->getTemplateName().empty())
-            component->setAttribute("template", object->getTemplateName().c_str());
-        if (! object->getNamespaceName().empty())
-            component->setAttribute("namespace", object->getNamespaceName().c_str());
-        if(object->saveValue())
-            component->setAttribute("value",object->getValueString());
-
-        component->setAttribute("id",object->getId());
-
-        node->insertEndChild(component);
+        if(saveValue())
+            component->setAttribute("value",getValueString());
     }
 
 private:
