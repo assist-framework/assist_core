@@ -46,9 +46,34 @@ static void recursive_save_to_xml(TreeElement::SPtr & root, TiXmlElement * rootX
     for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
         TreeElement::SPtr e = *it;
 
-        TiXmlElement child(e->Value());
-        recursive_save_to_xml(e,&child);
-        rootXml->InsertEndChild(child);
+        if (std::dynamic_pointer_cast<CommentTreeElement>(e)) {
+            TiXmlComment t(e->Value().c_str());
+            rootXml->InsertEndChild(t);
+        } else if (std::dynamic_pointer_cast<NewLineTreeElement>(e)) {
+
+            class TiXmlNewLine : public TiXmlText {
+            public:
+                TiXmlNewLine() : TiXmlText("") {}
+
+                void Print( FILE* cfile, int ) const override {
+                    fprintf( cfile, "\n" );
+                }
+
+                TiXmlNode* Clone() const {
+                    TiXmlNewLine* clone = new TiXmlNewLine();
+                    return clone;
+                }
+
+            };
+
+
+            TiXmlNewLine t;
+            rootXml->InsertEndChild(t);
+        } else {
+            TiXmlElement child(e->Value());
+            recursive_save_to_xml(e,&child);
+            rootXml->InsertEndChild(child);
+        }
     }
 }
 

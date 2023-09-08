@@ -891,6 +891,10 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
     const auto & datas = ctx->getDatas();
     const auto & tasks  = ctx->getTasks();
 
+    node->insertEndChild(helper::NewLineTreeElement::create());
+    node->insertEndChild(helper::CommentTreeElement::create("Data"));
+
+
     for (auto it=datas.cbegin();it!=datas.cend();it++)
     {
         BaseDataNode::SPtr object = *it;
@@ -910,6 +914,9 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
 
         node->insertEndChild(component);
     }
+
+    node->insertEndChild(helper::NewLineTreeElement::create());
+    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
 
     for (auto it=tasks.cbegin();it!=tasks.cend();it++)
     {
@@ -931,13 +938,14 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
         node->insertEndChild(component);
     }
 
+    node->insertEndChild(helper::NewLineTreeElement::create());
+    node->insertEndChild(helper::CommentTreeElement::create("Connections"));
+
     save_connections(node,ctx);
 }
 
 bool saveNodeInternalData(const InternalDataContainer&  IDC ,helper::TreeElement::SPtr globalXmlElem,helper::TreeElement::SPtr currXmlElem)
 {
-
-
     bool hasParametricInternalData = false;
 
     for (auto itd=IDC.cbegin();itd!=IDC.cend();itd++)
