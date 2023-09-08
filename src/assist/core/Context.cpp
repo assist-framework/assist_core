@@ -897,22 +897,7 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
 
     for (auto it=datas.cbegin();it!=datas.cend();it++)
     {
-        BaseDataNode::SPtr object = *it;
-
-        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
-        component->setAttribute("classname", object->getClassName().c_str());
-
-        if (! object->getTemplateName().empty())
-            component->setAttribute("template", object->getTemplateName().c_str());
-
-        if (! object->getNamespaceName().empty())
-            component->setAttribute("namespace", object->getNamespaceName().c_str());
-
-        component->setAttribute("id",object->getId());
-
-        object->save_object(component);
-
-        node->insertEndChild(component);
+        (*it)->save_object(node);
     }
 
     node->insertEndChild(helper::NewLineTreeElement::create());
@@ -920,22 +905,7 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
 
     for (auto it=tasks.cbegin();it!=tasks.cend();it++)
     {
-        TaskNode::SPtr object = *it;
-
-        helper::TreeElement::SPtr component = helper::TreeElement::create(object->getClassName());
-
-        if (! object->getTemplateName().empty()) {
-            component->setAttribute("template", object->getTemplateName());
-        }
-        if (! object->getNamespaceName().empty()) {
-            component->setAttribute("namespace", object->getNamespaceName());
-        }
-
-        component->setAttribute("id",object->getId());
-
-        object->save_object(component);
-
-        node->insertEndChild(component);
+        (*it)->save_object(node);
     }
 
     node->insertEndChild(helper::NewLineTreeElement::create());

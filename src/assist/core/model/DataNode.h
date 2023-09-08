@@ -70,7 +70,18 @@ public:
         }
     }
 
-    void save_object(core::helper::TreeElement::SPtr component) override {
+    void save_object(core::helper::TreeElement::SPtr node) override {
+        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
+        component->setAttribute("classname", getClassName().c_str());
+
+        if (! getTemplateName().empty())
+            component->setAttribute("template", getTemplateName().c_str());
+
+        if (! getNamespaceName().empty())
+            component->setAttribute("namespace", getNamespaceName().c_str());
+
+        component->setAttribute("id",getId());
+
         for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
             auto d = (*itd);
 
@@ -79,6 +90,8 @@ public:
 
         if(saveValue())
             component->setAttribute("value",getValueString());
+
+        node->insertEndChild(component);
     }
 
 private:

@@ -597,11 +597,25 @@ public:
         }
     }
 
-    virtual void save_object(core::helper::TreeElement::SPtr component) override {
+    virtual void save_object(core::helper::TreeElement::SPtr node) override {
+        helper::TreeElement::SPtr component = helper::TreeElement::create(getClassName());
+
+        if (! getTemplateName().empty()) {
+            component->setAttribute("template", getTemplateName());
+        }
+
+        if (! getNamespaceName().empty()) {
+            component->setAttribute("namespace", getNamespaceName());
+        }
+
+        component->setAttribute("id",getId());
+
         for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
             auto d = (*itd);
             component->setAttribute(d->getName(), d->getValueString());
         }
+
+        node->insertEndChild(component);
     }
 
 protected:
