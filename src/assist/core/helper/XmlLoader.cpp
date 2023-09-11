@@ -87,6 +87,7 @@ bool XmlLoader::save_document(TreeElement::SPtr root, const std::string filename
 
     xmlDoc.InsertEndChild(node);
     return xmlDoc.SaveFile(filename);
+    return false;
 }
 
 

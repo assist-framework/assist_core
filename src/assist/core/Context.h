@@ -51,6 +51,7 @@ public:
     }
 
     void addTask(TaskNode::SPtr t) {
+        if (t==NULL) return;
         m_tasks.insert(t);
     }
 
