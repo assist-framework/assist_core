@@ -15,20 +15,6 @@ public:
      std::string className;
      std::string templateName;
      std::string namespaceName;
-//     std::map<std::string, std::string> attributes;
-
-//     void setAttribute(const std::string name, const std::string val) {
-//        attributes[name] = val;
-//     }
-
-//     std::string getAttribute(const std::string name) const {
-//         std::map<std::string, std::string>::const_iterator it;
-//        if((it = attributes.find(name)) != attributes.cend())
-//            return it->second;
-//         else
-//            return std::string("");
-//     }
-
 };
 
 class BaseNode;
@@ -43,15 +29,18 @@ public:
     , _namespaceName(n)
     , _templateName(t) {}
 
-
     const std::string _className;
     const std::string _namespaceName;
     const std::string _templateName;
 
-    inline std::string getDefaultName() {
+    static inline std::string getDefaultName(const std::string & cn) {
         static unsigned _ncreated = 0;
         _ncreated++;
-        return _className + std::to_string(_ncreated);
+        return cn + std::to_string(_ncreated);
+    }
+
+    inline std::string getDefaultName() {
+        return getDefaultName(_className);
     }
 
 private:
@@ -68,7 +57,9 @@ public:
                  core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
 
     BaseNode::SPtr create() override {
-        return BaseNode::SPtr(new core::DataNode<T>());
+        BaseNode::SPtr res(new core::DataNode<T>());
+        res->setName(getDefaultName());
+        return res;
     }
 };
 
@@ -82,7 +73,9 @@ public:
                  core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
 
     BaseNode::SPtr create() override {
-        return BaseNode::SPtr(new T());
+        BaseNode::SPtr res(new T());
+        res->setName(getDefaultName());
+        return res;
     }
 };
 

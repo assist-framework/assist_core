@@ -6,6 +6,8 @@
 namespace assist::core {
 
 static std::map<size_t, ObjectFactory* > s_factories;
+int task_factory = ObjectFactory::register_factory<core::TaskNode>(TaskFactory::getInstance());
+int data_factory = ObjectFactory::register_factory<core::BaseDataNode>(DataFactory::getInstance());
 
 std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;

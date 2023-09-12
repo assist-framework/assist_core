@@ -7,6 +7,4 @@ TaskFactory * TaskFactory::getInstance() {
     return &s_taskFactory;
 }
 
-int task_factory = ObjectFactory::register_factory<core::TaskNode>(TaskFactory::getInstance());
-
 }

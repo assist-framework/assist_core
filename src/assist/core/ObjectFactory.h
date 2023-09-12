@@ -106,7 +106,7 @@ public:
 
         res->m_className = entry->_className;
         res->m_templateName = entry->_templateName;
-        res->setName(entry->getDefaultName());
+
         return res;
     }
 

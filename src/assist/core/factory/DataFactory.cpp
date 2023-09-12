@@ -7,6 +7,4 @@ DataFactory * DataFactory::getInstance() {
     return &s_dataFactory;
 }
 
-int data_factory = ObjectFactory::register_factory<core::BaseDataNode>(DataFactory::getInstance());
-
 }
