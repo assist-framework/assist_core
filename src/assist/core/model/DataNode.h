@@ -11,6 +11,10 @@ class DataLinkOut;
 template<class T>
 class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
 public:
+
+    typedef std::shared_ptr<DataNode<T> > SPtr;
+    typedef std::weak_ptr<DataNode<T> > WPtr;
+
 	Params<std::string> d_name;
     Params<bool> d_saveValue;
 
