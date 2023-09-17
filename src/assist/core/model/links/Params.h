@@ -29,7 +29,8 @@ public:
         T m_value;
 
         InitParams(const std::string & name, const std::string & help, ParametricContainer * o)
-        : BaseParameter::BaseInitParams(name,help,o) {}
+        : BaseParameter::BaseInitParams(name,help,o)
+        , m_value(T()){}
 
         InitParams(T v, const std::string & name, const std::string & help, ParametricContainer * o)
         : BaseParameter::BaseInitParams(name,help,o)

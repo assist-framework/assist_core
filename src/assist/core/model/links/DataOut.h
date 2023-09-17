@@ -45,7 +45,8 @@ public:
         , m_value(v){}
 
         InitData(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : InitLink(name,help,o) {}
+        : InitLink(name,help,o)
+        , m_value(T()) {}
     };
 
     DataOut(const BaseLink::InitLink & init)
