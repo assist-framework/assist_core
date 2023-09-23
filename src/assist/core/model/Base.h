@@ -545,7 +545,7 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr node) = 0;
 
-private:
+protected:
     std::string m_className;
     std::string m_templateName;
     std::string m_namespaceName;
