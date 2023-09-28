@@ -79,11 +79,16 @@ BaseNode::WPtr Context::getObject(size_t id)
 }
 
 //Recursive too
-void initTasks(Context * ctx)
+void initContext(Context * ctx)
 {
-    for (auto taskIt = ctx->getTasks().begin(); taskIt != ctx->getTasks().end(); ++taskIt)
+    for (auto it = ctx->getDatas().begin(); it != ctx->getDatas().end(); ++it)
     {
-        (*taskIt)->init();
+        (*it)->init();
+    }
+
+    for (auto it = ctx->getTasks().begin(); it != ctx->getTasks().end(); ++it)
+    {
+        (*it)->init();
     }
 }
 
@@ -127,12 +132,12 @@ bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsync
         assist::core::helper::Scheduler::executeLater(
         [ctx]()
         {
-            initTasks(ctx);
+            initContext(ctx);
         });
     }
     else
     {
-        initTasks(ctx);
+        initContext(ctx);
     }
     return true;
 }

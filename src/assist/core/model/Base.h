@@ -173,7 +173,8 @@ public:
 
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     LocalTask* task = task_to_execute[tid];
-                    task->execute(ev.get());
+                    task->execute(ev.get(),
+                                  ev->trigger_object());
                 }
             }
         }
@@ -428,11 +429,26 @@ private:
     const BaseDataContainer * m_owner;
 };
 
+class DataEvent_Init {
+public:
+    DataEvent_Init(const BaseDataContainer * owner) : m_owner(owner) {}
+
+    inline const BaseDataContainer * getOwner() const { return m_owner; }
+
+private:
+    const BaseDataContainer * m_owner;
+};
+
+
 //default function for validity test
 template<class T>
 inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
     return dv.getOwner()->getNumberOfModification() >= 1;
 }
+
+//default function for init function i.e. after creation connections
+template<class T>
+inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
 /// This is the parent class once we know the contained data
 /// Inherited components are Params and DataNode
@@ -545,6 +561,8 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr node) = 0;
 
+    virtual void init() {} //Called after the scene is completely loaded (before the view)
+
 protected:
     std::string m_className;
     std::string m_templateName;
@@ -571,9 +589,9 @@ public:
 
 };
 
-class DataEvent_Init {
+class DataEvent_Create {
 public:
-    DataEvent_Init(BaseDataNode * owner)
+    DataEvent_Create(BaseDataNode * owner)
     : m_owner(owner){}
 
     inline BaseDataNode * getOwner() const { return m_owner; }
@@ -590,14 +608,14 @@ template<>
 class InitParametric<false> {
 public:
     template<class T>
-    static void inline init(DataEvent_Init & ,T *) {}
+    static void inline init(const DataEvent_Create & ,T *) {}
 };
 
 template<>
 class InitParametric<true> {
 public:
     template<class T>
-    static void inline init(DataEvent_Init & init,T * v) {
+    static void inline init(const DataEvent_Create & init,T * v) {
         if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
             //Cannot use a reference here because "setOwner" delete its pointer from the set when unregistering from the original owner, invalidating the iterator.
             const std::set<BaseParameter::SPtr>  params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
@@ -610,7 +628,7 @@ public:
 };
 
 template<class T>
-void operator<<(DataEvent_Init & init,T & v) {
+void operator<<(const DataEvent_Create & init,T & v) {
     InitParametric<std::is_base_of<ParametricContainer,T>::value>::init(init,&v);
 }
 

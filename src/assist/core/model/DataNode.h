@@ -22,8 +22,7 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , m_internalData(this) {
-        DataEvent_Init init(this);
-        init<<this->m_value;
+        DataEvent_Create(this) << this->m_value;
     }
 
     virtual ~DataNode() {
@@ -104,6 +103,10 @@ public:
     void load_connection(core::helper::TreeElement::SPtr ) override {}
 
     void save_connection(core::helper::TreeElement::SPtr ) override {}
+
+    virtual void init() override {
+        DataEvent_Init(this) << this->m_value;
+    }
 
 private:
     InternalDataContainer m_internalData;

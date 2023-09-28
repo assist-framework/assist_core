@@ -138,8 +138,6 @@ public:
 
     const std::string & getName() const override { return d_name.getValue(); }
 
-	virtual void init() {} //Called after the scene is completely loaded (before the view)
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
@@ -437,7 +435,8 @@ public:
 
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     LocalTask* task = task_to_execute[tid];
-                    task->execute(ev.get());
+                    task->execute(ev.get(),
+                                  ev->trigger_object());
                 }
             }
         }

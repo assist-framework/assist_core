@@ -451,8 +451,8 @@ public:
         m_inputs_data_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) {
-        BaseDataContainer * data = (BaseDataContainer *) ev->trigger_object();
+    bool accept_event(TaskEvent * /*ev*/,const void * trigger_object) override {
+        BaseDataContainer * data = (BaseDataContainer *) trigger_object;
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             if ((*it)->hasData(data))
                 return true;
@@ -508,8 +508,8 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) {
-        BaseDataLink * data = (BaseDataLink *) ev->trigger_object();
+    bool accept_event(TaskEvent * /*ev*/,const void * trigger_object) override {
+        BaseDataLink * data = (BaseDataLink *) trigger_object;
         return m_inputs_link.find(data)!=m_inputs_link.cend();
     }
 
@@ -559,8 +559,8 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) {
-        BaseDataLink * data = (BaseDataLink *) ev->trigger_object();
+    bool accept_event(TaskEvent * /*ev*/,const void * trigger_object) override {
+        BaseDataLink * data = (BaseDataLink *) trigger_object;
         return m_inputs_link.find(data)!=m_inputs_link.cend();
     }
 
@@ -637,10 +637,10 @@ public:
 //        return false;
 //    }
 
-    bool accept_event(TaskEvent * ev) {
+    bool accept_event(TaskEvent * /*ev*/,const void * trigger_object) override {
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return ev->trigger_object() == getTask().get();
+        return trigger_object == getTask().get();
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -672,10 +672,10 @@ public:
 //        listen_stop<TaskEvent_TaskInvalidation>(getTask()->getOwner());
     }
 
-    bool accept_event(TaskEvent * ev) {
+    bool accept_event(TaskEvent * /*ev*/,const void * trigger_object) override {
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return ev->trigger_object() == getTask().get();
+        return trigger_object == getTask().get();
     }
 
 //    //Nothing to do the function will be executed in the global tasks
