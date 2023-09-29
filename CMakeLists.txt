@@ -8,20 +8,19 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 #set(CMAKE_EXE_LINKER_FLAGS "-static")
 
 include_directories(src/)
-include_directories(extlibs/)
 
 file(GLOB_RECURSE HEADER_FILES
     "src/*.h"
     "src/*.inl"
-    "extlibs/*.h"
 )
 
 file(GLOB_RECURSE SOURCE_FILES
     "src/*.cpp"
-    "extlibs/*.cpp"
 )
 
+find_package(tinyXML REQUIRED)
+
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME})
+target_link_libraries(${PROJECT_NAME} tinyXML)
 
 create_package()
