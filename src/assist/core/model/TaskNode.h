@@ -195,7 +195,7 @@ public:
 
     size_t getId() const override { return BaseNode::getId();}
 
-    const std::type_info& getTypeInfo() const {
+    const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
 
