@@ -74,7 +74,10 @@ public:
                 setId(id);
             } else setAttribute(it->first,it->second);
         }
+
+        load_value(e);
     }
+
 
     void save_object(core::helper::TreeElement::SPtr node) override {
         helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
@@ -94,10 +97,41 @@ public:
             component->setAttribute(d->getName(), d->getValueString());
         }
 
-        if(saveValue())
-            component->setAttribute("value",getValueString());
+        if(saveValue()) save_value(component);
 
         node->insertEndChild(component);
+    }
+
+    void load_value(helper::TreeElement::SPtr e) {
+        for(unsigned i=0;i<e->childs().size();i++) {
+            if (e->childs()[i]->Value() == "Value") {
+                if (e->childs()[i]->Attribute("value")) {
+                    for (auto it=e->childs()[i]->attributes().cbegin();it!=e->childs()[i]->attributes().cend();it++) {
+                        if (it->first == "value") {
+                            std::stringstream ss(it->second);
+                            ss >> this->beginEdit();
+                            endEdit();
+                        } else {
+                            std::cerr << "Cannot load param " << it->first << " in Value of data node" << std::endl;
+                        }
+                    }
+                } else {
+                    std::cerr << "Cannot load Datanode Value since param value is not found" << std::endl;
+                }
+            } else {
+                std::cerr << "Cannot load Datanode child " << e->childs()[i]->Value() << std::endl;
+            }
+        }
+    }
+
+    void save_value(helper::TreeElement::SPtr node) {
+        helper::TreeElement::SPtr value = helper::TreeElement::create("Value");
+//            component->setAttribute("value",getValueString());
+        std::ostringstream ss;
+        ss << this->m_value;
+        value->setAttribute("value",ss.str());
+
+        node->insertEndChild(value);
     }
 
     void load_connection(core::helper::TreeElement::SPtr ) override {}
