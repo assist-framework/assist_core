@@ -66,8 +66,12 @@ public:
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
             else if (it->first == "template") continue;
-            else if (it->first == "value") continue;
-            else if (it->first == "id") {
+            else if (it->first == "value") {
+                std::cerr << "WARNING : you are loading value with an old formal of .flow" << std::endl;
+                std::stringstream ss(it->second);
+                ss >> this->beginEdit();
+                endEdit();
+            } else if (it->first == "id") {
                 size_t id;
                 std::stringstream ss(it->second);
                 ss>>id;
@@ -103,25 +107,31 @@ public:
     }
 
     void load_value(helper::TreeElement::SPtr e) {
-        for(unsigned i=0;i<e->childs().size();i++) {
-            if (e->childs()[i]->Value() == "Value") {
-                if (e->childs()[i]->Attribute("value")) {
-                    for (auto it=e->childs()[i]->attributes().cbegin();it!=e->childs()[i]->attributes().cend();it++) {
-                        if (it->first == "value") {
-                            std::stringstream ss(it->second);
-                            ss >> this->beginEdit();
-                            endEdit();
-                        } else {
-                            std::cerr << "Cannot load param " << it->first << " in Value of data node" << std::endl;
-                        }
-                    }
-                } else {
-                    std::cerr << "Cannot load Datanode Value since param value is not found" << std::endl;
-                }
-            } else {
-                std::cerr << "Cannot load Datanode child " << e->childs()[i]->Value() << std::endl;
-            }
+        if (e->childs().size() == 0) return;
+
+        if (e->childs().size() > 1) {
+            std::cerr << "Error loading of DataNode can only have one child " << std::endl;
+            return;
         }
+
+        if (e->childs()[0]->Value() != "Value") {
+            std::cerr << "Error loading of DataNode can only have one child named Value " << std::endl;
+            return;
+        }
+
+        if (e->childs()[0]->attributes().size() != 1) {
+            std::cerr << "Error loading of Value of DataNode needs only one attribute " << std::endl;
+            return;
+        }
+
+        if (e->childs()[0]->Attribute("value") == NULL) {
+            std::cerr << "Error loading of Value of DataNode needs one attribute named value " << std::endl;
+            return;
+        }
+
+        std::stringstream ss(e->childs()[0]->Attribute("value"));
+        ss >> this->beginEdit();
+        endEdit();
     }
 
     void save_value(helper::TreeElement::SPtr node) {
