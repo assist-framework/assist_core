@@ -117,6 +117,11 @@ public:
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
+    virtual const char * getType() { return "in"; }
+
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    virtual void load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -139,6 +144,11 @@ public:
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
+    virtual const char * getType() { return "out"; }
+
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    virtual void load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public virtual BaseDataContainer {
@@ -168,6 +178,11 @@ public:
         if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
     }
 
+    virtual const char * getType() { return "inout"; }
+
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    virtual void load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 
@@ -191,6 +206,11 @@ public:
         disconnect(l);
     }
 
+    virtual const char * getType() { return "list"; }
+
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    virtual void load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 

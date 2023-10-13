@@ -105,6 +105,8 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(Signal); }
 
+    virtual const char * getType() { return "signal"; }
+
 protected:
     BaseDataContainer * m_last_data_change;
     std::set<BaseDataContainer*> m_connectedLinks;

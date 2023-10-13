@@ -540,7 +540,6 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root) override;
 
-
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
