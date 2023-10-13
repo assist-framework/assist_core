@@ -102,80 +102,46 @@ void TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
         _src_type = connection->Attribute("src_type");
 
     if (_src_type == std::string("in")) {
-        for (auto itd=getInputLinks().cbegin();itd!=getInputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getInputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     } else if (_src_type == std::string("out")) {
-        for (auto itd=getOutputLinks().cbegin();itd!=getOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getOutputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     } else if (_src_type == std::string("inout")) {
-        for (auto itd=getInOutputLinks().cbegin();itd!=getInOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getInOutputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     } else if (_src_type == std::string("signal")) {
-        for (auto itd=getSignal().cbegin();itd!=getSignal().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     } else if (_src_type == std::string("list")) {
-        for (auto itd=getDataListInput().cbegin();itd!=getDataListInput().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     } else { // test all types
-        for (auto itd=getInputLinks().cbegin();itd!=getInputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
-        }
-        for (auto itd=getOutputLinks().cbegin();itd!=getOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
-        }
-        for (auto itd=getInOutputLinks().cbegin();itd!=getInOutputLinks().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
-        }
-        for (auto itd=getSignal().cbegin();itd!=getSignal().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
-        }
-        for (auto itd=getDataListInput().cbegin();itd!=getDataListInput().cend();itd++) {
-            auto d = (*itd);
-            if (d->getName() == std::string(connection->Attribute("src_pin"))) {
-                d->load_connection(connection);
-                return;
-            }
+        if (auto d = getInputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
+        } else if (auto d = getOutputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
+        } else if (auto d = getInOutputLink(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
+        } else if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
+        } else if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
+            d->load_connection(connection);
+            return;
         }
     }
 
