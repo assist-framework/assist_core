@@ -112,7 +112,7 @@ public:
         m_conv_entry = TypeConvFactory::getEntry(m_link_in->getTypeInfo(),m_link_out->getTypeInfo());
 
         if (m_conv_entry==NULL) {
-            std::cerr << "Cannof find conversion for " <<
+            std::cerr << "Cannot find conversion for " <<
                          core::helper::NameDecoder::decodeFullName(m_link_in->getTypeInfo()) <<
                          " and " <<
                          core::helper::NameDecoder::decodeFullName(m_link_out->getTypeInfo()) << std::endl;
