@@ -106,6 +106,7 @@ public:
 
         res->m_className = entry->_className;
         res->m_templateName = entry->_templateName;
+        res->m_namespaceName = entry->_namespaceName;
 
         return res;
     }

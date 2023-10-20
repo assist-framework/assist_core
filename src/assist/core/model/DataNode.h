@@ -41,23 +41,6 @@ public:
 
     bool saveValue() override { return d_saveValue.getValue(); }
 
-    template<class R>
-    static inline std::string decodeClassName() {
-        return helper::NameDecoder::decodeClassName(typeid(R));
-    }
-
-    static const std::type_info & getTemplateTypeInfo() { return typeid(T); }
-
-    template<class R>
-    static inline std::string decodeNamespaceName() {
-        return helper::NameDecoder::decodeNamespaceName(R::getTemplateTypeInfo());
-    }
-
-    template<class R>
-    static inline std::string decodeTemplateName() {
-        return helper::NameDecoder::decodeTemplateName(typeid(R));
-    }
-
     BaseParameter::WPtr getParam(const std::string & name) override {
         return getObjectFromName(name,m_setParams);
     }
