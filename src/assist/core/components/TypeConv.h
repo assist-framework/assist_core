@@ -109,6 +109,8 @@ public:
     }
 
     void validation(core::TaskEvent* ev) {
+        if (m_link_in==NULL) return;
+        if (m_link_out==NULL) return;
         m_conv_entry = TypeConvFactory::getEntry(m_link_in->getTypeInfo(),m_link_out->getTypeInfo());
 
         if (m_conv_entry==NULL) {
