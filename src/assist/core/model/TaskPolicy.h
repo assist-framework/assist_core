@@ -46,7 +46,9 @@ public:
         m_links.insert(link);
         if (!link->isConnected()) {
             m_to_connect.insert(link);
+            getTask()->updateValidity();
         }
+
     }
 
     void connection(TaskEvent_Connection * ev) {
