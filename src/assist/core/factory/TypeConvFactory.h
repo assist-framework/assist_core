@@ -3,9 +3,8 @@
 #include <string>
 #include <vector>
 #include <iostream>
-#include <assist/core/model/Base.h>
+#include <functional>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/factory/ClassEntry.h>
 #include <assist/core/helper/Cast.h>
 
 namespace assist::core {
@@ -93,10 +92,7 @@ public:
     };
 
 private:
-    static TypeConvFactory * getInstance() {
-        static TypeConvFactory s_typeconv_instance;
-        return &s_typeconv_instance;
-    }
+    static TypeConvFactory * getInstance();
 
     template<class T1,class T2>
     inline void resgister_conversion(std::function<void(const T1*,T2*)> func) {

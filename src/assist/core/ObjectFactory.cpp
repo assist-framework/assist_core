@@ -1,6 +1,5 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/factory/DataFactory.h>
-#include <assist/core/factory/LinkFactory.h>
 #include <assist/core/factory/TaskFactory.h>
 
 namespace assist::core {

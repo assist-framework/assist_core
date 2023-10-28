@@ -7,7 +7,6 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/factory/ClassEntry.h>
 #include <assist/core/model/DataNode.h>
-#include <assist/core/factory/LinkFactory.h>
 
 namespace assist::core {
 
@@ -193,7 +192,6 @@ public:
     RegisterObject& add_data() {
         ClassEntry::SPtr entry(new DataClassEntry<RealObject >());
         ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
-        LinkFactory::add<RealObject>();
         return *this;
     }
 
