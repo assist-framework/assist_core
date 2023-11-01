@@ -71,8 +71,8 @@ public:
 
     inline void set(InternalData * ptr, size_t hash) {
         ptr->initName();
-        initFromXML(ptr);
         m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+        initFromXML(ptr);
     }
 
     template<class T>
@@ -99,9 +99,9 @@ public:
         if (it==m_internalData.cend()) {
             CLASS * ptr = new CLASS(args...);
             ptr->initName();
-            initFromXML(ptr);
-
             m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+
+            initFromXML(ptr);
             return ptr;
         }
         return dynamic_cast<CLASS*>(it->second.get());
