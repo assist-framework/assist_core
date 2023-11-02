@@ -19,6 +19,8 @@ public:
         SchedulingFunction m_function;
     } SchedulingData;
 
+    static bool isRunning();
+
     static void start();
 
     static void stop();

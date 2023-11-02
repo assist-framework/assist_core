@@ -8,7 +8,7 @@
 
 namespace assist::core::helper {
 
-static bool s_running;
+static bool s_running = false;
 static std::map<const void*,Scheduler::SchedulingData> s_callbacks;
 static std::map<const void*,std::function<void()> > s_cleanup;
 static std::set<const void*> s_remove_callback;
@@ -45,7 +45,16 @@ void Scheduler::removeScheduler(const void *key) {
     s_remove_callback.insert(key);
 }
 
+bool Scheduler::isRunning() {
+    return s_running;
+}
+
 void Scheduler::start() {
+    if (s_running) {
+        std::cerr << "Error the sceduler is already running" << std::endl;
+        return;
+    }
+
     s_running = 1;
 
     for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
