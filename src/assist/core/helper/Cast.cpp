@@ -2,6 +2,7 @@
 #include <cxxabi.h>
 #include <fstream>
 #include <iostream>
+#include <assist/core/helper/NameDecoder.h>
 
 namespace assist::core::helper {
 
@@ -29,6 +30,10 @@ public:
         info.__do_upcast(m_type,buffer);
     }
 
+    void printCastInfo() override {
+        std::cout << "Cast to " << m_type->name() << std::endl;
+    }
+
 private:
     const __cxxabiv1::__class_type_info* m_type;
 };
@@ -49,6 +54,10 @@ public:
     //buffer is normall already of type info
     void doCast(const std::type_info & /*info*/,void ** buffer,void * data) override {
         *buffer = data;
+    }
+
+    void printCastInfo() override {
+        std::cout << "Cast to " << helper::NameDecoder::decodeFullName(m_type) << std::endl;
     }
 
 private:

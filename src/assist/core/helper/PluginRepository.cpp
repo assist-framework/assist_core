@@ -90,14 +90,14 @@ static inline std::set<std::string> getAllLoadedPlugins_internal() {
     return all_plugins;
 }
 
-static void do_auto_load(std::string file,const std::set<std::string> & all_plugins) {
+static bool do_auto_load(std::string file,const std::set<std::string> & all_plugins) {
     std::ifstream ifs(file, std::ios::binary);
     std::string str((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
     size_t pos = str.find("autoload=[");
 
     if (pos == std::string::npos) {
         std::cout << "Autoload string not found in " << file << std::endl;
-        return;
+        return false;
     }
 
     size_t end = str.find("]",pos);
@@ -116,13 +116,17 @@ static void do_auto_load(std::string file,const std::set<std::string> & all_plug
         auto it=all_plugins.find(dep_list[i]);
         if (it==all_plugins.cend()) {
 //            std::cout << os_independent_plugin_name(file) << " DEPENDENCY NOT SATISFIED " << dep_list[i] << std::endl;
-            return;
+            return false;
         }
     }
 
     std::cout << "Autoloading " << file << std::endl;
-    if (! load_plugin_internal(os_independent_plugin_name(file)))
+    if (! load_plugin_internal(os_independent_plugin_name(file))) {
         std::cerr << "ERROR autoloading " << file << std::endl;
+        return false;
+    }
+
+    return true;
 }
 
 static inline bool is_plugin(const std::string & filename) {
@@ -155,6 +159,7 @@ void PluginRepository::auto_load() {
     std::vector<std::string> files;
     FileRepository::listDirectory(s_plugin_dir,files);
 
+    bool dirty_autoload = false;
     for (unsigned i=0;i<files.size();i++) {
         if (FileRepository::isDirectory(files[i])) continue;
 
@@ -168,7 +173,12 @@ void PluginRepository::auto_load() {
         if (str.length() < suffix.length()) continue;
         if (str.compare(str.length() - suffix.length(), suffix.length(), suffix)) continue;
 
-        do_auto_load(files[i],all_plugins);
+        dirty_autoload |= do_auto_load(files[i],all_plugins);
+    }
+
+    if (dirty_autoload) {
+        //std::cout << "DIRTY AUTOLOAD " << std::endl;
+        auto_load();
     }
 }
 

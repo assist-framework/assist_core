@@ -18,6 +18,8 @@ public:
 
     virtual void doCast(const std::type_info & p,void ** obj,void * data) = 0;
 
+    virtual void printCastInfo() = 0;
+
     static UPtr create(const std::type_info & p);
 };
 
