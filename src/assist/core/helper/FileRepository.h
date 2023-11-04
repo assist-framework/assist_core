@@ -25,8 +25,6 @@ public:
     static bool exists(std::string fn);
 
     static std::string fileName_NoExt(const std::string & fn);
-
-    static std::string preparePath(const std::string & fn);
 };
 
 }

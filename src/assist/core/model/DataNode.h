@@ -49,12 +49,7 @@ public:
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
             else if (it->first == "template") continue;
-            else if (it->first == "value") {
-                std::cerr << "WARNING : you are loading value with an old formal of .flow" << std::endl;
-                std::stringstream ss(it->second);
-                ss >> this->beginEdit();
-                endEdit();
-            } else if (it->first == "id") {
+            else if (it->first == "id") {
                 size_t id;
                 std::stringstream ss(it->second);
                 ss>>id;

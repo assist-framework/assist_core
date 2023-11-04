@@ -42,30 +42,18 @@ std::string FileRepository::getFullPath(const std::string & fn) {
 //    }
 
     std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
-    if (exists(path_scene)) return std::filesystem::absolute(path_scene);
+    if (exists(path_scene)) return std::filesystem::canonical(path_scene);
 
     return std::string("");
 }
-
-std::string FileRepository::preparePath(const std::string & fn) {
-    if (fn.empty()) return std::string("");
-
-    if (exists(fn)) return std::filesystem::absolute(fn);
-
-    std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
-
-    return std::filesystem::absolute(path_scene);
-
-}
-
 
 std::string FileRepository::getRelativePath(const std::string & fn) {
     if (s_scenePath.empty()) return fn;
     if (fn.empty()) return fn;
 
-    std::filesystem::path scene_path(s_scenePath);
-
     std::string fp = getFullPath(fn);
+
+    std::filesystem::path scene_path(s_scenePath);
     return std::filesystem::relative(fp, scene_path.parent_path());
 }
 

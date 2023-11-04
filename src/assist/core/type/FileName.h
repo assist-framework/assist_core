@@ -10,7 +10,9 @@ public:
     friend std::istream& operator >> ( std::istream& in, Filename & d) {
         std::string read;
         in >> read;
-        d.setPath(read);
+        std::string full_path = helper::FileRepository::getFullPath(read);
+        if (full_path.empty()) std::cerr << "File not found : " << read << std::endl;
+        d.m_path = full_path;
         return in;
     }
 
@@ -40,11 +42,7 @@ public:
     }
 
     void setPath(const std::string & p) {
-        m_path = helper::FileRepository::getFullPath(p);        
-    }
-
-    void preparePath(const std::string & p) {
-        m_path = helper::FileRepository::preparePath(p);
+        m_path = helper::FileRepository::getFullPath(p);
     }
 
     std::string getPath() const {
@@ -53,6 +51,10 @@ public:
 
     std::string getRelativePath() const {
         return helper::FileRepository::getRelativePath(m_path);
+    }
+
+    const std::string & getFullPath() const {
+        return m_path;
     }
 
 protected:

@@ -112,9 +112,9 @@ bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsync
 
         // get the name attribute of student
         if (e->Value() != std::string("RequiredPlugin")) continue;
-        if (! e->Attribute("plugin")) continue;
 
-        assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
+        if (e->Attribute("plugin")) assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
+        else if (e->Attribute("pluginName")) assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
     }
 
     //Recursive for every context
@@ -269,7 +269,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
 //            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
 //                if (it->first == "classname") continue;
 //                if (it->first == "template") continue;
-//                if (it->first == "value") continue;
+//                if (it->first == "namespace") continue;
 //                if (it->first == "id") continue;
 
 //                arg.setAttribute(it->first,it->second);
