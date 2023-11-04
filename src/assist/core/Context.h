@@ -17,12 +17,38 @@ public:
 
     void delObject(BaseNode * obj);
 
+    void delTask(BaseDataNode * tn) {
+        for (auto it=m_data.begin();it!=m_data.end();it++) {
+            if ((*it).get() == tn) {
+                BaseDataNode::SPtr tmp = (*it);// copy reference to remove the data before deleting it
+                m_data.erase(it);
+                tmp = NULL;
+                return;
+            }
+        }
+    }
+
     void delData(BaseDataNode::SPtr dn) {
+        BaseDataNode::SPtr tmp = dn;// copy reference to remove the data before deleting it
         m_data.erase(dn);
+        tmp = NULL;
+    }
+
+    void delTask(TaskNode * tn) {
+        for (auto it=m_tasks.begin();it!=m_tasks.end();it++) {
+            if ((*it).get() == tn) {
+                TaskNode::SPtr tmp = (*it);// copy reference to remove the data before deleting it
+                m_tasks.erase(it);
+                tmp = NULL;
+                return;
+            }
+        }
     }
 
     void delTask(TaskNode::SPtr tn) {
+        TaskNode::SPtr tmp = tn;// copy reference to remove the data before deleting it
         m_tasks.erase(tn);
+        tmp = NULL;
     }
 
     void clear() ;

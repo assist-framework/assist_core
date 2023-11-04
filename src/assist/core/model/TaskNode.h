@@ -136,7 +136,7 @@ public:
 
     void setName(const std::string & name) override { d_name.setValue(name); }
 
-    const std::string & getName() const override { return d_name.getValue(); }
+    virtual const std::string & getName() const override { return d_name.getValue(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
