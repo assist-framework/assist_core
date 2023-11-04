@@ -73,16 +73,18 @@ std::string PluginRepository::getPluginDirPath() {
 
 static int callback_getPlugin(struct dl_phdr_info *info, size_t /*size*/, void * param) {
     std::set<std::string> & set_result = *((std::set<std::string>*)param);
+    std::string fn(info->dlpi_name) ;
+    if (! fn.empty()) set_result.insert(fn);
 
-    std::string dir = FileRepository::getParentDirectory(info->dlpi_name);
-    if(dir == s_plugin_dir) {
-        set_result.insert(os_independent_plugin_name(info->dlpi_name));
-    }
+//    std::string dir = FileRepository::getParentDirectory(info->dlpi_name);
+//    if(dir == s_plugin_dir) {
+//        set_result.insert(os_independent_plugin_name(info->dlpi_name));
+//    }
 
     return 0;
 }
 
-static inline std::set<std::string> getAllLoadedPlugins() {
+static inline std::set<std::string> getAllLoadedPlugins_internal() {
     std::set<std::string> all_plugins;
     dl_iterate_phdr(callback_getPlugin, &all_plugins); // associate library name to creator functions;
     return all_plugins;
@@ -123,6 +125,10 @@ static void do_auto_load(std::string file,const std::set<std::string> & all_plug
         std::cerr << "ERROR autoloading " << file << std::endl;
 }
 
+static inline bool is_plugin(const std::string & filename) {
+    std::string dir = FileRepository::getParentDirectory(filename);
+    return (dir == s_plugin_dir);
+}
 
 static inline bool is_auto_loaded(const std::string & filename) {
     std::string plugin = os_independent_plugin_name(filename);
@@ -142,7 +148,9 @@ static inline bool is_auto_loaded(const std::string & filename) {
 }
 
 void PluginRepository::auto_load() {
-    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    std::set<std::string> all_plugins_internal = getAllLoadedPlugins_internal();
+    std::set<std::string> all_plugins;
+    for (auto it=all_plugins_internal.cbegin();it!=all_plugins_internal.cend();it++) all_plugins.insert(os_independent_plugin_name(*it));
 
     std::vector<std::string> files;
     FileRepository::listDirectory(s_plugin_dir,files);
@@ -178,18 +186,27 @@ void PluginRepository::load_plugin(const std::string &fileName) {
 }
 
 void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
-    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    std::set<std::string> all_plugins = getAllLoadedPlugins_internal();
+
     for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
-        if (! is_auto_loaded(*it))
-            plugins.insert(*it);
+        if (is_plugin(*it) && ! is_auto_loaded(*it))
+            plugins.insert(os_independent_plugin_name(*it));
     }
 }
 
 void PluginRepository::getAutoLoadedPlugins(std::set<std::string> & plugins) {
-    std::set<std::string> all_plugins = getAllLoadedPlugins();
+    std::set<std::string> all_plugins = getAllLoadedPlugins_internal();
     for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
-        if (is_auto_loaded(*it))
-            plugins.insert(*it);
+        if (is_plugin(*it) && is_auto_loaded(*it))
+            plugins.insert(os_independent_plugin_name(*it));
+    }
+}
+
+void PluginRepository::getAllOtherPlugins(std::set<std::string> & plugins) {
+    std::set<std::string> all_plugins = getAllLoadedPlugins_internal();
+    for (auto it=all_plugins.cbegin();it!=all_plugins.cend();it++) {
+        if (!is_plugin(*it))
+            plugins.insert(os_independent_plugin_name(*it));
     }
 }
 
