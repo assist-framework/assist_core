@@ -36,8 +36,12 @@ void Context::delObject(BaseNode::SPtr obj) {
 }
 
 void Context::clear() {
-	m_data.clear();
-	m_tasks.clear();
+    while (m_data.size()) {
+        m_data.erase(m_data.begin());
+    }
+    while (m_tasks.size()) {
+        m_tasks.erase(m_tasks.begin());
+    }
 }
 
 BaseNode::WPtr Context::getObject(std::string name)
