@@ -25,8 +25,8 @@ public:
         return *m_type == p;
     }
 
-    void doCast(const std::type_info & info,void ** buffer,void * data) override {
-        *buffer = data;
+    void doCast(const std::type_info & info,void ** buffer,const void * data) override {
+        *buffer = (void*) data;
         info.__do_upcast(m_type,buffer);
     }
 
@@ -52,8 +52,8 @@ public:
     }
 
     //buffer is normall already of type info
-    void doCast(const std::type_info & /*info*/,void ** buffer,void * data) override {
-        *buffer = data;
+    void doCast(const std::type_info & /*info*/,void ** buffer,const void * data) override {
+        *buffer = (void*) data;
     }
 
     void printCastInfo() override {

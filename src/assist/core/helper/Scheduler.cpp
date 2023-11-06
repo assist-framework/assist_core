@@ -65,20 +65,21 @@ void Scheduler::start() {
         AdvancedTimer::updateStep();
 
         for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
-            auto now = std::chrono::high_resolution_clock::now();
-            auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
-
-            if (diff > it->second.m_desiredEllapsedTime) {
-                it->second.m_ellapsed = diff;
-                AdvancedTimer::stepBegin(it->second.m_name.c_str());
+            if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
                 it->second.m_function();
-                AdvancedTimer::stepEnd(it->second.m_name.c_str());
-                it->second.m_update_timer = now;
+            } else {
+                auto now = std::chrono::high_resolution_clock::now();
+                auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
+
+                if (diff > it->second.m_desiredEllapsedTime) {
+                    it->second.m_ellapsed = diff;
+                    it->second.m_function();
+                    it->second.m_update_timer = now;
+                }
             }
         }
 
         if (m_functions_async[m_functions_async_id].size()) {
-            AdvancedTimer::stepBegin("Execute Later");
             unsigned old_id = m_functions_async_id;
             m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
 
@@ -86,16 +87,13 @@ void Scheduler::start() {
                 m_functions_async[old_id][i]();
 
             m_functions_async[old_id].clear();
-            AdvancedTimer::stepEnd("Execute Later");
         }
 
         if (s_remove_callback.size()) {
-            AdvancedTimer::stepBegin("Clear callbacks");
             for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++) {
                 s_callbacks.erase(*it);
             }
             s_remove_callback.clear();
-            AdvancedTimer::stepEnd("Clear callbacks");
         }
     }
 

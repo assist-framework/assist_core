@@ -82,7 +82,7 @@ void AdvancedTimer::updateStep() {
     s_scheduler_count++;
 
     AdvancedTimer::Time_t current = getTime();
-    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count()/1000.0>1000) {
+    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count() > 1000000) {
         s_scheduler_timer = current;
         s_scheduler_fps = s_scheduler_count;
         s_scheduler_count = 0;

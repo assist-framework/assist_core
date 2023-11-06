@@ -16,7 +16,7 @@ public:
 
     virtual bool isEq(const std::type_info & p) = 0;
 
-    virtual void doCast(const std::type_info & p,void ** obj,void * data) = 0;
+    virtual void doCast(const std::type_info & p,void ** obj,const void * data) = 0;
 
     virtual void printCastInfo() = 0;
 

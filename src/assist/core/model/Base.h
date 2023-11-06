@@ -32,6 +32,8 @@ class Params;
 class Base {
 public:
     virtual const std::type_info& getTypeInfo() const = 0;
+
+    Base * toBase() { return this; }
 };
 
 
