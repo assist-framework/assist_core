@@ -18,7 +18,7 @@ public:
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const Filename & d) {
-        out << helper::FileRepository::getRelativePath(d.m_path);
+        out << helper::FileRepository::getRelativePathFromScene(d.m_path);
         return out;
     }
 
@@ -50,7 +50,7 @@ public:
     }
 
     std::string getRelativePath() const {
-        return helper::FileRepository::getRelativePath(m_path);
+        return helper::FileRepository::getRelativePathFromScene(m_path);
     }
 
     const std::string & getFullPath() const {

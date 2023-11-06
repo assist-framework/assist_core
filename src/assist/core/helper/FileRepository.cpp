@@ -47,7 +47,7 @@ std::string FileRepository::getFullPath(const std::string & fn) {
     return std::string("");
 }
 
-std::string FileRepository::getRelativePath(const std::string & fn) {
+std::string FileRepository::getRelativePathFromScene(const std::string & fn) {
     if (s_scenePath.empty()) return fn;
     if (fn.empty()) return fn;
 
@@ -56,6 +56,11 @@ std::string FileRepository::getRelativePath(const std::string & fn) {
     std::filesystem::path scene_path(s_scenePath);
     return std::filesystem::relative(fp, scene_path.parent_path());
 }
+
+std::string FileRepository::getRelativePath(const std::string & a,const std::string & b) {
+    return std::filesystem::relative(a,b);
+}
+
 
 void FileRepository::setScenePath(const std::string fn) {
     s_scenePath = getFullPath(fn);

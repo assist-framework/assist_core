@@ -16,7 +16,9 @@ public:
 
     static std::string getFullPath(const std::string & fn);
 
-    static std::string getRelativePath(const std::string & fn);
+    static std::string getRelativePathFromScene(const std::string & fn);
+
+    static std::string getRelativePath(const std::string & a,const std::string & b);
 
     static void setScenePath(const std::string path);
 
