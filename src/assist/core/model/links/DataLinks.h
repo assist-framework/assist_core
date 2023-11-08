@@ -106,7 +106,7 @@ public:
     inline const T * getValuePtr() const {
         if (m_link == NULL) return NULL;
 //        return reinterpret_cast<const T*>(m_link->getValueVoid());
-        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
