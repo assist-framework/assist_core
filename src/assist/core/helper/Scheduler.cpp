@@ -102,7 +102,7 @@ void Scheduler::start() {
 
     core::Context::getRootContext()->clear();
 
-    exit(0);
+//    exit(0);
 }
 
 void Scheduler::executeLater(SchedulingFunction f) {
