@@ -30,7 +30,7 @@ public:
     , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
-    , m_value(NULL)
+    , m_cast_offset(0)
     {
         init.m_owner->registerInputLink(this);
     }
@@ -62,19 +62,21 @@ public:
         if (!canConnect(l->getTypeInfo())) return;
         disconnect(m_link);
 
-        m_value=NULL;
-        m_caster->doCast(l->getTypeInfo(),(void**) &m_value, (void*) l->getValueVoid());
+        m_link = l;
 
-        if (m_value) {
-            m_link = l;
+        if (m_link) {
+            T * value=NULL;
+            m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this);
-        } else m_link=NULL;
+        }
     }
 
     void disconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
-            m_value = NULL;
+            m_cast_offset = 0;
             m_disconnectionState = true;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this);
@@ -97,11 +99,14 @@ public:
     }
 
     inline const T & getValue() const {
-        return *m_value;
+//        return (*reinterpret_cast<const T*>(m_link->getValueVoid()));*
+        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
     inline const T * getValuePtr() const {
-        return m_value;
+        if (m_link == NULL) return NULL;
+//        return reinterpret_cast<const T*>(m_link->getValueVoid());
+        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
@@ -111,7 +116,7 @@ private:
     helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
-    T * m_value;
+    int m_cast_offset;
 };
 
 
@@ -127,7 +132,8 @@ public:
     , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
-    , m_value(NULL) {
+    , m_cast_offset(0)
+    {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -148,19 +154,21 @@ public:
         if (!canConnect(l->getTypeInfo())) return;
         disconnect(m_link);
 
-        m_value=NULL;
-        m_caster->doCast(l->getTypeInfo(),(void**) &m_value, (void*) l->getValueVoid());
+        m_link = l;
 
-        if (m_value) {
-            m_link = l;
+        if (m_link) {
+            T * value=NULL;
+            m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this);
-        } else m_link=NULL;
+        }
     }
 
     void disconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
-            m_value=NULL;
+            m_cast_offset = 0;
             m_disconnectionState = true;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this);
@@ -180,15 +188,18 @@ public:
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
     inline T & beginEdit() {
-        return *m_value;
+        return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
     }
 
     inline const T & getValue() const {
-        return *m_value;
+//        return *(reinterpret_cast<const T*>(m_link->getValueVoid()));
+        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
     inline const T * getValuePtr() const {
-        return m_value;
+        if (m_link == NULL) return NULL;
+//        return reinterpret_cast<const T*>(m_link->getValueVoid());
+        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
     void setValue(const T & v) {
@@ -207,7 +218,7 @@ private:
     helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
-    T * m_value;
+    int m_cast_offset;
 };
 
 template<class T>
