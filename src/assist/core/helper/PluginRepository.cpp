@@ -29,9 +29,17 @@ static std::string s_plugin_dir = "";
 #ifdef __GNUC__
 
 static std::string os_independent_plugin_name(std::string fileName) {
-    fileName = FileRepository::fileName_NoExt(fileName);
+    int n = 0;
+    fileName = FileRepository::fileName(fileName);
     if (fileName.substr(0,3) == "lib")
-        fileName = fileName.substr(3);
+    {
+        // stem done by hand for .so and .a because default stem does not provide satistfying
+        // results for plugin names of style .so.0.1 (in this example it returns .so.0)
+
+        if((n = fileName.find(".so"))) fileName = fileName.substr(3,n-3);
+        else if ((n = fileName.find(".a"))) fileName = fileName.substr(3,n-2);
+        else std::cerr << "substring .so or .a not found in plugin name" << std::endl;
+    }
 
     return fileName;
 }
