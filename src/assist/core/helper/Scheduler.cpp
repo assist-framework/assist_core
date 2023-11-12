@@ -100,7 +100,7 @@ void Scheduler::start() {
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
         it->second();
 
-    core::Context::getRootContext()->clear();
+//    core::Context::getRootContext()->clear();
 
 //    exit(0);
 }

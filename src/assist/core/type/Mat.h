@@ -235,6 +235,10 @@ public:
         return (real *) &this->elems;
     }
 
+    const real* data() const {
+        return (const real *) &this->elems;
+    }
+
     /// Special access to first line.
     Line& x() { return this->elems[0]; }
     /// Special access to second line.
