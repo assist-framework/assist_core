@@ -38,6 +38,8 @@ public:
     static void removeCleanup(void *key);
 
     static void executeLater(SchedulingFunction f);
+
+    static unsigned getFPS();
 };
 
 }
