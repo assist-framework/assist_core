@@ -31,9 +31,6 @@ public:
         f();
         return true;
     }
-
-    virtual void * trigger_object() = 0;
-
 };
 
 class TaskEvent_Connection : public TaskEvent {
@@ -45,8 +42,6 @@ public:
     static inline SPtr create(BaseConnectableLink * l) { return SPtr(new TaskEvent_Connection(l)); }
 
     BaseConnectableLink * getLink() { return m_link; }
-
-    void * trigger_object() override { return m_link; }
 
 private:
     BaseConnectableLink * m_link;
@@ -61,8 +56,6 @@ public:
 
     BaseConnectableLink * getLink() { return m_link; }
 
-    void * trigger_object() override { return m_link; }
-
 private:
     BaseConnectableLink * m_link;
 };
@@ -76,8 +69,6 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
-    void * trigger_object() override { return m_data; }
-
 private:
     BaseDataContainer * m_data;
 };
@@ -89,8 +80,6 @@ public:
 
     static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskInvalidation(t)); }
 
-    void * trigger_object() override { return m_task; }
-
 private:
     LocalTask * m_task;
 };
@@ -101,8 +90,6 @@ public:
     : m_task(t) {}
 
     static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskValidation(t)); }
-
-    void * trigger_object() override { return m_task; }
 
 private:
     LocalTask * m_task;
@@ -117,8 +104,6 @@ public:
 
     BaseDataContainer * getData() { return m_data;}
 
-    void * trigger_object() override { return m_data; }
-
 private:
     BaseDataContainer * m_data;
 };
@@ -131,8 +116,6 @@ public:
     static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataInvalidation(d)); }
 
     BaseDataContainer * getData() { return m_data;}
-
-    void * trigger_object() override { return m_data; }
 
 private:
     BaseDataContainer * m_data;
