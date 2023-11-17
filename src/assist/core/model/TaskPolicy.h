@@ -640,7 +640,6 @@ public:
 //    }
 
     bool accept_event(const Base * trigger_object) override {
-        std::cout << core::helper::NameDecoder::decodeFullClassName(trigger_object->getTypeInfo()) << std::endl;
         const TaskNode * t = dynamic_cast<const TaskNode *>(trigger_object);
         LocalTask::SPtr task = getTask();
         if (!task) return false;
