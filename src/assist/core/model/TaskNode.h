@@ -435,7 +435,7 @@ public:
 
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     LocalTask* task = task_to_execute[tid];
-                    task->execute(ev.get(),this);
+                    task->execute(ev.get());
                 }
             }
         }

@@ -453,10 +453,13 @@ public:
         m_inputs_data_link.erase(it);
     }
 
-    bool accept_event(const Base * trigger_object) override {
-        BaseDataContainer * data = (BaseDataContainer *) dynamic_cast<const BaseDataContainer *>(trigger_object);
+    bool accept_event(TaskEvent * ev) override {
+        T * ev_c = dynamic_cast<T *>(ev);
+        if (ev_c == NULL) return false;
+
+
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            if ((*it)->hasData(data))
+            if ((*it)->hasData(ev_c->getData()))
                 return true;
         }
         return false;
@@ -510,9 +513,11 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(const Base * trigger_object) override {
-        BaseDataLink * data = (BaseDataLink *) dynamic_cast<const BaseDataLink *>(trigger_object);
-        return m_inputs_link.find(data)!=m_inputs_link.cend();
+    bool accept_event(TaskEvent * ev) override {
+        TaskEvent_Connection * ev_co = dynamic_cast<TaskEvent_Connection *>(ev);
+        if (ev_co == NULL) return false;
+
+        return m_inputs_link.find(ev_co->getLink())!=m_inputs_link.cend();
     }
 
 protected:
@@ -525,13 +530,13 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnDisconnection> SPtr;
 
-    TaskInput_OnDisconnection(const std::list<BaseDataLink *>& inputs) {
+    TaskInput_OnDisconnection(const std::list<BaseConnectableLink *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<BaseDataLink *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
+    static inline SPtr create(const std::list<BaseConnectableLink *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
 
     void addInput(BaseDataLink * in) {
         m_inputs_link.insert(in);
@@ -561,13 +566,15 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(const Base * trigger_object) override {
-        BaseDataLink * data = (BaseDataLink *) dynamic_cast<const BaseDataLink *>(trigger_object);
-        return m_inputs_link.find(data)!=m_inputs_link.cend();
+    bool accept_event(TaskEvent * ev) override {
+        TaskEvent_Disconnection * ev_disc = dynamic_cast<TaskEvent_Disconnection *>(ev);
+        if (ev_disc == NULL) return false;
+
+        return m_inputs_link.find(ev_disc->getLink())!=m_inputs_link.cend();
     }
 
 protected:
-    std::set<BaseDataLink*> m_inputs_link;
+    std::set<BaseConnectableLink*> m_inputs_link;
 };
 
 
@@ -639,11 +646,14 @@ public:
 //        return false;
 //    }
 
-    bool accept_event(const Base * trigger_object) override {
-        const TaskNode * t = dynamic_cast<const TaskNode *>(trigger_object);
+    bool accept_event(TaskEvent * ev) override {
+        TaskEvent_TaskValidation * ev_mod = dynamic_cast<TaskEvent_TaskValidation *>(ev);
+        if (ev_mod == NULL) return false;
+
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return t == task->getOwner();
+
+        return ev_mod->getTask() == task.get();
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -675,11 +685,14 @@ public:
 //        listen_stop<TaskEvent_TaskInvalidation>(getTask()->getOwner());
     }
 
-    bool accept_event(const Base * trigger_object) override {
-        const TaskNode * t = dynamic_cast<const TaskNode *>(trigger_object);
+    bool accept_event(TaskEvent * ev) override {
+        TaskEvent_TaskInvalidation * ev_mod = dynamic_cast<TaskEvent_TaskInvalidation *>(ev);
+        if (ev_mod == NULL) return false;
+
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return t == getTask()->getOwner();
+
+        return ev_mod->getTask() == task.get();
     }
 
 //    //Nothing to do the function will be executed in the global tasks

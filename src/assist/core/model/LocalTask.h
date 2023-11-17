@@ -99,7 +99,7 @@ public:
         m_event_function.erase(key);
     }
 
-    virtual bool accept_event(const Base * trigger_object) = 0;
+    virtual bool accept_event(TaskEvent * ev) = 0;
 
 protected:
     std::weak_ptr<LocalTask> m_task;
@@ -327,8 +327,8 @@ public:
         }
     }
 
-    inline void execute(TaskEvent * ev,const Base * trigger_object) {
-        if (! acceptEvent(trigger_object))
+    inline void execute(TaskEvent * ev) {
+        if (! acceptEvent(ev))
             return;
 
         if (isConditionMet())
@@ -386,9 +386,9 @@ private:
     unsigned m_exec_id;
     bool m_valid;
 
-    inline bool acceptEvent(const Base * trigger_object) {
+    inline bool acceptEvent(TaskEvent * ev) {
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            if ((*it)->accept_event(trigger_object)) {
+            if ((*it)->accept_event(ev)) {
                 return true;
             }
         }

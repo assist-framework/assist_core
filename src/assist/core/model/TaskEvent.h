@@ -80,6 +80,8 @@ public:
 
     static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskInvalidation(t)); }
 
+    inline LocalTask * getTask() { return m_task; }
+
 private:
     LocalTask * m_task;
 };
@@ -90,6 +92,8 @@ public:
     : m_task(t) {}
 
     static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskValidation(t)); }
+
+    inline LocalTask * getTask() { return m_task; }
 
 private:
     LocalTask * m_task;

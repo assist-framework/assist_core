@@ -14,7 +14,9 @@ static int s_buffer_upcast_tmp[32];
 class CanCast_abi : public CanCast {
 public:
 
-    CanCast_abi(const __cxxabiv1::__class_type_info* t) : m_type(t) {}
+    CanCast_abi(const std::type_info & p, const __cxxabiv1::__class_type_info* t)
+    : m_real_type(p)
+    , m_type(t) {}
 
     bool canCast(const std::type_info & p) override {
         return p.__do_upcast(m_type,
@@ -27,7 +29,9 @@ public:
 
     void doCast(const std::type_info & info,void ** buffer,const void * data) override {
         *buffer = (void*) data;
-        info.__do_upcast(m_type,buffer);
+        if (m_real_type!=info) {
+            info.__do_upcast(m_type,buffer);
+        }
     }
 
     void printCastInfo() override {
@@ -35,6 +39,7 @@ public:
     }
 
 private:
+    const std::type_info & m_real_type;
     const __cxxabiv1::__class_type_info* m_type;
 };
 
@@ -69,7 +74,7 @@ CanCast::UPtr CanCast::create(const std::type_info & p) {
     const __cxxabiv1::__class_type_info * abi_type = dynamic_cast<const __cxxabiv1::__class_type_info*>(&info);
 
     CanCast::UPtr caster;
-    if (abi_type) caster = CanCast::UPtr(new CanCast_abi(abi_type));
+    if (abi_type) caster = CanCast::UPtr(new CanCast_abi(info,abi_type));
     else caster = CanCast::UPtr(new CanCast_default(info));
 
     return caster;
