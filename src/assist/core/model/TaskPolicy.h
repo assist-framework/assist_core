@@ -453,7 +453,7 @@ public:
         m_inputs_data_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * /*ev*/,const Base * trigger_object) override {
+    bool accept_event(const Base * trigger_object) override {
         BaseDataContainer * data = (BaseDataContainer *) dynamic_cast<const BaseDataContainer *>(trigger_object);
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             if ((*it)->hasData(data))
@@ -510,7 +510,7 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * /*ev*/,const Base * trigger_object) override {
+    bool accept_event(const Base * trigger_object) override {
         BaseDataLink * data = (BaseDataLink *) dynamic_cast<const BaseDataLink *>(trigger_object);
         return m_inputs_link.find(data)!=m_inputs_link.cend();
     }
@@ -561,7 +561,7 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * /*ev*/,const Base * trigger_object) override {
+    bool accept_event(const Base * trigger_object) override {
         BaseDataLink * data = (BaseDataLink *) dynamic_cast<const BaseDataLink *>(trigger_object);
         return m_inputs_link.find(data)!=m_inputs_link.cend();
     }
@@ -639,11 +639,12 @@ public:
 //        return false;
 //    }
 
-    bool accept_event(TaskEvent * /*ev*/,const Base * trigger_object) override {
-        const LocalTask* t = dynamic_cast<const LocalTask*>(trigger_object);
+    bool accept_event(const Base * trigger_object) override {
+        std::cout << core::helper::NameDecoder::decodeFullClassName(trigger_object->getTypeInfo()) << std::endl;
+        const TaskNode * t = dynamic_cast<const TaskNode *>(trigger_object);
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return t == getTask().get();
+        return t == task->getOwner();
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -675,11 +676,11 @@ public:
 //        listen_stop<TaskEvent_TaskInvalidation>(getTask()->getOwner());
     }
 
-    bool accept_event(TaskEvent * /*ev*/,const Base * trigger_object) override {
-        const LocalTask* t = dynamic_cast<const LocalTask*>(trigger_object);
+    bool accept_event(const Base * trigger_object) override {
+        const TaskNode * t = dynamic_cast<const TaskNode *>(trigger_object);
         LocalTask::SPtr task = getTask();
         if (!task) return false;
-        return t == getTask().get();
+        return t == getTask()->getOwner();
     }
 
 //    //Nothing to do the function will be executed in the global tasks
