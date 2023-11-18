@@ -11,13 +11,16 @@ class TaskInputs;
 class BaseDataContainer;
 class BaseDataLink;
 class BaseConnectableLink;
+class Base;
 
 class TaskEvent {
 public:
 
     typedef std::shared_ptr<TaskEvent> SPtr;
 
-    virtual const std::type_info * getTypeInfo() const { return &typeid(*this); }
+    virtual ~TaskEvent() {}
+
+    inline const std::type_info * getTypeInfo() const { return &typeid(*this); }
 
     template<class EVENT>
     inline EVENT * as() { return (EVENT*) this; }
@@ -31,6 +34,7 @@ public:
         f();
         return true;
     }
+
 };
 
 class TaskEvent_Connection : public TaskEvent {

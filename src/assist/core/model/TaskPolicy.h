@@ -453,13 +453,15 @@ public:
         m_inputs_data_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) override {
+    bool accept_event(TaskEvent * ev, const Base * t) override {
         T * ev_c = dynamic_cast<T *>(ev);
         if (ev_c == NULL) return false;
 
+        const BaseDataContainer * trigger = dynamic_cast<const BaseDataContainer *>(t);
+        if (trigger == NULL) return false;
 
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            if ((*it)->hasData(ev_c->getData()))
+            if ((*it)->hasData(trigger))
                 return true;
         }
         return false;
@@ -513,7 +515,7 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) override {
+    bool accept_event(TaskEvent * ev,const Base * /*t*/) override {
         TaskEvent_Connection * ev_co = dynamic_cast<TaskEvent_Connection *>(ev);
         if (ev_co == NULL) return false;
 
@@ -566,7 +568,7 @@ public:
         m_inputs_link.erase(it);
     }
 
-    bool accept_event(TaskEvent * ev) override {
+    bool accept_event(TaskEvent * ev,const Base * /*t*/) override {
         TaskEvent_Disconnection * ev_disc = dynamic_cast<TaskEvent_Disconnection *>(ev);
         if (ev_disc == NULL) return false;
 
@@ -646,7 +648,7 @@ public:
 //        return false;
 //    }
 
-    bool accept_event(TaskEvent * ev) override {
+    bool accept_event(TaskEvent * ev,const Base * /*t*/) override {
         TaskEvent_TaskValidation * ev_mod = dynamic_cast<TaskEvent_TaskValidation *>(ev);
         if (ev_mod == NULL) return false;
 
@@ -685,7 +687,7 @@ public:
 //        listen_stop<TaskEvent_TaskInvalidation>(getTask()->getOwner());
     }
 
-    bool accept_event(TaskEvent * ev) override {
+    bool accept_event(TaskEvent * ev,const Base * /*t*/) override {
         TaskEvent_TaskInvalidation * ev_mod = dynamic_cast<TaskEvent_TaskInvalidation *>(ev);
         if (ev_mod == NULL) return false;
 

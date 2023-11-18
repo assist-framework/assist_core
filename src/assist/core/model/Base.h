@@ -139,20 +139,20 @@ public:
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
-        std::set<LocalTask*> tasks;
-
         auto it_req = m_requirements.find(ev->getTypeInfo());
         if (it_req != m_requirements.cend()) {
+            std::set<LocalTask*> tasks;
+
             //first we notify the requirements
             for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
                 tasks.insert((*it)->getTask().get());
                 (*it)->notifyEvent(ev);
-            }        
-        }
+            }
 
-        //now we test the validity of tasks whth a requirement changed
-        for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-            (*it)->updateValidity();
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
         }
 
         auto it_in = m_inputs.find(ev->getTypeInfo());
@@ -173,7 +173,8 @@ public:
 
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     LocalTask* task = task_to_execute[tid];
-                    task->execute(ev.get());
+//                    if (task->acceptEvent(ev.get(),this))
+                        task->execute(ev.get()); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
                 }
             }
         }
@@ -285,7 +286,7 @@ public:
     template<class EVENT>
     inline void del_task_on_event(TaskNode * i,LocalTask* t) { del_task_on_event(&typeid(EVENT),i,t); }
 
-    virtual bool hasData(BaseDataContainer * ) = 0;
+    virtual bool hasData(const BaseDataContainer * ) = 0;
 
 private:
     virtual void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) = 0;

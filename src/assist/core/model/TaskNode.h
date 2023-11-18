@@ -396,21 +396,20 @@ public:
 //    }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
-        std::set<LocalTask*> tasks;
         auto it_req = m_requirements.find(ev->getTypeInfo());
         if (it_req != m_requirements.cend()) {
-//            std::cout << "ON " << core::helper::NameDecoder::decodeFullName(ev->getTypeInfo()) << " I SHOULD NOTIFY " << it_req->second.size() << " requirements " << std::endl;
+            std::set<LocalTask*> tasks;
+
             //first we notify the requirements
             for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
                 tasks.insert((*it)->getTask().get());
                 (*it)->notifyEvent(ev);
             }
-        }
 
-//        std::cout << "ON " << core::helper::NameDecoder::decodeFullName(ev->getTypeInfo()) << " I SHOULD NOTIFY " << tasks.size() << " tasks " << std::endl;
-        //now we test the validity of tasks whth a requirement changed
-        for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-            (*it)->updateValidity();
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
         }
 
         auto it_in = m_inputs.find(ev->getTypeInfo());
@@ -433,7 +432,8 @@ public:
 
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     LocalTask* task = task_to_execute[tid];
-                    task->execute(ev.get());
+                    if (task->acceptEvent(ev.get(),this))
+                        task->execute(ev.get());
                 }
             }
         }

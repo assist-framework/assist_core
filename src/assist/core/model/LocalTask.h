@@ -79,7 +79,7 @@ public:
         m_event_function.erase(&typeid(EVENT));
     }
 
-    virtual bool accept_event(TaskEvent * ev) = 0;
+    virtual bool accept_event(TaskEvent * ev, const Base * trigger) = 0;
 
 protected:
     std::weak_ptr<LocalTask> m_task;
@@ -306,9 +306,6 @@ public:
     }
 
     inline void execute(TaskEvent * ev) {
-        if (! acceptEvent(ev))
-            return;
-
         if (isConditionMet())
             m_task_function(ev);
     }
@@ -353,6 +350,15 @@ public:
 
     unsigned getExecId() { return m_exec_id; }
 
+    inline bool acceptEvent(TaskEvent * ev,const Base * trigger) {
+        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
+            if ((*it)->accept_event(ev,trigger)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
@@ -363,15 +369,6 @@ private:
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
-
-    inline bool acceptEvent(TaskEvent * ev) {
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            if ((*it)->accept_event(ev)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     bool isValid() { return m_valid; }
 
