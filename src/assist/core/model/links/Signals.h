@@ -53,7 +53,7 @@ public:
         return m_connectedLinks.find(d)!=m_connectedLinks.cend();
     }
 
-    void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->add_task_on_event(info,i,t);
         else {
@@ -63,7 +63,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
         if (m_last_data_change)
             m_last_data_change->del_task_on_event(info,i,t);
         else {

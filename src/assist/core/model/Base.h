@@ -139,11 +139,9 @@ public:
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
-        auto key = ExecutionKey::create(ev->getTypeInfo());
-
         std::set<LocalTask*> tasks;
 
-        auto it_req = m_requirements.find(key);
+        auto it_req = m_requirements.find(ev->getTypeInfo());
         if (it_req != m_requirements.cend()) {
             //first we notify the requirements
             for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
@@ -157,14 +155,14 @@ public:
             (*it)->updateValidity();
         }
 
-        auto it_in = m_inputs.find(key);
+        auto it_in = m_inputs.find(ev->getTypeInfo());
         if (it_in != m_inputs.cend()) {
             for (auto it=it_in->second.cbegin();it!=it_in->second.cend();it++) {
                 (*it)->notifyEvent(ev);
             }
         }
 
-        auto it_task = m_tasks_exec.find(key);
+        auto it_task = m_tasks_exec.find(ev->getTypeInfo());
         if (it_task != m_tasks_exec.cend()) {
             //Warning !!! during execution of tasks
             //the following tasks may be uninstalled !
@@ -181,15 +179,15 @@ public:
         }
     }
 
-    void addRequirement(ExecutionKey key,TaskRequirements * r) override {
+    void addRequirement(const std::type_info * key,TaskRequirements * r) override {
         m_requirements[key].insert(r);
     }
 
-    void addInput(ExecutionKey key,TaskInputs * i) override {
+    void addInput(const std::type_info * key,TaskInputs * i) override {
         m_inputs[key].insert(i);
     }
 
-    void delRequirement(ExecutionKey key,TaskRequirements * r) override {
+    void delRequirement(const std::type_info * key,TaskRequirements * r) override {
         auto it = m_requirements.find(key);
         if (it == m_requirements.cend()) return;
 
@@ -197,7 +195,7 @@ public:
         if (it->second.empty()) m_requirements.erase(it);
     }
 
-    void delInput(ExecutionKey key,TaskInputs * i) override {
+    void delInput(const std::type_info * key,TaskInputs * i) override {
         auto it = m_inputs.find(key);
         if (it == m_inputs.cend()) return;
 
@@ -205,8 +203,8 @@ public:
         if (it->second.empty()) m_inputs.erase(it);
     }
 
-    void add_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask* t) {
-        auto & installed_tasks = m_tasks_exec[ExecutionKey::create(event_type)][i];
+    void add_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+        auto & installed_tasks = m_tasks_exec[event_type][i];
 
         //test if the tasks already exist
         for (unsigned i=0;i<installed_tasks.size();i++) {
@@ -235,8 +233,8 @@ public:
         installed_tasks[pos_id] = t;
     }
 
-    void del_task_on_event(const std::type_info & event_type, TaskNode * i,LocalTask* t) {
-        auto it1 = m_tasks_exec.find(ExecutionKey::create(event_type));
+    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+        auto it1 = m_tasks_exec.find(event_type);
         if (it1 == m_tasks_exec.cend()) return;
 
         auto it2 = it1->second.find(i);
@@ -258,16 +256,16 @@ public:
             m_tasks_exec.erase(it1);
     }
 
-    const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<const std::type_info *, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
+    const std::map<const std::type_info *, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
+    const std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
 protected:
     bool m_valid;
     std::set<DataDeleteListener*> m_listeners;
-    std::map<ExecutionKey,std::set<TaskInputs*> > m_inputs;
-    std::map<ExecutionKey,std::set<TaskRequirements*> > m_requirements;
-    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
+    std::map<const std::type_info *,std::set<TaskInputs*> > m_inputs;
+    std::map<const std::type_info *,std::set<TaskRequirements*> > m_requirements;
+    std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
     inline void notify_delete_to_listeners() {
         std::set<DataDeleteListener*> listeners = m_listeners;
@@ -282,17 +280,17 @@ class DataContainerAccessor {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(TaskNode * i,LocalTask* t) { add_task_on_event(typeid(EVENT),i,t); }
+    inline void add_task_on_event(TaskNode * i,LocalTask* t) { add_task_on_event(&typeid(EVENT),i,t); }
 
     template<class EVENT>
-    inline void del_task_on_event(TaskNode * i,LocalTask* t) { del_task_on_event(typeid(EVENT),i,t); }
+    inline void del_task_on_event(TaskNode * i,LocalTask* t) { del_task_on_event(&typeid(EVENT),i,t); }
 
     virtual bool hasData(BaseDataContainer * ) = 0;
 
 private:
-    virtual void add_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) = 0;
+    virtual void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & info, TaskNode * i,LocalTask* t) = 0;
+    virtual void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) = 0;
 
 };
 

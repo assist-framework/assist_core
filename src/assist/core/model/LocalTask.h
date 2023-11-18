@@ -27,24 +27,6 @@ class LocalTask;
 class BaseLink;
 class BaseDataLink;
 class DataContainerAccessor;
-
-//Small structure to trigger task on events
-struct ExecutionKey {
-    const std::type_info & type;
-
-    ExecutionKey(const std::type_info & id)
-    : type(id) {}
-
-    template<class T>
-    static inline ExecutionKey create() { return ExecutionKey(typeid(T)); }
-
-    static inline ExecutionKey create(const std::type_info & id) { return ExecutionKey(id); }
-
-    bool operator< (const ExecutionKey& lhs) const {
-        return type.hash_code() < lhs.type.hash_code();
-    }
-};
-
 class TaskInputs;
 class TaskRequirements;
 
@@ -52,13 +34,13 @@ class TaskRequirements;
 class EventListener {
 public:
 
-    virtual void addInput(ExecutionKey , TaskInputs *) = 0;
+    virtual void addInput(const std::type_info * , TaskInputs *) = 0;
 
-    virtual void addRequirement(ExecutionKey , TaskRequirements *) = 0;
+    virtual void addRequirement(const std::type_info * , TaskRequirements *) = 0;
 
-    virtual void delInput(ExecutionKey , TaskInputs *) = 0;
+    virtual void delInput(const std::type_info * , TaskInputs *) = 0;
 
-    virtual void delRequirement(ExecutionKey , TaskRequirements *) = 0;
+    virtual void delRequirement(const std::type_info * , TaskRequirements *) = 0;
 
 };
 
@@ -87,23 +69,21 @@ public:
 
     template<class EVENT>
     inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
-        auto key = ExecutionKey::create(typeid(EVENT));
-        l->addInput(key,this);
-        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+        l->addInput(&typeid(EVENT),this);
+        m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
     }
 
     template<class EVENT>
     inline void listen_stop(EventListener * l) {
-        auto key = ExecutionKey::create(typeid(EVENT));
-        l->delInput(key,this);
-        m_event_function.erase(key);
+        l->delInput(&typeid(EVENT),this);
+        m_event_function.erase(&typeid(EVENT));
     }
 
     virtual bool accept_event(TaskEvent * ev) = 0;
 
 protected:
     std::weak_ptr<LocalTask> m_task;
-    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
+    std::map<const std::type_info *, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //This requirements are tested for each new connection/deconnection
@@ -133,21 +113,19 @@ public:
 
     template<class EVENT>
     inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
-        auto key = ExecutionKey::create(typeid(EVENT));
-        l->addRequirement(key,this);
-        m_event_function[key] = *((std::function<void(TaskEvent*)> *) &f);
+        l->addRequirement(&typeid(EVENT),this);
+        m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
     }
 
     template<class EVENT>
     inline void listen_stop(EventListener * l) {
-        auto key = ExecutionKey::create(typeid(EVENT));
-        l->delRequirement(key,this);
-        m_event_function.erase(key);
+        l->delRequirement(&typeid(EVENT),this);
+        m_event_function.erase(&typeid(EVENT));
     }
 
 protected:
     std::weak_ptr<LocalTask> m_task;
-    std::map<ExecutionKey, std::function<void(TaskEvent*)> > m_event_function;
+    std::map<const std::type_info *, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //Task condition are specific conditions will be tested each time before the execution of the task

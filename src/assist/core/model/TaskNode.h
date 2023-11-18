@@ -396,10 +396,8 @@ public:
 //    }
 
     void notify_event(const TaskEvent::SPtr & ev) const {
-        auto key = ExecutionKey::create(ev->getTypeInfo());
-
         std::set<LocalTask*> tasks;
-        auto it_req = m_requirements.find(key);
+        auto it_req = m_requirements.find(ev->getTypeInfo());
         if (it_req != m_requirements.cend()) {
 //            std::cout << "ON " << core::helper::NameDecoder::decodeFullName(ev->getTypeInfo()) << " I SHOULD NOTIFY " << it_req->second.size() << " requirements " << std::endl;
             //first we notify the requirements
@@ -415,7 +413,7 @@ public:
             (*it)->updateValidity();
         }
 
-        auto it_in = m_inputs.find(key);
+        auto it_in = m_inputs.find(ev->getTypeInfo());
         if (it_in != m_inputs.cend()) {
 //            std::cout << "ON " << core::helper::NameDecoder::decodeFullName(ev->getTypeInfo()) << " I SHOULD NOTIFY " << it_in->second.size() << " inputs " << std::endl;
             for (auto it=it_in->second.cbegin();it!=it_in->second.cend();it++) {
@@ -424,7 +422,7 @@ public:
         }
 
         //search in the tasks (sorted) the ones that can be triggered on the inputs
-        auto it_task = m_tasks_exec.find(key);
+        auto it_task = m_tasks_exec.find(ev->getTypeInfo());
         if (it_task != m_tasks_exec.cend()) {
             //Warning !!! during execution of tasks
             //the following tasks may be uninstalled !
@@ -441,15 +439,15 @@ public:
         }
     }
 
-    void addRequirement(ExecutionKey key,TaskRequirements * r) override {
+    void addRequirement(const std::type_info * key,TaskRequirements * r) override {
         m_requirements[key].insert(r);
     }
 
-    void addInput(ExecutionKey key,TaskInputs * i) override {
+    void addInput(const std::type_info * key,TaskInputs * i) override {
         m_inputs[key].insert(i);
     }
 
-    void delRequirement(ExecutionKey key,TaskRequirements * r) override {
+    void delRequirement(const std::type_info * key,TaskRequirements * r) override {
         auto it = m_requirements.find(key);
         if (it == m_requirements.cend()) return;
 
@@ -457,7 +455,7 @@ public:
         if (it->second.empty()) m_requirements.erase(it);
     }
 
-    void delInput(ExecutionKey key,TaskInputs * i) override {
+    void delInput(const std::type_info * key,TaskInputs * i) override {
         auto it = m_inputs.find(key);
         if (it == m_inputs.cend()) return;
 
@@ -467,7 +465,7 @@ public:
 
     template<class EVENT>
     void add_task_on_event(TaskNode * i,LocalTask* t) {
-        auto & installed_tasks = m_tasks_exec[ExecutionKey::create(typeid(EVENT))][i];
+        auto & installed_tasks = m_tasks_exec[&typeid(EVENT)][i];
 
         //test if the tasks already exist
         for (unsigned i=0;i<installed_tasks.size();i++) {
@@ -498,7 +496,7 @@ public:
 
     template<class EVENT>
     void del_task_on_event(TaskNode * i,LocalTask* t) {
-        auto it1 = m_tasks_exec.find(ExecutionKey::create(typeid(EVENT)));
+        auto it1 = m_tasks_exec.find(&typeid(EVENT));
         if (it1 == m_tasks_exec.cend()) return;
 
         auto it2 = it1->second.find(i);
@@ -520,9 +518,9 @@ public:
             m_tasks_exec.erase(it1);
     }
 
-    const std::map<ExecutionKey, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::map<ExecutionKey, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
+    const std::map<const std::type_info *, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
+    const std::map<const std::type_info *, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
+    const std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
     inline void clearLinkFromTasks(BaseLink * l) {
         for (unsigned i=0;i<m_tasks.size();i++) {
@@ -544,9 +542,9 @@ protected:
     InternalDataContainer m_internalData;
     std::vector<LocalTask::SPtr> m_tasks;
 
-    std::map<ExecutionKey, std::set<TaskRequirements*> > m_requirements; //event linstening for input of tasks
-    std::map<ExecutionKey, std::set<TaskInputs*> > m_inputs;
-    std::map<ExecutionKey, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
+    std::map<const std::type_info *, std::set<TaskRequirements*> > m_requirements; //event linstening for input of tasks
+    std::map<const std::type_info *, std::set<TaskInputs*> > m_inputs;
+    std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
 protected:
     template<class T>

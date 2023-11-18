@@ -17,17 +17,17 @@ public:
 
     typedef std::shared_ptr<TaskEvent> SPtr;
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
+    virtual const std::type_info * getTypeInfo() const { return &typeid(*this); }
 
     template<class EVENT>
     inline EVENT * as() { return (EVENT*) this; }
 
     template<class EVENT>
-    inline bool is() { return getTypeInfo() == typeid(EVENT); }
+    inline bool is() { return *getTypeInfo() == typeid(EVENT); }
 
     template<class EVENT>
     inline bool is(std::function<void()> f) {
-        if (getTypeInfo() != typeid(EVENT)) return false;
+        if (*getTypeInfo() != typeid(EVENT)) return false;
         f();
         return true;
     }
