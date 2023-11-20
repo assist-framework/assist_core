@@ -375,8 +375,8 @@ public:
         }
     }
 
-    bool hasData(BaseDataContainer * d) override {
-        return m_connectedLinks.find(d)!=m_connectedLinks.cend();
+    bool hasData(const BaseDataContainer * d) override {
+        return m_connectedLinks.find((BaseDataContainer*) d)!=m_connectedLinks.cend();
     }
 
     void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
