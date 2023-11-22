@@ -28,6 +28,8 @@ public:
 
     static std::string fileName_NoExt(const std::string & fn);
 
+    static std::string fileName_ext(const std::string & fn);
+
     static std::string fileName(const std::string & fn);
 };
 

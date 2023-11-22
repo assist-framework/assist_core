@@ -15,6 +15,11 @@ std::string FileRepository::fileName_NoExt(const std::string & fn) {
     return path.filename().stem();
 }
 
+std::string FileRepository::fileName_ext(const std::string & fn) {
+    std::filesystem::path path(fn);
+    return path.filename().extension();
+}
+
 std::string FileRepository::fileName(const std::string & fn) {
     std::filesystem::path path(fn);
     return path.filename();

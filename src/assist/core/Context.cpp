@@ -118,7 +118,7 @@ bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsync
         if (e->Value() != std::string("RequiredPlugin")) continue;
 
         if (e->Attribute("plugin")) assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
-        else if (e->Attribute("pluginName")) assist::core::helper::PluginRepository::load_plugin(e->Attribute("plugin"));
+        else if (e->Attribute("pluginName")) assist::core::helper::PluginRepository::load_plugin(e->Attribute("pluginName"));
     }
 
     //Recursive for every context
