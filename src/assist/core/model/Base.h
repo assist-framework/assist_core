@@ -193,26 +193,48 @@ public:
     }
 
     void addRequirement(const std::type_info * key,TaskRequirements * r) override {
-        m_requirements[key].insert(r);
+        auto & requirements = m_requirements[key];
+
+        for (unsigned i=0;i<requirements.size();i++)
+            if (requirements[i] == r) return;
+
+        requirements.push_back(r);
     }
 
-    void addInput(const std::type_info * key,TaskInputs * i) override {
-        m_inputs[key].insert(i);
+    void addInput(const std::type_info * key,TaskInputs * in) override {
+        auto & input = m_inputs[key];
+
+        for (unsigned i=0;i<input.size();i++)
+            if (input[i] == in) return;
+
+        input.push_back(in);
     }
 
     void delRequirement(const std::type_info * key,TaskRequirements * r) override {
         auto it = m_requirements.find(key);
         if (it == m_requirements.cend()) return;
 
-        it->second.erase(r);
+        for (unsigned i=0;i<it->second.size();i++) {
+            if (it->second[i] == r) {
+                it->second.erase(it->second.begin()+i);
+                break;
+            }
+        }
+
         if (it->second.empty()) m_requirements.erase(it);
     }
 
-    void delInput(const std::type_info * key,TaskInputs * i) override {
+    void delInput(const std::type_info * key,TaskInputs * in) override {
         auto it = m_inputs.find(key);
         if (it == m_inputs.cend()) return;
 
-        it->second.erase(i);
+        for (unsigned i=0;i<it->second.size();i++) {
+            if (it->second[i] == in) {
+                it->second.erase(it->second.begin()+i);
+                break;
+            }
+        }
+
         if (it->second.empty()) m_inputs.erase(it);
     }
 
@@ -269,15 +291,15 @@ public:
             m_tasks_exec.erase(it1);
     }
 
-    const std::map<const std::type_info *, std::set<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::map<const std::type_info *, std::set<TaskInputs*> > & getInputsMap() { return m_inputs; }
+    const std::map<const std::type_info *, std::vector<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
+    const std::map<const std::type_info *, std::vector<TaskInputs*> > & getInputsMap() { return m_inputs; }
     const std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
 protected:
     bool m_valid;
     std::set<DataDeleteListener*> m_listeners;
-    std::map<const std::type_info *,std::set<TaskInputs*> > m_inputs;
-    std::map<const std::type_info *,std::set<TaskRequirements*> > m_requirements;
+    std::map<const std::type_info *,std::vector<TaskInputs*> > m_inputs;
+    std::map<const std::type_info *,std::vector<TaskRequirements*> > m_requirements;
     std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
     inline void notify_delete_to_listeners() {
