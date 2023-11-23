@@ -29,6 +29,7 @@ inline std::istream& operator >> ( std::istream& in, std::vector<T> & v )
 
 		if(!in.fail())
 			tempVec.push_back(tempVal);
+        else break;
 	}
 	v = tempVec;
     return in;
