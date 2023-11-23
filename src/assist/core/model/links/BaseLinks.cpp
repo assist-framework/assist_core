@@ -37,19 +37,19 @@ void BaseDataLinkIn::save_connection(core::helper::TreeElement::SPtr root) {
     }
 }
 
-void BaseDataLinkIn::load_connection(core::helper::TreeElement::SPtr connection) {
+bool BaseDataLinkIn::load_connection(core::helper::TreeElement::SPtr connection) {
     const char * _dst_type = connection->Attribute("dst_type");
     const char * _dst_id = connection->Attribute("dst_id");
     const char * _dst_pin = connection->Attribute("dst_pin");
     core::Context * ctx = Context::getRootContext();
 
     if (! _dst_id) {
-        std::cerr << "Cannot load Dst without id" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without id" << std::endl;
+        return false;
     }
     if (! _dst_type) {
-        std::cerr << "Cannot load Dst without type" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without type" << std::endl;
+        return false;
     }
     size_t dst_id;
     std::string dst_type(_dst_type);
@@ -60,8 +60,8 @@ void BaseDataLinkIn::load_connection(core::helper::TreeElement::SPtr connection)
         core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
 
         if (! data) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         if(canConnect(data->getTypeInfo())) connect(data.get());
@@ -70,38 +70,40 @@ void BaseDataLinkIn::load_connection(core::helper::TreeElement::SPtr connection)
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find inout pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find inout pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
     } else if (dst_type == "out") {
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find dst task with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find out pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find out pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
     } else {
-        std::cerr << "Input links can only be linked to data/inout/out destination type" << std::endl;
-        return;
+//        std::cerr << "Input links can only be linked to data/inout/out destination type" << std::endl;
+        return false;
     }
+
+    return true;
 }
 
 
@@ -126,19 +128,19 @@ void BaseDataLinkOut::save_connection(core::helper::TreeElement::SPtr root) {
     }
 }
 
-void BaseDataLinkOut::load_connection(core::helper::TreeElement::SPtr connection) {
+bool BaseDataLinkOut::load_connection(core::helper::TreeElement::SPtr connection) {
     const char * _dst_type = connection->Attribute("dst_type");
     const char * _dst_id = connection->Attribute("dst_id");
 //    const char * _dst_pin = connection->Attribute("dst_pin");
     core::Context * ctx = Context::getRootContext();
 
     if (! _dst_id) {
-        std::cerr << "Cannot load Dst without id" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without id" << std::endl;
+        return false;
     }
     if (! _dst_type) {
-        std::cerr << "Cannot load Dst without type" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without type" << std::endl;
+        return false;
     }
     size_t dst_id;
     std::string dst_type(_dst_type);
@@ -149,16 +151,18 @@ void BaseDataLinkOut::load_connection(core::helper::TreeElement::SPtr connection
         core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
 
         if (! data) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         if(canConnect(data->getTypeInfo())) connect(data.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << data->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << data->getName() << std::endl;
     } else {
-        std::cerr << "Output links can only be linked to data destination type" << std::endl;
-        return;
+//        std::cerr << "Output links can only be linked to data destination type" << std::endl;
+        return false;
     }
+
+    return true;
 }
 
 void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
@@ -194,19 +198,19 @@ void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
     }
 }
 
-void BaseDataLinkInOut::load_connection(core::helper::TreeElement::SPtr connection) {
+bool BaseDataLinkInOut::load_connection(core::helper::TreeElement::SPtr connection) {
     const char * _dst_type = connection->Attribute("dst_type");
     const char * _dst_id = connection->Attribute("dst_id");
     const char * _dst_pin = connection->Attribute("dst_pin");
     core::Context * ctx = Context::getRootContext();
 
     if (! _dst_id) {
-        std::cerr << "Cannot load Dst without id" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without id" << std::endl;
+        return false;
     }
     if (! _dst_type) {
-        std::cerr << "Cannot load Dst without type" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without type" << std::endl;
+        return false;
     }
     size_t dst_id;
     std::string dst_type(_dst_type);
@@ -217,24 +221,24 @@ void BaseDataLinkInOut::load_connection(core::helper::TreeElement::SPtr connecti
         core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
 
         if (! data) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         if(canConnect(data->getTypeInfo())) connect(data.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << data->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << data->getName() << std::endl;
     } else if (dst_type == "inout") {
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
@@ -243,22 +247,23 @@ void BaseDataLinkInOut::load_connection(core::helper::TreeElement::SPtr connecti
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
     } else {
-        std::cerr << "Inout links can only be linked to data/inout/out destination type" << std::endl;
-        return;
+//        std::cerr << "Inout links can only be linked to data/inout/out destination type" << std::endl;
+        return false;
     }
+    return true;
 }
 
 void BaseDataListInput::save_connection(core::helper::TreeElement::SPtr root) {
@@ -290,19 +295,19 @@ void BaseDataListInput::save_connection(core::helper::TreeElement::SPtr root) {
     }
 }
 
-void BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connection) {
+bool BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connection) {
     const char * _dst_type = connection->Attribute("dst_type");
     const char * _dst_id = connection->Attribute("dst_id");
     const char * _dst_pin = connection->Attribute("dst_pin");
     core::Context * ctx = Context::getRootContext();
 
     if (! _dst_id) {
-        std::cerr << "Cannot load Dst without id" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without id" << std::endl;
+        return false;
     }
     if (! _dst_type) {
-        std::cerr << "Cannot load Dst without type" << std::endl;
-        return;
+//        std::cerr << "Cannot load Dst without type" << std::endl;
+        return false;
     }
     size_t dst_id;
     std::string dst_type(_dst_type);
@@ -313,8 +318,8 @@ void BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connecti
         core::BaseDataNode::SPtr data = ctx->getData(dst_id).lock();
 
         if (! data) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         if(canConnect(data->getTypeInfo())) connect(data.get());
@@ -323,14 +328,14 @@ void BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connecti
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkInOut::SPtr link_dst = task_dst->getInOutputLink(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
@@ -339,22 +344,24 @@ void BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connecti
         core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
 
         if (! task_dst) {
-            std::cerr << "Cannot find data with id " << dst_id << std::endl;
-            return;
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
         }
 
         BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
-            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
-            return;
+//            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
         }
 
         if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
-        else std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
     } else {
-        std::cerr << "Signal/Lists links can only be linked to data/inout/out destination type" << std::endl;
-        return;
+//        std::cerr << "Signal/Lists links can only be linked to data/inout/out destination type" << std::endl;
+        return false;
     }
+
+    return true;
 }
 
 

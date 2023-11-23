@@ -572,7 +572,7 @@ public:
 
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
 
-    virtual void load_connection(core::helper::TreeElement::SPtr node) = 0;
+    virtual bool load_connection(core::helper::TreeElement::SPtr node) = 0;
 
     virtual void save_connection(core::helper::TreeElement::SPtr node) = 0;
 

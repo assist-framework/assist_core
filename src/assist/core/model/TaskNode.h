@@ -533,7 +533,7 @@ public:
 
     virtual void save_object(core::helper::TreeElement::SPtr node) override;
 
-    virtual void load_connection(core::helper::TreeElement::SPtr connection) override;
+    virtual bool load_connection(core::helper::TreeElement::SPtr connection) override;
 
     virtual void save_connection(core::helper::TreeElement::SPtr root) override;
 

@@ -122,7 +122,7 @@ public:
         node->insertEndChild(value);
     }
 
-    void load_connection(core::helper::TreeElement::SPtr ) override {}
+    bool load_connection(core::helper::TreeElement::SPtr ) override { return false; }
 
     void save_connection(core::helper::TreeElement::SPtr ) override {}
 

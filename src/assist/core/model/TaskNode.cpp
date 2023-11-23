@@ -90,11 +90,11 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
     node->insertEndChild(component);
 }
 
-void TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
+bool TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
 
     if (! connection->Attribute("src_pin")) {
-        std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
-        return;
+//        std::cerr << "Connection Src with type 'in' needs 'pin' attribute" << std::endl;
+        return false;
     }
 
     std::string _src_type;
@@ -103,49 +103,41 @@ void TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
 
     if (_src_type == std::string("in")) {
         if (auto d = getInputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         }
     } else if (_src_type == std::string("out")) {
         if (auto d = getOutputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         }
     } else if (_src_type == std::string("inout")) {
         if (auto d = getInOutputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         }
     } else if (_src_type == std::string("signal")) {
         if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
             d->load_connection(connection);
-            return;
+            return true;
         }
     } else if (_src_type == std::string("list")) {
         if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         }
     } else { // test all types
         if (auto d = getInputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         } else if (auto d = getOutputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         } else if (auto d = getInOutputLink(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         } else if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         } else if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return;
+            return d->load_connection(connection);
         }
     }
 
-    std::cerr << "Connection Src cannot find pin " << connection->Attribute("src_pin") << " in task " << getName() << std::endl;
+    return false;
+//    std::cerr << "Connection Src cannot find pin " << connection->Attribute("src_pin") << " in task " << getName() << std::endl;
 }
 
 void TaskNode::save_connection(core::helper::TreeElement::SPtr root) {

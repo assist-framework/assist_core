@@ -321,16 +321,17 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
 
 }
 
-void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context *ctx) {
-    //Second pass (links creation)
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
+void createLinks_internal_recursive(std::set<helper::TreeElement::SPtr> & connections_to_process, Context *ctx) {
+    std::set<helper::TreeElement::SPtr> process_later;
+    bool redo_connections = false;
 
-        if (std::string(e->Value()) != std::string("Connection")) continue;
+    //Second pass (links creation)
+    for (auto it=connections_to_process.cbegin();it!=connections_to_process.cend();it++) {
+        helper::TreeElement::SPtr e = *it;
 
         const char * _src_id = e->Attribute("src_id");
         if (! _src_id) {
-            std::cerr << "Cannot load Connection without src_id" << std::endl;
+            process_later.insert(e);
             continue;
         }
 
@@ -340,12 +341,42 @@ void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context 
 
         core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
         if (! task) {
-            std::cerr << "Cannot find task with id " << src_id << std::endl;
+            process_later.insert(e);
             continue;
         }
 
-        task->load_connection(e);
+        if (task->load_connection(e)) redo_connections = true;
+        else process_later.insert(e);
     }
+
+    if (redo_connections) {
+        if (!process_later.empty()) {
+            //redo connection since previous connections may have initiated tasks and potentially created tasks
+            //we try to create connections until there are no new connections activated
+//            std::cout << "REDO CONNECTSIONS " << std::endl;
+            createLinks_internal_recursive(process_later,ctx);
+        }
+    } else {
+        for (auto it = process_later.cbegin();it!=process_later.cend();it++) {
+
+            std::cerr << "Cannot create connection with params : " << std::endl;
+            for (auto itc = (*it)->attributes().cbegin();itc!=(*it)->attributes().cend();itc++) {
+                std::cerr << "-" << itc->first << "=" << itc->second << std::endl;
+            }
+        }
+    }
+}
+
+void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement, Context *ctx) {
+    std::set<helper::TreeElement::SPtr> connections;
+
+    //Second pass (links creation)
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        if (std::string((*it)->Value()) == std::string("Connection"))
+            connections.insert(*it);
+    }
+
+    createLinks_internal_recursive(connections,ctx);
 }
 
 void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement, Context *ctx)
