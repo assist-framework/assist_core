@@ -28,7 +28,6 @@ public:
 
     Signal(const BaseLink::InitLink & init)
     : BaseDataListInput(init)
-    , m_last_data_change(NULL)
     , m_internalData(this) {
         init.m_owner->registerSignal(this);
     }
@@ -37,68 +36,64 @@ public:
         if (m_owner)
             m_owner->unregisterSignal(this);
 
-        std::set<BaseDataContainer*> connected = m_connectedLinks;
+        std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
             disconnect(*it);
         }
     }
 
-    virtual const std::set<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
+    virtual const std::vector<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
 
     bool isConnected(BaseDataContainer * l) {
-		return (m_connectedLinks.find(l)!=m_connectedLinks.end());
+        return hasData(l);
     }
 
-    bool hasData(const BaseDataContainer * d) override {
-        return m_connectedLinks.find((BaseDataContainer*) d)!=m_connectedLinks.cend();
+    bool hasData(const BaseDataContainer * l) override {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) return true;
+        }
+
+        return false;
     }
 
     void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
-        if (m_last_data_change)
-            m_last_data_change->add_task_on_event(info,i,t);
-        else {
-            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-                (*it)->add_task_on_event(info,i,t);
-            }
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->add_task_on_event(info,i,t);
         }
     }
 
     void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
-        if (m_last_data_change)
-            m_last_data_change->del_task_on_event(info,i,t);
-        else {
-            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-                (*it)->del_task_on_event(info,i,t);
-            }
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->del_task_on_event(info,i,t);
         }
     }
 
     void connect(BaseDataContainer * l) override {
         if (l==NULL) return;
-        if (! canConnect(l->getTypeInfo())) return;
+        if(!canConnect(l->getTypeInfo())) return;
+        if (isConnected(l)) return;
 
         l->addListner(this);
-		m_connectedLinks.insert(l);
-        m_last_data_change = l;
+        m_connectedLinks.push_back(l);
+
         if (m_owner) m_owner->notify_connection(this);
     }
 
     void disconnect(BaseDataContainer * l) {
-		if(!l) return;
-		if(!isConnected(l)) return;
+        if(!l) return;
 
-        l->delListner(this);
-        m_last_data_change = l;
-        if (m_owner) m_owner->notify_disconnection(this);
-		m_connectedLinks.erase(l);
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) {
+                l->delListner(this);
+                m_connectedLinks.erase(m_connectedLinks.begin()+i);
+                if (m_owner) m_owner->notify_disconnection(this);
+                break;
+            }
+        }
     }
 
     bool canConnect(const std::type_info & ) override {
         return true;
-    }
-
-    BaseDataContainer * getLastDataChange() {
-        return m_last_data_change;
     }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
@@ -107,9 +102,16 @@ public:
 
     virtual const char * getType() { return "signal"; }
 
+    unsigned size() { return m_connectedLinks.size(); }
+
+    const BaseDataContainer * getValue(unsigned id) {
+        return m_connectedLinks[id];
+    }
+
 protected:
-    BaseDataContainer * m_last_data_change;
-    std::set<BaseDataContainer*> m_connectedLinks;
+    std::vector<BaseDataContainer*> m_connectedLinks;
+    std::vector<unsigned> m_castId;
+
     InternalDataContainer m_internalData;
 };
 

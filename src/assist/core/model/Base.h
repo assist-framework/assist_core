@@ -134,6 +134,18 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
+    void invalidate() {
+        bool last_valid = m_valid;
+        m_valid = false;
+        if (last_valid) notify_event(TaskEvent_DataInvalidation::create(this));
+    }
+
+    void validate() {
+        bool last_valid = m_valid;
+        m_valid = true;
+        if(!last_valid) notify_event(TaskEvent_DataValidation::create(this));
+    }
+
     inline void addListner(DataDeleteListener * l) { m_listeners.insert(l); }
 
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
@@ -484,13 +496,16 @@ public:
     virtual void endEdit() {
         m_modifications++;
 
-        bool last_valid = m_valid;
-        m_valid = DataEvent_Validity(this) << m_value;
+        if (DataEvent_Validity(this) << m_value) validate();
+        else invalidate();
 
-        if (last_valid && !m_valid)
-            notify_event(TaskEvent_DataInvalidation::create(this));
-        else if(!last_valid && m_valid)
-            notify_event(TaskEvent_DataValidation::create(this));
+//        bool last_valid = m_valid;
+//        m_valid = DataEvent_Validity(this) << m_value;
+
+//        if (last_valid && !m_valid)
+//            notify_event(TaskEvent_DataInvalidation::create(this));
+//        else if(!last_valid && m_valid)
+//            notify_event(TaskEvent_DataValidation::create(this));
 
         notify_event(TaskEvent_Modification::create(this));
     }

@@ -196,7 +196,7 @@ public:
 
     virtual ~BaseDataListInput() {}
 
-    virtual const std::set<BaseDataContainer*> & getLinked() const = 0;
+    virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
 
     virtual void disconnect(BaseDataContainer * l) = 0;
 

@@ -359,7 +359,6 @@ public:
 
     DataListInput(const BaseLink::InitLink & init)
     : BaseDataListInput(init)
-    , m_last_data_change(NULL)
     , m_internalData(this)
     , m_caster(helper::CanCast::create(typeid(T))) {
         init.m_owner->registerListInput(this);
@@ -369,113 +368,90 @@ public:
         if (m_owner)
             m_owner->unregisterListInput(this);
 
-        std::set<BaseDataContainer*> connected = m_connectedLinks;
+        std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
             disconnect(*it);
         }
     }
 
-    bool hasData(const BaseDataContainer * d) override {
-        return m_connectedLinks.find((BaseDataContainer*) d)!=m_connectedLinks.cend();
+    bool isConnected(BaseDataContainer * l) override {
+        return hasData(l);
+    }
+
+    bool hasData(const BaseDataContainer * l) override {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) return true;
+        }
+
+        return false;
     }
 
     void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
-        if (m_last_data_change)
-            m_last_data_change->add_task_on_event(info,i,t);
-        else {
-            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-                (*it)->add_task_on_event(info,i,t);
-            }
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->add_task_on_event(info,i,t);
         }
     }
 
     void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
-        if (m_last_data_change)
-            m_last_data_change->del_task_on_event(info,i,t);
-        else {
-            for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-                (*it)->del_task_on_event(info,i,t);
-            }
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->del_task_on_event(info,i,t);
         }
     }
 
-//    const std::string & getName() const override { return m_name; }
+    const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
 
-    const std::set<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
-
-    bool isConnected(BaseDataContainer * l) override {
-        return (m_connectedLinks.find(l)!=m_connectedLinks.end());
-    }
 
     void connect(BaseDataContainer * l) override {
         if (l==NULL) return;
         if(!canConnect(l->getTypeInfo())) return;
+        if (isConnected(l)) return;
+
+
+        T * value=NULL;
+        m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+        unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
 
         l->addListner(this);
-        m_last_data_change = l;
-        m_connectedLinks.insert(l);
+        m_connectedLinks.push_back(l);
+        m_castOffset.push_back(cast_offset);
+
         if (m_owner) m_owner->notify_connection(this);
     }
 
     void disconnect(BaseDataContainer * l) override {
         if(!l) return;
 
-        l->delListner(this);
-        m_last_data_change = l;
-        m_connectedLinks.erase(l);
-        if (m_owner) m_owner->notify_disconnection(this);
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) {
+                l->delListner(this);
+
+                m_connectedLinks.erase(m_connectedLinks.begin()+i);
+                m_castOffset.erase(m_castOffset.begin()+i);
+
+                if (m_owner) m_owner->notify_disconnection(this);
+                break;
+            }
+        }
     }
-
-//    void notify_data(TaskEvent::UPtr& ev) override {
-//        if (ev->dynamicType() == TaskEvent_Modification::staticType())
-//            m_last_data_change = ((TaskEvent_Modification*) ev.get())->getData();
-//        else
-//            m_last_data_change = NULL;
-
-//        notify_event(ev);
-//    }
 
     bool canConnect(const std::type_info & l) override {
         return m_caster->canCast(l);
     }
 
-    BaseDataContainer * getLastDataChange() {
-        return m_last_data_change;
-    }
-
-    const T & getLastValueChange() {
-        return (*reinterpret_cast<const T*>(m_last_data_change->getValueVoid()));
-    }
-
-
     inline InternalDataContainer & internalData() { return m_internalData; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    class ConstListIterator {
-    public:
-        inline ConstListIterator(const std::set<BaseDataContainer*>::const_iterator & it) : m_iterator(it) {}
+    unsigned size() { return m_connectedLinks.size(); }
 
-        inline bool operator!=(const ConstListIterator & it) const { return m_iterator!=it.m_iterator; }
-
-        inline const T & operator*() const {
-            return (*reinterpret_cast<const T*>((*m_iterator)->getValueVoid()));
-        }
-
-        inline void operator++(int) { m_iterator++; }
-    private:
-        std::set<BaseDataContainer*>::const_iterator m_iterator;
-    };
-
-    ConstListIterator cbegin() const { return ConstListIterator(m_connectedLinks.cbegin()); }
-
-    ConstListIterator cend() const { return ConstListIterator(m_connectedLinks.cend()); }
-
-    unsigned sizeConnected() { return m_connectedLinks.size(); }
+    const T & getValue(unsigned id) {
+        return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+    }
 
 protected:
-    BaseDataContainer * m_last_data_change;
-    std::set<BaseDataContainer*> m_connectedLinks;
+    std::vector<BaseDataContainer*> m_connectedLinks;
+    std::vector<unsigned> m_castOffset;
+
     InternalDataContainer m_internalData;
     helper::CanCast::UPtr m_caster;
 };
