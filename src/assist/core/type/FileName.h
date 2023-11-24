@@ -10,6 +10,8 @@ public:
     friend std::istream& operator >> ( std::istream& in, Filename & d) {
         std::string read;
         in >> read;
+        if (read.empty()) return in;
+
         std::string full_path = helper::FileRepository::getFullPath(read);
         if (full_path.empty()) std::cerr << "File not found : " << read << std::endl;
         d.m_path = full_path;
