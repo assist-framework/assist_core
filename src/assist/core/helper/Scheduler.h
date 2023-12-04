@@ -21,9 +21,13 @@ public:
 
     static bool isRunning();
 
+    static void step();
+
     static void start();
 
     static void stop();
+
+    static void cleanup();
 
     static Scheduler::SchedulingData & addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
 

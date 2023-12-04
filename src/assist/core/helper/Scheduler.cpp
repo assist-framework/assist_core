@@ -56,73 +56,68 @@ unsigned Scheduler::getFPS() {
     return s_scheduler_fps;
 }
 
-void Scheduler::start() {
-    if (s_running) {
-        std::cerr << "Error the sceduler is already running" << std::endl;
-        return;
+void Scheduler::step() {
+    s_scheduler_count++;
+
+    AdvancedTimer::Time_t current = AdvancedTimer::getTime();
+    if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count() > 1000000) {
+        s_scheduler_timer = current;
+        s_scheduler_fps = s_scheduler_count;
+        s_scheduler_count = 0;
     }
-
-    s_running = 1;
-
-    for (auto it=s_callbacks.begin();it!=s_callbacks.end();it++) {
-        it->second.m_update_timer = std::chrono::high_resolution_clock::now();
-    }
-
-    while (s_running) {
-        s_scheduler_count++;
-
-        AdvancedTimer::Time_t current = AdvancedTimer::getTime();
-        if (std::chrono::duration_cast<std::chrono::microseconds>(current - s_scheduler_timer).count() > 1000000) {
-            s_scheduler_timer = current;
-            s_scheduler_fps = s_scheduler_count;
-            s_scheduler_count = 0;
-        }
 
 //        AdvancedTimer::updateStep();
 
-        for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
-            if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
+    for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
+        if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
 //                helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
-                it->second.m_function();
+            it->second.m_function();
 //                helper::AdvancedTimer::stepEnd(it->second.m_name.c_str());
-            } else {
-                auto now = std::chrono::high_resolution_clock::now();
-                auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
+        } else {
+            auto now = std::chrono::high_resolution_clock::now();
+            auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
 
-                if (diff > it->second.m_desiredEllapsedTime) {
-                    it->second.m_ellapsed = diff;
-                    helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
-                    it->second.m_function();
-                    helper::AdvancedTimer::stepEnd(it->second.m_name.c_str());
-                    it->second.m_update_timer = now;
-                }
-            }            
-        }
-
-        if (m_functions_async[m_functions_async_id].size()) {
-            unsigned old_id = m_functions_async_id;
-            m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
-
-            for (unsigned i=0;i<m_functions_async[old_id].size();i++)
-                m_functions_async[old_id][i]();
-
-            m_functions_async[old_id].clear();
-        }
-
-        if (s_remove_callback.size()) {
-            for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++) {
-                s_callbacks.erase(*it);
+            if (diff > it->second.m_desiredEllapsedTime) {
+                it->second.m_ellapsed = diff;
+                helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+                it->second.m_function();
+                helper::AdvancedTimer::stepEnd(it->second.m_name.c_str());
+                it->second.m_update_timer = now;
             }
-            s_remove_callback.clear();
         }
     }
 
+    if (m_functions_async[m_functions_async_id].size()) {
+        unsigned old_id = m_functions_async_id;
+        m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
+
+        for (unsigned i=0;i<m_functions_async[old_id].size();i++)
+            m_functions_async[old_id][i]();
+
+        m_functions_async[old_id].clear();
+    }
+
+    if (s_remove_callback.size()) {
+        for (auto it=s_remove_callback.cbegin();it!=s_remove_callback.cend();it++) {
+            s_callbacks.erase(*it);
+        }
+        s_remove_callback.clear();
+    }
+}
+
+void Scheduler::start() {
+    if (s_running) return;
+
+    s_running = 1;
+
+    while (s_running) step();
+
+    cleanup();
+}
+
+void Scheduler::cleanup() {
     for (auto it=s_cleanup.begin();it!=s_cleanup.end();it++)
         it->second();
-
-//    core::Context::getRootContext()->clear();
-
-//    exit(0);
 }
 
 void Scheduler::executeLater(SchedulingFunction f) {

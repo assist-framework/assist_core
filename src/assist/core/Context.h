@@ -163,8 +163,8 @@ public:
         return typeid(Context);
     }
 
-    inline bool loadXML(const std::string & fn, bool initAsynch = false) {
-        return loadXML(fn,this,initAsynch);
+    inline bool loadXML(const std::string & fn/*, bool initAsynch = false*/) {
+        return loadXML(fn,this/*,initAsynch*/);
     }
 
     inline bool loadView(const std::string & fn) {
@@ -192,7 +192,7 @@ private:
 
 private:
 
-    static bool loadXML(const std::string & fn, Context *ctx, bool initAsynch = false);
+    static bool loadXML(const std::string & fn, Context *ctx/*, bool initAsynch = false*/);
 
     static bool loadView(const std::string & fn, Context* ctx);
 

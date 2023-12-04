@@ -96,7 +96,7 @@ void initContext(Context * ctx)
     }
 }
 
-bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsynch )
+bool Context::loadXML(const std::string & filename,Context * ctx/*, bool initAsynch*/ )
 {
     helper::TreeElement::SPtr rootElement;
 
@@ -131,18 +131,18 @@ bool Context::loadXML(const std::string & filename,Context * ctx, bool initAsync
     initializeDataFromXML(rootElement,ctx);
 
 
-    if(initAsynch)
-    {    //may need to be init asynch to avoid segfault for openGL components coming from sofa
-        assist::core::helper::Scheduler::executeLater(
-        [ctx]()
-        {
-            initContext(ctx);
-        });
-    }
-    else
-    {
+//    if(initAsynch)
+//    {    //may need to be init asynch to avoid segfault for openGL components coming from sofa
+//        assist::core::helper::Scheduler::executeLater(
+//        [ctx]()
+//        {
+//            initContext(ctx);
+//        });
+//    }
+//    else
+//    {
         initContext(ctx);
-    }
+//    }
     return true;
 }
 
