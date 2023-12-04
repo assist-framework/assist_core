@@ -21,7 +21,8 @@ public:
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
-    , m_internalData(this) {
+    , m_internalData(this)
+    , m_loaded(NULL) {
         DataEvent_Create(this) << this->m_value;
     }
 
@@ -79,47 +80,52 @@ public:
             component->setAttribute(d->getName(), d->getValueString());
         }
 
-        if(saveValue()) save_value(component);
+        save_value(component);
 
         node->insertEndChild(component);
     }
 
     void load_value(helper::TreeElement::SPtr e) {
-        if (e->childs().size() == 0) return;
+        m_loaded = e;
 
-        if (e->childs().size() > 1) {
-            std::cerr << "Error loading of DataNode can only have one child " << std::endl;
-            return;
+        if (e->Attribute("value")) {
+            std::stringstream ss(e->Attribute("value"));
+            ss >> this->beginEdit();
+            endEdit();
+        } if (e->childs().size() == 1) {
+            if (e->childs()[0]->Value() != "Value") {
+                std::cerr << "Error loading of DataNode can only have one child named Value " << std::endl;
+                return;
+            }
+            if (e->childs()[0]->Attribute("value") == NULL) {
+                std::cerr << "Error loading of Value of DataNode needs one attribute named value " << std::endl;
+                return;
+            }
+
+            std::stringstream ss(e->childs()[0]->Attribute("value"));
+            ss >> this->beginEdit();
+            endEdit();
         }
-
-        if (e->childs()[0]->Value() != "Value") {
-            std::cerr << "Error loading of DataNode can only have one child named Value " << std::endl;
-            return;
-        }
-
-        if (e->childs()[0]->attributes().size() != 1) {
-            std::cerr << "Error loading of Value of DataNode needs only one attribute " << std::endl;
-            return;
-        }
-
-        if (e->childs()[0]->Attribute("value") == NULL) {
-            std::cerr << "Error loading of Value of DataNode needs one attribute named value " << std::endl;
-            return;
-        }
-
-        std::stringstream ss(e->childs()[0]->Attribute("value"));
-        ss >> this->beginEdit();
-        endEdit();
     }
 
     void save_value(helper::TreeElement::SPtr node) {
-        helper::TreeElement::SPtr value = helper::TreeElement::create("Value");
-//            component->setAttribute("value",getValueString());
-        std::ostringstream ss;
-        ss << this->m_value;
-        value->setAttribute("value",ss.str());
+        if (saveValue()) {
+            std::ostringstream ss;
+            ss << this->m_value;
+            node->setAttribute("value",ss.str());
+        } else {
+            if (m_loaded==NULL) return;
 
-        node->insertEndChild(value);
+            if (m_loaded->Attribute("value")) {
+                node->setAttribute("value",m_loaded->Attribute("value"));
+            } else {
+                if (m_loaded->childs().size() == 1 &&
+                    m_loaded->childs()[0]->Value() == "Value" &&
+                    m_loaded->childs()[0]->Attribute("value") != NULL) {
+                    node->setAttribute("value",m_loaded->childs()[0]->Attribute("value"));
+                }
+            }
+        }
     }
 
     bool load_connection(core::helper::TreeElement::SPtr ) override { return false; }
@@ -132,6 +138,7 @@ public:
 
 private:
     InternalDataContainer m_internalData;
+    helper::TreeElement::SPtr m_loaded;
 
     template<class P>
     inline std::weak_ptr<P> getObjectFromName(std::string name,const std::set<std::shared_ptr<P> > & ctx) {
