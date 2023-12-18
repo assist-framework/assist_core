@@ -56,27 +56,27 @@ public:
     virtual ~InternalDataContainer();
 
     template<class CLASS>
-    inline CLASS * get(size_t hash) {
+    inline std::weak_ptr<CLASS> get(size_t hash) {
         auto it = m_internalData.find(hash);
-        if (it==m_internalData.cend()) return NULL;
-        return reinterpret_cast<CLASS*>(it->second.get());
+        if (it==m_internalData.cend()) return std::weak_ptr<CLASS>();
+        return std::dynamic_pointer_cast<CLASS>(it->second);
     }
 
     template<class KEY,class CLASS = KEY>
-    inline CLASS * get() {
+    inline std::weak_ptr<CLASS> get() {
         size_t hash = typeid(KEY).hash_code();
         return get<CLASS>(hash);
     }
 
 
-    inline void set(InternalData * ptr, size_t hash) {
+    inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
         ptr->initName();
-        m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
-        initFromXML(ptr);
+        m_internalData[hash] = ptr;
+        initFromXML(ptr.get());
     }
 
     template<class T>
-    inline void set(InternalData * ptr) {
+    inline void set(std::shared_ptr<InternalData> ptr) {
         size_t hash = typeid (T).hash_code();
         set(ptr,hash);
     }
@@ -92,19 +92,19 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
-    inline CLASS * get_or_create(ARGS... args) {
+    inline std::weak_ptr<CLASS> get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) {
-            CLASS * ptr = new CLASS(args...);
+            std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
             ptr->initName();
-            m_internalData[hash] = std::shared_ptr<InternalData>(ptr);
+            m_internalData[hash] = ptr;
 
-            initFromXML(ptr);
+            initFromXML(ptr.get());
             return ptr;
         }
-        return dynamic_cast<CLASS*>(it->second.get());
+        return std::dynamic_pointer_cast<CLASS>(it->second);
     }
 
     template<class CLASS>
