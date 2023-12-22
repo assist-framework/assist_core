@@ -15,16 +15,9 @@ assist::core::Context * Context::getRootContext() {
 }
 
 void Context::delObject(BaseNode * obj) {
-    for (auto it=m_data.cbegin();it!=m_data.cend();it++) {
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
         if ((*it).get() == obj) {
-            delData(*it);
-            return;
-        }
-    }
-
-    for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++) {
-        if ((*it).get() == obj) {
-            delTask(*it);
+            delNode(*it);
             return;
         }
     }
@@ -36,46 +29,22 @@ void Context::delObject(BaseNode::SPtr obj) {
 }
 
 void Context::clear() {
-    while (m_data.size()) {
-        m_data.erase(m_data.begin());
-    }
-    while (m_tasks.size()) {
-        m_tasks.erase(m_tasks.begin());
-    }
+    while (m_nodes.size())
+        delNode(*(m_nodes.begin()));
 }
 
-BaseNode::WPtr Context::getObject(std::string name)
-{
-	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
-	{
-		if ((*it)->getName() == name)
-		{
-			return (*it);
-		}
-	}
-	for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++)
-	{
-		if ((*it)->getName() == name)
-		{
+BaseNode::WPtr Context::getObject(std::string name) {
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+        if ((*it)->getName() == name) {
 			return (*it);
 		}
 	}
     return BaseNode::WPtr();
 }
 
-BaseNode::WPtr Context::getObject(size_t id)
-{
-	for (auto it=m_data.cbegin();it!=m_data.cend();it++)
-	{
-		if ((*it)->getId() == id)
-		{
-			return (*it);
-		}
-	}
-	for (auto it=m_tasks.cbegin();it!=m_tasks.cend();it++)
-	{
-		if ((*it)->getId() == id)
-		{
+BaseNode::WPtr Context::getObject(size_t id) {
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+        if ((*it)->getId() == id) {
 			return (*it);
 		}
 	}
