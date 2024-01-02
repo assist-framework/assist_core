@@ -42,6 +42,8 @@ public:
 
     bool saveValue() override { return d_saveValue.getValue(); }
 
+    void setSaveValue(bool b) override { d_saveValue.setValue(b); }
+
     BaseParameter::WPtr getParam(const std::string & name) override {
         return getObjectFromName(name,m_setParams);
     }
