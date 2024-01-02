@@ -339,6 +339,12 @@ public:
     typedef std::shared_ptr<BaseParameter> SPtr;
     typedef std::weak_ptr<BaseParameter> WPtr;
 
+    typedef enum {
+        EXPORT_IN = 1<<1,
+        EXPORT_OUT = 1<<2,
+        SAVE = 1<<3,
+    } FlagParam;
+
     class BaseInitParams {
     public:
         const std::string m_name;
@@ -354,7 +360,8 @@ public:
     BaseParameter(const BaseInitParams & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(NULL) {
+    , m_owner(NULL)
+    , m_flag(SAVE) {
         setOwner(init.m_owner);
     }
 
@@ -368,10 +375,17 @@ public:
 
 //    inline BaseDataContainer * getData() override { return this; }
 
+    inline void addFlag(FlagParam f) { m_flag |= f; }
+
+    inline void delFlag(FlagParam f) { m_flag &= ~f; }
+
+    inline bool hasFlag(FlagParam f) { return m_flag & f; }
+
 private:
     std::string m_name;
     std::string m_help;
     ParametricContainer * m_owner;
+    int m_flag;
 };
 
 
