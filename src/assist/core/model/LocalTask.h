@@ -30,19 +30,116 @@ class DataContainerAccessor;
 class TaskInputs;
 class TaskRequirements;
 
-
-class EventListener {
+class BaseSignalOut {
 public:
 
-    virtual void addInput(const std::type_info * , TaskInputs *) = 0;
+    void addInput(const std::type_info * event_type,TaskInputs * in) {
+        if (! acceptEventType(event_type)) return;
 
-    virtual void addRequirement(const std::type_info * , TaskRequirements *) = 0;
+        for (unsigned i=0;i<m_inputs.size();i++)
+            if (m_inputs[i] == in) return;
 
-    virtual void delInput(const std::type_info * , TaskInputs *) = 0;
+        m_inputs.push_back(in);
+    }
 
-    virtual void delRequirement(const std::type_info * , TaskRequirements *) = 0;
+    void delRequirement(const std::type_info * event_type,TaskRequirements * r) {
+        if (! acceptEventType(event_type)) return;
 
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            if (m_requirements[i] == r) {
+                m_requirements.erase(m_requirements.begin()+i);
+                break;
+            }
+        }
+    }
+
+    void delInput(const std::type_info * event_type,TaskInputs * in) {
+        if (! acceptEventType(event_type)) return;
+
+        for (unsigned i=0;i<m_inputs.size();i++) {
+            if (m_inputs[i] == in) {
+                m_inputs.erase(m_inputs.begin()+i);
+                break;
+            }
+        }
+    }
+
+    void addRequirement(const std::type_info * event_type,TaskRequirements * r) {
+        if (! acceptEventType(event_type)) return;
+
+        for (unsigned i=0;i<m_requirements.size();i++)
+            if (m_requirements[i] == r) return;
+
+        m_requirements.push_back(r);
+    }
+
+    void add_task_on_event(const std::type_info * event_type, TaskNode * node,LocalTask* t);
+
+    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t);
+
+    virtual bool acceptEventType(const std::type_info * event_type) = 0;
+
+    const std::vector<TaskRequirements*> & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
+    const std::vector<TaskInputs*> & getInputsMap() { return m_inputs; }
+    const std::map<TaskNode*, std::vector<LocalTask*> > & getExecMap() { return m_tasks_exec; }
+
+    virtual std::string getName() = 0;
+
+protected:
+    std::vector<TaskInputs*> m_inputs;
+    std::vector<TaskRequirements*> m_requirements;
+    std::map<TaskNode*, std::vector<LocalTask*> > m_tasks_exec;
 };
+
+class SignalHandler {
+public:
+
+    void addSignal(BaseSignalOut * s) { m_signals.insert(s); }
+
+    void delSignal(BaseSignalOut * s) { m_signals.erase(s); }
+
+    void add_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->add_task_on_event(event_type,i,t);
+        }
+    }
+
+    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->del_task_on_event(event_type,i,t);
+        }
+    }
+
+    void addInput(const std::type_info * event_type, TaskInputs * i)  {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->addInput(event_type,i);
+        }
+    }
+
+    void addRequirement(const std::type_info * event_type, TaskRequirements * r)  {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->addRequirement(event_type,r);
+        }
+    }
+
+    void delInput(const std::type_info * event_type, TaskInputs * i)  {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->delInput(event_type,i);
+        }
+    }
+
+    void delRequirement(const std::type_info * event_type, TaskRequirements * r)  {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->delRequirement(event_type,r);
+        }
+    }
+
+    const std::set<BaseSignalOut*> & getSignals() { return m_signals; }
+
+protected:
+    std::set<BaseSignalOut*> m_signals;
+};
+
 
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
@@ -68,13 +165,13 @@ public:
     }
 
     template<class EVENT>
-    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+    inline void listen_start(SignalHandler * l, std::function<void(EVENT*)> f) {
         l->addInput(&typeid(EVENT),this);
         m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
     }
 
     template<class EVENT>
-    inline void listen_stop(EventListener * l) {
+    inline void listen_stop(SignalHandler * l) {
         l->delInput(&typeid(EVENT),this);
         m_event_function.erase(&typeid(EVENT));
     }
@@ -112,13 +209,13 @@ public:
     }
 
     template<class EVENT>
-    inline void listen_start(EventListener * l, std::function<void(EVENT*)> f) {
+    inline void listen_start(SignalHandler * l, std::function<void(EVENT*)> f) {
         l->addRequirement(&typeid(EVENT),this);
         m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
     }
 
     template<class EVENT>
-    inline void listen_stop(EventListener * l) {
+    inline void listen_stop(SignalHandler * l) {
         l->delRequirement(&typeid(EVENT),this);
         m_event_function.erase(&typeid(EVENT));
     }
@@ -163,21 +260,6 @@ public:
             m_task->updateValidity();
         }
 
-//        template<class P,class... ARGS>
-//        TaskConstructor & addRequirements(ARGS... args){
-//            return addRequirements(std::shared_ptr<TaskRequirements>(new P(args...)));
-//        }
-
-//        template<class P>
-//        TaskConstructor & addRequirements(){
-//            return addRequirements(std::shared_ptr<TaskRequirements>(new P()));
-//        }
-
-//        template<class P>
-//        TaskConstructor & addRequirements(const std::list<BaseLink*> & list){
-//            return addRequirements(std::shared_ptr<TaskRequirements>(new P(list)));
-//        }
-
         TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr){
             sptr->m_task = m_task;
             sptr->install();
@@ -185,41 +267,11 @@ public:
             return *this;
         }
 
-//        template<class P,class... ARGS>
-//        TaskConstructor & addCondition(ARGS... args){
-//            return addCondition(std::shared_ptr<TaskCondition>(new P(args...)));
-//        }
-
-//        template<class P>
-//        TaskConstructor & addCondition(){
-//            return addCondition(std::shared_ptr<TaskCondition>(new P()));
-//        }
-
-//        template<class P>
-//        TaskConstructor addCondition(const std::list<BaseLink*> & list){
-//            return addCondition(std::shared_ptr<TaskCondition>(new P(list)));
-//        }
-
         TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
             sptr->m_task = m_task;
             m_task->m_conditions.push_back(sptr);
             return *this;
         }
-
-//        template<class P>
-//        TaskConstructor & addInputs(){
-//            return addInputs(std::shared_ptr<TaskInputs>(new P()));
-//        }
-
-//        template<class P,class... ARGS>
-//        TaskConstructor & addInputs(ARGS... args){
-//            return addInputs(std::shared_ptr<TaskInputs>(new P(args...)));
-//        }
-
-//        template<class P>
-//        TaskConstructor & addInputs(const std::list<DataContainerAccessor*> & list){
-//            return addInputs(std::shared_ptr<TaskInputs>(new P(list)));
-//        }
 
         TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
             sptr->m_task = m_task;
@@ -269,28 +321,6 @@ public:
         return true;
     }
 
-//    inline void checkRequirements(const TaskEvent::SPtr & ev) {
-//        //notify all the requirement of the current event
-//        for (unsigned i=0;i<m_requirements.size();i++) {
-//            //First try to see if the requirement listen for this event
-//            auto it = m_requirements[i]->m_event_function.find(ev->getTypeInfo());
-//            if (it != m_requirements[i]->m_event_function.cend())
-//                it->second(ev.get());
-//        }
-
-//        updateValidity();
-//    }
-
-//    inline void notifyInput(const TaskEvent::SPtr & ev) {
-        //notify all the input of the current event
-//        for (unsigned i=0;i<m_requirements.size();i++) {
-//            m_requirements[i]->notifyEvent(ev);
-//        }
-
-//        updateValidity();
-//    }
-
-
     inline void updateValidity() {
         bool prev_valid = isValid();
 
@@ -298,9 +328,9 @@ public:
 
         if (!prev_valid && isValid()) {
             intall_inputs_on_links();
-            notifyOwner(TaskEvent_TaskValidation::create(this));
+            notify_task_validate();
         } else if (prev_valid && !isValid()) {
-            notifyOwner(TaskEvent_TaskInvalidation::create(this));
+            notify_task_invalidate();
             unintall_inputs_on_links();
         }
     }
@@ -312,26 +342,10 @@ public:
 
     const std::string & getName() const { return m_sub_task_name; }
 
-//    inline void notify_connection(BaseLink * l) {
-//        for (unsigned i=0;i<m_requirements.size();i++) {
-//            m_requirements[i]->notify_connection(l);
-//        }
-
-//        checkRequirements();
-//    }
-
-//    inline void notify_disconnection(BaseLink * l) {
-//        for (unsigned i=0;i<m_requirements.size();i++) {
-//            m_requirements[i]->notify_disconnection(l);
-//        }
-
-//        checkRequirements();
-//    }
-
     inline void invalidate() {
         if (isValid()) {
             m_valid = false;
-            notifyOwner(TaskEvent_TaskInvalidation::create(this));
+            notify_task_invalidate();
             unintall_inputs_on_links();
         }
     }
@@ -397,7 +411,10 @@ private:
         }
     }
 
-    void notifyOwner(const TaskEvent::SPtr & ev);
+    void notify_task_invalidate();
+
+    void notify_task_validate();
+
 
 };
 

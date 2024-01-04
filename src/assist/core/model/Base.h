@@ -100,9 +100,65 @@ public:
     virtual void notify_data_deleted(BaseDataContainer *) = 0;
 };
 
+template<class T>
+class SignalOut : public BaseSignalOut {
+public:
+
+    std::string getName() {
+        return helper::NameDecoder::decodeClassName(typeid(T));
+    }
+
+    template<class... ARGS>
+    void notify_event(ARGS... args) const {
+        std::shared_ptr<T> ev(new T(args...));
+
+        if (m_requirements.size()) {//RESUIREMENTS
+            std::set<LocalTask*> tasks;
+
+            //first we notify the requirements
+            for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
+                tasks.insert((*it)->getTask().get());
+                (*it)->notifyEvent(ev);
+            }
+
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
+        }
+
+        if (m_inputs.size()) { //INPUTS
+            for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
+                (*it)->notifyEvent(ev);
+            }
+        }
+
+        if (m_tasks_exec.size()) {//TASKS
+            //Warning !!! during execution of tasks
+            //the following tasks may be uninstalled !
+            auto it1=m_tasks_exec.cbegin();
+            while(it1 != m_tasks_exec.cend()) {
+                auto current = it1++;
+                auto & task_to_execute = (*current).second;
+
+                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
+                    LocalTask* task = task_to_execute[tid];
+//                    if (task->acceptEvent(ev.get(),this))
+                        task->execute(ev.get()); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+                }
+            }
+        }
+    }
+
+    bool acceptEventType(const std::type_info * event_type) override {
+        return event_type == &typeid(T);
+    }
+};
+
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public virtual Base, public virtual InternalDataOwner, public EventListener {
+class BaseDataContainer : public SignalHandler, public virtual Base, public virtual InternalDataOwner {
     friend class LocalTask;
 
 public:
@@ -110,8 +166,16 @@ public:
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
+    SignalOut<TaskEvent_Modification> signal_modification;
+    SignalOut<TaskEvent_DataValidation> signal_validation;
+    SignalOut<TaskEvent_DataInvalidation> signal_invalidation;
+
     BaseDataContainer()
-    : m_valid(false) {}
+    : m_valid(false) {
+        addSignal(&signal_invalidation);
+        addSignal(&signal_validation);
+        addSignal(&signal_modification);
+    }
 
     virtual ~BaseDataContainer() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
@@ -137,170 +201,22 @@ public:
     void invalidate() {
         bool last_valid = m_valid;
         m_valid = false;
-        if (last_valid) notify_event(TaskEvent_DataInvalidation::create(this));
+        if (last_valid) signal_invalidation.notify_event(this);
     }
 
     void validate() {
         bool last_valid = m_valid;
         m_valid = true;
-        if(!last_valid) notify_event(TaskEvent_DataValidation::create(this));
+        if(!last_valid) signal_validation.notify_event(this);
     }
 
     inline void addListner(DataDeleteListener * l) { m_listeners.insert(l); }
 
     inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
 
-    void notify_event(const TaskEvent::SPtr & ev) const {
-        auto it_req = m_requirements.find(ev->getTypeInfo());
-        if (it_req != m_requirements.cend()) {
-            std::set<LocalTask*> tasks;
-
-            //first we notify the requirements
-            for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
-                tasks.insert((*it)->getTask().get());
-                (*it)->notifyEvent(ev);
-            }
-
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
-        }
-
-        auto it_in = m_inputs.find(ev->getTypeInfo());
-        if (it_in != m_inputs.cend()) {
-            for (auto it=it_in->second.cbegin();it!=it_in->second.cend();it++) {
-                (*it)->notifyEvent(ev);
-            }
-        }
-
-        auto it_task = m_tasks_exec.find(ev->getTypeInfo());
-        if (it_task != m_tasks_exec.cend()) {
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=it_task->second.cbegin();
-            while(it1 != it_task->second.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current).second;
-
-                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
-                    LocalTask* task = task_to_execute[tid];
-//                    if (task->acceptEvent(ev.get(),this))
-                        task->execute(ev.get()); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-                }
-            }
-        }
-    }
-
-    void addRequirement(const std::type_info * key,TaskRequirements * r) override {
-        auto & requirements = m_requirements[key];
-
-        for (unsigned i=0;i<requirements.size();i++)
-            if (requirements[i] == r) return;
-
-        requirements.push_back(r);
-    }
-
-    void addInput(const std::type_info * key,TaskInputs * in) override {
-        auto & input = m_inputs[key];
-
-        for (unsigned i=0;i<input.size();i++)
-            if (input[i] == in) return;
-
-        input.push_back(in);
-    }
-
-    void delRequirement(const std::type_info * key,TaskRequirements * r) override {
-        auto it = m_requirements.find(key);
-        if (it == m_requirements.cend()) return;
-
-        for (unsigned i=0;i<it->second.size();i++) {
-            if (it->second[i] == r) {
-                it->second.erase(it->second.begin()+i);
-                break;
-            }
-        }
-
-        if (it->second.empty()) m_requirements.erase(it);
-    }
-
-    void delInput(const std::type_info * key,TaskInputs * in) override {
-        auto it = m_inputs.find(key);
-        if (it == m_inputs.cend()) return;
-
-        for (unsigned i=0;i<it->second.size();i++) {
-            if (it->second[i] == in) {
-                it->second.erase(it->second.begin()+i);
-                break;
-            }
-        }
-
-        if (it->second.empty()) m_inputs.erase(it);
-    }
-
-    void add_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
-        auto & installed_tasks = m_tasks_exec[event_type][i];
-
-        //test if the tasks already exist
-        for (unsigned i=0;i<installed_tasks.size();i++) {
-            if (installed_tasks[i]==t) return;
-        }
-
-        //add the task in the correct order
-        unsigned pos_id = 0;
-        //search for the if where to put the task
-        while (pos_id<installed_tasks.size()) {
-            if (installed_tasks[pos_id]->getExecId() > t->getExecId())
-                break;
-            pos_id++;
-        }
-
-        //reserve space for task
-        installed_tasks.push_back(NULL);
-
-        //shift all tasks right in the vector
-        //note that this loop is not executed if the task is the last one
-        for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
-            installed_tasks[i]=installed_tasks[i-1];
-        }
-
-        //add the task at the correct location
-        installed_tasks[pos_id] = t;
-    }
-
-    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
-        auto it1 = m_tasks_exec.find(event_type);
-        if (it1 == m_tasks_exec.cend()) return;
-
-        auto it2 = it1->second.find(i);
-        if (it2 == it1->second.cend()) return;
-
-        std::vector<LocalTask*> & installed_tasks = it2->second;
-
-        //remove the task sptr
-        for (int i=installed_tasks.size()-1;i>=0;i--) {
-            if (installed_tasks[i] == t) {
-                installed_tasks.erase(installed_tasks.cbegin()+i);
-            }
-        }
-
-        if (installed_tasks.empty())
-            it1->second.erase(it2);
-
-        if (it1->second.empty())
-            m_tasks_exec.erase(it1);
-    }
-
-    const std::map<const std::type_info *, std::vector<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::map<const std::type_info *, std::vector<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
-
 protected:
     bool m_valid;
     std::set<DataDeleteListener*> m_listeners;
-    std::map<const std::type_info *,std::vector<TaskInputs*> > m_inputs;
-    std::map<const std::type_info *,std::vector<TaskRequirements*> > m_requirements;
-    std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
     inline void notify_delete_to_listeners() {
         std::set<DataDeleteListener*> listeners = m_listeners;
@@ -543,7 +459,7 @@ public:
 //        else if(!last_valid && m_valid)
 //            notify_event(TaskEvent_DataValidation::create(this));
 
-        notify_event(TaskEvent_Modification::create(this));
+        signal_modification.notify_event(this);
     }
 
     virtual long getNumberOfModification() const override final {

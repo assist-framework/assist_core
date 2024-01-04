@@ -25,7 +25,8 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public virtual BaseLinkContainer, public EventListener {
+class TaskNode : public BaseNode, public virtual BaseLinkContainer, public SignalHandler {
+    friend class LocalTask;
 protected:
     std::set<BaseDataLinkIn::SPtr > m_links_input;
     std::set<BaseDataLinkOut::SPtr > m_links_output;
@@ -123,6 +124,11 @@ public:
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
+    SignalOut<TaskEvent_Connection> signal_connection;
+    SignalOut<TaskEvent_Disconnection> signal_disconnection;
+    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
+    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
+
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
@@ -130,7 +136,12 @@ public:
     , serr(this)
     , sendl(this)
     , m_internalData(this)
-    {}
+    {
+        addSignal(&signal_connection);
+        addSignal(&signal_disconnection);
+        addSignal(&signal_task_invalidation);
+        addSignal(&signal_task_validation);
+    }
 
     virtual ~TaskNode() {}
 
@@ -369,187 +380,18 @@ public:
     }
 
     void notify_connection(BaseConnectableLink * l) override {
-        notify_event(TaskEvent_Connection::create(l));
+        signal_connection.notify_event(l);
     }
 
     void notify_disconnection(BaseConnectableLink * l) override {
-        notify_event(TaskEvent_Disconnection::create(l));
+        signal_disconnection.notify_event(l);
     }
-
-//    template<class EVENT>
-//    void addListener(EventListener * r) {
-//        ExecutionKey key = ExecutionKey::create<EVENT>();
-//        m_listeners[key].insert(r);
-//    }
-
-//    template<class EVENT>
-//    void delListener(EventListener * l) {
-//        ExecutionKey key = ExecutionKey::create<EVENT>();
-//        auto it = m_listeners.find(key);
-//        if (it==m_listeners.cend()) return;
-
-//        it->second.erase(l);//delete the requirement (used as shared pointer ie.e )
-
-//        if (it->second.empty()) {//if the set os requirement on this link is empty ==> delete link
-//            m_listeners.erase(it);
-//        }
-//    }
-
-    void notify_event(const TaskEvent::SPtr & ev) const {
-        auto it_req = m_requirements.find(ev->getTypeInfo());
-        if (it_req != m_requirements.cend()) {
-            std::set<LocalTask*> tasks;
-
-            //first we notify the requirements
-            for (auto it=it_req->second.cbegin();it!=it_req->second.cend();it++) {
-                tasks.insert((*it)->getTask().get());
-                (*it)->notifyEvent(ev);
-            }
-
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
-        }
-
-        auto it_in = m_inputs.find(ev->getTypeInfo());
-        if (it_in != m_inputs.cend()) {
-//            std::cout << "ON " << core::helper::NameDecoder::decodeFullName(ev->getTypeInfo()) << " I SHOULD NOTIFY " << it_in->second.size() << " inputs " << std::endl;
-            for (auto it=it_in->second.cbegin();it!=it_in->second.cend();it++) {
-                (*it)->notifyEvent(ev);
-            }
-        }
-
-        //search in the tasks (sorted) the ones that can be triggered on the inputs
-        auto it_task = m_tasks_exec.find(ev->getTypeInfo());
-        if (it_task != m_tasks_exec.cend()) {
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=it_task->second.cbegin();
-            while(it1 != it_task->second.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current).second;
-
-                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
-                    LocalTask* task = task_to_execute[tid];
-                    if (task->acceptEvent(ev.get(),this))
-                        task->execute(ev.get());
-                }
-            }
-        }
-    }
-
-    void addRequirement(const std::type_info * key,TaskRequirements * r) override {
-        auto & requirements = m_requirements[key];
-
-        for (unsigned i=0;i<requirements.size();i++)
-            if (requirements[i] == r) return;
-
-        requirements.push_back(r);
-    }
-
-    void addInput(const std::type_info * key,TaskInputs * in) override {
-        auto & input = m_inputs[key];
-
-        for (unsigned i=0;i<input.size();i++)
-            if (input[i] == in) return;
-
-        input.push_back(in);
-    }
-
-    void delRequirement(const std::type_info * key,TaskRequirements * r) override {
-        auto it = m_requirements.find(key);
-        if (it == m_requirements.cend()) return;
-
-        for (unsigned i=0;i<it->second.size();i++) {
-            if (it->second[i] == r) {
-                it->second.erase(it->second.begin()+i);
-                break;
-            }
-        }
-
-        if (it->second.empty()) m_requirements.erase(it);
-    }
-
-    void delInput(const std::type_info * key,TaskInputs * in) override {
-        auto it = m_inputs.find(key);
-        if (it == m_inputs.cend()) return;
-
-        for (unsigned i=0;i<it->second.size();i++) {
-            if (it->second[i] == in) {
-                it->second.erase(it->second.begin()+i);
-                break;
-            }
-        }
-
-        if (it->second.empty()) m_inputs.erase(it);
-    }
-
-    template<class EVENT>
-    void add_task_on_event(TaskNode * i,LocalTask* t) {
-        auto & installed_tasks = m_tasks_exec[&typeid(EVENT)][i];
-
-        //test if the tasks already exist
-        for (unsigned i=0;i<installed_tasks.size();i++) {
-            if (installed_tasks[i]==t) return;
-        }
-
-        //add the task in the correct order
-        unsigned pos_id = 0;
-        //search for the if where to put the task
-        while (pos_id<installed_tasks.size()) {
-            if (installed_tasks[pos_id]->getExecId() > t->getExecId())
-                break;
-            pos_id++;
-        }
-
-        //reserve space for task
-        installed_tasks.push_back(NULL);
-
-        //shift all tasks right in the vector
-        //note that this loop is not executed if the task is the last one
-        for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
-            installed_tasks[i]=installed_tasks[i-1];
-        }
-
-        //add the task at the correct location
-        installed_tasks[pos_id] = t;
-    }
-
-    template<class EVENT>
-    void del_task_on_event(TaskNode * i,LocalTask* t) {
-        auto it1 = m_tasks_exec.find(&typeid(EVENT));
-        if (it1 == m_tasks_exec.cend()) return;
-
-        auto it2 = it1->second.find(i);
-        if (it2 == it1->second.cend()) return;
-
-        std::vector<LocalTask* > & installed_tasks = it2->second;
-
-        //remove the task sptr
-        for (int i=installed_tasks.size()-1;i>=0;i--) {
-            if (installed_tasks[i] == t) {
-                installed_tasks.erase(installed_tasks.cbegin()+i);
-            }
-        }
-
-        if (installed_tasks.empty())
-            it1->second.erase(it2);
-
-        if (it1->second.empty())
-            m_tasks_exec.erase(it1);
-    }
-
-    const std::map<const std::type_info *, std::vector<TaskRequirements*> > & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::map<const std::type_info *, std::vector<TaskInputs*> > & getInputsMap() { return m_inputs; }
-    const std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > & getExecMap() { return m_tasks_exec; }
 
     inline void clearLinkFromTasks(BaseLink * l) {
         for (unsigned i=0;i<m_tasks.size();i++) {
             m_tasks[i]->clearLinkFromTasks(l);
         }
     }
-
 
     virtual void load_object(core::helper::TreeElement::SPtr node) override;
 
@@ -563,10 +405,6 @@ protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
     std::vector<LocalTask::SPtr> m_tasks;
-
-    std::map<const std::type_info *, std::vector<TaskRequirements*> > m_requirements; //event linstening for input of tasks
-    std::map<const std::type_info *, std::vector<TaskInputs*> > m_inputs;
-    std::map<const std::type_info *, std::map<TaskNode*, std::vector<LocalTask*> > > m_tasks_exec;
 
 protected:
     template<class T>

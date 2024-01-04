@@ -39,11 +39,8 @@ public:
 
 class TaskEvent_Connection : public TaskEvent {
 public:
-
     TaskEvent_Connection(BaseConnectableLink * l)
     : m_link(l) {}
-
-    static inline SPtr create(BaseConnectableLink * l) { return SPtr(new TaskEvent_Connection(l)); }
 
     BaseConnectableLink * getLink() { return m_link; }
 
@@ -56,8 +53,6 @@ public:
     TaskEvent_Disconnection(BaseConnectableLink * l)
     : m_link(l) {}
 
-    static inline SPtr create(BaseConnectableLink * l) { return SPtr(new TaskEvent_Disconnection(l)); }
-
     BaseConnectableLink * getLink() { return m_link; }
 
 private:
@@ -68,8 +63,6 @@ class TaskEvent_Modification : public TaskEvent {
 public:
     TaskEvent_Modification(BaseDataContainer * d)
     : m_data(d) {}
-
-    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_Modification(d)); }
 
     BaseDataContainer * getData() { return m_data;}
 
@@ -82,8 +75,6 @@ public:
     TaskEvent_TaskInvalidation(LocalTask * t)
     : m_task(t) {}
 
-    static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskInvalidation(t)); }
-
     inline LocalTask * getTask() { return m_task; }
 
 private:
@@ -94,8 +85,6 @@ class TaskEvent_TaskValidation : public TaskEvent {
 public:
     TaskEvent_TaskValidation(LocalTask * t)
     : m_task(t) {}
-
-    static inline SPtr create(LocalTask * t) { return SPtr(new TaskEvent_TaskValidation(t)); }
 
     inline LocalTask * getTask() { return m_task; }
 
@@ -108,8 +97,6 @@ public:
     TaskEvent_DataValidation(BaseDataContainer * d)
     : m_data(d) {}
 
-    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataValidation(d)); }
-
     BaseDataContainer * getData() { return m_data;}
 
 private:
@@ -120,8 +107,6 @@ class TaskEvent_DataInvalidation : public TaskEvent {
 public:
     TaskEvent_DataInvalidation(BaseDataContainer * d)
     : m_data(d) {}
-
-    static inline SPtr create(BaseDataContainer * d) { return SPtr(new TaskEvent_DataInvalidation(d)); }
 
     BaseDataContainer * getData() { return m_data;}
 

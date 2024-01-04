@@ -329,7 +329,7 @@ public:
     }
 
     void localEndEdit() {
-        notify_event(TaskEvent_Modification::create(this));
+        notify_event(this);
     }
 
     long getNumberOfModification() const override {
