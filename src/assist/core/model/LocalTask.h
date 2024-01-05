@@ -57,6 +57,8 @@ public:
     //For print debug
     virtual std::set<TaskRequirements*> getRequirements() = 0;
 
+    virtual std::set<TaskInputs*> getInputs() = 0;
+
 protected:
     std::map<TaskNode*, std::vector<BaseLocalTask*> > m_tasks_exec;
 };
@@ -237,7 +239,14 @@ public:
         return res;
     }
 
-
+    //For print debug
+    std::set<TaskInputs*> getInputs() override {
+        std::set<TaskInputs*> res;
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
 private:
     std::map<TaskRequirements*,std::function<TaskRequirements::TEST_REQUIREMENT(T *)>> m_signal_requirements;
     std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
@@ -370,6 +379,8 @@ public:
 
     unsigned getExecId() const override { return m_exec_id; }
 
+    bool isValid() { return m_valid; }
+
 private:
     TaskNode * m_owner;
     std::string m_sub_task_name;
@@ -380,8 +391,6 @@ private:
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
-
-    bool isValid() { return m_valid; }
 
     inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
