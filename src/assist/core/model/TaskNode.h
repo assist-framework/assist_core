@@ -33,7 +33,7 @@ protected:
     std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
     std::set<BaseDataLinkContainer::SPtr > m_data_output;
     std::set<BaseDataListInput::SPtr > m_links_listinput;
-    std::set<Signal::SPtr>  m_links_signal;
+    std::set<SignalIn::SPtr>  m_links_signal_in;
 
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
@@ -119,29 +119,23 @@ public:
 
     Params<std::string> d_name;
     Params<bool> d_printLog;
+    SignalOut<TaskEvent_Connection> signal_connection;
+    SignalOut<TaskEvent_Disconnection> signal_disconnection;
 
     mutable InternalStreamOut sout;
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
-    SignalOut<TaskEvent_Connection> signal_connection;
-    SignalOut<TaskEvent_Disconnection> signal_disconnection;
-//    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
-//    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
-
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
+    , signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
+    , signal_disconnection(initSignal(&signal_disconnection,"discconnection","Signal event called at connection"))
     , sout(this)
     , serr(this)
     , sendl(this)
     , m_internalData(this)
-    {
-        addSignal(&signal_connection);
-        addSignal(&signal_disconnection);
-//        addSignal(&signal_task_invalidation);
-//        addSignal(&signal_task_validation);
-    }
+    {}
 
     virtual ~TaskNode() {}
 
@@ -175,7 +169,7 @@ public:
 
     const std::set<BaseDataLinkContainer::SPtr> & getOutputData() const { return m_data_output; }
 
-    const std::set<Signal::SPtr> & getSignal() const { return m_links_signal; }
+    const std::set<SignalIn::SPtr> & getInputSignals() const { return m_links_signal_in; }
 
     const std::set<BaseDataListInput::SPtr> & getDataListInput() const { return m_links_listinput; }
 
@@ -234,8 +228,12 @@ public:
         return getObjectFromName(name,m_data_output);
     }
 
-    virtual Signal::WPtr getSignal(const std::string & name) {
-        return getObjectFromName(name,m_links_signal);
+    virtual SignalIn::WPtr getInputSignal(const std::string & name) {
+        return getObjectFromName(name,m_links_signal_in);
+    }
+
+    virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
+        return getObjectFromName(name,getOutputSignals());
     }
 
     virtual BaseDataListInput::WPtr getDataListInput(const std::string & name) {
@@ -290,15 +288,15 @@ public:
         l->m_owner = this;
     }
 
-    void registerSignal(Signal * l) override {
-        for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
+    void registerInputSignal(SignalIn * l) override {
+        for (auto it=m_links_signal_in.cbegin();it!=m_links_signal_in.cend();it++) {
             if ((*it).get() == l) return;
         }
 
         if (l->getOwner()!=NULL)
-            l->getOwner()->unregisterSignal(l);
+            l->getOwner()->unregisterInputSignal(l);
 
-        m_links_signal.insert(std::shared_ptr<Signal>(l,ReleaseLinkDestroy));
+        m_links_signal_in.insert(std::shared_ptr<SignalIn>(l,ReleaseLinkDestroy));
         l->m_owner = this;
     }
 
@@ -357,12 +355,12 @@ public:
         }
     }
 
-    void unregisterSignal(Signal * l) override {
+    void unregisterInputSignal(SignalIn * l) override {
         clearLinkFromTasks(l);
 
-        for (auto it=m_links_signal.cbegin();it!=m_links_signal.cend();it++) {
+        for (auto it=m_links_signal_in.cbegin();it!=m_links_signal_in.cend();it++) {
             if ((*it).get() == l) {
-                m_links_signal.erase(it);
+                m_links_signal_in.erase(it);
                 return;
             }
         }

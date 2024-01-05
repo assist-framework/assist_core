@@ -15,9 +15,11 @@
 #include <unordered_set>
 #include <list>
 
+#include <assist/core/model/InternalData.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/TaskEvent.h>
+#include <assist/core/helper/XmlLoader.h>
 
 namespace assist::core {
 
@@ -29,6 +31,7 @@ class BaseDataLink;
 class DataContainerAccessor;
 class TaskInputs;
 class TaskRequirements;
+class SignalHandler;
 
 class BaseLocalTask {
 public:
@@ -41,8 +44,35 @@ public:
     virtual const std::string & getName() const = 0;
 };
 
-class BaseSignalOut {
+class BaseSignalOut : public virtual Base, public InternalDataOwner {
+    friend class SignalHandler;
 public:
+
+
+    class InitSignal {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        SignalHandler * m_owner;
+
+        InitSignal(const std::string & name, const std::string & help, SignalHandler * o)
+        : m_name(name)
+        , m_help(help)
+        , m_owner(o) {}
+    };
+
+
+    BaseSignalOut(const InitSignal & init)
+    : Base()
+    , m_internalData(this)
+    , m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_exported(false)
+    {}
+
+    typedef std::shared_ptr<BaseSignalOut> SPtr;
+    typedef std::weak_ptr<BaseSignalOut> WPtr;
 
     void add_task_on_event(const std::type_info * event_type, TaskNode * node,LocalTask* t);
 
@@ -52,23 +82,62 @@ public:
 
     const std::map<TaskNode*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
-    virtual std::string getName() = 0;
+    std::string getName() { return m_name; }
+
+    void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
+
+    bool load_connection(core::helper::TreeElement::SPtr /*connection*/) { return true; }
+
+    InternalDataContainer & internalData() override { return m_internalData; }
 
     //For print debug
     virtual std::set<TaskRequirements*> getRequirements() = 0;
 
+    //For print debug
     virtual std::set<TaskInputs*> getInputs() = 0;
+
+    SignalHandler * getOwner() { return m_owner; }
+
+    void setExported(bool b) { m_exported = b;}
+
+    bool isExported() { return m_exported; }
 
 protected:
     std::map<TaskNode*, std::vector<BaseLocalTask*> > m_tasks_exec;
+    InternalDataContainer m_internalData;
+    SignalHandler * m_owner;
+    std::string m_name;
+    std::string m_help;
+    bool m_exported;
 };
 
 class SignalHandler {
+private:
+    std::set<BaseSignalOut::SPtr> m_signals;
+
 public:
+    void unregisterOutputSignal(BaseSignalOut * s) {
+//        clearLinkFromTasks(s);
 
-    void addSignal(BaseSignalOut * s) { m_signals.insert(s); }
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if ((*it).get() == s) {
+                m_signals.erase(it);
+                return;
+            }
+        }
+    }
 
-    void delSignal(BaseSignalOut * s) { m_signals.erase(s); }
+    void registerOutputSignal(BaseSignalOut * s) {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if ((*it).get() == s) return;
+        }
+
+        if (s->getOwner()!=NULL)
+            s->getOwner()->unregisterOutputSignal(s);
+
+        m_signals.insert(std::shared_ptr<BaseSignalOut>(s,ReleaseLinkDestroy));
+        s->m_owner = this;
+    }
 
     void add_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
@@ -82,10 +151,21 @@ public:
         }
     }
 
-    const std::set<BaseSignalOut*> & getSignals() { return m_signals; }
+    const std::set<BaseSignalOut::SPtr> & getOutputSignals() { return m_signals; }
+
+    inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
+        return typename BaseSignalOut::InitSignal(name,help,this);
+    }
 
 protected:
-    std::set<BaseSignalOut*> m_signals;
+    static void ReleaseLinkDestroy(BaseSignalOut* l) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+        l->m_owner = NULL;
+    }
 };
 
 
@@ -164,9 +244,16 @@ template<class T>
 class SignalOut : public BaseSignalOut {
 public:
 
-    std::string getName() {
-        return helper::NameDecoder::decodeClassName(typeid(T));
+    SignalOut(const InitSignal & init)
+    : BaseSignalOut(init) {
+        m_owner->registerOutputSignal(this);
     }
+
+    virtual ~SignalOut() {
+        m_owner->unregisterOutputSignal(this);
+    }
+
+    const std::type_info& getTypeInfo() const override { return typeid(T); }
 
     void listen_start(TaskRequirements * req, std::function<TaskRequirements::TEST_REQUIREMENT(T*)> f) {
         m_signal_requirements[req] = f;
@@ -247,6 +334,7 @@ public:
         }
         return res;
     }
+
 private:
     std::map<TaskRequirements*,std::function<TaskRequirements::TEST_REQUIREMENT(T *)>> m_signal_requirements;
     std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
@@ -296,15 +384,14 @@ public:
     SignalOut<TaskEvent_TaskValidation> signal_task_validation;
 
     LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
-    : m_owner(tn)
+    : signal_task_invalidation(initSignal(&signal_task_invalidation, "task_invalidation", "Signal event called at task invalidation"))
+    , signal_task_validation(initSignal(&signal_task_validation, "task_validation","Signal event called at task validation"))
+    , m_owner(tn)
     , m_sub_task_name(name)
     , m_task_function(c)
     , m_numberOfExecution(0)
     , m_valid(false)
-    {
-        addSignal(&signal_task_invalidation);
-        addSignal(&signal_task_validation);
-    }
+    {}
 
     virtual ~LocalTask() {
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
@@ -427,5 +514,12 @@ private:
 
 
 };
+
+}
+
+namespace assist {
+
+template<class T>
+using SignalOut=core::SignalOut<T>;
 
 }

@@ -13,7 +13,6 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/DataNode.h>
 #include <assist/core/model/links/BaseLinks.h>
 
 namespace assist::core {
@@ -21,20 +20,20 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class Signal : public BaseDataListInput {
+class SignalIn : public BaseDataListInput {
 public:
-    typedef std::shared_ptr<Signal> SPtr;
-    typedef std::weak_ptr<Signal> WPtr;
+    typedef std::shared_ptr<SignalIn> SPtr;
+    typedef std::weak_ptr<SignalIn> WPtr;
 
-    Signal(const BaseLink::InitLink & init)
+    SignalIn(const BaseLink::InitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this) {
-        init.m_owner->registerSignal(this);
+        init.m_owner->registerInputSignal(this);
     }
 
-    virtual ~Signal() {
+    virtual ~SignalIn() {
         if (m_owner)
-            m_owner->unregisterSignal(this);
+            m_owner->unregisterInputSignal(this);
 
         std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
@@ -98,7 +97,7 @@ public:
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
-    const std::type_info & getTypeInfo() const { return typeid(Signal); }
+    const std::type_info & getTypeInfo() const { return typeid(SignalIn); }
 
     virtual const char * getType() { return "signal"; }
 
@@ -121,7 +120,7 @@ protected:
 
 namespace assist {
 
-using Signal=core::Signal;
+using SignalIn=core::SignalIn;
 using BaseDataListInput=core::BaseDataListInput;
 
 }

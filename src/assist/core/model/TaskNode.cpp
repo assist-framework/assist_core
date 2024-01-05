@@ -114,9 +114,12 @@ bool TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
             return d->load_connection(connection);
         }
     } else if (_src_type == std::string("signal")) {
-        if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
-            d->load_connection(connection);
-            return true;
+        if (auto d = getInputSignal(connection->Attribute("src_pin")).lock()) {
+            return d->load_connection(connection);
+        }
+    } else if (_src_type == std::string("signalout")) {
+        if (auto d = getOutputSignal(connection->Attribute("src_pin")).lock()) {
+            return d->load_connection(connection);
         }
     } else if (_src_type == std::string("list")) {
         if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
@@ -129,7 +132,7 @@ bool TaskNode::load_connection(core::helper::TreeElement::SPtr connection) {
             return d->load_connection(connection);
         } else if (auto d = getInOutputLink(connection->Attribute("src_pin")).lock()) {
             return d->load_connection(connection);
-        } else if (auto d = getSignal(connection->Attribute("src_pin")).lock()) {
+        } else if (auto d = getInputSignal(connection->Attribute("src_pin")).lock()) {
             return d->load_connection(connection);
         } else if (auto d = getDataListInput(connection->Attribute("src_pin")).lock()) {
             return d->load_connection(connection);
@@ -160,7 +163,13 @@ void TaskNode::save_connection(core::helper::TreeElement::SPtr root) {
     }
 
     //Do signalIn links
-    for (auto itd=getSignal().cbegin();itd!=getSignal().cend();itd++) {
+    for (auto itd=getInputSignals().cbegin();itd!=getInputSignals().cend();itd++) {
+        auto d = (*itd);
+        d->save_connection(root);
+    }
+
+    //Do signalOut links
+    for (auto itd=getOutputSignals().cbegin();itd!=getOutputSignals().cend();itd++) {
         auto d = (*itd);
         d->save_connection(root);
     }

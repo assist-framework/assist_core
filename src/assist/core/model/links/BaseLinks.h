@@ -13,7 +13,8 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/DataNode.h>
+#include <assist/core/model/Base.h>
+#include <assist/core/model/InternalData.h>
 
 namespace assist::core {
 
