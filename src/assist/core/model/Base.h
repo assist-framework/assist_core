@@ -100,60 +100,6 @@ public:
     virtual void notify_data_deleted(BaseDataContainer *) = 0;
 };
 
-template<class T>
-class SignalOut : public BaseSignalOut {
-public:
-
-    std::string getName() {
-        return helper::NameDecoder::decodeClassName(typeid(T));
-    }
-
-    template<class... ARGS>
-    void notify_event(ARGS... args) const {
-        std::shared_ptr<T> ev(new T(args...));
-
-        if (m_requirements.size()) {//RESUIREMENTS
-            std::set<LocalTask*> tasks;
-
-            //first we notify the requirements
-            for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
-                tasks.insert((*it)->getTask().get());
-                (*it)->notifyEvent(ev);
-            }
-
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
-        }
-
-        if (m_inputs.size()) { //INPUTS
-            for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-                (*it)->notifyEvent(ev);
-            }
-        }
-
-        if (m_tasks_exec.size()) {//TASKS
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=m_tasks_exec.cbegin();
-            while(it1 != m_tasks_exec.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current).second;
-
-                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
-                    LocalTask* task = task_to_execute[tid];
-//                    if (task->acceptEvent(ev.get(),this))
-                        task->execute(ev.get()); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-                }
-            }
-        }
-    }
-
-    bool acceptEventType(const std::type_info * event_type) override {
-        return event_type == &typeid(T);
-    }
-};
 
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -450,14 +396,6 @@ public:
 
         if (DataEvent_Validity(this) << m_value) validate();
         else invalidate();
-
-//        bool last_valid = m_valid;
-//        m_valid = DataEvent_Validity(this) << m_value;
-
-//        if (last_valid && !m_valid)
-//            notify_event(TaskEvent_DataInvalidation::create(this));
-//        else if(!last_valid && m_valid)
-//            notify_event(TaskEvent_DataValidation::create(this));
 
         signal_modification.notify_event(this);
     }

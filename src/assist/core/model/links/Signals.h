@@ -85,8 +85,8 @@ public:
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) {
                 l->delListner(this);
-                m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 if (m_owner) m_owner->notify_disconnection(this);
+                m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 break;
             }
         }

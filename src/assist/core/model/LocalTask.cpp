@@ -3,14 +3,14 @@
 
 namespace assist::core {
 
-void LocalTask::notify_task_invalidate() {
-    m_owner->signal_task_invalidation.notify_event(this);
-}
+//void LocalTask::notify_task_invalidate() {
+//    m_owner->signal_task_invalidation.notify_event(this);
+//}
 
 
-void LocalTask::notify_task_validate() {
-    m_owner->signal_task_validation.notify_event(this);
-}
+//void LocalTask::notify_task_validate() {
+//    m_owner->signal_task_validation.notify_event(this);
+//}
 
 std::string TaskInputs::getClassName() {
     std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
@@ -77,7 +77,7 @@ void BaseSignalOut::del_task_on_event(const std::type_info * event_type, TaskNod
     auto it2 = m_tasks_exec.find(i);
     if (it2 == m_tasks_exec.cend()) return;
 
-    std::vector<LocalTask*> & installed_tasks = it2->second;
+    std::vector<BaseLocalTask*> & installed_tasks = it2->second;
 
     //remove the task sptr
     for (int i=installed_tasks.size()-1;i>=0;i--) {

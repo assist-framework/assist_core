@@ -39,6 +39,8 @@ public:
 
 class TaskEvent_Connection : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_Connection> SPtr;
+
     TaskEvent_Connection(BaseConnectableLink * l)
     : m_link(l) {}
 
@@ -50,6 +52,8 @@ private:
 
 class TaskEvent_Disconnection : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_Disconnection> SPtr;
+
     TaskEvent_Disconnection(BaseConnectableLink * l)
     : m_link(l) {}
 
@@ -61,6 +65,8 @@ private:
 
 class TaskEvent_Modification : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_Modification> SPtr;
+
     TaskEvent_Modification(BaseDataContainer * d)
     : m_data(d) {}
 
@@ -72,6 +78,8 @@ private:
 
 class TaskEvent_TaskInvalidation : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_TaskInvalidation> SPtr;
+
     TaskEvent_TaskInvalidation(LocalTask * t)
     : m_task(t) {}
 
@@ -83,6 +91,8 @@ private:
 
 class TaskEvent_TaskValidation : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_TaskValidation> SPtr;
+
     TaskEvent_TaskValidation(LocalTask * t)
     : m_task(t) {}
 
@@ -94,6 +104,8 @@ private:
 
 class TaskEvent_DataValidation : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_DataValidation> SPtr;
+
     TaskEvent_DataValidation(BaseDataContainer * d)
     : m_data(d) {}
 
@@ -105,6 +117,8 @@ private:
 
 class TaskEvent_DataInvalidation : public TaskEvent {
 public:
+    typedef std::shared_ptr<TaskEvent_DataInvalidation> SPtr;
+
     TaskEvent_DataInvalidation(BaseDataContainer * d)
     : m_data(d) {}
 

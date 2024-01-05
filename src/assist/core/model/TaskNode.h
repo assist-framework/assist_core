@@ -126,8 +126,8 @@ public:
 
     SignalOut<TaskEvent_Connection> signal_connection;
     SignalOut<TaskEvent_Disconnection> signal_disconnection;
-    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
-    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
+//    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
+//    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
 
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
@@ -139,8 +139,8 @@ public:
     {
         addSignal(&signal_connection);
         addSignal(&signal_disconnection);
-        addSignal(&signal_task_invalidation);
-        addSignal(&signal_task_validation);
+//        addSignal(&signal_task_invalidation);
+//        addSignal(&signal_task_validation);
     }
 
     virtual ~TaskNode() {}

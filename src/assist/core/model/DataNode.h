@@ -17,13 +17,20 @@ public:
 
 	Params<std::string> d_name;
     Params<bool> d_saveValue;
+//    Params<bool> d_valid;
 
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
+//    , d_valid(initParams(&d_valid,false, "valid", "Name of the component"))
     , m_internalData(this)
     , m_loaded(NULL) {
         DataEvent_Create(this) << this->m_value;
+
+//        d_valid.addCallback([this]() {
+//            if (d_valid.getValue()) validate();
+//            else invalidate();
+//        });
     }
 
     virtual ~DataNode() {

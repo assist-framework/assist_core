@@ -30,48 +30,19 @@ class DataContainerAccessor;
 class TaskInputs;
 class TaskRequirements;
 
+class BaseLocalTask {
+public:
+    virtual void updateValidity() = 0;
+
+    virtual void execute(TaskEvent * ev) = 0;
+
+    virtual unsigned getExecId() const = 0;
+
+    virtual const std::string & getName() const = 0;
+};
+
 class BaseSignalOut {
 public:
-
-    void addInput(const std::type_info * event_type,TaskInputs * in) {
-        if (! acceptEventType(event_type)) return;
-
-        for (unsigned i=0;i<m_inputs.size();i++)
-            if (m_inputs[i] == in) return;
-
-        m_inputs.push_back(in);
-    }
-
-    void delRequirement(const std::type_info * event_type,TaskRequirements * r) {
-        if (! acceptEventType(event_type)) return;
-
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            if (m_requirements[i] == r) {
-                m_requirements.erase(m_requirements.begin()+i);
-                break;
-            }
-        }
-    }
-
-    void delInput(const std::type_info * event_type,TaskInputs * in) {
-        if (! acceptEventType(event_type)) return;
-
-        for (unsigned i=0;i<m_inputs.size();i++) {
-            if (m_inputs[i] == in) {
-                m_inputs.erase(m_inputs.begin()+i);
-                break;
-            }
-        }
-    }
-
-    void addRequirement(const std::type_info * event_type,TaskRequirements * r) {
-        if (! acceptEventType(event_type)) return;
-
-        for (unsigned i=0;i<m_requirements.size();i++)
-            if (m_requirements[i] == r) return;
-
-        m_requirements.push_back(r);
-    }
 
     void add_task_on_event(const std::type_info * event_type, TaskNode * node,LocalTask* t);
 
@@ -79,16 +50,15 @@ public:
 
     virtual bool acceptEventType(const std::type_info * event_type) = 0;
 
-    const std::vector<TaskRequirements*> & getRequirementsMap() { return m_requirements; } //event linstening for input of tasks
-    const std::vector<TaskInputs*> & getInputsMap() { return m_inputs; }
-    const std::map<TaskNode*, std::vector<LocalTask*> > & getExecMap() { return m_tasks_exec; }
+    const std::map<TaskNode*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
     virtual std::string getName() = 0;
 
+    //For print debug
+    virtual std::set<TaskRequirements*> getRequirements() = 0;
+
 protected:
-    std::vector<TaskInputs*> m_inputs;
-    std::vector<TaskRequirements*> m_requirements;
-    std::map<TaskNode*, std::vector<LocalTask*> > m_tasks_exec;
+    std::map<TaskNode*, std::vector<BaseLocalTask*> > m_tasks_exec;
 };
 
 class SignalHandler {
@@ -107,30 +77,6 @@ public:
     void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             (*it)->del_task_on_event(event_type,i,t);
-        }
-    }
-
-    void addInput(const std::type_info * event_type, TaskInputs * i)  {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->addInput(event_type,i);
-        }
-    }
-
-    void addRequirement(const std::type_info * event_type, TaskRequirements * r)  {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->addRequirement(event_type,r);
-        }
-    }
-
-    void delInput(const std::type_info * event_type, TaskInputs * i)  {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->delInput(event_type,i);
-        }
-    }
-
-    void delRequirement(const std::type_info * event_type, TaskRequirements * r)  {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->delRequirement(event_type,r);
         }
     }
 
@@ -158,29 +104,12 @@ public:
 
     virtual void uninstall() = 0;
 
-    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
-        auto it = m_event_function.find(ev->getTypeInfo());
-        if (it == m_event_function.cend()) return;
-        it->second(ev.get()); // call the associated function on the event
-    }
+//    virtual void notify_connection(BaseConnectableLink * l) = 0;
 
-    template<class EVENT>
-    inline void listen_start(SignalHandler * l, std::function<void(EVENT*)> f) {
-        l->addInput(&typeid(EVENT),this);
-        m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
-    }
-
-    template<class EVENT>
-    inline void listen_stop(SignalHandler * l) {
-        l->delInput(&typeid(EVENT),this);
-        m_event_function.erase(&typeid(EVENT));
-    }
-
-    virtual bool accept_event(TaskEvent * ev, const Base * trigger) = 0;
+//    virtual void notify_disconnection(BaseConnectableLink * l) = 0;
 
 protected:
     std::weak_ptr<LocalTask> m_task;
-    std::map<const std::type_info *, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //This requirements are tested for each new connection/deconnection
@@ -188,6 +117,11 @@ protected:
 class TaskRequirements {
     friend class LocalTask;
 public:
+    typedef enum {
+        NO_TEST = 0,
+        REQUIREMENT_UPDATE = 1
+    } TEST_REQUIREMENT;
+
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName();
@@ -202,27 +136,8 @@ public:
 
     virtual bool canExecute() = 0;
 
-    inline void notifyEvent(const TaskEvent::SPtr & ev) const {
-        auto it = m_event_function.find(ev->getTypeInfo());
-        if (it == m_event_function.cend()) return;
-        it->second(ev.get()); // call the associated function on the event
-    }
-
-    template<class EVENT>
-    inline void listen_start(SignalHandler * l, std::function<void(EVENT*)> f) {
-        l->addRequirement(&typeid(EVENT),this);
-        m_event_function[&typeid(EVENT)] = *((std::function<void(TaskEvent*)> *) &f);
-    }
-
-    template<class EVENT>
-    inline void listen_stop(SignalHandler * l) {
-        l->delRequirement(&typeid(EVENT),this);
-        m_event_function.erase(&typeid(EVENT));
-    }
-
 protected:
     std::weak_ptr<LocalTask> m_task;
-    std::map<const std::type_info *, std::function<void(TaskEvent*)> > m_event_function;
 };
 
 //Task condition are specific conditions will be tested each time before the execution of the task
@@ -243,8 +158,93 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
+template<class T>
+class SignalOut : public BaseSignalOut {
+public:
 
-class LocalTask {
+    std::string getName() {
+        return helper::NameDecoder::decodeClassName(typeid(T));
+    }
+
+    void listen_start(TaskRequirements * req, std::function<TaskRequirements::TEST_REQUIREMENT(T*)> f) {
+        m_signal_requirements[req] = f;
+    }
+
+    void listen_stop(TaskRequirements * req) {
+        m_signal_requirements.erase(req);
+    }
+
+    void listen_start(TaskInputs * req, std::function<void(T*)> f) {
+        m_signal_inputs[req] = f;
+    }
+
+    void listen_stop(TaskInputs * req) {
+        m_signal_inputs.erase(req);
+    }
+
+    template<class... ARGS>
+    inline void notify_event(ARGS... args) const {
+        T ev(args...);
+
+        //execute requirements update
+        if (m_signal_requirements.size()) {
+            std::set<BaseLocalTask*> tasks;
+            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+                if (it->second(&ev) == TaskRequirements::REQUIREMENT_UPDATE) { //if requirement need update validity
+                    tasks.insert(it->first->getTask().get());
+                }
+            }
+
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
+        }
+
+        //now we notify inputs
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            it->second(&ev);
+        }
+
+        //new we execute tasks
+        if (m_tasks_exec.size()) {//TASKS
+            //Warning !!! during execution of tasks
+            //the following tasks may be uninstalled !
+            auto it1=m_tasks_exec.cbegin();
+            while(it1 != m_tasks_exec.cend()) {
+                auto current = it1++;
+                auto & task_to_execute = (*current).second;
+
+                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
+                    BaseLocalTask* task = task_to_execute[tid];
+//                    if (task->acceptEvent(&ev))
+                        task->execute(&ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+                }
+            }
+        }
+    }
+
+    bool acceptEventType(const std::type_info * event_type) override {
+        return event_type == &typeid(T);
+    }
+
+    //For print debug
+    std::set<TaskRequirements*> getRequirements() override {
+        std::set<TaskRequirements*> res;
+        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
+
+
+private:
+    std::map<TaskRequirements*,std::function<TaskRequirements::TEST_REQUIREMENT(T *)>> m_signal_requirements;
+    std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
+};
+
+
+class LocalTask : public BaseLocalTask, public SignalHandler {
     friend class TaskNode;
 public:
 
@@ -283,13 +283,19 @@ public:
         operator LocalTask::SPtr() const { return m_task; }
     };
 
+    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
+    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
+
     LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
     : m_owner(tn)
     , m_sub_task_name(name)
     , m_task_function(c)
     , m_numberOfExecution(0)
     , m_valid(false)
-    {}
+    {
+        addSignal(&signal_task_invalidation);
+        addSignal(&signal_task_validation);
+    }
 
     virtual ~LocalTask() {
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
@@ -321,7 +327,7 @@ public:
         return true;
     }
 
-    inline void updateValidity() {
+    void updateValidity() override {
         bool prev_valid = isValid();
 
         checkValidity();
@@ -335,7 +341,7 @@ public:
         }
     }
 
-    inline void execute(TaskEvent * ev) {
+    void execute(TaskEvent * ev) override {
         if (isConditionMet())
             m_task_function(ev);
     }
@@ -362,16 +368,7 @@ public:
         }
     }
 
-    unsigned getExecId() { return m_exec_id; }
-
-    inline bool acceptEvent(TaskEvent * ev,const Base * trigger) {
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            if ((*it)->accept_event(ev,trigger)) {
-                return true;
-            }
-        }
-        return false;
-    }
+    unsigned getExecId() const override { return m_exec_id; }
 
 private:
     TaskNode * m_owner;
@@ -411,9 +408,13 @@ private:
         }
     }
 
-    void notify_task_invalidate();
+    void notify_task_invalidate() {
+        signal_task_invalidation.notify_event(this);
+    }
 
-    void notify_task_validate();
+    void notify_task_validate() {
+        signal_task_validation.notify_event(this);
+    }
 
 
 };
