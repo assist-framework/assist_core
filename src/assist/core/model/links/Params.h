@@ -68,8 +68,6 @@ public:
         }
     }
 
-    bool hasData(const BaseDataContainer * d) override { return d==this; }
-
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         BaseTDataContainer<T>::add_task_on_event(info,i,t);
     }

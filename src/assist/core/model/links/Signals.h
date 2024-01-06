@@ -116,10 +116,6 @@ public:
     virtual const std::vector<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
 
     bool isConnected(BaseDataContainer * l) {
-        return hasData(l);
-    }
-
-    bool hasData(const BaseDataContainer * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }

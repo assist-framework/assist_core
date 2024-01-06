@@ -57,7 +57,7 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
+//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
 
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->add_task_on_event(info,i,t);
@@ -84,7 +84,7 @@ public:
 
     virtual ~BaseDataLinkOut() {}
 
-    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
+//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
 
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->add_task_on_event(info,i,t);
@@ -118,7 +118,7 @@ public:
 
     virtual BaseDataContainer* getDirectLinked() const = 0;
 
-    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
+//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
 
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
@@ -519,10 +519,6 @@ public:
     }
 
     bool isConnected(BaseDataContainer * l) override {
-        return hasData(l);
-    }
-
-    bool hasData(const BaseDataContainer * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }

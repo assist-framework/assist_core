@@ -163,8 +163,6 @@ public:
     template<class EVENT>
     inline void del_task_on_event(Base * i,LocalTask* t) { del_task_on_event(&typeid(EVENT),i,t); }
 
-    virtual bool hasData(const BaseDataContainer * ) = 0;
-
 private:
     virtual void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) = 0;
 
