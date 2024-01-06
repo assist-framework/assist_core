@@ -37,6 +37,7 @@ class BaseConnectableLink;
 class BaseDataContainer;
 class BaseParameter;
 class LocalTask;
+class TaskEvent;
 
 template<class T>
 class Params;
@@ -169,6 +170,24 @@ private:
 
     virtual void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) = 0;
 
+};
+
+class BaseLocalTask {
+public:
+    virtual void updateValidity() = 0;
+
+    virtual void execute(TaskEvent * ev) = 0;
+
+    virtual unsigned getExecId() const = 0;
+
+    virtual const std::string & getName() const = 0;
+};
+
+class BaseSignalHandler {
+public:
+    virtual void unregisterOutputSignal(BaseSignalOut * s) = 0;
+
+    virtual void registerOutputSignal(BaseSignalOut * s) = 0;
 };
 
 }

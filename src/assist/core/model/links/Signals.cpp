@@ -5,6 +5,43 @@
 
 namespace assist::core {
 
+
+void SignalIn::add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+    for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+        (*it)->add_task_on_event(info,i,t);
+    }
+}
+
+void SignalIn::del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+    for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+        (*it)->del_task_on_event(info,i,t);
+    }
+}
+
+void SignalIn::connect(BaseDataContainer * l) {
+    if (l==NULL) return;
+    if(!canConnect(l->getTypeInfo())) return;
+    if (isConnected(l)) return;
+
+    l->addListner(this);
+    m_connectedLinks.push_back(l);
+
+    if (m_owner) m_owner->notify_connection(this);
+}
+
+void SignalIn::disconnect(BaseDataContainer * l) {
+    if(!l) return;
+
+    for (unsigned i=0;i<m_connectedLinks.size();i++) {
+        if (m_connectedLinks[i] == l) {
+            l->delListner(this);
+            if (m_owner) m_owner->notify_disconnection(this);
+            m_connectedLinks.erase(m_connectedLinks.begin()+i);
+            break;
+        }
+    }
+}
+
 void SignalIn::save_connection(core::helper::TreeElement::SPtr root) {
     for(BaseDataContainer* sig : getLinked()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");

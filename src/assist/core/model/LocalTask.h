@@ -20,6 +20,7 @@
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/helper/XmlLoader.h>
+#include <assist/core/model/links/Signals.h>
 
 namespace assist::core {
 
@@ -32,90 +33,12 @@ class TaskInputs;
 class TaskRequirements;
 class SignalHandler;
 
-class BaseLocalTask {
-public:
-    virtual void updateValidity() = 0;
-
-    virtual void execute(TaskEvent * ev) = 0;
-
-    virtual unsigned getExecId() const = 0;
-
-    virtual const std::string & getName() const = 0;
-};
-
-class BaseSignalOut : public virtual Base, public InternalDataOwner {
-    friend class SignalHandler;
-public:
-
-
-    class InitSignal {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        SignalHandler * m_owner;
-
-        InitSignal(const std::string & name, const std::string & help, SignalHandler * o)
-        : m_name(name)
-        , m_help(help)
-        , m_owner(o) {}
-    };
-
-
-    BaseSignalOut(const InitSignal & init)
-    : Base()
-    , m_internalData(this)
-    , m_owner(init.m_owner)
-    , m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_exported(false)
-    {}
-
-    typedef std::shared_ptr<BaseSignalOut> SPtr;
-    typedef std::weak_ptr<BaseSignalOut> WPtr;
-
-    void add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t);
-
-    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t);
-
-    virtual bool acceptEventType(const std::type_info * event_type) = 0;
-
-    const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
-
-    std::string getName() { return m_name; }
-
-    void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
-
-    bool load_connection(core::helper::TreeElement::SPtr /*connection*/) { return true; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
-
-    //For print debug
-    virtual std::set<TaskRequirements*> getRequirements() = 0;
-
-    //For print debug
-    virtual std::set<TaskInputs*> getInputs() = 0;
-
-    SignalHandler * getOwner() { return m_owner; }
-
-    void setExported(bool b) { m_exported = b;}
-
-    bool isExported() { return m_exported; }
-
-protected:
-    std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
-    InternalDataContainer m_internalData;
-    SignalHandler * m_owner;
-    std::string m_name;
-    std::string m_help;
-    bool m_exported;
-};
-
-class SignalHandler {
+class SignalHandler : public BaseSignalHandler {
 private:
     std::set<BaseSignalOut::SPtr> m_signals;
 
 public:
-    void unregisterOutputSignal(BaseSignalOut * s) {
+    void unregisterOutputSignal(BaseSignalOut * s) override {
 //        clearLinkFromTasks(s);
 
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
@@ -126,7 +49,7 @@ public:
         }
     }
 
-    void registerOutputSignal(BaseSignalOut * s) {
+    void registerOutputSignal(BaseSignalOut * s) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             if ((*it).get() == s) return;
         }
@@ -198,11 +121,6 @@ protected:
 class TaskRequirements {
     friend class LocalTask;
 public:
-    typedef enum {
-        NO_TEST = 0,
-        REQUIREMENT_UPDATE = 1
-    } TEST_REQUIREMENT;
-
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName();
@@ -238,107 +156,6 @@ public:
 protected:
     std::weak_ptr<LocalTask> m_task;
 };
-
-template<class T>
-class SignalOut : public BaseSignalOut {
-public:
-
-    SignalOut(const InitSignal & init)
-    : BaseSignalOut(init) {
-        m_owner->registerOutputSignal(this);
-    }
-
-    virtual ~SignalOut() {
-        m_owner->unregisterOutputSignal(this);
-    }
-
-    const std::type_info& getTypeInfo() const override { return typeid(T); }
-
-    void listen_start(TaskRequirements * req, std::function<TaskRequirements::TEST_REQUIREMENT(T*)> f) {
-        m_signal_requirements[req] = f;
-    }
-
-    void listen_stop(TaskRequirements * req) {
-        m_signal_requirements.erase(req);
-    }
-
-    void listen_start(TaskInputs * req, std::function<void(T*)> f) {
-        m_signal_inputs[req] = f;
-    }
-
-    void listen_stop(TaskInputs * req) {
-        m_signal_inputs.erase(req);
-    }
-
-    template<class... ARGS>
-    inline void notify_event(ARGS... args) const {
-        T ev(args...);
-
-        //execute requirements update
-        if (m_signal_requirements.size()) {
-            std::set<BaseLocalTask*> tasks;
-            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-                if (it->second(&ev) == TaskRequirements::REQUIREMENT_UPDATE) { //if requirement need update validity
-                    tasks.insert(it->first->getTask().get());
-                }
-            }
-
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
-        }
-
-        //now we notify inputs
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            it->second(&ev);
-        }
-
-        //new we execute tasks
-        if (m_tasks_exec.size()) {//TASKS
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=m_tasks_exec.cbegin();
-            while(it1 != m_tasks_exec.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current).second;
-
-                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
-                    BaseLocalTask* task = task_to_execute[tid];
-//                    if (task->acceptEvent(&ev))
-                        task->execute(&ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-                }
-            }
-        }
-    }
-
-    bool acceptEventType(const std::type_info * event_type) override {
-        return event_type == &typeid(T);
-    }
-
-    //For print debug
-    std::set<TaskRequirements*> getRequirements() override {
-        std::set<TaskRequirements*> res;
-        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-            res.insert(it->first);
-        }
-        return res;
-    }
-
-    //For print debug
-    std::set<TaskInputs*> getInputs() override {
-        std::set<TaskInputs*> res;
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            res.insert(it->first);
-        }
-        return res;
-    }
-
-private:
-    std::map<TaskRequirements*,std::function<TaskRequirements::TEST_REQUIREMENT(T *)>> m_signal_requirements;
-    std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
-};
-
 
 class LocalTask : public BaseLocalTask, public SignalHandler {
     friend class TaskNode;
@@ -516,9 +333,4 @@ private:
 
 }
 
-namespace assist {
 
-template<class T>
-using SignalOut=core::SignalOut<T>;
-
-}

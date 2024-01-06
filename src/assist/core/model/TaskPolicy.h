@@ -51,29 +51,29 @@ public:
 
     }
 
-    TEST_REQUIREMENT connection(TaskEvent_Connection * ev) {
+    bool connection(TaskEvent_Connection * ev) {
         BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
-        if (!link) return NO_TEST;
+        if (!link) return false;
 
         auto it = m_links.find(link);
-        if (it==m_links.cend()) return NO_TEST;
+        if (it==m_links.cend()) return false;
 
-        if (!(*it)->isConnected()) return NO_TEST;
+        if (!(*it)->isConnected()) return false;
         m_to_connect.erase(*it);
 
-        return REQUIREMENT_UPDATE;
+        return true;
     }
 
-    TEST_REQUIREMENT disconnection(TaskEvent_Disconnection * ev) {
+    bool disconnection(TaskEvent_Disconnection * ev) {
         BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
-        if (!link) return NO_TEST;
+        if (!link) return false;
 
         auto it = m_links.find(link);
-        if (it==m_links.cend()) return NO_TEST;
+        if (it==m_links.cend()) return false;
 
         m_to_connect.insert(*it);
 
-        return REQUIREMENT_UPDATE;
+        return true;
     }
 
     void install() override {
@@ -127,14 +127,14 @@ public:
 
     static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
-    TEST_REQUIREMENT connection(TaskEvent_Connection * ev) {
+    bool connection(TaskEvent_Connection * ev) {
         auto it = m_links.find((BaseDataLink *) ev->getLink());
-        if (it == m_links.cend()) return NO_TEST; //connection to a link that is not listen
+        if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         BaseDataContainer* data = (*it)->getLinked();
         if (data == NULL) {
             getTask()->invalidate();
-            return REQUIREMENT_UPDATE;
+            return true;
         }
 
         data->signal_validation.listen_start(this,
@@ -143,17 +143,17 @@ public:
         data->signal_invalidation.listen_start(this,
                                                std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
 
-        return REQUIREMENT_UPDATE;
+        return true;
     }
 
-    TEST_REQUIREMENT disconnection(TaskEvent_Disconnection * ev) {
+    bool disconnection(TaskEvent_Disconnection * ev) {
         auto it = m_links.find((BaseDataLink *) ev->getLink());
-        if (it == m_links.cend()) return NO_TEST; //connection to a link that is not listen
+        if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         BaseDataContainer* data = (*it)->getLinked();
         if (data == NULL) {
             getTask()->invalidate();
-            return REQUIREMENT_UPDATE;
+            return true;
         }
 
         data->signal_validation.listen_stop(this);
@@ -161,19 +161,19 @@ public:
 
         getTask()->invalidate();
 
-        return REQUIREMENT_UPDATE;
+        return true;
     }
 
     //Nothing to do when the validation of the data will be called.
     //The requirements will be tested afterward
-    TEST_REQUIREMENT data_validation(TaskEvent_DataValidation * ) {
-        return REQUIREMENT_UPDATE;
+    bool data_validation(TaskEvent_DataValidation * ) {
+        return true;
     }
 
     //Nothing to do when the validation of the data will be called.
     //The requirements will be tested afterward
-    TEST_REQUIREMENT data_invalidation(TaskEvent_DataInvalidation * ) {
-        return REQUIREMENT_UPDATE;
+    bool data_invalidation(TaskEvent_DataInvalidation * ) {
+        return true;
     }
 
     void install() override {

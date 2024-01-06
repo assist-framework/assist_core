@@ -14,9 +14,80 @@
 #include <memory>
 
 #include <assist/core/model/links/BaseLinks.h>
-#include <assist/core/model/BaseData.h>
+#include <assist/core/model/Base.h>
 
 namespace assist::core {
+
+class TaskRequirements;
+class TaskInputs;
+
+class BaseSignalOut : public virtual Base, public InternalDataOwner {
+    friend class SignalHandler;
+public:
+
+
+    class InitSignal {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        BaseSignalHandler * m_owner;
+
+        InitSignal(const std::string & name, const std::string & help, BaseSignalHandler * o)
+        : m_name(name)
+        , m_help(help)
+        , m_owner(o) {}
+    };
+
+
+    BaseSignalOut(const InitSignal & init)
+    : Base()
+    , m_internalData(this)
+    , m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_exported(false)
+    {}
+
+    typedef std::shared_ptr<BaseSignalOut> SPtr;
+    typedef std::weak_ptr<BaseSignalOut> WPtr;
+
+    void add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t);
+
+    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t);
+
+    virtual bool acceptEventType(const std::type_info * event_type) = 0;
+
+    const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
+
+    std::string getName() { return m_name; }
+
+    void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
+
+    bool load_connection(core::helper::TreeElement::SPtr /*connection*/) { return true; }
+
+    InternalDataContainer & internalData() override { return m_internalData; }
+
+    //For print debug
+    virtual std::set<TaskRequirements*> getRequirements() = 0;
+
+    //For print debug
+    virtual std::set<TaskInputs*> getInputs() = 0;
+
+    BaseSignalHandler * getOwner() { return m_owner; }
+
+    void setExported(bool b) { m_exported = b;}
+
+    bool isExported() { return m_exported; }
+
+protected:
+    std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
+    InternalDataContainer m_internalData;
+    BaseSignalHandler * m_owner;
+    std::string m_name;
+    std::string m_help;
+    bool m_exported;
+};
+
 
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
@@ -56,61 +127,27 @@ public:
         return false;
     }
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->add_task_on_event(info,i,t);
-        }
-    }
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->del_task_on_event(info,i,t);
-        }
-    }
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
 
-    void connect(BaseDataContainer * l) override {
-        if (l==NULL) return;
-        if(!canConnect(l->getTypeInfo())) return;
-        if (isConnected(l)) return;
+    void connect(BaseDataContainer * l) override;
 
-        l->addListner(this);
-        m_connectedLinks.push_back(l);
+    void disconnect(BaseDataContainer * l) override;
 
-        if (m_owner) m_owner->notify_connection(this);
-    }
-
-    void disconnect(BaseDataContainer * l) {
-        if(!l) return;
-
-        for (unsigned i=0;i<m_connectedLinks.size();i++) {
-            if (m_connectedLinks[i] == l) {
-                l->delListner(this);
-                if (m_owner) m_owner->notify_disconnection(this);
-                m_connectedLinks.erase(m_connectedLinks.begin()+i);
-                break;
-            }
-        }
-    }
-
-    bool canConnect(const std::type_info & ) override {
-        return true;
-    }
+    bool canConnect(const std::type_info & ) override { return true; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
     const std::type_info & getTypeInfo() const { return typeid(SignalIn); }
 
-    virtual const char * getType() { return "signal"; }
+    const char * getType() { return "signal"; }
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    const BaseDataContainer * getValue(unsigned id) {
-        return m_connectedLinks[id];
-    }
+    const BaseDataContainer * getValue(unsigned id) { return m_connectedLinks[id]; }
 
-    void notify_data_deleted(BaseDataContainer * l) override {
-        disconnect(l);
-    }
+    void notify_data_deleted(BaseDataContainer * l) override { disconnect(l); }
 
     void save_connection(core::helper::TreeElement::SPtr ) override;
 
@@ -119,15 +156,116 @@ public:
 protected:
     std::vector<BaseDataContainer*> m_connectedLinks;
     std::vector<unsigned> m_castId;
-
     InternalDataContainer m_internalData;
 };
 
+template<class T>
+class SignalOut : public BaseSignalOut {
+public:
+
+    SignalOut(const InitSignal & init)
+    : BaseSignalOut(init) {
+        init.m_owner->registerOutputSignal(this);
+    }
+
+    virtual ~SignalOut() {
+        m_owner->unregisterOutputSignal(this);
+    }
+
+    const std::type_info& getTypeInfo() const override { return typeid(T); }
+
+    void listen_start(TaskRequirements * req, std::function<bool(T*)> f) {
+        m_signal_requirements[req] = f;
+    }
+
+    void listen_stop(TaskRequirements * req) {
+        m_signal_requirements.erase(req);
+    }
+
+    void listen_start(TaskInputs * req, std::function<void(T*)> f) {
+        m_signal_inputs[req] = f;
+    }
+
+    void listen_stop(TaskInputs * req) {
+        m_signal_inputs.erase(req);
+    }
+
+    template<class... ARGS>
+    inline void notify_event(ARGS... args) const {
+        T ev(args...);
+
+        //execute requirements update
+        if (m_signal_requirements.size()) {
+            std::set<BaseLocalTask*> tasks;
+            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+                if (it->second(&ev) == true) { //if requirement need update validity
+                    tasks.insert(it->first->getTask().get());
+                }
+            }
+
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
+        }
+
+        //now we notify inputs
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            it->second(&ev);
+        }
+
+        //new we execute tasks
+        if (m_tasks_exec.size()) {//TASKS
+            //Warning !!! during execution of tasks
+            //the following tasks may be uninstalled !
+            auto it1=m_tasks_exec.cbegin();
+            while(it1 != m_tasks_exec.cend()) {
+                auto current = it1++;
+                auto & task_to_execute = (*current).second;
+
+                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
+                    BaseLocalTask* task = task_to_execute[tid];
+//                    if (task->acceptEvent(&ev))
+                        task->execute(&ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+                }
+            }
+        }
+    }
+
+    bool acceptEventType(const std::type_info * event_type) override {
+        return event_type == &typeid(T);
+    }
+
+    //For print debug
+    std::set<TaskRequirements*> getRequirements() override {
+        std::set<TaskRequirements*> res;
+        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
+
+    //For print debug
+    std::set<TaskInputs*> getInputs() override {
+        std::set<TaskInputs*> res;
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
+
+private:
+    std::map<TaskRequirements*,std::function<bool(T *)>> m_signal_requirements;
+    std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
+};
 
 }
 
 namespace assist {
 
 using SignalIn=core::SignalIn;
+
+template<class T>
+using SignalOut=core::SignalOut<T>;
 
 }
