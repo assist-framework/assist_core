@@ -1,6 +1,5 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
-#include <assist/core/model/links/Signals.h>
 #include <assist/core/Context.h>
 
 namespace assist::core {
@@ -21,7 +20,7 @@ void BaseDataLinkIn::save_connection(core::helper::TreeElement::SPtr root) {
 
         BaseDataNode* dataNodePtr;
         BaseDataLinkInOut* dataLinkInOutPtr;
-        BaseDataLinkContainer* dataLinkContainerPtr;
+        BaseDataOut* dataLinkContainerPtr;
         if((dataNodePtr = dynamic_cast<BaseDataNode*>(getLinked()))) { //Optimization to avoid doing all the dynamic casts
             connection->setAttribute("dst_id",dataNodePtr->getId());
             connection->setAttribute("dst_type","data");
@@ -29,7 +28,7 @@ void BaseDataLinkIn::save_connection(core::helper::TreeElement::SPtr root) {
             connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
             connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
             connection->setAttribute("dst_type","inout");
-        } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(getLinked()))) {//Optimization to avoid doing all the dynamic casts
+        } else if((dataLinkContainerPtr = dynamic_cast<BaseDataOut*>(getLinked()))) {//Optimization to avoid doing all the dynamic casts
             connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
             connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
             connection->setAttribute("dst_type","out");
@@ -90,7 +89,7 @@ bool BaseDataLinkIn::load_connection(core::helper::TreeElement::SPtr connection)
             return false;
         }
 
-        BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
+        BaseDataOut::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
 //            std::cerr << "Connection Dst cannot find out pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
             return false;
@@ -181,7 +180,7 @@ void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
 
         BaseDataNode* dataNodePtr;
         BaseDataLinkInOut* dataLinkInOutPtr;
-        BaseDataLinkContainer* dataLinkContainerPtr;
+        BaseDataOut* dataLinkContainerPtr;
         if((dataNodePtr = dynamic_cast<BaseDataNode*>(getLinked()))) {//Optimization to avoid doing all the dynamic casts
             connection->setAttribute("dst_id",dataNodePtr->getId());
             connection->setAttribute("dst_type","data");
@@ -189,7 +188,7 @@ void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
             connection->setAttribute("dst_id",dataLinkInOutPtr->getOwner()->getId());
             connection->setAttribute("dst_pin",dataLinkInOutPtr->getName());
             connection->setAttribute("dst_type","inout");
-        } else if((dataLinkContainerPtr = dynamic_cast<BaseDataLinkContainer*>(getLinked()))) {//Optimization to avoid doing all the dynamic casts
+        } else if((dataLinkContainerPtr = dynamic_cast<BaseDataOut*>(getLinked()))) {//Optimization to avoid doing all the dynamic casts
             connection->setAttribute("dst_id",dataLinkContainerPtr->getOwner()->getId());
             connection->setAttribute("dst_pin",dataLinkContainerPtr->getName());
             connection->setAttribute("dst_type","out");
@@ -251,7 +250,7 @@ bool BaseDataLinkInOut::load_connection(core::helper::TreeElement::SPtr connecti
             return false;
         }
 
-        BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
+        BaseDataOut::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
 //            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
             return false;
@@ -280,7 +279,7 @@ void BaseDataListInput::save_connection(core::helper::TreeElement::SPtr root) {
         connection->setAttribute("src_pin", getName());
         connection->setAttribute("src_type", getType());
 
-        if (BaseDataLinkContainer * dlc = dynamic_cast<BaseDataLinkContainer*>(sig)) {
+        if (BaseDataOut * dlc = dynamic_cast<BaseDataOut*>(sig)) {
             connection->setAttribute("dst_id",dlc->getOwner()->getId());
             connection->setAttribute("dst_pin",sig->getName());
             connection->setAttribute("dst_type","out");
@@ -348,7 +347,7 @@ bool BaseDataListInput::load_connection(core::helper::TreeElement::SPtr connecti
             return false;
         }
 
-        BaseDataLinkContainer::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
+        BaseDataOut::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
         if (! link_dst) {
 //            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
             return false;

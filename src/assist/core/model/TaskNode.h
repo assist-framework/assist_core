@@ -31,7 +31,7 @@ protected:
     std::set<BaseDataLinkIn::SPtr > m_links_input;
     std::set<BaseDataLinkOut::SPtr > m_links_output;
     std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
-    std::set<BaseDataLinkContainer::SPtr > m_data_output;
+    std::set<BaseDataOut::SPtr > m_data_output;
     std::set<BaseDataListInput::SPtr > m_links_listinput;
     std::set<SignalIn::SPtr>  m_links_signal_in;
 
@@ -167,7 +167,7 @@ public:
 
     const std::set<BaseDataLinkInOut::SPtr> & getInOutputLinks() const { return m_links_inoutput; }
 
-    const std::set<BaseDataLinkContainer::SPtr> & getOutputData() const { return m_data_output; }
+    const std::set<BaseDataOut::SPtr> & getOutputData() const { return m_data_output; }
 
     const std::set<SignalIn::SPtr> & getInputSignals() const { return m_links_signal_in; }
 
@@ -224,7 +224,7 @@ public:
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    virtual BaseDataLinkContainer::WPtr getOutputData(const std::string & name) {
+    virtual BaseDataOut::WPtr getOutputData(const std::string & name) {
         return getObjectFromName(name,m_data_output);
     }
 
@@ -264,7 +264,7 @@ public:
         l->m_owner = this;
     }
 
-    void registerOutputData(BaseDataLinkContainer * l) override {
+    void registerOutputData(BaseDataOut * l) override {
         for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
             if ((*it).get() == l) return;
         }
@@ -272,7 +272,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterOutputData(l);
 
-        m_data_output.insert(std::shared_ptr<BaseDataLinkContainer>(l,ReleaseLinkDestroy));
+        m_data_output.insert(std::shared_ptr<BaseDataOut>(l,ReleaseLinkDestroy));
         l->m_owner = this;
     }
 
@@ -346,7 +346,7 @@ public:
         }
     }
 
-    void unregisterOutputData(BaseDataLinkContainer * l) override {
+    void unregisterOutputData(BaseDataOut * l) override {
         for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
             if ((*it).get() == l) {
                 m_data_output.erase(it);

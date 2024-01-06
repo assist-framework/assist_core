@@ -74,31 +74,13 @@ protected:
     }
 };
 
-///This class is a common class between BaseDataLink and TParams
-///It allows to set params and datalinks as input of tasks
-class DataContainerAccessor {
-public:
 
-    template<class EVENT>
-    inline void add_task_on_event(TaskNode * i,LocalTask* t) { add_task_on_event(&typeid(EVENT),i,t); }
-
-    template<class EVENT>
-    inline void del_task_on_event(TaskNode * i,LocalTask* t) { del_task_on_event(&typeid(EVENT),i,t); }
-
-    virtual bool hasData(const BaseDataContainer * ) = 0;
-
-private:
-    virtual void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) = 0;
-
-    virtual void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) = 0;
-
-};
 
 /// Base class to access internal parameter of a node
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseDataContainer, public DataContainerAccessor {
+class BaseParameter : virtual public BaseDataContainer, public DataTaskInstaller {
     friend class ParametricContainer;
 public:
     typedef std::shared_ptr<BaseParameter> SPtr;
@@ -152,9 +134,6 @@ private:
     ParametricContainer * m_owner;
     int m_flag;
 };
-
-
-
 
 class DataEvent_Validity {
 public:

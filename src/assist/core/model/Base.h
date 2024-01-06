@@ -30,12 +30,13 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class SignalIn;
 class BaseSignalOut;
-class BaseDataLinkContainer;
+class BaseDataOut;
 class BaseDataContainer;
 class BaseDataListInput;
 class BaseConnectableLink;
 class BaseDataContainer;
 class BaseParameter;
+class LocalTask;
 
 template<class T>
 class Params;
@@ -45,13 +46,6 @@ public:
     virtual const std::type_info& getTypeInfo() const = 0;
 
     Base * toBase() { return this; }
-};
-
-class InternalDataOwner : public virtual Base {
-public:
-
-    virtual InternalDataContainer & internalData() = 0;
-
 };
 
 class BaseLinkContainer  {
@@ -68,7 +62,7 @@ public:
 
     virtual void registerInOutputLink(BaseDataLinkInOut* l) = 0;
 
-    virtual void registerOutputData(BaseDataLinkContainer* l) = 0;
+    virtual void registerOutputData(BaseDataOut* l) = 0;
 
     virtual void registerInputSignal(SignalIn* l) = 0;
 
@@ -80,7 +74,7 @@ public:
 
     virtual void unregisterInOutputLink(BaseDataLinkInOut* l) = 0;
 
-    virtual void unregisterOutputData(BaseDataLinkContainer* l) = 0;
+    virtual void unregisterOutputData(BaseDataOut* l) = 0;
 
     virtual void unregisterInputSignal(SignalIn * l) = 0;
 
@@ -154,6 +148,26 @@ public:
     virtual ~ParametricObject() {}
 
     virtual void setAttribute(const std::string & name, const std::string & value);
+
+};
+
+///This class is a common class between BaseDataLink and TParams
+///It is mainly used to install tasks on connected data
+class DataTaskInstaller {
+public:
+
+    template<class EVENT>
+    inline void add_task_on_event(Base * i,LocalTask* t) { add_task_on_event(&typeid(EVENT),i,t); }
+
+    template<class EVENT>
+    inline void del_task_on_event(Base * i,LocalTask* t) { del_task_on_event(&typeid(EVENT),i,t); }
+
+    virtual bool hasData(const BaseDataContainer * ) = 0;
+
+private:
+    virtual void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) = 0;
+
+    virtual void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) = 0;
 
 };
 

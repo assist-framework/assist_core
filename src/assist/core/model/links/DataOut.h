@@ -18,20 +18,16 @@
 
 namespace assist::core {
 
-class BaseDataLinkContainer : public virtual BaseLink, public virtual BaseDataContainer, public DataContainerAccessor {
+class BaseDataOut : public virtual BaseLink, public virtual BaseDataContainer, public DataTaskInstaller {
 public:
-    typedef std::shared_ptr<BaseDataLinkContainer> SPtr;
-    typedef std::weak_ptr<BaseDataLinkContainer> WPtr;
-
-//    BaseDataLinkContainer(const BaseLink::InitLink & init)
-//    : BaseLink(init)
-//    , BaseDataContainer() {}
+    typedef std::shared_ptr<BaseDataOut> SPtr;
+    typedef std::weak_ptr<BaseDataOut> WPtr;
 
     const std::string & getName() const { return BaseLink::getName(); }
 };
 
 template<class T>
-class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataLinkContainer {
+class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataOut {
 public:
     typedef std::shared_ptr<DataOut<T> > SPtr;
     typedef std::weak_ptr<DataOut<T> > WPtr;
@@ -52,7 +48,7 @@ public:
     DataOut(const BaseLink::InitLink & init)
     : BaseTDataContainer<T>()
     , BaseLink(init)
-    , BaseDataLinkContainer()
+    , BaseDataOut()
     , m_internalData(this)
     {
         init.m_owner->registerOutputData(this);
@@ -61,7 +57,7 @@ public:
     DataOut(const InitData & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseLink(init)
-    , BaseDataLinkContainer()
+    , BaseDataOut()
     , m_internalData(this)
     {
         init.m_owner->registerOutputData(this);
@@ -84,11 +80,11 @@ public:
 
     bool hasData(const BaseDataContainer * d) override { return d==this; }
 
-    void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         BaseTDataContainer<T>::add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         BaseTDataContainer<T>::del_task_on_event(info,i,t);
     }
 

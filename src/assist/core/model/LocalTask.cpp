@@ -39,7 +39,7 @@ std::string TaskCondition::getClassName() {
 }
 
 
-void BaseSignalOut::add_task_on_event(const std::type_info * event_type, TaskNode * node,LocalTask* t) {
+void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t) {
     if (! acceptEventType(event_type)) return;
 
     auto & installed_tasks = m_tasks_exec[node];
@@ -71,7 +71,7 @@ void BaseSignalOut::add_task_on_event(const std::type_info * event_type, TaskNod
     installed_tasks[pos_id] = t;
 }
 
-void BaseSignalOut::del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+void BaseSignalOut::del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
     if (! acceptEventType(event_type)) return;
 
     auto it2 = m_tasks_exec.find(i);

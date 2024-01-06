@@ -14,19 +14,20 @@
 #include <memory>
 
 #include <assist/core/model/links/BaseLinks.h>
+#include <assist/core/model/BaseData.h>
 
 namespace assist::core {
 
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class SignalIn : public BaseDataListInput {
+class SignalIn : public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<SignalIn> SPtr;
     typedef std::weak_ptr<SignalIn> WPtr;
 
     SignalIn(const BaseLink::InitLink & init)
-    : BaseDataListInput(init)
+    : BaseConnectableLink(init)
     , m_internalData(this) {
         init.m_owner->registerInputSignal(this);
     }
@@ -55,13 +56,13 @@ public:
         return false;
     }
 
-    void add_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
             (*it)->add_task_on_event(info,i,t);
         }
     }
 
-    void del_task_on_event(const std::type_info * info, TaskNode * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
         for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
             (*it)->del_task_on_event(info,i,t);
         }
@@ -107,6 +108,14 @@ public:
         return m_connectedLinks[id];
     }
 
+    void notify_data_deleted(BaseDataContainer * l) override {
+        disconnect(l);
+    }
+
+    void save_connection(core::helper::TreeElement::SPtr ) override;
+
+    bool load_connection(core::helper::TreeElement::SPtr ) override;
+
 protected:
     std::vector<BaseDataContainer*> m_connectedLinks;
     std::vector<unsigned> m_castId;
@@ -114,13 +123,11 @@ protected:
     InternalDataContainer m_internalData;
 };
 
+
 }
-
-
 
 namespace assist {
 
 using SignalIn=core::SignalIn;
-using BaseDataListInput=core::BaseDataListInput;
 
 }

@@ -28,7 +28,6 @@ class TaskNode;
 class LocalTask;
 class BaseLink;
 class BaseDataLink;
-class DataContainerAccessor;
 class TaskInputs;
 class TaskRequirements;
 class SignalHandler;
@@ -74,13 +73,13 @@ public:
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
-    void add_task_on_event(const std::type_info * event_type, TaskNode * node,LocalTask* t);
+    void add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t);
 
-    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t);
+    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t);
 
     virtual bool acceptEventType(const std::type_info * event_type) = 0;
 
-    const std::map<TaskNode*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
+    const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
     std::string getName() { return m_name; }
 
@@ -103,7 +102,7 @@ public:
     bool isExported() { return m_exported; }
 
 protected:
-    std::map<TaskNode*, std::vector<BaseLocalTask*> > m_tasks_exec;
+    std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     SignalHandler * m_owner;
     std::string m_name;
@@ -139,13 +138,13 @@ public:
         s->m_owner = this;
     }
 
-    void add_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+    void add_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             (*it)->add_task_on_event(event_type,i,t);
         }
     }
 
-    void del_task_on_event(const std::type_info * event_type, TaskNode * i,LocalTask* t) {
+    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             (*it)->del_task_on_event(event_type,i,t);
         }

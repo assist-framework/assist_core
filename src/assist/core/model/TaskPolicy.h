@@ -296,15 +296,15 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnEvent<T>> SPtr;
 
-    TaskInput_OnEvent(const std::list<DataContainerAccessor *>& inputs) {
+    TaskInput_OnEvent(const std::list<DataTaskInstaller *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_data_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<DataContainerAccessor *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
+    static inline SPtr create(const std::list<DataTaskInstaller *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
 
-    void addInput(DataContainerAccessor * in) {
+    void addInput(DataTaskInstaller * in) {
         m_inputs_data_link.insert(in);
 
         LocalTask::SPtr task = getTask();
@@ -320,7 +320,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            DataContainerAccessor * accessor = *it;
+            DataTaskInstaller * accessor = *it;
             accessor->add_task_on_event<T>(task->getOwner(),task.get());
         }
 
@@ -336,7 +336,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            DataContainerAccessor * accessor = *it;
+            DataTaskInstaller * accessor = *it;
             accessor->del_task_on_event<T>(task->getOwner(),task.get());
         }
     }
@@ -345,7 +345,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataContainerAccessor * link = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getLink());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
@@ -358,7 +358,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataContainerAccessor * link = dynamic_cast<DataContainerAccessor*>(ev->getLink());
+        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getLink());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
@@ -368,7 +368,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
-        DataContainerAccessor* acc = dynamic_cast<DataContainerAccessor*>(l);
+        DataTaskInstaller* acc = dynamic_cast<DataTaskInstaller*>(l);
         if (acc == NULL) return;
 
         auto it = m_inputs_data_link.find(acc);
@@ -383,7 +383,7 @@ public:
     }
 
 protected:
-    std::set<DataContainerAccessor*> m_inputs_data_link;
+    std::set<DataTaskInstaller*> m_inputs_data_link;
 };
 
 
