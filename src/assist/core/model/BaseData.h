@@ -7,11 +7,10 @@ namespace assist::core {
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public SignalHandler, public virtual Base, public virtual InternalDataOwner {
+class BaseDataContainer : public virtual BaseConnectable, public virtual SignalHandler, public virtual InternalDataOwner {
     friend class LocalTask;
 
 public:
-
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
@@ -29,6 +28,20 @@ public:
     virtual ~BaseDataContainer() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
         notify_delete_to_listeners();
+    }
+
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+        if (&typeid(TaskEvent_Modification) == info) signal_modification.add_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.add_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.add_task_on_event(info,i,t);
+        else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+        if (&typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.del_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.del_task_on_event(info,i,t);
+        else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 
     virtual const std::string & getName() const = 0;
@@ -80,7 +93,7 @@ protected:
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseDataContainer, public DataTaskInstaller {
+class BaseParameter : virtual public BaseDataContainer {
     friend class ParametricContainer;
 public:
     typedef std::shared_ptr<BaseParameter> SPtr;

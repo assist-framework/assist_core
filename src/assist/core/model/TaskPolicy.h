@@ -408,13 +408,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_event(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
+        task->getOwner()->add_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_event(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
@@ -424,7 +424,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        task->getOwner()->del_task_on_event(&typeid(TaskEvent_Connection),task->getOwner(),task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Connection),task->getOwner(),task.get());
 
         m_inputs_link.erase(it);
     }
@@ -454,13 +454,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_event(&typeid(TaskEvent_Disconnection), task->getOwner(),task.get());
+        task->getOwner()->add_task_on_signal(&typeid(TaskEvent_Disconnection), task->getOwner(),task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_event(&typeid(TaskEvent_Disconnection), task->getOwner(), task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Disconnection), task->getOwner(), task.get());
     }
 
     void clearLinkFromTasks(BaseLink* l) override {
@@ -470,7 +470,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        task->getOwner()->del_task_on_event(&typeid(TaskEvent_Disconnection),task->getOwner(),task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Disconnection),task->getOwner(),task.get());
 
         m_inputs_link.erase(it);
     }
@@ -489,13 +489,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->add_task_on_event(&typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
+        task->add_task_on_signal(&typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->del_task_on_event(&typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
+        task->del_task_on_signal(&typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
     }
 
     void clearLinkFromTasks(BaseLink*) override {}
@@ -511,13 +511,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_event(&typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
+        task->getOwner()->add_task_on_signal(&typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_event(&typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
     }
 
     void clearLinkFromTasks(BaseLink*) override {}

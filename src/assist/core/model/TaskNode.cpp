@@ -170,8 +170,8 @@ void TaskNode::save_connection(core::helper::TreeElement::SPtr root) {
 
     //Do signalOut links
     for (auto itd=getOutputSignals().cbegin();itd!=getOutputSignals().cend();itd++) {
-        auto d = (*itd);
-        d->save_connection(root);
+//        auto d = (*itd);
+        itd->second->save_connection(root);
     }
 
     //Do datalist links

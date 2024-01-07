@@ -35,48 +35,59 @@ class SignalHandler;
 
 class SignalHandler : public BaseSignalHandler {
 private:
-    std::set<BaseSignalOut::SPtr> m_signals;
+    std::map<const std::type_info *, BaseSignalOut::SPtr> m_signals;
 
 public:
     void unregisterOutputSignal(BaseSignalOut * s) override {
 //        clearLinkFromTasks(s);
-
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            if ((*it).get() == s) {
-                m_signals.erase(it);
-                return;
-            }
-        }
+        m_signals.erase(&s->getTypeInfo());
     }
 
     void registerOutputSignal(BaseSignalOut * s) override {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            if ((*it).get() == s) return;
+        auto it = m_signals.find(&s->getTypeInfo());
+        if (it != m_signals.cend()) {
+            std::cerr << "Warning(error) : signal " << core::helper::NameDecoder::decodeFullName(s->getTypeInfo()) << " already registered " << std::endl;
         }
 
         if (s->getOwner()!=NULL)
             s->getOwner()->unregisterOutputSignal(s);
 
-        m_signals.insert(std::shared_ptr<BaseSignalOut>(s,ReleaseLinkDestroy));
+
+        m_signals[&s->getTypeInfo()] = std::shared_ptr<BaseSignalOut>(s,ReleaseLinkDestroy);
         s->m_owner = this;
     }
 
-    void add_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->add_task_on_event(event_type,i,t);
+    void add_task_on_signal(const std::type_info * event_type, Base * i,LocalTask* t) {
+        auto it = m_signals.find(event_type);
+        if (it == m_signals.cend()) {
+            std::cerr << "Error : no signal " << core::helper::NameDecoder::decodeFullName(*event_type) << " registered " << std::endl;
+            return;
         }
+
+        it->second->add_task_on_event(event_type,i,t);
     }
 
-    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->del_task_on_event(event_type,i,t);
+    void del_task_on_signal(const std::type_info * event_type, Base * i,LocalTask* t) {
+        auto it = m_signals.find(event_type);
+        if (it == m_signals.cend()) {
+            std::cerr << "Error : no signal " << core::helper::NameDecoder::decodeFullName(*event_type) << " registered " << std::endl;
+            return;
         }
+
+        it->second->del_task_on_event(event_type,i,t);
     }
 
-    const std::set<BaseSignalOut::SPtr> & getOutputSignals() { return m_signals; }
+    const std::map<const std::type_info *, BaseSignalOut::SPtr> & getOutputSignals() { return m_signals; }
 
     inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
         return typename BaseSignalOut::InitSignal(name,help,this);
+    }
+
+    virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if (it->second->getName() == name) return it->second;
+        }
+        return BaseSignalOut::WPtr();
     }
 
 protected:

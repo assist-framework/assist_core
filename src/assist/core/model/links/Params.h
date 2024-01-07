@@ -68,14 +68,6 @@ public:
         }
     }
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        BaseTDataContainer<T>::add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        BaseTDataContainer<T>::del_task_on_event(info,i,t);
-    }
-
 private:
     std::vector<std::function<void()> > m_callbacks;
     InternalDataContainer m_internalData;

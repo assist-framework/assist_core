@@ -18,7 +18,7 @@
 
 namespace assist::core {
 
-class BaseDataOut : public virtual BaseLink, public virtual BaseDataContainer, public DataTaskInstaller {
+class BaseDataOut : public virtual BaseLink, public virtual BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataOut> SPtr;
     typedef std::weak_ptr<BaseDataOut> WPtr;
@@ -75,14 +75,6 @@ public:
     virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        BaseTDataContainer<T>::add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        BaseTDataContainer<T>::del_task_on_event(info,i,t);
-    }
 
     void endEdit() override {
         this->m_modifications++;

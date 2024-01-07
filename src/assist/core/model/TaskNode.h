@@ -232,10 +232,6 @@ public:
         return getObjectFromName(name,m_links_signal_in);
     }
 
-    virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
-        return getObjectFromName(name,getOutputSignals());
-    }
-
     virtual BaseDataListInput::WPtr getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
     }

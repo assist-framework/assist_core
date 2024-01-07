@@ -40,7 +40,10 @@ std::string TaskCondition::getClassName() {
 
 
 void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t) {
-    if (! acceptEventType(event_type)) return;
+    if (! acceptEventType(event_type)) {
+        std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(*event_type) << std::endl;
+        return;
+    }
 
     auto & installed_tasks = m_tasks_exec[node];
 
@@ -72,7 +75,10 @@ void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * 
 }
 
 void BaseSignalOut::del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
-    if (! acceptEventType(event_type)) return;
+    if (! acceptEventType(event_type)) {
+        std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(*event_type) << std::endl;
+        return;
+    }
 
     auto it2 = m_tasks_exec.find(i);
     if (it2 == m_tasks_exec.cend()) return;

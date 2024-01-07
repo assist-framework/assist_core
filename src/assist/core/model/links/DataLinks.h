@@ -55,6 +55,14 @@ public:
 
     virtual ~BaseDataLinkIn() {}
 
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
+    }
+
     const std::string & getName() const { return m_name; }
 
     virtual const char * getType() { return "in"; }
@@ -74,6 +82,14 @@ public:
 
     virtual ~BaseDataLinkOut() {}
 
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
+    }
+
     virtual const char * getType() { return "out"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
@@ -89,6 +105,14 @@ public:
     BaseDataLinkInOut(const BaseLink::InitLink & init)
     : BaseDataLink(init)
     {}
+
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
+    }
 
     virtual ~BaseDataLinkInOut() {}
 
@@ -115,6 +139,18 @@ public:
 
     virtual ~BaseDataListInput() {}
 
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+            (*it)->add_task_on_event(info,i,t);
+        }
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+            (*it)->del_task_on_event(info,i,t);
+        }
+    }
+
     virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
 
     virtual void disconnect(BaseDataContainer * l) = 0;
@@ -131,7 +167,7 @@ public:
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn, public DataTaskInstaller {
+class DataLinkIn : public BaseDataLinkIn {
 public:
     typedef std::shared_ptr<DataLinkIn<T> > SPtr;
     typedef std::weak_ptr<DataLinkIn<T> > WPtr;
@@ -157,14 +193,6 @@ public:
     long getNumberOfModification() const {
         if (m_link) return m_link->getNumberOfModification();
         return 0;
-    }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
     inline BaseDataContainer * getLinked() const override {
@@ -340,7 +368,7 @@ private:
 };
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut, public DataTaskInstaller {
+class DataLinkInOut : public BaseDataLinkInOut {
 public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
@@ -378,14 +406,6 @@ public:
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this);
         }
-    }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
     }
 
     virtual bool isValid() const override {
@@ -477,7 +497,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput, public DataTaskInstaller {
+class DataListInput : public BaseDataListInput {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
@@ -508,20 +528,7 @@ public:
         return false;
     }
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->add_task_on_event(info,i,t);
-        }
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->del_task_on_event(info,i,t);
-        }
-    }
-
     const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
-
 
     void connect(BaseDataContainer * l) override {
         if (l==NULL) return;

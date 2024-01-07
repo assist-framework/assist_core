@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseLink : public virtual Base, public virtual InternalDataOwner {
+class BaseLink : public virtual BaseConnectable, public virtual InternalDataOwner {
     friend class TaskNode;
 public:
     typedef std::shared_ptr<BaseLink> SPtr;

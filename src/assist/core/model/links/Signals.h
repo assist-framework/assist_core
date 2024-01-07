@@ -21,10 +21,9 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public virtual Base, public InternalDataOwner {
+class BaseSignalOut : public virtual BaseConnectable, public InternalDataOwner {
     friend class SignalHandler;
 public:
-
 
     class InitSignal {
     public:
@@ -92,7 +91,7 @@ protected:
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class SignalIn : public BaseLink, public BaseConnectableLink, public DataDeleteListener, public DataTaskInstaller {
+class SignalIn : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<SignalIn> SPtr;
     typedef std::weak_ptr<SignalIn> WPtr;
