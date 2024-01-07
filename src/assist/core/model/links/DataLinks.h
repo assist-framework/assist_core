@@ -21,13 +21,13 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseConnectableLink, public DataDeleteListener {
+class BaseDataLink : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLink> SPtr;
     typedef std::weak_ptr<BaseDataLink> WPtr;
 
     BaseDataLink(const BaseLink::InitLink & init)
-    : BaseConnectableLink(init) {}
+    : BaseLink(init) {}
 
     virtual BaseDataContainer * getLinked() const = 0;
 
@@ -57,16 +57,6 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
-    }
-
     virtual const char * getType() { return "in"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
@@ -83,16 +73,6 @@ public:
     : BaseDataLink(init) {}
 
     virtual ~BaseDataLinkOut() {}
-
-//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
-    }
 
     virtual const char * getType() { return "out"; }
 
@@ -118,16 +98,6 @@ public:
 
     virtual BaseDataContainer* getDirectLinked() const = 0;
 
-//    bool hasData(const BaseDataContainer * d) override { return d==getLinked(); }
-
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
-    }
-
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-        if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
-    }
-
     virtual const char * getType() { return "inout"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
@@ -135,13 +105,13 @@ public:
     virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 };
 
-class BaseDataListInput : public BaseConnectableLink, public DataDeleteListener {
+class BaseDataListInput : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
 
     BaseDataListInput(const BaseLink::InitLink & init)
-    : BaseConnectableLink(init) {}
+    : BaseLink(init) {}
 
     virtual ~BaseDataListInput() {}
 
@@ -151,9 +121,7 @@ public:
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    void notify_data_deleted(BaseDataContainer * l) override {
-        disconnect(l);
-    }
+    void notify_data_deleted(BaseDataContainer * l) override { disconnect(l); }
 
     virtual const char * getType() { return "list"; }
 
@@ -163,7 +131,7 @@ public:
 };
 
 template<class T>
-class DataLinkIn : public BaseDataLinkIn {
+class DataLinkIn : public BaseDataLinkIn, public DataTaskInstaller {
 public:
     typedef std::shared_ptr<DataLinkIn<T> > SPtr;
     typedef std::weak_ptr<DataLinkIn<T> > WPtr;
@@ -191,6 +159,13 @@ public:
         return 0;
     }
 
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getLinked()) getLinked()->del_task_on_event(info,i,t);
+    }
 
     inline BaseDataContainer * getLinked() const override {
         if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link)) return l->getLinked();
@@ -262,7 +237,6 @@ private:
     bool m_disconnectionState;
     int m_cast_offset;
 };
-
 
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
@@ -366,7 +340,7 @@ private:
 };
 
 template<class T>
-class DataLinkInOut : public BaseDataLinkInOut {
+class DataLinkInOut : public BaseDataLinkInOut, public DataTaskInstaller {
 public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
@@ -404,6 +378,14 @@ public:
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this);
         }
+    }
+
+    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->add_task_on_event(info,i,t);
+    }
+
+    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+        if (getDirectLinked()) getDirectLinked()->del_task_on_event(info,i,t);
     }
 
     virtual bool isValid() const override {
@@ -495,7 +477,7 @@ private:
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
 template<class T>
-class DataListInput : public BaseDataListInput {
+class DataListInput : public BaseDataListInput, public DataTaskInstaller {
 public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;

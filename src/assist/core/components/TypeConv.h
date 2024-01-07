@@ -15,7 +15,7 @@ namespace assist::core {
 class TypeConv : public TaskNode {
 public:
 
-    class TypeConvLinkIn : public BaseDataLinkIn {
+    class TypeConvLinkIn : public BaseDataLinkIn, public DataTaskInstaller {
     public:
         TypeConvLinkIn(const BaseLink::InitLink & init,TypeConv * o)
         : BaseDataLinkIn(init)
@@ -29,6 +29,14 @@ public:
                 m_owner->unregisterInputLink(this);
 
             disconnect(NULL);
+        }
+
+        void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+            if (getLinked()) getLinked()->add_task_on_event(info,i,t);
+        }
+
+        void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+            if (getLinked()) getLinked()->del_task_on_event(info,i,t);
         }
 
         BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }

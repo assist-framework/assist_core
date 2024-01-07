@@ -55,11 +55,8 @@ protected:
 };
 
 //share interface betwwen datalinks / signal/ listlinks
-class BaseConnectableLink : public BaseLink, public DataTaskInstaller {
+class BaseConnectableLink {
 public:
-
-    BaseConnectableLink(const InitLink & init)
-    : BaseLink(init) {}
 
     virtual bool canConnect(const std::type_info & l) = 0;
 

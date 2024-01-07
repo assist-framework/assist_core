@@ -108,10 +108,6 @@ public:
 
     virtual void uninstall() = 0;
 
-//    virtual void notify_connection(BaseConnectableLink * l) = 0;
-
-//    virtual void notify_disconnection(BaseConnectableLink * l) = 0;
-
 protected:
     std::weak_ptr<LocalTask> m_task;
 };

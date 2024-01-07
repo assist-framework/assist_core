@@ -92,13 +92,13 @@ protected:
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class SignalIn : public BaseConnectableLink, public DataDeleteListener {
+class SignalIn : public BaseLink, public BaseConnectableLink, public DataDeleteListener, public DataTaskInstaller {
 public:
     typedef std::shared_ptr<SignalIn> SPtr;
     typedef std::weak_ptr<SignalIn> WPtr;
 
     SignalIn(const BaseLink::InitLink & init)
-    : BaseConnectableLink(init)
+    : BaseLink(init)
     , m_internalData(this) {
         init.m_owner->registerInputSignal(this);
     }
