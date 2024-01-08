@@ -523,6 +523,7 @@ public:
     void clearLinkFromTasks(BaseLink*) override {}
 };
 
+typedef TaskInput_OnEvent<TaskEvent_Any> TaskInput_OnAnyEvent;
 typedef TaskInput_OnEvent<TaskEvent_Modification> TaskInput_OnModification;
 typedef TaskInput_OnEvent<TaskEvent_DataValidation> TaskInput_OnDataValidation;
 typedef TaskInput_OnEvent<TaskEvent_DataInvalidation> TaskInput_OnDataInValidation;

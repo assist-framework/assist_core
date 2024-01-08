@@ -9,6 +9,11 @@
 
 namespace assist::core {
 
+class RTEvent : public TaskEvent {
+public:
+
+};
+
 /*!
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
@@ -19,7 +24,7 @@ public:
     Params<double> d_ellapsed;
 
 //    DataOut<DataRTScheduler> d_signal;
-    SignalOut<TaskEvent_Modification> d_signal;
+    SignalOut<RTEvent> d_signal;
 
 	/*!
 	* \fn OpenCVScheduler()
