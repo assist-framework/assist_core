@@ -13,46 +13,21 @@ namespace assist::core {
 * \class OpenCVRTScheduler
 * \brief Real time scheduler component
 */
-class DataRTScheduler {
-public:
-
-    DataRTScheduler() : n_call(0) {}
-
-    void update() { n_call++; }
-
-    unsigned getNbCall() const { return n_call; }
-
-    friend std::istream& operator>>(std::istream& in, DataRTScheduler& /*t*/) {
-        return in;
-    }
-
-    friend std::ostream& operator<<(std::ostream& out, const DataRTScheduler& t) {
-        out << t.n_call;
-        return out;
-    }
-
-private:
-    unsigned n_call;
-};
-
-
-/*!
-* \class OpenCVRTScheduler
-* \brief Real time scheduler component
-*/
 class RTScheduler : public TaskNode {
 public:
 
-    DataOut<DataRTScheduler> d_signal;
     Params<double> d_ellapsed;
+
+//    DataOut<DataRTScheduler> d_signal;
+    SignalOut<TaskEvent_Modification> d_signal;
 
 	/*!
 	* \fn OpenCVScheduler()
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
-    : d_signal(initData(&d_signal,"signal","link to scheduling data"))
-    , d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
+    : d_ellapsed(initParams(&d_ellapsed, 25.0, "ellapsed", "Number of ms ellapsed between updates"))
+    , d_signal(initSignal(&d_signal,"signal","link to scheduling data"))
     {
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute,this),d_ellapsed.getValue());
 
@@ -74,16 +49,7 @@ public:
 
         auto percent = (diff - ell) * 100.0 / ell;
 
-//        d_scheduler.exec(&RTScheduler::updateScheduler);
-
-//        if (d_scheduler.isConnected()) {
-//            d_scheduler.beginEdit()->update();
-//            d_scheduler.endEdit();
-//        }
-
-        DataRTScheduler & s = d_signal.beginEdit();
-        s.update();
-        d_signal.endEdit();
+        d_signal.notify_event();
 
         if (percent > 10)
             sout << "Warning the loop takes " << diff << "ms which is " << percent << "% slower than what it is asked (" << d_ellapsed.getValue() << "ms)" << sendl;

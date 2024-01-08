@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseLink : public virtual BaseConnectable, public virtual InternalDataOwner {
+class BaseLink : public virtual InternalDataOwner, public virtual NamedObject {
     friend class TaskNode;
 public:
     typedef std::shared_ptr<BaseLink> SPtr;
@@ -42,7 +42,7 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-	const std::string & getName() const { return m_name; }
+    const std::string & getName() const { return m_name; }
 
     void setName(const char * n) { m_name = std::string(n); }
 
@@ -55,18 +55,18 @@ protected:
 };
 
 //share interface betwwen datalinks / signal/ listlinks
-class BaseConnectableLink {
+class BaseConnectableLink : public virtual BaseConnectable {
 public:
 
-    virtual bool canConnect(const std::type_info & l) = 0;
+    void connect(BaseConnectable * l) override;
 
-    virtual void connect(BaseDataContainer * l) = 0;
+    void disconnect(BaseConnectable * l) override;
 
-    virtual void disconnect(BaseDataContainer * l = NULL) = 0;
+protected:
+    virtual void doConnect(BaseDataContainer * l) = 0;
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root) = 0;
+    virtual void doDisconnect(BaseDataContainer * l = NULL) = 0;
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection) = 0;
 };
 
 

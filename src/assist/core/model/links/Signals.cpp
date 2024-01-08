@@ -6,6 +6,10 @@
 namespace assist::core {
 
 
+void SignalIn::notify_data_deleted(BaseDataContainer * l) {
+    disconnect(l);
+}
+
 void SignalIn::add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->add_task_on_event(info,i,t);
@@ -18,32 +22,37 @@ void SignalIn::del_task_on_event(const std::type_info * info, Base * i,LocalTask
     }
 }
 
-void SignalIn::connect(BaseDataContainer * l) {
+void SignalIn::connect(BaseConnectable * l) {
     if (l==NULL) return;
     if(!canConnect(l->getTypeInfo())) return;
     if (isConnected(l)) return;
 
-    l->addListner(this);
+    BaseDataContainer * data = dynamic_cast<BaseDataContainer*>(l);
+    if (data) data->addListner(this);
+
     m_connectedLinks.push_back(l);
 
     if (m_owner) m_owner->notify_connection(this);
 }
 
-void SignalIn::disconnect(BaseDataContainer * l) {
+void SignalIn::disconnect(BaseConnectable * l) {
     if(!l) return;
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {
         if (m_connectedLinks[i] == l) {
-            l->delListner(this);
+            BaseDataContainer * data = dynamic_cast<BaseDataContainer*>(l);
+            if (data) data->delListner(this);
+
             if (m_owner) m_owner->notify_disconnection(this);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
-            break;
+
+            return;
         }
     }
 }
 
 void SignalIn::save_connection(core::helper::TreeElement::SPtr root) {
-    for(BaseDataContainer* sig : getLinked()) {
+    for(BaseConnectable* sig : getLinked()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
 //                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
@@ -67,6 +76,15 @@ void SignalIn::save_connection(core::helper::TreeElement::SPtr root) {
         } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
             connection->setAttribute("dst_id",dc->getId());
             connection->setAttribute("dst_type","data");
+        } else if (BaseSignalOut * so = dynamic_cast<BaseSignalOut*>(sig)) {
+            BaseNode * node = dynamic_cast<BaseNode *>(so->getOwner());
+            if (node) {
+                connection->setAttribute("dst_id",node->getId());
+                connection->setAttribute("dst_pin",sig->getName());
+                connection->setAttribute("dst_type","signalout");
+            } else {
+                std::cerr << "Cannot save link to a signal that is not owned by a node !" << std::endl;
+            }
         }
     }
 }
@@ -125,6 +143,22 @@ bool SignalIn::load_connection(core::helper::TreeElement::SPtr connection) {
         }
 
         BaseDataOut::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
+        if (! link_dst) {
+//            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
+            return false;
+        }
+
+        if(canConnect(link_dst->getTypeInfo())) connect(link_dst.get());
+        else return false;//std::cerr << "Cannot connect " << getName() << " to " << link_dst->getName() << std::endl;
+    } else if (dst_type == "signalout") {
+        core::TaskNode::SPtr task_dst = ctx->getTask(dst_id).lock();
+
+        if (! task_dst) {
+//            std::cerr << "Cannot find data with id " << dst_id << std::endl;
+            return false;
+        }
+
+        BaseSignalOut::SPtr link_dst = task_dst->getOutputSignal(_dst_pin).lock();
         if (! link_dst) {
 //            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
             return false;

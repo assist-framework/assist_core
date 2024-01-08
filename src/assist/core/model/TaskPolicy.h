@@ -128,7 +128,7 @@ public:
     static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
     bool connection(TaskEvent_Connection * ev) {
-        auto it = m_links.find((BaseDataLink *) ev->getLink());
+        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getLink()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         BaseDataContainer* data = (*it)->getLinked();
@@ -147,7 +147,7 @@ public:
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        auto it = m_links.find((BaseDataLink *) ev->getLink());
+        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getLink()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         BaseDataContainer* data = (*it)->getLinked();
@@ -393,13 +393,13 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnConnection> SPtr;
 
-    TaskInput_OnConnection(const std::list<BaseConnectableLink *>& inputs) {
+    TaskInput_OnConnection(const std::list<BaseConnectable*>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<BaseConnectableLink *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
+    static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
 
     void addInput(BaseConnectableLink * in) {
         m_inputs_link.insert(in);
@@ -430,7 +430,7 @@ public:
     }
 
 protected:
-    std::set<BaseConnectableLink*> m_inputs_link;
+    std::set<BaseConnectable*> m_inputs_link;
 };
 
 //////This task policy will execute as soon as all required connection are
@@ -439,13 +439,13 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnDisconnection> SPtr;
 
-    TaskInput_OnDisconnection(const std::list<BaseConnectableLink *>& inputs) {
+    TaskInput_OnDisconnection(const std::list<BaseConnectable *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<BaseConnectableLink *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
+    static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
 
     void addInput(BaseDataLink * in) {
         m_inputs_link.insert(in);
@@ -476,7 +476,7 @@ public:
     }
 
 protected:
-    std::set<BaseConnectableLink*> m_inputs_link;
+    std::set<BaseConnectable*> m_inputs_link;
 };
 
 class TaskInput_OnTaskValidation : public TaskInputs {

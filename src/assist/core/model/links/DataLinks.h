@@ -63,8 +63,6 @@ public:
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
-    const std::string & getName() const { return m_name; }
-
     virtual const char * getType() { return "in"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
@@ -153,8 +151,6 @@ public:
 
     virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
 
-    virtual void disconnect(BaseDataContainer * l) = 0;
-
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
     void notify_data_deleted(BaseDataContainer * l) override { disconnect(l); }
@@ -187,7 +183,7 @@ public:
         if (m_owner)
             m_owner->unregisterInputLink(this);
 
-        disconnect(m_link);
+        doDisconnect(m_link);
     }
 
     long getNumberOfModification() const {
@@ -200,14 +196,14 @@ public:
         return m_link;
     }
 
-    inline bool canConnect(const std::type_info & l) override {
+    bool canConnect(const std::type_info & l) override {
         return m_caster->canCast(l);
     }
 
-    void connect(BaseDataContainer * l) override {
+    void doConnect(BaseDataContainer * l) override {
         if (l==NULL) return;
         if (!canConnect(l->getTypeInfo())) return;
-        disconnect(m_link);
+        doDisconnect(m_link);
 
         m_link = l;
 
@@ -221,7 +217,7 @@ public:
         }
     }
 
-    void disconnect(BaseDataContainer * = NULL) override {
+    void doDisconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -287,7 +283,7 @@ public:
         if (m_owner)
             m_owner->unregisterOutputLink(this);
 
-        disconnect(m_link);
+        doDisconnect(m_link);
     }
 
 
@@ -295,10 +291,10 @@ public:
         return m_caster->canCast(l);
     }
 
-    void connect(BaseDataContainer * l) override {
+    void doConnect(BaseDataContainer * l) override {
         if (l==NULL) return;
         if (!canConnect(l->getTypeInfo())) return;
-        disconnect(m_link);
+        doDisconnect(m_link);
 
         m_link = l;
 
@@ -312,7 +308,7 @@ public:
         }
     }
 
-    void disconnect(BaseDataContainer * = NULL) override {
+    void doDisconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -386,7 +382,7 @@ public:
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
 
-        disconnect(m_link);
+        doDisconnect(m_link);
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
@@ -395,10 +391,10 @@ public:
         return m_caster->canCast(l);
     }
 
-    void connect(BaseDataContainer * l) override {
+    void doConnect(BaseDataContainer * l) override {
         if (l==NULL) return;
         if (!canConnect(l->getTypeInfo())) return;
-        disconnect(m_link);
+        doDisconnect(m_link);
 
         m_link = l;
 
@@ -422,7 +418,7 @@ public:
         //nothing to do the value will never be saved here
     }
 
-    void disconnect(BaseDataContainer * = NULL) override {
+    void doDisconnect(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_disconnectionState = true;
             m_link->delListner(this);
@@ -516,7 +512,7 @@ public:
 
         std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
-            disconnect(*it);
+            doDisconnect(*it);
         }
     }
 
@@ -530,7 +526,7 @@ public:
 
     const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
 
-    void connect(BaseDataContainer * l) override {
+    void doConnect(BaseDataContainer * l) override {
         if (l==NULL) return;
         if(!canConnect(l->getTypeInfo())) return;
         if (isConnected(l)) return;
@@ -547,7 +543,7 @@ public:
         if (m_owner) m_owner->notify_connection(this);
     }
 
-    void disconnect(BaseDataContainer * l) override {
+    void doDisconnect(BaseDataContainer * l) override {
         if(!l) return;
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {

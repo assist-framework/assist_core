@@ -21,7 +21,7 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public virtual BaseConnectable, public InternalDataOwner {
+class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:
 
@@ -30,11 +30,13 @@ public:
         const std::string m_name;
         const std::string m_help;
         BaseSignalHandler * m_owner;
+        bool m_exported;
 
-        InitSignal(const std::string & name, const std::string & help, BaseSignalHandler * o)
+        InitSignal(const std::string & name, const std::string & help, bool e, BaseSignalHandler * o)
         : m_name(name)
         , m_help(help)
-        , m_owner(o) {}
+        , m_owner(o)
+        , m_exported(e) {}
     };
 
 
@@ -44,7 +46,7 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
-    , m_exported(false)
+    , m_exported(init.m_exported)
     {}
 
     typedef std::shared_ptr<BaseSignalOut> SPtr;
@@ -58,7 +60,7 @@ public:
 
     const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
-    std::string getName() { return m_name; }
+    const std::string & getName() const override  { return m_name; }
 
     void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
 
@@ -91,7 +93,7 @@ protected:
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class SignalIn : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
+class SignalIn : public BaseLink, public BaseConnectable, public DataDeleteListener {
 public:
     typedef std::shared_ptr<SignalIn> SPtr;
     typedef std::weak_ptr<SignalIn> WPtr;
@@ -106,15 +108,15 @@ public:
         if (m_owner)
             m_owner->unregisterInputSignal(this);
 
-        std::vector<BaseDataContainer*> connected = m_connectedLinks;
-        for (auto it=connected.cbegin();it!=connected.cend();it++) {
+        std::vector<BaseConnectable*> connected = m_connectedLinks;
+        for (auto it=connected.begin();it!=connected.end();it++) {
             disconnect(*it);
         }
     }
 
-    virtual const std::vector<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
+    const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
-    bool isConnected(BaseDataContainer * l) {
+    bool isConnected(BaseConnectable * l) {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }
@@ -126,9 +128,9 @@ public:
 
     void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
 
-    void connect(BaseDataContainer * l) override;
+    void connect(BaseConnectable * l) override;
 
-    void disconnect(BaseDataContainer * l) override;
+    void disconnect(BaseConnectable * l) override;
 
     bool canConnect(const std::type_info & ) override { return true; }
 
@@ -140,17 +142,14 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    const BaseDataContainer * getValue(unsigned id) { return m_connectedLinks[id]; }
-
-    void notify_data_deleted(BaseDataContainer * l) override { disconnect(l); }
+    void notify_data_deleted(BaseDataContainer * l) override;
 
     void save_connection(core::helper::TreeElement::SPtr ) override;
 
     bool load_connection(core::helper::TreeElement::SPtr ) override;
 
 protected:
-    std::vector<BaseDataContainer*> m_connectedLinks;
-    std::vector<unsigned> m_castId;
+    std::vector<BaseConnectable*> m_connectedLinks;
     InternalDataContainer m_internalData;
 };
 

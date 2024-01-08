@@ -33,7 +33,7 @@ class BaseSignalOut;
 class BaseDataOut;
 class BaseDataContainer;
 class BaseDataListInput;
-class BaseConnectableLink;
+class BaseConnectable;
 class BaseDataContainer;
 class BaseParameter;
 class LocalTask;
@@ -49,11 +49,23 @@ public:
     Base * toBase() { return this; }
 };
 
-class BaseLinkContainer  {
+class InternalDataOwner : public virtual Base {
+public:
+
+    virtual InternalDataContainer & internalData() = 0;
+
+};
+
+class NamedObject {
+public:
+    virtual const std::string & getName() const = 0;
+
+};
+
+class BaseLinkContainer : public virtual NamedObject {
     friend class BaseDataContainer;
 
 public:
-    virtual const std::string & getName() const = 0;
 
     virtual size_t getId() const = 0;
 
@@ -81,9 +93,9 @@ public:
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
 
-    virtual void notify_connection(BaseConnectableLink *) = 0;
+    virtual void notify_connection(BaseConnectable *) = 0;
 
-    virtual void notify_disconnection(BaseConnectableLink *) = 0;
+    virtual void notify_disconnection(BaseConnectable *) = 0;
 };
 
 class DataDeleteListener {
@@ -169,28 +181,38 @@ public:
 
 };
 
-class BaseLocalTask {
+class BaseLocalTask : public virtual NamedObject {
 public:
     virtual void updateValidity() = 0;
 
     virtual void execute(TaskEvent * ev) = 0;
 
     virtual unsigned getExecId() const = 0;
-
-    virtual const std::string & getName() const = 0;
 };
 
 class BaseSignalHandler {
 public:
+
     virtual void unregisterOutputSignal(BaseSignalOut * s) = 0;
 
     virtual void registerOutputSignal(BaseSignalOut * s) = 0;
 };
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual DataTaskInstaller {
+class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual NamedObject, public virtual InternalDataOwner {
 public:
+    typedef std::shared_ptr<BaseConnectable> SPtr;
+    typedef std::weak_ptr<BaseConnectable> WPtr;
 
+    virtual bool canConnect(const std::type_info & ) { return false; }
+
+    virtual void connect(BaseConnectable * ) {}
+
+    virtual void disconnect(BaseConnectable * ) {}
+
+    virtual void save_connection(core::helper::TreeElement::SPtr ) {}
+
+    virtual bool load_connection(core::helper::TreeElement::SPtr ) { return true; }
 };
 
 }

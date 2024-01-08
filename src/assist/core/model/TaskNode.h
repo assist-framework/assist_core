@@ -129,8 +129,8 @@ public:
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
-    , signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
-    , signal_disconnection(initSignal(&signal_disconnection,"discconnection","Signal event called at connection"))
+    , signal_connection(initSignal(&signal_connection,false,"connection","Signal event called at connection"))
+    , signal_disconnection(initSignal(&signal_disconnection,false, "discconnection","Signal event called at connection"))
     , sout(this)
     , serr(this)
     , sendl(this)
@@ -373,11 +373,11 @@ public:
         }
     }
 
-    void notify_connection(BaseConnectableLink * l) override {
+    void notify_connection(BaseConnectable * l) override {
         signal_connection.notify_event(l);
     }
 
-    void notify_disconnection(BaseConnectableLink * l) override {
+    void notify_disconnection(BaseConnectable * l) override {
         signal_disconnection.notify_event(l);
     }
 
@@ -391,9 +391,9 @@ public:
 
     virtual void save_object(core::helper::TreeElement::SPtr node) override;
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection) override;
+    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root) override;
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
 
 protected:
     std::stringstream stream;

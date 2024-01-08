@@ -6,13 +6,6 @@
 
 namespace assist::core {
 
-class InternalDataOwner : public virtual Base {
-public:
-
-    virtual InternalDataContainer & internalData() = 0;
-
-};
-
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)

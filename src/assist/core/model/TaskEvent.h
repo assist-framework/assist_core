@@ -10,7 +10,7 @@ class LocalTask;
 class TaskInputs;
 class BaseDataContainer;
 class BaseDataLink;
-class BaseConnectableLink;
+class BaseConnectable;
 class Base;
 
 class TaskEvent {
@@ -41,33 +41,33 @@ class TaskEvent_Connection : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Connection> SPtr;
 
-    TaskEvent_Connection(BaseConnectableLink * l)
+    TaskEvent_Connection(BaseConnectable * l)
     : m_link(l) {}
 
-    BaseConnectableLink * getLink() { return m_link; }
+    BaseConnectable * getLink() { return m_link; }
 
 private:
-    BaseConnectableLink * m_link;
+    BaseConnectable * m_link;
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Disconnection> SPtr;
 
-    TaskEvent_Disconnection(BaseConnectableLink * l)
+    TaskEvent_Disconnection(BaseConnectable * l)
     : m_link(l) {}
 
-    BaseConnectableLink * getLink() { return m_link; }
+    BaseConnectable * getLink() { return m_link; }
 
 private:
-    BaseConnectableLink * m_link;
+    BaseConnectable * m_link;
 };
 
 class TaskEvent_Modification : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Modification> SPtr;
 
-    TaskEvent_Modification(BaseDataContainer * d)
+    TaskEvent_Modification(BaseDataContainer * d = NULL)
     : m_data(d) {}
 
     BaseDataContainer * getData() { return m_data;}

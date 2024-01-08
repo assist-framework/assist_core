@@ -28,18 +28,18 @@ public:
             if (m_owner)
                 m_owner->unregisterInputLink(this);
 
-            disconnect(NULL);
+            doDisconnect(NULL);
         }
 
         BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }
 
-        void disconnect(BaseDataContainer * l) override { m_conv_owner->in_disconnect(l); }
+        void doConnect(BaseDataContainer * l) override { m_conv_owner->in_connect(l); }
+
+        void doDisconnect(BaseDataContainer * l) override { m_conv_owner->in_disconnect(l); }
 
         bool isConnected() const override { return m_conv_owner->in_isConnected(); }
 
         bool canConnect(const std::type_info & t) override { return m_conv_owner->in_canConnect(t); }
-
-        void connect(BaseDataContainer * l) override { m_conv_owner->in_connect(l); }
 
         const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
 
@@ -63,18 +63,18 @@ public:
             if (m_owner)
                 m_owner->unregisterOutputLink(this);
 
-            disconnect(NULL);
+            doDisconnect(NULL);
         }
 
         BaseDataContainer * getLinked() const override { return m_conv_owner->out_getLinked(); }
 
-        void disconnect(BaseDataContainer * l) override { m_conv_owner->out_disconnect(l); }
+        void doConnect(BaseDataContainer * l) override { m_conv_owner->out_connect(l); }
+
+        void doDisconnect(BaseDataContainer * l) override { m_conv_owner->out_disconnect(l); }
 
         bool isConnected() const override { return m_conv_owner->out_isConnected(); }
 
         bool canConnect(const std::type_info & t) override { return m_conv_owner->out_canConnect(t); }
-
-        void connect(BaseDataContainer * l) override { m_conv_owner->out_connect(l); }
 
         const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
 

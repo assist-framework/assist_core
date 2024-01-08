@@ -80,7 +80,11 @@ public:
     const std::map<const std::type_info *, BaseSignalOut::SPtr> & getOutputSignals() { return m_signals; }
 
     inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
-        return typename BaseSignalOut::InitSignal(name,help,this);
+        return typename BaseSignalOut::InitSignal(name,help,true, this);
+    }
+
+    inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , bool exported, const char * name, const char * help) {
+        return typename BaseSignalOut::InitSignal(name,help,exported, this);
     }
 
     virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
@@ -207,8 +211,8 @@ public:
     SignalOut<TaskEvent_TaskValidation> signal_task_validation;
 
     LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
-    : signal_task_invalidation(initSignal(&signal_task_invalidation, "task_invalidation", "Signal event called at task invalidation"))
-    , signal_task_validation(initSignal(&signal_task_validation, "task_validation","Signal event called at task validation"))
+    : signal_task_invalidation(initSignal(&signal_task_invalidation, false, "task_invalidation", "Signal event called at task invalidation"))
+    , signal_task_validation(initSignal(&signal_task_validation, false, "task_validation","Signal event called at task validation"))
     , m_owner(tn)
     , m_sub_task_name(name)
     , m_task_function(c)
