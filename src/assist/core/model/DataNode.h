@@ -11,7 +11,7 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : virtual public BaseTDataContainer<T>, virtual public BaseDataNode {
+class DataNode : public BaseTDataContainer<T>, virtual public BaseDataNode {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;

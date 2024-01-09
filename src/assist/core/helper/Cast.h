@@ -21,6 +21,8 @@ public:
     virtual void printCastInfo() = 0;
 
     static UPtr create(const std::type_info & p);
+
+    virtual const std::type_info & getTypeInfo() = 0;
 };
 
 }

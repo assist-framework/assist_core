@@ -38,6 +38,8 @@ public:
         std::cout << "Cast to " << m_type->name() << std::endl;
     }
 
+    const std::type_info & getTypeInfo() { return m_real_type; }
+
 private:
     const std::type_info & m_real_type;
     const __cxxabiv1::__class_type_info* m_type;
@@ -64,6 +66,8 @@ public:
     void printCastInfo() override {
         std::cout << "Cast to " << helper::NameDecoder::decodeFullName(m_type) << std::endl;
     }
+
+    const std::type_info & getTypeInfo() { return m_type; }
 
 private:
     const std::type_info & m_type;
