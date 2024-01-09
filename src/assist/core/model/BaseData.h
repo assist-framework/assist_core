@@ -74,6 +74,8 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
+    virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
+
     void invalidate() {
         bool last_valid = m_valid;
         m_valid = false;

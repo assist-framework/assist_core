@@ -72,7 +72,7 @@ public:
             m_owner->unregisterOutputData(this);
     }
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

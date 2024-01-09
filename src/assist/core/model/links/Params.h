@@ -47,7 +47,6 @@ public:
 //        if (m_owner)
 //    }
 
-
     const std::string & getName() const { return BaseParameter::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }

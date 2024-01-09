@@ -72,7 +72,6 @@ public:
         load_value(e);
     }
 
-
     void save_object(core::helper::TreeElement::SPtr node) override {
         helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
         component->setAttribute("classname", getClassName().c_str());
