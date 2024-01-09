@@ -34,6 +34,12 @@ public:
         if (&typeid(TaskEvent_Modification) == info) signal_modification.add_task_on_event(info,i,t);
         else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.add_task_on_event(info,i,t);
         else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.add_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_Any) == info)
+        {
+            signal_modification.add_task_on_event(info,i,t);
+            signal_validation.add_task_on_event(info,i,t);
+            signal_invalidation.add_task_on_event(info,i,t);
+        }
         else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 
@@ -43,6 +49,12 @@ public:
         if (&typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
         else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.del_task_on_event(info,i,t);
         else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.del_task_on_event(info,i,t);
+        else if (&typeid(TaskEvent_Any) == info)
+        {
+            signal_modification.del_task_on_event(info,i,t);
+            signal_validation.del_task_on_event(info,i,t);
+            signal_invalidation.del_task_on_event(info,i,t);
+        }
         else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 

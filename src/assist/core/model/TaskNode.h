@@ -130,7 +130,7 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
     , signal_connection(initSignal(&signal_connection,false,"connection","Signal event called at connection"))
-    , signal_disconnection(initSignal(&signal_disconnection,false, "discconnection","Signal event called at connection"))
+    , signal_disconnection(initSignal(&signal_disconnection,false, "disconnection","Signal event called at connection"))
     , sout(this)
     , serr(this)
     , sendl(this)
