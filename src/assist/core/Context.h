@@ -8,8 +8,15 @@
 namespace assist::core {
 class ContextNode;
 
-class Context : public virtual InternalDataOwner {
+class Context {
 public:
+
+    class SaveLoadCallback {
+    public:
+        virtual bool callback_load(const std::string & filename) = 0;
+
+        virtual bool callback_save(const std::string & filename) = 0;
+    };
 
 	static Context * getRootContext();
 
@@ -17,29 +24,7 @@ public:
 
     void delObject(BaseNode * obj);
 
-//    void delTask(BaseDataNode * tn) {
-//        for (auto it=m_data.begin();it!=m_data.end();it++) {
-//            if ((*it).get() == tn) {
-//                BaseDataNode::SPtr tmp = (*it);// copy reference to remove the data before deleting it
-//                m_data.erase(it);
-//                tmp = NULL;
-//                return;
-//            }
-//        }
-//    }
-
     void delData(BaseDataNode::SPtr dn) { delNode(dn); }
-
-//    void delTask(TaskNode * tn) { delNode(tn); }
-//        for (auto it=m_tasks.begin();it!=m_tasks.end();it++) {
-//            if ((*it).get() == tn) {
-//                TaskNode::SPtr tmp = (*it);// copy reference to remove the data before deleting it
-//                m_tasks.erase(it);
-//                tmp = NULL;
-//                return;
-//            }
-//        }
-//    }
 
     void delTask(TaskNode::SPtr tn) { delNode(tn); }
 
@@ -86,8 +71,6 @@ public:
     }
 
     BaseNode::WPtr createObject(BaseObjectDescription* arg) {
-//        BaseNode::SPtr obj = core::ObjectFactory::create(arg);
-
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;
 
@@ -98,10 +81,6 @@ public:
 
         return BaseNode::WPtr();
     }
-
-    virtual InternalDataContainer & internalData() { return m_internalDatas; }
-
-    virtual const InternalDataContainer & internalData() const { return m_internalDatas; }
 
     //GETTERS
     // ---- >
@@ -130,19 +109,19 @@ public:
     }
 
     inline bool loadXML(const std::string & fn/*, bool initAsynch = false*/) {
-        return loadXML(fn,this/*,initAsynch*/);
-    }
+        if (! loadXML(fn,this/*,initAsynch*/)) return false;
 
-    inline bool loadView(const std::string & fn) {
-        return loadView(fn,this);
+        if (m_callback_saveload == NULL) return true;
+
+        return m_callback_saveload->callback_load(fn);
     }
 
     inline bool saveXML(const std::string & fn) {
-        return saveXML(fn,this);
-    }
+        if (! saveXML(fn,this)) return false;
 
-    inline bool saveView(const std::string & fn) {
-        return saveView(fn,this);
+        if (m_callback_saveload == NULL) return true;
+
+        return m_callback_saveload->callback_save(fn);
     }
 
     class FastAccessor {
@@ -213,17 +192,21 @@ public:
         return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
     }
 
+    void loadInternalData(helper::TreeElement::SPtr rootElement);
+
+    void setNodeInternalData(helper::TreeElement::SPtr rootElement);
+
+    void setSaveLoadCallback(SaveLoadCallback * l) { m_callback_saveload = l; }
+
 protected:
     Context()
-    : m_internalDatas(this) {
+    : m_callback_saveload(NULL) {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
 
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
     }
-
-	InternalDataContainer m_internalDatas;
 
     void addNode(BaseNode::SPtr n) {
         if (n==NULL) return;
@@ -239,25 +222,20 @@ protected:
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
             it->second->del(tn);
         tmp = NULL;
-    }
+    }    
 
 private:
     std::set<BaseNode::SPtr> m_nodes;
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
-//    std::set<BaseDataNode::SPtr > m_data;
-//    std::set<TaskNode::SPtr > m_tasks;
-
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
+    SaveLoadCallback * m_callback_saveload;
+
 private:
 
     static bool loadXML(const std::string & fn, Context *ctx/*, bool initAsynch = false*/);
 
-    static bool loadView(const std::string & fn, Context* ctx);
-
     static bool saveXML(const std::string & fn,const Context* ctx);
-
-    static bool saveView(const std::string & fn,const Context* ctx);
 
     static void createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
 
@@ -266,8 +244,6 @@ private:
     static void initializeDataFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
 
     static void saveContextToXML(helper::TreeElement::SPtr node,const  Context *ctx);
-
-    static void saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx);
 
 };
 

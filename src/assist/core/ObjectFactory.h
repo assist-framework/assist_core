@@ -45,51 +45,6 @@ private:
 class ObjectFactory {
     friend class Context;
 public:
-//    static BaseNode::SPtr createObject(BaseObjectDescription* arg) {
-//        if (BaseNode::SPtr node = createData(arg)) return node;
-//        else if (TaskNode::SPtr task = createTask(arg)) return task;
-//        else return NULL;
-//    }
-
-//    static BaseDataNode::SPtr createData(BaseObjectDescription* arg) {
-//        if (factory::DataFactory::ClassEntry * entry = core::factory::DataFactory::getEntry(arg)) {
-//            auto res = entry->_creatorFuncData();
-//            res->m_className = entry->_classname;
-//            res->m_templateName = entry->_templateName;
-//            res->setName(entry->getDefaultName());
-//            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-//                res->setAttribute(it->first.c_str(),it->second.c_str());
-//            }
-//            return BaseDataNode::SPtr(res);
-//        }
-
-//        return NULL;
-//    }
-
-//    static TaskNode::SPtr createTask(BaseObjectDescription* arg) {
-//        if (factory::TaskFactory::ClassEntry * entry = core::factory::TaskFactory::getEntry(arg)) {
-//            auto res = entry->_creatorFuncTask();
-//            res->m_className = entry->_classname;
-//            res->m_templateName = entry->_templateName;
-//            res->setName(entry->getDefaultName());
-//            for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-//                res->setAttribute(it->first.c_str(),it->second.c_str());
-//            }
-//            return TaskNode::SPtr(res);
-//        }
-
-//        return NULL;
-//    }
-
-//    template<class T>
-//    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
-//        auto it = getFactories().find(typeid(T).hash_code());
-//        if (it == getFactories().cend()) return NULL;
-
-//        ClassEntry::SPtr entry = it->second->getEntry(arg);
-//        if(entry==NULL) return NULL;
-//        return create(entry);
-//    }
 
     static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
@@ -163,15 +118,6 @@ public:
 private:
 
     virtual void register_entry(ClassEntry::SPtr arg) = 0;
-
-
-//    static inline void setAttributes(BaseNode::SPtr node, BaseObjectDescription* arg) {
-//        if (!node) return;
-
-//        for (auto it=arg->attributes.cbegin();it!=arg->attributes.cend();it++) {
-//            node->setAttribute(it->first.c_str(),it->second.c_str());
-//        }
-//    }
 
 };
 

@@ -65,7 +65,7 @@ void initContext(Context * ctx)
     }
 }
 
-bool Context::loadXML(const std::string & filename,Context * ctx/*, bool initAsynch*/ )
+bool Context::loadXML(const std::string & filename,Context * ctx)
 {
     helper::TreeElement::SPtr rootElement;
 
@@ -77,7 +77,7 @@ bool Context::loadXML(const std::string & filename,Context * ctx/*, bool initAsy
     assist::core::helper::FileRepository::setScenePath(filename);
 
     ctx->clear();
-    ctx->internalData().clear();
+//    ctx->internalData().clear();
 
     //load plugins
     for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
@@ -112,71 +112,10 @@ bool Context::loadXML(const std::string & filename,Context * ctx/*, bool initAsy
 //    {
         initContext(ctx);
 //    }
-    return true;
-}
 
-bool Context::loadView(const std::string & filename,Context * ctx)
-{
-    helper::TreeElement::SPtr rootElement;
 
-    if (! helper::XmlLoader::load_document(rootElement,filename)) {
-        std::cout << "cannot parse view filename = " << filename << std::endl;
-        return false;
-    }
-
-    //Last pass to initialize the datas
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
-
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-
-        if (std::string(e->Value()) == std::string("Context")) //Context
-        {
-            ctx->internalData().setXmlElements(e);
-        }
-        else if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
-        {
-            core::BaseDataNode::SPtr dataNode=NULL;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                dataNode = ctx->getData(id).lock();
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-                dataNode = ctx->getData(dataName).lock();
-            }
-
-            if(dataNode)
-                dataNode->internalData().setXmlElements(e);
-            else
-                std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-        }        
-        else
-        {//Task node
-
-            TaskNode::SPtr task;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                task = ctx->getTask(id).lock();
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-                task = ctx->getTask(dataName).lock();
-            }
-
-            if(task) task->internalData().setXmlElements(e);
-            else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-
-        }
-
-    }
 
     return true;
-
 }
 
 /// Decode the template name (removing namespaces and class name)
@@ -239,19 +178,6 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
             }
 
-//            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-//                if (it->first == "classname") continue;
-//                if (it->first == "template") continue;
-//                if (it->first == "namespace") continue;
-//                if (it->first == "id") continue;
-
-//                arg.setAttribute(it->first,it->second);
-//            }
-
-//            core::BaseDataNode* dataNode = core::utils::getObjectFromName(arg.getAttribute("name"),ctx->getDatas()); //Find corresponding data and connect
-
-//            if(!dataNode) //If the data doesn't already exist (might exist if plugin loading add data to the context)
-//            {
             core::BaseDataNode::SPtr dataNode = ctx->createData(&arg).lock();
             if (! dataNode)
             {
@@ -260,6 +186,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
             }
 
             dataNode->load_object(e);
+
         }
         else //It is a Task Node
         {
@@ -267,14 +194,6 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
             arg.className = e->Value();
             if (e->Attribute("template")) arg.templateName = e->Attribute("template");
             if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
-
-//            for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-//                if (it->first == "template") continue;
-//                if (it->first == "value") continue;
-//                if (it->first == "id") continue;
-
-//                arg.setAttribute(it->first,it->second);
-//            }
 
             core::TaskNode::SPtr obj = ctx->createTask(&arg).lock();
 
@@ -448,86 +367,58 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
     }
 }
 
-bool saveNodeInternalData(const InternalDataContainer&  IDC ,helper::TreeElement::SPtr globalXmlElem,helper::TreeElement::SPtr currXmlElem)
-{
-    bool hasParametricInternalData = false;
 
-    for (auto itd=IDC.cbegin();itd!=IDC.cend();itd++)
-    {
-        std::shared_ptr<InternalDataContainer::InternalData> d = (*itd).second;
+void Context::loadInternalData(helper::TreeElement::SPtr rootElement) {
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        core::helper::TreeElement::SPtr e = *it;
+        setNodeInternalData(e);
 
-        InternalDataContainer::InternalDataWithParams *intDataWithParams = dynamic_cast<InternalDataContainer::InternalDataWithParams *>(d.get());
+    }
+}
 
-        //If internal data is parametric, then it is meaningful to save it;
-        if (intDataWithParams)
-        {
-            intDataWithParams->saveToXml(currXmlElem);
-            hasParametricInternalData = true;
+void Context::setNodeInternalData(helper::TreeElement::SPtr e) {
+    if (std::string(e->Value()) == std::string("DataNode")) {//If it is a DataNode
+        core::BaseDataNode::SPtr dataNode=NULL;
+        if (e->Attribute("id")) {
+            size_t id;
+            std::stringstream ss(e->Attribute("id"));
+            ss>>id;
+            dataNode = getData(id).lock();
         }
 
-    }
+        if(dataNode) dataNode->internalData().setXmlElements(e);
+        else std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
+    } else if (std::string(e->Value()) == std::string("TaskNode")) {//Task node
+        core::TaskNode::SPtr task = NULL;
+        if (e->Attribute("id")) {
+            size_t id;
+            std::stringstream ss(e->Attribute("id"));
+            ss>>id;
+            task = getTask(id).lock();
+        }
 
-    //Save back all the unused XML elements
-    for (auto it=IDC.getXmlElements()->childs().cbegin();it!=IDC.getXmlElements()->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
-        hasParametricInternalData  = true;
-        currXmlElem->insertEndChild(e);
-    }
+        if(task) task->internalData().setXmlElements(e);
+        else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
+    } else {        
+#ifndef COMPATIBILITY
+        std::cerr << "Warning you are using and old.view file / resave your scene" << std::endl;
+        //TEMPORARY CODE FOR COMPATIBILITY
+        core::TaskNode::SPtr task = NULL;
+        if (e->Attribute("id")) {
+            size_t id;
+            std::stringstream ss(e->Attribute("id"));
+            ss>>id;
+            task = getTask(id).lock();
+        }
 
-    //If there have been parametrincInternalData, push the node
-    if(hasParametricInternalData)
-    {
-        globalXmlElem->insertEndChild(currXmlElem);
-    }
-    return hasParametricInternalData;
-}
+        if(task) task->internalData().setXmlElements(e);
+        else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
 
-bool Context::saveView(const std::string & filename, const Context *ctx)
-{
-
-    std::cout << "Saving view in : " << filename << " ... " << std::endl;
-
-
-
-    helper::TreeElement::SPtr node = helper::TreeElement::create("Node");
-
-    //Save context
-    helper::TreeElement::SPtr elem = helper::TreeElement::create("Context");
-    saveNodeInternalData(ctx->internalData() ,node,elem);
-    saveContextViewToXML(node,ctx);
-
-    if (! helper::XmlLoader::save_document(node,filename))
-    {
-        std::cout << "WARNING : Failed to save view file ! "<<std::endl;
-        return false;
-    }
-
-    std::cout << "View saving complete ! "<<std::endl;
-
-    return true;
-}
-
-void Context::saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx)
-{
-    const auto & datas = ctx->getDatas();
-    const auto & tasks = ctx->getTasks();
-
-    //First we export datas
-    for (auto it=datas.cbegin();it!=datas.cend();it++)
-    {
-        helper::TreeElement::SPtr _elem = helper::TreeElement::create("DataNode");
-        _elem->setAttribute("id", (*it)->getId());
-
-        saveNodeInternalData((*it)->internalData() ,node,_elem);
-    }
-    //Then we export task
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++)
-    {
-        helper::TreeElement::SPtr _elem = helper::TreeElement::create((*it)->getClassName());
-        _elem->setAttribute("id", (*it)->getId());
-
-        saveNodeInternalData((*it)->internalData() ,node,_elem);
+#else
+        std::cerr << "Unkown node type : " << std::string(e->Value()) << std::endl;
+#endif
     }
 }
+
 
 }
