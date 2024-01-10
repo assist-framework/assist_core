@@ -115,70 +115,6 @@ bool Context::loadXML(const std::string & filename,Context * ctx/*, bool initAsy
     return true;
 }
 
-bool Context::loadView(const std::string & filename,Context * ctx)
-{
-    helper::TreeElement::SPtr rootElement;
-
-    if (! helper::XmlLoader::load_document(rootElement,filename)) {
-        std::cout << "cannot parse view filename = " << filename << std::endl;
-        return false;
-    }
-
-    //Last pass to initialize the datas
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
-
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-
-        if (std::string(e->Value()) == std::string("Context")) //Context
-        {
-            ctx->internalData().setXmlElements(e);
-        }
-        else if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
-        {
-            core::BaseDataNode::SPtr dataNode=NULL;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                dataNode = ctx->getData(id).lock();
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-                dataNode = ctx->getData(dataName).lock();
-            }
-
-            if(dataNode)
-                dataNode->internalData().setXmlElements(e);
-            else
-                std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-        }        
-        else
-        {//Task node
-
-            TaskNode::SPtr task;
-            if (e->Attribute("id")) {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss>>id;
-                task = ctx->getTask(id).lock();
-            } else {
-                std::cerr << "Warning loading object without id. It will not be supported soon" << std::endl;
-                std::string dataName = std::string( e->Attribute("name"));
-                task = ctx->getTask(dataName).lock();
-            }
-
-            if(task) task->internalData().setXmlElements(e);
-            else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-
-        }
-
-    }
-
-    return true;
-
-}
-
 /// Decode the template name (removing namespaces and class name)
 std::string decodeClassName(std::string realname) {
     size_t ntemplate = realname.find_first_of('<');
@@ -480,54 +416,6 @@ bool saveNodeInternalData(const InternalDataContainer&  IDC ,helper::TreeElement
         globalXmlElem->insertEndChild(currXmlElem);
     }
     return hasParametricInternalData;
-}
-
-bool Context::saveView(const std::string & filename, const Context *ctx)
-{
-
-    std::cout << "Saving view in : " << filename << " ... " << std::endl;
-
-
-
-    helper::TreeElement::SPtr node = helper::TreeElement::create("Node");
-
-    //Save context
-    helper::TreeElement::SPtr elem = helper::TreeElement::create("Context");
-    saveNodeInternalData(ctx->internalData() ,node,elem);
-    saveContextViewToXML(node,ctx);
-
-    if (! helper::XmlLoader::save_document(node,filename))
-    {
-        std::cout << "WARNING : Failed to save view file ! "<<std::endl;
-        return false;
-    }
-
-    std::cout << "View saving complete ! "<<std::endl;
-
-    return true;
-}
-
-void Context::saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx)
-{
-    const auto & datas = ctx->getDatas();
-    const auto & tasks = ctx->getTasks();
-
-    //First we export datas
-    for (auto it=datas.cbegin();it!=datas.cend();it++)
-    {
-        helper::TreeElement::SPtr _elem = helper::TreeElement::create("DataNode");
-        _elem->setAttribute("id", (*it)->getId());
-
-        saveNodeInternalData((*it)->internalData() ,node,_elem);
-    }
-    //Then we export task
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++)
-    {
-        helper::TreeElement::SPtr _elem = helper::TreeElement::create((*it)->getClassName());
-        _elem->setAttribute("id", (*it)->getId());
-
-        saveNodeInternalData((*it)->internalData() ,node,_elem);
-    }
 }
 
 }

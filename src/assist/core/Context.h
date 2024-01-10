@@ -133,17 +133,17 @@ public:
         return loadXML(fn,this/*,initAsynch*/);
     }
 
-    inline bool loadView(const std::string & fn) {
-        return loadView(fn,this);
-    }
+//    inline bool loadView(const std::string & fn) {
+//        return loadView(fn,this);
+//    }
 
     inline bool saveXML(const std::string & fn) {
         return saveXML(fn,this);
     }
 
-    inline bool saveView(const std::string & fn) {
-        return saveView(fn,this);
-    }
+//    inline bool saveView(const std::string & fn) {
+//        return saveView(fn,this);
+//    }
 
     class FastAccessor {
     public:
@@ -253,11 +253,11 @@ private:
 
     static bool loadXML(const std::string & fn, Context *ctx/*, bool initAsynch = false*/);
 
-    static bool loadView(const std::string & fn, Context* ctx);
+//    static bool loadView(const std::string & fn, Context* ctx);
 
     static bool saveXML(const std::string & fn,const Context* ctx);
 
-    static bool saveView(const std::string & fn,const Context* ctx);
+//    static bool saveView(const std::string & fn,const Context* ctx);
 
     static void createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
 
@@ -267,7 +267,7 @@ private:
 
     static void saveContextToXML(helper::TreeElement::SPtr node,const  Context *ctx);
 
-    static void saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx);
+//    static void saveContextViewToXML(helper::TreeElement::SPtr node,const  Context *ctx);
 
 };
 
