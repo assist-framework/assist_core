@@ -105,6 +105,12 @@ private:
 
 };
 
+template<>
+inline void TreeElement::getAttribute<std::string>(const std::string & key,std::string & v) {
+    if (!Attribute(key)) return;
+    v = std::string(Attribute(key));
+}
+
 class CommentTreeElement : public TreeElement {
 public:
     static inline TreeElement::SPtr create(const std::string & name) {
