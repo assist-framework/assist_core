@@ -30,7 +30,6 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class SignalIn;
 class BaseSignalOut;
-class BaseDataOut;
 class BaseDataContainer;
 class BaseDataListInput;
 class BaseConnectable;
@@ -75,8 +74,6 @@ public:
 
     virtual void registerInOutputLink(BaseDataLinkInOut* l) = 0;
 
-    virtual void registerOutputData(BaseDataOut* l) = 0;
-
     virtual void registerInputSignal(SignalIn* l) = 0;
 
     virtual void registerListInput(BaseDataListInput* l) = 0;
@@ -86,8 +83,6 @@ public:
     virtual void unregisterOutputLink(BaseDataLinkOut* l) = 0;
 
     virtual void unregisterInOutputLink(BaseDataLinkInOut* l) = 0;
-
-    virtual void unregisterOutputData(BaseDataOut* l) = 0;
 
     virtual void unregisterInputSignal(SignalIn * l) = 0;
 
@@ -112,7 +107,7 @@ class ParametricContainer {
 public:
     std::set<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
 
-public:
+    virtual ~ParametricContainer() {}
 
     template<class T>
     inline typename Params<T>::InitParams initParams(Params<T> * , const T & v, const char * name, const char * help) {
@@ -120,16 +115,15 @@ public:
     }
 
     template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * , const char * name, const char * help) {
-        return typename Params<T>::InitParams(name,help,this);
+    inline typename Params<T>::InitParamsValue initParams(Params<T> * , const char * name, const char * help) {
+        return typename Params<T>::InitParamsValue(name,help,this);
     }
 
     const std::set<std::shared_ptr<BaseParameter> > & getParams() const {
         return m_setParams;
     }
 
-private:
-    static void ReleaseParamDestroy(BaseParameter* p);
+//    virtual size_t getId() const { return (size_t) this; }
 
     inline void registerParam(BaseParameter * p) {
         for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
@@ -146,6 +140,22 @@ private:
                 return;
             }
         }
+    }
+
+    inline std::weak_ptr<BaseParameter> getParam(const std::string & name) {
+        return getObjectFromName(name,m_setParams);
+    }
+
+private:
+    static void ReleaseParamDestroy(BaseParameter* p);
+
+protected:
+    template<class T>
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return typename std::weak_ptr<T>();
     }
 };
 

@@ -18,81 +18,36 @@
 
 namespace assist::core {
 
-class BaseDataOut : public virtual BaseLink, public virtual BaseDataContainer {
+template<class T>
+class DataOut : public Params<T> {
 public:
-    typedef std::shared_ptr<BaseDataOut> SPtr;
-    typedef std::weak_ptr<BaseDataOut> WPtr;
+    DataOut(const typename Params<T>::InitParams & init)
+    : BaseTDataContainer<T>(init.m_value)
+    , Params<T>(init){
+        this->addFlag(BaseParameter::EXPORT_OUT);
+    }
 
-    const std::string & getName() const { return BaseLink::getName(); }
+    DataOut(const typename Params<T>::InitParamsValue & init)
+    : BaseTDataContainer<T>(init.m_value)
+    , Params<T>(init){
+        this->addFlag(BaseParameter::EXPORT_OUT);
+    }
 };
 
 template<class T>
-class DataOut : public virtual BaseTDataContainer<T>, public virtual BaseDataOut {
+class DataIn : public Params<T> {
 public:
-    typedef std::shared_ptr<DataOut<T> > SPtr;
-    typedef std::weak_ptr<DataOut<T> > WPtr;
-
-    class InitData : public BaseLink::InitLink {
-    public:
-        T m_value;
-
-        InitData(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : InitLink(name,help,o)
-        , m_value(v){}
-
-        InitData(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : InitLink(name,help,o)
-        , m_value(T()) {}
-    };
-
-    DataOut(const BaseLink::InitLink & init)
-    : BaseTDataContainer<T>()
-    , BaseLink(init)
-    , BaseDataOut()
-    , m_internalData(this)
-    {
-        init.m_owner->registerOutputData(this);
-    }
-
-    DataOut(const InitData & init)
+    DataIn(const typename Params<T>::InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
-    , BaseLink(init)
-    , BaseDataOut()
-    , m_internalData(this)
-    {
-        init.m_owner->registerOutputData(this);
+    , Params<T>(init){
+        this->addFlag(BaseParameter::EXPORT_IN);
     }
 
-    virtual ~DataOut() {
-        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
-        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
-        notify_delete_to_listeners();
-
-        if (m_owner)
-            m_owner->unregisterOutputData(this);
+    DataIn(const typename Params<T>::InitParamsValue & init)
+    : BaseTDataContainer<T>(init.m_value)
+    , Params<T>(init){
+        this->addFlag(BaseParameter::EXPORT_IN);
     }
-
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
-
-    void endEdit() override {
-        this->m_modifications++;
-
-        bool last_valid = this->m_valid;
-        this->m_valid = DataEvent_Validity(this) << this->m_value;
-
-        if(this->m_valid && !last_valid) {
-            signal_validation.notify_event(this);
-        } else if (! this->m_valid && last_valid) {
-            signal_invalidation.notify_event(this);
-        }
-
-        signal_modification.notify_event(this);
-    }
-
-private:
-    InternalDataContainer m_internalData;
 };
 
 }
@@ -101,5 +56,8 @@ namespace assist {
 
 template<class T>
 using DataOut=core::DataOut<T>;
+
+template<class T>
+using DataIn=core::DataIn<T>;
 
 }

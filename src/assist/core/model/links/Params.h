@@ -27,15 +27,21 @@ public:
 
     class InitParams : public BaseParameter::BaseInitParams {
     public:
+        const T & m_value;
+
+        InitParams(const T & v, const std::string & name, const std::string & help, ParametricContainer * o)
+        : BaseParameter::BaseInitParams(name,help,o)
+        , m_value(v)
+        {}
+    };
+
+    class InitParamsValue : public BaseParameter::BaseInitParams {
+    public:
         T m_value;
 
-        InitParams(const std::string & name, const std::string & help, ParametricContainer * o)
+        InitParamsValue(const std::string & name, const std::string & help, ParametricContainer * o)
         : BaseParameter::BaseInitParams(name,help,o)
-        , m_value(T()){}
-
-        InitParams(T v, const std::string & name, const std::string & help, ParametricContainer * o)
-        : BaseParameter::BaseInitParams(name,help,o)
-        , m_value(v) {}
+        {}
     };
 
     Params(const InitParams & init)
@@ -43,9 +49,10 @@ public:
     , BaseParameter(init)
     , m_internalData(this) {}
 
-//    virtual ~Params() {
-//        if (m_owner)
-//    }
+    Params(const InitParamsValue & init)
+    : BaseTDataContainer<T>(init.m_value)
+    , BaseParameter(init)
+    , m_internalData(this) {}
 
     const std::string & getName() const { return BaseParameter::getName(); }
 

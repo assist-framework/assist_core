@@ -33,7 +33,7 @@ void Context::clear() {
         delNode(*(m_nodes.begin()));
 }
 
-BaseNode::WPtr Context::getObject(std::string name) {
+BaseNode::WPtr Context::getNode(std::string name) {
     for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
         if ((*it)->getName() == name) {
 			return (*it);
@@ -42,7 +42,7 @@ BaseNode::WPtr Context::getObject(std::string name) {
     return BaseNode::WPtr();
 }
 
-BaseNode::WPtr Context::getObject(size_t id) {
+BaseNode::WPtr Context::getNode(size_t id) {
     for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
         if ((*it)->getId() == id) {
 			return (*it);

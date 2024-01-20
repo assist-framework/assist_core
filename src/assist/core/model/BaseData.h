@@ -149,13 +149,13 @@ public:
 
     std::string getHelp() const { return m_help; }
 
-//    inline BaseDataContainer * getData() override { return this; }
-
     inline void addFlag(FlagParam f) { m_flag |= f; }
 
     inline void delFlag(FlagParam f) { m_flag &= ~f; }
 
     inline bool hasFlag(FlagParam f) { return m_flag & f; }
+
+    inline ParametricContainer * getOwner() const { return m_owner; }
 
 private:
     std::string m_name;
@@ -204,9 +204,9 @@ public:
     typedef std::shared_ptr<BaseTDataContainer<T> > SPtr;
     typedef std::weak_ptr<BaseTDataContainer<T> > WPtr;
 
-    BaseTDataContainer()
-    : m_value(T())
-    , m_modifications(0) {}
+//    BaseTDataContainer()
+//    : m_value(T())
+//    , m_modifications(0) {}
 
     BaseTDataContainer(const T & v)
     : m_value(v)
@@ -320,8 +320,6 @@ public:
     virtual void setSaveValue(bool) = 0;
 
     virtual const std::string & getName() const = 0;
-
-    virtual BaseParameter::WPtr getParam(const std::string & name) = 0;
 
 };
 

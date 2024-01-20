@@ -19,20 +19,14 @@ public:
 
 	Params<std::string> d_name;
     Params<bool> d_saveValue;
-//    Params<bool> d_valid;
 
     DataNode()
-    : d_name(initParams(&d_name, "name", "Name of the component"))
+    : BaseTDataContainer<T>(T())
+    , d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
-//    , d_valid(initParams(&d_valid,false, "valid", "Name of the component"))
     , m_internalData(this)
     , m_loaded(NULL) {
         DataEvent_Create(this) << this->m_value;
-
-//        d_valid.addCallback([this]() {
-//            if (d_valid.getValue()) validate();
-//            else invalidate();
-//        });
     }
 
     virtual ~DataNode() {
@@ -52,10 +46,6 @@ public:
     bool saveValue() override { return d_saveValue.getValue(); }
 
     void setSaveValue(bool b) override { d_saveValue.setValue(b); }
-
-    BaseParameter::WPtr getParam(const std::string & name) override {
-        return getObjectFromName(name,m_setParams);
-    }
 
     void load_object(core::helper::TreeElement::SPtr e) override {
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
@@ -150,13 +140,6 @@ private:
     InternalDataContainer m_internalData;
     helper::TreeElement::SPtr m_loaded;
 
-    template<class P>
-    inline std::weak_ptr<P> getObjectFromName(std::string name,const std::set<std::shared_ptr<P> > & ctx) {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return std::weak_ptr<P>();
-    }
 };
 
 

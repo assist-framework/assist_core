@@ -127,10 +127,12 @@ void SignalIn::save_connection(core::helper::TreeElement::SPtr root) {
         connection->setAttribute("src_pin", getName());
         connection->setAttribute("src_type", getType());
 
-        if (BaseDataOut * dlc = dynamic_cast<BaseDataOut*>(sig)) {
-            connection->setAttribute("dst_id",dlc->getOwner()->getId());
-            connection->setAttribute("dst_pin",sig->getName());
-            connection->setAttribute("dst_type","out");
+        if (BaseParameter * dlc = dynamic_cast<BaseParameter*>(sig)) {
+            if (auto owner = dynamic_cast<BaseNode*>(dlc->getOwner())) {
+                connection->setAttribute("dst_id",owner->getId());
+                connection->setAttribute("dst_pin",sig->getName());
+                connection->setAttribute("dst_type","out");
+            }
         } else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig)) {
             connection->setAttribute("dst_id",dlio->getOwner()->getId());
             connection->setAttribute("dst_pin",sig->getName());
@@ -204,7 +206,7 @@ bool SignalIn::load_connection(core::helper::TreeElement::SPtr connection) {
             return false;
         }
 
-        BaseDataOut::SPtr link_dst = task_dst->getOutputData(_dst_pin).lock();
+        BaseParameter::SPtr link_dst = task_dst->getParam(_dst_pin).lock();
         if (! link_dst) {
 //            std::cerr << "Connection Dst cannot find inoput pin " << _dst_pin << " in task " << task_dst->getName() << std::endl;
             return false;

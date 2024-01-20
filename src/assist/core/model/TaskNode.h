@@ -31,7 +31,6 @@ protected:
     std::set<BaseDataLinkIn::SPtr > m_links_input;
     std::set<BaseDataLinkOut::SPtr > m_links_output;
     std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
-    std::set<BaseDataOut::SPtr > m_data_output;
     std::set<BaseDataListInput::SPtr > m_links_listinput;
     std::set<SignalIn::SPtr>  m_links_signal_in;
 
@@ -152,13 +151,13 @@ public:
     }
 
     template<class T>
-    inline typename DataOut<T>::InitData initData(DataOut<T> * , const T v, const char * name, const char * help) {
-        return typename DataOut<T>::InitData(v,name,help,this);
+    inline typename Params<T>::InitParams initData(Params<T> * , const T & v, const char * name, const char * help) {
+        return typename Params<T>::InitParams(v,name,help,this);
     }
 
     template<class T>
-    inline typename BaseLink::InitLink initData(DataOut<T> * , const char * name, const char * help) {
-        return typename BaseLink::InitLink(name,help,this);
+    inline typename Params<T>::InitParamsValue initData(Params<T> * , const char * name, const char * help) {
+        return typename Params<T>::InitParamsValue(name,help,this);
     }
 
     const std::set<BaseDataLinkIn::SPtr> & getInputLinks() const { return m_links_input; }
@@ -166,8 +165,6 @@ public:
     const std::set<BaseDataLinkOut::SPtr> & getOutputLinks() const { return m_links_output; }
 
     const std::set<BaseDataLinkInOut::SPtr> & getInOutputLinks() const { return m_links_inoutput; }
-
-    const std::set<BaseDataOut::SPtr> & getOutputData() const { return m_data_output; }
 
     const std::set<SignalIn::SPtr> & getInputSignals() const { return m_links_signal_in; }
 
@@ -208,31 +205,23 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
-    inline BaseParameter::WPtr getParam(const std::string & name) {
-        return getObjectFromName(name,m_setParams);
-    }
-
-    virtual BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
+    inline BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
     }
 
-    virtual BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
+    inline BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_output);
     }
 
-    virtual BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
+    inline BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    virtual BaseDataOut::WPtr getOutputData(const std::string & name) {
-        return getObjectFromName(name,m_data_output);
-    }
-
-    virtual SignalIn::WPtr getInputSignal(const std::string & name) {
+    inline SignalIn::WPtr getInputSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal_in);
     }
 
-    virtual BaseDataListInput::WPtr getDataListInput(const std::string & name) {
+    inline BaseDataListInput::WPtr getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
     }
 
@@ -257,18 +246,6 @@ public:
             l->getOwner()->unregisterOutputLink(l);
 
         m_links_output.insert(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
-    }
-
-    void registerOutputData(BaseDataOut * l) override {
-        for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
-            if ((*it).get() == l) return;
-        }
-
-        if (l->getOwner()!=NULL)
-            l->getOwner()->unregisterOutputData(l);
-
-        m_data_output.insert(std::shared_ptr<BaseDataOut>(l,ReleaseLinkDestroy));
         l->m_owner = this;
     }
 
@@ -337,15 +314,6 @@ public:
         for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
             if ((*it).get() == l) {
                 m_links_inoutput.erase(it);
-                return;
-            }
-        }
-    }
-
-    void unregisterOutputData(BaseDataOut * l) override {
-        for (auto it=m_data_output.cbegin();it!=m_data_output.cend();it++) {
-            if ((*it).get() == l) {
-                m_data_output.erase(it);
                 return;
             }
         }

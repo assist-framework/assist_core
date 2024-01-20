@@ -84,9 +84,9 @@ public:
 
     //GETTERS
     // ---- >
-    BaseNode::WPtr getObject(std::string name) ;
+    BaseNode::WPtr getNode(std::string name) ;
 
-    BaseNode::WPtr getObject(size_t id) ;
+    BaseNode::WPtr getNode(size_t id) ;
 
     BaseDataNode::WPtr getData(size_t id) {
         return m_data->find(id);
