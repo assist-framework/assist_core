@@ -142,7 +142,7 @@ public:
         }
     }
 
-    inline std::weak_ptr<BaseParameter> getParam(const std::string & name) {
+    virtual std::weak_ptr<BaseParameter> getParam(const std::string & name) {
         return getObjectFromName(name,m_setParams);
     }
 
@@ -151,7 +151,7 @@ private:
 
 protected:
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }

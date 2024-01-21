@@ -205,23 +205,23 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
-    inline BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
+    virtual BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
     }
 
-    inline BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
+    virtual BaseDataLinkOut::WPtr getOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_output);
     }
 
-    inline BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
+    virtual BaseDataLinkInOut::WPtr getInOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    inline SignalIn::WPtr getInputSignal(const std::string & name) {
+    virtual SignalIn::WPtr getInputSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal_in);
     }
 
-    inline BaseDataListInput::WPtr getDataListInput(const std::string & name) {
+    virtual BaseDataListInput::WPtr getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
     }
 
@@ -370,7 +370,7 @@ protected:
 
 protected:
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
