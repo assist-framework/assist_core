@@ -204,9 +204,9 @@ public:
     typedef std::shared_ptr<BaseTDataContainer<T> > SPtr;
     typedef std::weak_ptr<BaseTDataContainer<T> > WPtr;
 
-//    BaseTDataContainer()
-//    : m_value(T())
-//    , m_modifications(0) {}
+    BaseTDataContainer()
+    : m_value(T())
+    , m_modifications(0) {}
 
     BaseTDataContainer(const T & v)
     : m_value(v)
@@ -325,13 +325,13 @@ public:
 
 class DataEvent_Create {
 public:
-    DataEvent_Create(BaseDataNode * owner)
+    DataEvent_Create(BaseNode * owner)
     : m_owner(owner){}
 
-    inline BaseDataNode * getOwner() const { return m_owner; }
+    inline BaseNode * getOwner() const { return m_owner; }
 
 private:
-    mutable BaseDataNode * m_owner;
+    mutable BaseNode * m_owner;
 };
 
 template<bool T>

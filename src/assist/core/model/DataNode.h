@@ -21,7 +21,7 @@ public:
     Params<bool> d_saveValue;
 
     DataNode()
-    : BaseTDataContainer<T>(T())
+    : BaseTDataContainer<T>()
     , d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , m_internalData(this)

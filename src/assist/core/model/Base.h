@@ -103,10 +103,10 @@ public:
 ///
 class ParametricContainer {
     friend class BaseParameter;
-
-public:
+private:
     std::set<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
 
+public:
     virtual ~ParametricContainer() {}
 
     template<class T>
@@ -119,11 +119,9 @@ public:
         return typename Params<T>::InitParamsValue(name,help,this);
     }
 
-    const std::set<std::shared_ptr<BaseParameter> > & getParams() const {
+    inline const std::set<std::shared_ptr<BaseParameter> > & getParams() const {
         return m_setParams;
     }
-
-//    virtual size_t getId() const { return (size_t) this; }
 
     inline void registerParam(BaseParameter * p) {
         for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
