@@ -29,6 +29,16 @@ public:
 
     Rigid(const Pos & p, const Rot & q) : m_position(p), m_orientation(q) {}
 
+    Rigid(const Mat4x4 & m) {
+        m_position = Vec3d(m[0][3],m[1][3],m[2][3]);
+
+        Mat3x3d mrot(Mat3x3d::Line(m[0][0],m[0][1],m[0][2]),
+                     Mat3x3d::Line(m[1][0],m[1][1],m[1][2]),
+                     Mat3x3d::Line(m[2][0],m[2][1],m[2][2]));
+
+        m_orientation.fromMatrix(mrot);
+    }
+
     double & operator[](int i) {
         return m_position[i]; // if i>3 it will return orientation
     }
