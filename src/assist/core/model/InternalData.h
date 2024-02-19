@@ -133,7 +133,12 @@ public:
 
     std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
 
-    inline void setXmlElements(helper::TreeElement::SPtr elem) { m_loadedXMLElements = elem; }
+    inline void setXmlElements(helper::TreeElement::SPtr elem) {
+        m_loadedXMLElements = elem;
+        for (auto it=m_internalData.begin();it!=m_internalData.end();it++) {
+            initFromXML(it->second.get());
+        }
+    }
 
     inline const helper::TreeElement::SPtr getXmlElements() const  { return m_loadedXMLElements; }
 
