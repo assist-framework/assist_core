@@ -265,8 +265,10 @@ public:
     }
 
     void execute(TaskEvent * ev) override {
-        if (isConditionMet())
+        if (isConditionMet()) {
             m_task_function(ev);
+            m_numberOfExecution++;
+        }
     }
 
     const std::string & getName() const { return m_sub_task_name; }
