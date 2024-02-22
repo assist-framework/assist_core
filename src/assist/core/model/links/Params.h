@@ -47,12 +47,20 @@ public:
     Params(const InitParams & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init)
-    , m_internalData(this) {}
+    , m_internalData(this) {
+        std::ostringstream ss;
+        ss << this->getValue();
+        m_default_value = ss.str();
+    }
 
     Params(const InitParamsValue & init)
     : BaseTDataContainer<T>(init.m_value)
     , BaseParameter(init)
-    , m_internalData(this) {}
+    , m_internalData(this) {
+        std::ostringstream ss;
+        ss << this->getValue();
+        m_default_value = ss.str();
+    }
 
     const std::string & getName() const { return BaseParameter::getName(); }
 

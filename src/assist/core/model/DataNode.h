@@ -75,9 +75,10 @@ public:
         component->setAttribute("id",getId());
 
         for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
-            auto d = (*itd);
+            (*itd)->save(component);
+//            auto d = (*itd);
 
-            component->setAttribute(d->getName(), d->getValueString());
+//            component->setAttribute(d->getName(), d->getValueString());
         }
 
         save_value(component);

@@ -118,7 +118,7 @@ public:
     typedef enum {
         EXPORT_IN = 1<<1,
         EXPORT_OUT = 1<<2,
-        SAVE = 1<<3,
+        NO_SAVE = 1<<3,
     } FlagParam;
 
     class BaseInitParams {
@@ -137,7 +137,7 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(NULL)
-    , m_flag(SAVE) {
+    , m_flag(0) {
         setOwner(init.m_owner);
     }
 
@@ -157,9 +157,19 @@ public:
 
     inline ParametricContainer * getOwner() const { return m_owner; }
 
-private:
+    virtual void save(core::helper::TreeElement::SPtr component) {
+        if (m_flag & NO_SAVE) return;
+        if (getNumberOfModification() == 0) return;
+        std::string value = getValueString();
+        if (value == m_default_value) return;
+
+        component->setAttribute(getName(), value);
+    }
+
+protected:
     std::string m_name;
-    std::string m_help;
+    const std::string m_help;
+    std::string m_default_value;
     ParametricContainer * m_owner;
     int m_flag;
 };

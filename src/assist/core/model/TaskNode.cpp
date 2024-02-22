@@ -30,8 +30,8 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
     component->setAttribute("id",getId());
 
     for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
-        auto d = (*itd);
-        component->setAttribute(d->getName(), d->getValueString());
+        (*itd)->save(component);
+//        component->setAttribute(d->getName(), d->getValueString());
     }
 
     node->insertEndChild(component);
