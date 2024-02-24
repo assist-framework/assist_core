@@ -372,8 +372,14 @@ public:
 };
 
 template<class T>
-void operator<<(const DataEvent_Create & init,T & v) {
+inline void operator<<(const DataEvent_Create & init,T & v) {
     InitParametric<std::is_base_of<ParametricContainer,T>::value>::init(init,&v);
 }
+
+//template<class T>
+//inline std::istream& operator >> ( std::istream& in, T& ) { return in; }
+
+//template<class T>
+//inline std::ostream& operator << ( std::ostream& out, const T& ) { return out; }
 
 }
