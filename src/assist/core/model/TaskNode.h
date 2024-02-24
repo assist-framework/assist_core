@@ -156,9 +156,8 @@ public:
     }
 
     template<class T>
-    inline typename Params<T>::InitParams initData(Params<T> * , const char * name, const char * help) {
-        T value;
-        return typename Params<T>::InitParams(value,name,help,this);
+    inline typename Params<T>::InitParamsValue initData(Params<T> * , const char * name, const char * help) {
+        return typename Params<T>::InitParamsValue(name,help,this);
     }
 
     const std::set<BaseDataLinkIn::SPtr> & getInputLinks() const { return m_links_input; }
