@@ -53,7 +53,7 @@ public:
             s->getOwner()->unregisterOutputSignal(s);
 
 
-        m_signals[&s->getTypeInfo()] = std::shared_ptr<BaseSignalOut>(s,ReleaseLinkDestroy);
+        m_signals[&s->getTypeInfo()] = std::shared_ptr<BaseSignalOut>(s,ReleaseSignalDestroy);
         s->m_owner = this;
     }
 
@@ -95,7 +95,7 @@ public:
     }
 
 protected:
-    static void ReleaseLinkDestroy(BaseSignalOut* l) {
+    static void ReleaseSignalDestroy(BaseSignalOut* l) {
         //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
         //The destruction of the pointer is supposed to be handeled by the component who created it
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
@@ -168,8 +168,20 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
+class TaskContainer : public virtual Base, public SignalHandler {
+public:
+    SignalOut<TaskEvent_Connection> signal_connection;
+    SignalOut<TaskEvent_Disconnection> signal_disconnection;
+
+
+    TaskContainer()
+    : signal_connection(initSignal(&signal_connection,false,"connection","Signal event called at connection"))
+    , signal_disconnection(initSignal(&signal_disconnection,false, "disconnection","Signal event called at connection"))
+    {}
+
+};
+
 class LocalTask : public BaseLocalTask, public SignalHandler {
-    friend class TaskNode;
 public:
 
     typedef std::shared_ptr<LocalTask> SPtr;
@@ -210,7 +222,7 @@ public:
     SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
     SignalOut<TaskEvent_TaskValidation> signal_task_validation;
 
-    LocalTask(TaskNode * tn, std::string name, std::function<void(TaskEvent *)> c)
+    LocalTask(TaskContainer * tn, std::string name, std::function<void(TaskEvent *)> c)
     : signal_task_invalidation(initSignal(&signal_task_invalidation, false, "task_invalidation", "Signal event called at task invalidation"))
     , signal_task_validation(initSignal(&signal_task_validation, false, "task_validation","Signal event called at task validation"))
     , m_owner(tn)
@@ -226,7 +238,7 @@ public:
 
     }
 
-    TaskNode * getOwner() { return m_owner;}
+    TaskContainer * getOwner() { return m_owner;}
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
@@ -241,6 +253,10 @@ public:
             if (! m_requirements[i]->canExecute())
                 return false;
         return true;
+    }
+
+    void setExecId(unsigned i) {
+        m_exec_id = i;
     }
 
     inline bool isConditionMet() {
@@ -298,7 +314,7 @@ public:
     bool isValid() { return m_valid; }
 
 private:
-    TaskNode * m_owner;
+    TaskContainer * m_owner;
     std::string m_sub_task_name;
     std::function<void(TaskEvent *)>     m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;

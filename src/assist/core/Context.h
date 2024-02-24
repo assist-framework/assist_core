@@ -38,16 +38,16 @@ public:
 
     const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
-    BaseDataNode::WPtr createData(BaseObjectDescription* arg) {
+    BaseNode::WPtr createData(BaseObjectDescription* arg) {
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;
             if (!factory->hasData()) continue;
 
             BaseNode::SPtr obj = factory->create(arg);
-            if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
-                addNode(data);
-                return data;
-            }
+//            if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
+            addNode(obj);
+            return obj;
+//            }
         }
 
         return BaseDataNode::WPtr();

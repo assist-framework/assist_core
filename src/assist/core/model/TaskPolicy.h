@@ -408,13 +408,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->add_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
+        task->getOwner()->add_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(), task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(),task.get());
+        task->getOwner()->del_task_on_signal(&typeid(TaskEvent_Connection), task->getOwner(), task.get());
     }
 
     void clearLinkFromTasks(BaseLink* l) override {

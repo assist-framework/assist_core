@@ -25,14 +25,15 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public virtual BaseLinkContainer, public SignalHandler {
+class TaskNode : public BaseNode, public BaseLinkContainer, public TaskContainer {
     friend class LocalTask;
+
 protected:
-    std::set<BaseDataLinkIn::SPtr > m_links_input;
-    std::set<BaseDataLinkOut::SPtr > m_links_output;
-    std::set<BaseDataLinkInOut::SPtr > m_links_inoutput;
-    std::set<BaseDataListInput::SPtr > m_links_listinput;
-    std::set<SignalIn::SPtr>  m_links_signal_in;
+    std::set<std::shared_ptr<BaseDataLinkIn> > m_links_input;
+    std::set<std::shared_ptr<BaseDataLinkOut> > m_links_output;
+    std::set<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
+    std::set<std::shared_ptr<BaseDataListInput> > m_links_listinput;
+    std::set<std::shared_ptr<SignalIn> > m_links_signal_in;
 
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
@@ -118,8 +119,7 @@ public:
 
     Params<std::string> d_name;
     Params<bool> d_printLog;
-    SignalOut<TaskEvent_Connection> signal_connection;
-    SignalOut<TaskEvent_Disconnection> signal_disconnection;
+
 
     mutable InternalStreamOut sout;
     mutable InternalStreamErr serr;
@@ -128,8 +128,6 @@ public:
     TaskNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
-    , signal_connection(initSignal(&signal_connection,false,"connection","Signal event called at connection"))
-    , signal_disconnection(initSignal(&signal_disconnection,false, "disconnection","Signal event called at connection"))
     , sout(this)
     , serr(this)
     , sendl(this)
@@ -160,19 +158,9 @@ public:
         return typename Params<T>::InitParamsValue(name,help,this);
     }
 
-    const std::set<BaseDataLinkIn::SPtr> & getInputLinks() const { return m_links_input; }
-
-    const std::set<BaseDataLinkOut::SPtr> & getOutputLinks() const { return m_links_output; }
-
-    const std::set<BaseDataLinkInOut::SPtr> & getInOutputLinks() const { return m_links_inoutput; }
-
-    const std::set<SignalIn::SPtr> & getInputSignals() const { return m_links_signal_in; }
-
-    const std::set<BaseDataListInput::SPtr> & getDataListInput() const { return m_links_listinput; }
-
     LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent *)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
-        t->m_exec_id = m_tasks.size();
+        t->setExecId(m_tasks.size());
         m_tasks.push_back(t);
         return LocalTask::TaskConstructor(t);
     }
@@ -186,7 +174,7 @@ public:
                 //removing tasks perserve sorting.
                 //Therefore it's not necessary to resort tasks in links
                 for (unsigned j=0;j<m_tasks.size();j++) {
-                    m_tasks[i]->m_exec_id = j;
+                    m_tasks[i]->setExecId(j);
                 }
 
                 //uninstall task from links
@@ -204,6 +192,39 @@ public:
     const std::vector<LocalTask::SPtr> & getTasks() const { return m_tasks; }
 
     const std::stringstream& getInternalStream() const { return stream; }
+
+    void notify_connection(BaseConnectable * l) override {
+        signal_connection.notify_event(l);
+    }
+
+    void notify_disconnection(BaseConnectable * l) override {
+        signal_disconnection.notify_event(l);
+    }
+
+    inline void clearLinkFromTasks(BaseLink * l) {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            m_tasks[i]->clearLinkFromTasks(l);
+        }
+    }
+
+    virtual void load_object(core::helper::TreeElement::SPtr node) override;
+
+    virtual void save_object(core::helper::TreeElement::SPtr node) override;
+
+    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
+
+    virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+
+    const std::set<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
+
+    const std::set<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
+
+    const std::set<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
+
+    const std::set<std::shared_ptr<SignalIn>> & getInputSignals() const { return m_links_signal_in; }
+
+    const std::set<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
 
     virtual BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
@@ -234,7 +255,7 @@ public:
             l->getOwner()->unregisterInputLink(l);
 
         m_links_input.insert(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
+        setLinkOwner(l);
     }
 
     void registerOutputLink(BaseDataLinkOut * l) override {
@@ -246,7 +267,7 @@ public:
             l->getOwner()->unregisterOutputLink(l);
 
         m_links_output.insert(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
+        setLinkOwner(l);
     }
 
     void registerInOutputLink(BaseDataLinkInOut * l) override {
@@ -258,7 +279,7 @@ public:
             l->getOwner()->unregisterInOutputLink(l);
 
         m_links_inoutput.insert(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
+        setLinkOwner(l);
     }
 
     void registerInputSignal(SignalIn * l) override {
@@ -270,7 +291,7 @@ public:
             l->getOwner()->unregisterInputSignal(l);
 
         m_links_signal_in.insert(std::shared_ptr<SignalIn>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
+        setLinkOwner(l);
     }
 
     void registerListInput(BaseDataListInput * l) override {
@@ -282,7 +303,7 @@ public:
             l->getOwner()->unregisterListInput(l);
 
         m_links_listinput.insert(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
-        l->m_owner = this;
+        setLinkOwner(l);
     }
 
     void unregisterInputLink(BaseDataLinkIn * l) override {
@@ -341,34 +362,13 @@ public:
         }
     }
 
-    void notify_connection(BaseConnectable * l) override {
-        signal_connection.notify_event(l);
-    }
-
-    void notify_disconnection(BaseConnectable * l) override {
-        signal_disconnection.notify_event(l);
-    }
-
-    inline void clearLinkFromTasks(BaseLink * l) {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->clearLinkFromTasks(l);
-        }
-    }
-
-    virtual void load_object(core::helper::TreeElement::SPtr node) override;
-
-    virtual void save_object(core::helper::TreeElement::SPtr node) override;
-
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
-
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
-
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
     std::vector<LocalTask::SPtr> m_tasks;
 
 protected:
+
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
@@ -376,16 +376,6 @@ protected:
         }
         return typename std::weak_ptr<T>();
     }
-
-    static void ReleaseLinkDestroy(BaseLink* l) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-        l->m_owner = NULL;
-    }
-
 
 
 };

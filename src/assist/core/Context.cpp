@@ -178,7 +178,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
                 arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
             }
 
-            core::BaseDataNode::SPtr dataNode = ctx->createData(&arg).lock();
+            core::BaseNode::SPtr dataNode = ctx->createData(&arg).lock();
             if (! dataNode)
             {
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
@@ -227,7 +227,7 @@ void createLinks_internal_recursive(std::set<helper::TreeElement::SPtr> & connec
         std::stringstream ss_src(_src_id);
         ss_src >> src_id;
 
-        core::TaskNode::SPtr task = ctx->getTask(src_id).lock();
+        core::BaseNode::SPtr task = ctx->getNode(src_id).lock();
         if (! task) {
             process_later.insert(e);
             continue;
@@ -336,35 +336,43 @@ bool Context::saveXML(const std::string & filename, const Context *ctx) {
 void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ctx)
 {
 
-    const auto & datas = ctx->getDatas();
-    const auto & tasks  = ctx->getTasks();
+//    const auto & datas = ctx->getDatas();
+//    const auto & tasks  = ctx->getTasks();
 
     node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Data"));
+    node->insertEndChild(helper::CommentTreeElement::create("Nodes"));
 
 
-    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-        (*it)->save_object(node);
-    }
+//    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+//        (*it)->save_object(node);
+//    }
 
-    node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
+//    node->insertEndChild(helper::NewLineTreeElement::create());
+//    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
 
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+//    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+//        (*it)->save_object(node);
+//    }
+
+    for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
         (*it)->save_object(node);
     }
 
     node->insertEndChild(helper::NewLineTreeElement::create());
     node->insertEndChild(helper::CommentTreeElement::create("Connections"));
 
-
-    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+    for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
         (*it)->save_connection(node);
     }
 
-    for(auto it=ctx->getTasks().cbegin();it!=ctx->getTasks().cend();it++) {
-        (*it)->save_connection(node);
-    }
+
+//    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+//        (*it)->save_connection(node);
+//    }
+
+//    for(auto it=ctx->getTasks().cbegin();it!=ctx->getTasks().cend();it++) {
+//        (*it)->save_connection(node);
+//    }
 }
 
 
@@ -377,47 +385,18 @@ void Context::loadInternalData(helper::TreeElement::SPtr rootElement) {
 }
 
 void Context::setNodeInternalData(helper::TreeElement::SPtr e) {
-    if (std::string(e->Value()) == std::string("DataNode")) {//If it is a DataNode
-        core::BaseDataNode::SPtr dataNode=NULL;
+//    if (std::string(e->Value()) == std::string("Node")) {//If it is a DataNode
+        core::BaseNode::SPtr dataNode=NULL;
         if (e->Attribute("id")) {
             size_t id;
             std::stringstream ss(e->Attribute("id"));
             ss>>id;
-            dataNode = getData(id).lock();
+            dataNode = getNode(id).lock();
         }
 
         if(dataNode) dataNode->internalData().setXmlElements(e);
         else std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-    } else if (std::string(e->Value()) == std::string("TaskNode")) {//Task node
-        core::TaskNode::SPtr task = NULL;
-        if (e->Attribute("id")) {
-            size_t id;
-            std::stringstream ss(e->Attribute("id"));
-            ss>>id;
-            task = getTask(id).lock();
-        }
-
-        if(task) task->internalData().setXmlElements(e);
-        else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-    } else {        
-#ifndef COMPATIBILITY
-        std::cerr << "Warning you are using and old.view file / resave your scene" << std::endl;
-        //TEMPORARY CODE FOR COMPATIBILITY
-        core::TaskNode::SPtr task = NULL;
-        if (e->Attribute("id")) {
-            size_t id;
-            std::stringstream ss(e->Attribute("id"));
-            ss>>id;
-            task = getTask(id).lock();
-        }
-
-        if(task) task->internalData().setXmlElements(e);
-        else std::cout<<"XmlLoader ERROR : could not find task with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-
-#else
-        std::cerr << "Unkown node type : " << std::string(e->Value()) << std::endl;
-#endif
-    }
+//    }
 }
 
 

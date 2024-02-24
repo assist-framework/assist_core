@@ -91,6 +91,11 @@ public:
     virtual void notify_connection(BaseConnectable *) = 0;
 
     virtual void notify_disconnection(BaseConnectable *) = 0;
+
+protected:
+    void setLinkOwner(BaseLink * l);
+
+    static void ReleaseLinkDestroy(BaseLink* l);
 };
 
 class DataDeleteListener {
