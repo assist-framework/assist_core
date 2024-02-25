@@ -168,7 +168,7 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
-class TaskContainer : public virtual Base, public SignalHandler {
+class TaskContainer : public virtual Base, public virtual SignalHandler {
 public:
     SignalOut<TaskEvent_Connection> signal_connection;
     SignalOut<TaskEvent_Disconnection> signal_disconnection;

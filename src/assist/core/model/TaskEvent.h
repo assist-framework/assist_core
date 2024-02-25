@@ -23,7 +23,7 @@ public:
     inline const std::type_info * getTypeInfo() const { return &typeid(*this); }
 
     template<class EVENT>
-    inline EVENT * as() { return (EVENT*) this; }
+    inline EVENT * as() { return dynamic_cast<EVENT*>(this); }
 
     template<class EVENT>
     inline bool is() { return *getTypeInfo() == typeid(EVENT); }

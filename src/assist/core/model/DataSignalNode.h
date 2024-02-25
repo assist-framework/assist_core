@@ -13,7 +13,7 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataSignalNode : public BaseTDataContainer<T>, public BaseDataSignalNode, public virtual TaskContainer {
+class DataSignalNode : public virtual BaseTDataContainer<T>, public virtual BaseDataSignalNode, public virtual TaskContainer {
 public:
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
@@ -24,6 +24,7 @@ public:
     DataSignalNode()
     : BaseTDataContainer<T>()
     , BaseDataSignalNode()
+    , TaskContainer()
     , d_name(initParams(&d_name, "name", "Name of the component"))
     , signal_input(initLink(&signal_input,"signal","Signal event on connection"))
     , m_internalData(this)
