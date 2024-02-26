@@ -7,6 +7,7 @@
 #include <time.h>
 #include <chrono>
 #include <memory>
+#include <thread>
 
 #include <assist/core/helper/Scheduler.h>
 
@@ -41,14 +42,12 @@ public :
     struct TimerRecord {
         TimerRecord() {
             idwork = 0;
-            activated = false;
             clear();
         }
 
         AdvancedTimer::Time_t start_period[2];
         std::vector<Record> records[2];
         unsigned idwork;
-        bool activated;
 
         inline void swap() {
             idwork = (idwork) ? 0 : 1;
@@ -57,7 +56,6 @@ public :
         }
 
         inline void add(const Record & r) {
-            if (!activated) return;
             records[idwork].push_back(r);
         }
 
@@ -69,22 +67,45 @@ public :
         }
     };
 
+    static inline void setActivated(bool b) {
+        *getActivated() = b;
+    }
+
+    static inline bool isActivated() {
+        return *getActivated();
+    }
 
     static inline void stepBegin(const char * name) {
-        getRecords()->add(Record(name,BEGIN));
+        if (!*getActivated()) return;
+        getRecords(std::this_thread::get_id()).add(Record(name,BEGIN));
     }
 
     static inline void stepEnd(const char *name) {
-        getRecords()->add(Record(name,END));
+        if (!*getActivated()) return;
+        getRecords(std::this_thread::get_id()).add(Record(name,END));
     }
 
     static inline void valSet(const char * name, double val) {
-        getRecords()->add(Record(name,val));
+        if (!*getActivated()) return;
+        getRecords(std::this_thread::get_id()).add(Record(name,val));
     }
 
-    static inline TimerRecord * getRecords() {
-        static TimerRecord * s_records = NULL;
-        if (s_records == NULL) s_records = new TimerRecord();
+    static inline const std::map<std::thread::id,TimerRecord> & getRecordsMap() { return *getInternalRecordsMap(); }
+
+    static inline TimerRecord & getRecords(const std::thread::id & id) {
+        return (*getInternalRecordsMap())[id];
+    }
+
+private:
+    static bool * getActivated() {
+        static bool * s_activate = NULL;
+        if (s_activate == NULL) s_activate = new bool(false);
+        return s_activate;
+    }
+
+    static std::map<std::thread::id,TimerRecord> * getInternalRecordsMap() {
+        static std::map<std::thread::id,TimerRecord> * s_records = NULL;
+        if (s_records == NULL) s_records = new std::map<std::thread::id,TimerRecord>();
         return s_records;
     }
 

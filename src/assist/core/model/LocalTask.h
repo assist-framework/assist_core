@@ -294,7 +294,9 @@ public:
 
     void execute(TaskEvent * ev) override {
         if (isConditionMet()) {
+            helper::AdvancedTimer::stepBegin(m_sub_task_name.c_str());
             m_task_function(ev);
+            helper::AdvancedTimer::stepEnd(m_sub_task_name.c_str());
             m_numberOfExecution++;
         }
     }
