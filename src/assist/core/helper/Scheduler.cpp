@@ -26,11 +26,7 @@ bool Scheduler::hasSchedulingData(const void * key) {
 
 Scheduler::SchedulingData * Scheduler::getSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
-    if (it == s_callbacks.cend()) {
-        std::cerr << "Cannot find scheduling key" << std::endl;
-        return NULL;
-    }
-
+    if (it == s_callbacks.cend()) return NULL;
     return &it->second;
 }
 
@@ -70,18 +66,18 @@ void Scheduler::step() {
 
     for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
         if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
-//                helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+//            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
             it->second.m_function();
-//                helper::AdvancedTimer::stepEnd(it->second.m_name.c_str());
+//            helper::AdvancedTimer::stepEnd(r);
         } else {
             auto now = std::chrono::high_resolution_clock::now();
             auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
 
             if (diff > it->second.m_desiredEllapsedTime) {
                 it->second.m_ellapsed = diff;
-                helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+                auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
                 it->second.m_function();
-                helper::AdvancedTimer::stepEnd(it->second.m_name.c_str());
+                helper::AdvancedTimer::stepEnd(r);
                 it->second.m_update_timer = now;
             }
         }
