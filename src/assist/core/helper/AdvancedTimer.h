@@ -56,7 +56,7 @@ public :
         }
 
         inline void swap() const {
-            unsigned id_w = getIdWork();
+//            unsigned id_w = getIdWork();
             unsigned id_nw = getNotIdWork();
 
             //Warning modification of data
