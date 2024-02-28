@@ -117,14 +117,6 @@ public:
         //Delete XML component: avoids saving it twice afterwards
         for (unsigned i=0;i<to_remove.size();i++)
             m_loadedXMLElements->removeChild(to_remove[i]);
-
-//        m_loadedXMLElements->clearChilds(); //Delete XML component: avoids saving it twice afterwards
-
-//        helper::TreeElement::SPtr loadedInternalData = m_loadedXMLElements->findFirstChild(ptr->getName());
-//        if (loadedInternalData) {
-//            po->loadFromXml(loadedInternalData);
-//            m_loadedXMLElements->removeChild(loadedInternalData); //Delete XML component: avoids saving it twice afterwards
-//        }
     }
 
     unsigned size() const { return m_internalData.size(); }

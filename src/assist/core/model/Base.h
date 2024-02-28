@@ -212,7 +212,7 @@ public:
 };
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual NamedObject, public virtual InternalDataOwner {
+class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
@@ -226,6 +226,8 @@ public:
     virtual void save_connection(core::helper::TreeElement::SPtr ) {}
 
     virtual bool load_connection(core::helper::TreeElement::SPtr ) { return true; }
+
+    virtual const std::string & getName() const = 0;
 };
 
 }
