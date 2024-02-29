@@ -16,7 +16,7 @@ static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
 static AdvancedTimer::Time_t s_scheduler_timer;
 
-static std::vector<Scheduler::SchedulingFunction> m_functions_async[2];
+static std::vector<Scheduler::SchedulingAsyncFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
 
 bool Scheduler::hasSchedulingData(const void * key) {
@@ -87,8 +87,11 @@ void Scheduler::step() {
         unsigned old_id = m_functions_async_id;
         m_functions_async_id = (m_functions_async_id == 1) ? 0 : 1;
 
-        for (unsigned i=0;i<m_functions_async[old_id].size();i++)
-            m_functions_async[old_id][i]();
+        for (unsigned i=0;i<m_functions_async[old_id].size();i++) {
+            const SchedulingAsyncFunction & fct = m_functions_async[old_id][i];
+            fct.function();
+            if (fct.callback) fct.callback();
+        }
 
         m_functions_async[old_id].clear();
     }
@@ -116,8 +119,8 @@ void Scheduler::cleanup() {
         it->second();
 }
 
-void Scheduler::executeLater(SchedulingFunction f) {
-    m_functions_async[m_functions_async_id].push_back(f);
+void Scheduler::executeLater(SchedulingFunction f,SchedulingFunction c) {
+    m_functions_async[m_functions_async_id].push_back(SchedulingAsyncFunction(f,c));
 }
 
 void Scheduler::stop() {

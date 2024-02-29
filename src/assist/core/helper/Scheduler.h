@@ -11,6 +11,15 @@ public:
 
     typedef std::function<void()> SchedulingFunction;
 
+    typedef struct SchedulingAsyncFunction_s {
+        SchedulingAsyncFunction_s(SchedulingFunction f,SchedulingFunction c = NULL)
+        : function(f)
+        , callback(c) {}
+
+        SchedulingFunction function;
+        SchedulingFunction callback;
+    } SchedulingAsyncFunction;
+
     typedef struct {
         std::string m_name;
         double m_ellapsed;
@@ -41,7 +50,7 @@ public:
 
     static void removeCleanup(void *key);
 
-    static void executeLater(SchedulingFunction f);
+    static void executeLater(SchedulingFunction f,SchedulingFunction c=NULL);
 
     static unsigned getFPS();
 };
