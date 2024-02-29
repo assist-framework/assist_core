@@ -196,7 +196,9 @@ public:
 
     void setNodeInternalData(helper::TreeElement::SPtr rootElement);
 
-    void setSaveLoadCallback(SaveLoadCallback * l) { m_callback_saveload = l; }
+    void setSaveLoadCallback(SaveLoadCallback * l) {
+        m_callback_saveload = l;
+    }
 
 protected:
     Context()
