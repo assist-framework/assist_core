@@ -62,6 +62,10 @@ public:
         m_default_value = ss.str();
     }
 
+    virtual ~Params() {
+        notify_delete_to_listeners();
+    }
+
     const std::string & getName() const { return BaseParameter::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }

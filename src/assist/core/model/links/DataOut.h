@@ -32,6 +32,10 @@ public:
     , Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_OUT);
     }
+
+    virtual ~DataOut() {
+        this->notify_delete_to_listeners();
+    }
 };
 
 template<class T>
@@ -47,6 +51,10 @@ public:
     : BaseTDataContainer<T>(init.m_value)
     , Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_IN);
+    }
+
+    virtual ~DataIn() {
+        this->notify_delete_to_listeners();
     }
 };
 

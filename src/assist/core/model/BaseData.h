@@ -10,7 +10,7 @@ class BaseDataNode;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public virtual BaseConnectable, public virtual SignalHandler, public virtual InternalDataOwner {
+class BaseDataContainer : public ConnectableDeleteNotifier, public SignalHandler {
     friend class LocalTask;
 
 public:
@@ -91,19 +91,8 @@ public:
         if(!last_valid) signal_validation.notify_event(this);
     }
 
-    inline void addListner(DataDeleteListener * l) { m_listeners.insert(l); }
-
-    inline void delListner(DataDeleteListener * l) { m_listeners.erase(l); }
-
 protected:
     bool m_valid;
-    std::set<DataDeleteListener*> m_listeners;
-
-    inline void notify_delete_to_listeners() {
-        std::set<DataDeleteListener*> listeners = m_listeners;
-        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
-            (*it)->notify_data_deleted(this);
-    }
 };
 
 

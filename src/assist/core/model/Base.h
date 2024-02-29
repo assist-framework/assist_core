@@ -98,11 +98,6 @@ protected:
     static void ReleaseLinkDestroy(BaseLink* l);
 };
 
-class DataDeleteListener {
-public:
-    virtual void notify_data_deleted(BaseDataContainer *) = 0;
-};
-
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
@@ -229,5 +224,31 @@ public:
 
     virtual const std::string & getName() const = 0;
 };
+
+class DeleteListener {
+public:
+    virtual void notify_deleted(BaseConnectable *) = 0;
+};
+
+class ConnectableDeleteNotifier : public virtual BaseConnectable {
+public:
+    virtual ~ConnectableDeleteNotifier() {
+        notify_delete_to_listeners();
+    }
+
+    inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
+
+    inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
+
+protected:
+    std::set<DeleteListener*> m_listeners;
+
+    inline void notify_delete_to_listeners() {
+        std::set<DeleteListener*> listeners = m_listeners;
+        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
+            (*it)->notify_deleted(this);
+    }
+};
+
 
 }

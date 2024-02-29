@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
+class BaseDataLink : public BaseLink, public BaseConnectableLink, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLink> SPtr;
     typedef std::weak_ptr<BaseDataLink> WPtr;
@@ -40,7 +40,7 @@ public:
             return false;
     }
 
-    void notify_data_deleted(BaseDataContainer * l) override {
+    void notify_deleted(BaseConnectable * l) override {
         disconnect(l);
     }
 };
@@ -101,7 +101,8 @@ public:
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
 
     BaseDataLinkInOut(const BaseLink::InitLink & init)
-    : BaseDataLink(init)
+    : BaseDataContainer()
+    , BaseDataLink(init)
     {}
 
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
@@ -127,7 +128,7 @@ public:
     virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 };
 
-class BaseDataListInput : public BaseLink, public BaseConnectableLink, public DataDeleteListener {
+class BaseDataListInput : public BaseLink, public BaseConnectableLink, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
@@ -153,7 +154,7 @@ public:
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    void notify_data_deleted(BaseDataContainer * l) override { disconnect(l); }
+    void notify_deleted(BaseConnectable * l) override { disconnect(l); }
 
     virtual const char * getType() { return "list"; }
 
