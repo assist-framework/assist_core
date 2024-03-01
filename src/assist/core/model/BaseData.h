@@ -219,9 +219,9 @@ public:
         notify_delete_to_listeners();
     }
 
-    inline T & beginEdit() { return m_value; }
+    virtual T & beginEdit() { return m_value; }
 
-    inline const T & getValue() const { return m_value; }
+    virtual const T & getValue() const { return m_value; }
 
     inline void setValue(const T & v) {
         beginEdit() = v;
@@ -237,21 +237,19 @@ public:
         signal_modification.notify_event(this);
     }
 
-    virtual long getNumberOfModification() const override final {
-        return m_modifications;
-    }
+    virtual long getNumberOfModification() const override { return m_modifications; }
 
-    const void * getValueVoid() override  { return (const void*) &m_value; }
+    virtual const void * getValueVoid() override  { return (const void*) &m_value; }
 
-    void * beginEditVoid() override  { return (void*) &m_value; }
+    virtual void * beginEditVoid() override  { return (void*) &m_value; }
 
-    std::string getValueString() const override {
+    virtual std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
     }
 
-    void setValueString(const char * v) override {
+    virtual void setValueString(const char * v) override {
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();

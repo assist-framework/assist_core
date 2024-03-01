@@ -125,7 +125,7 @@ class TaskInputs {
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
-    std::string getClassName();
+    virtual std::string getClassName();
 
     virtual void clearLinkFromTasks(BaseLink* l) = 0;
 

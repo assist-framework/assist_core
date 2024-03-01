@@ -141,13 +141,6 @@ public:
         return *this;
     }
 
-    template<class RealObject>
-    RegisterObject& add_data_signal() {
-        ClassEntry::SPtr entry(new DataSignalClassEntry<RealObject >());
-        ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
-        return *this;
-    }
-
     operator int() { return 0; }
 
 };

@@ -7,7 +7,6 @@
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/DataNode.h>
-#include <assist/core/model/DataSignalNode.h>
 
 namespace assist::core {
 
@@ -59,22 +58,6 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new core::DataNode<T>());
-        res->setName(getDefaultName());
-        return res;
-    }
-};
-
-template<class T>
-class DataSignalClassEntry : public ClassEntry {
-public:
-
-    DataSignalClassEntry()
-    : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
-                 core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
-
-    BaseNode::SPtr create() override {
-        BaseNode::SPtr res(new core::DataSignalNode<T>());
         res->setName(getDefaultName());
         return res;
     }

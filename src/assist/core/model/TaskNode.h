@@ -149,6 +149,16 @@ public:
     }
 
     template<class T>
+    inline typename DataLinkInOut<T>::InitLinkInout initData(DataLinkInOut<T> * , const T & v, const char * name, const char * help) {
+        return typename DataLinkInOut<T>::InitLinkInout(v,name,help,this);
+    }
+
+    template<class T>
+    inline typename DataLinkInOut<T>::InitLinkInoutValue initData(DataLinkInOut<T> * , const char * name, const char * help) {
+        return typename DataLinkInOut<T>::InitLinkInoutValue(name,help,this);
+    }
+
+    template<class T>
     inline typename Params<T>::InitParams initData(Params<T> * , const T & v, const char * name, const char * help) {
         return typename Params<T>::InitParams(v,name,help,this);
     }

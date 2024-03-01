@@ -189,15 +189,23 @@ public:
         m_signal_inputs.erase(req);
     }
 
+    inline void notify_event() const {
+        T ev;
+        do_notify_event(&ev);
+    }
+
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
         T ev(args...);
+        do_notify_event(&ev);
+    }
 
+    inline void do_notify_event(T * ev) const {
         //execute requirements update
         if (m_signal_requirements.size()) {
             std::set<BaseLocalTask*> tasks;
             for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-                if (it->second(&ev) == true) { //if requirement need update validity
+                if (it->second(ev) == true) { //if requirement need update validity
                     tasks.insert(it->first->getTask().get());
                 }
             }
@@ -210,7 +218,7 @@ public:
 
         //now we notify inputs
         for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            it->second(&ev);
+            it->second(ev);
         }
 
         //new we execute tasks
@@ -225,7 +233,7 @@ public:
                 for (unsigned tid=0;tid<task_to_execute.size();tid++) {
                     BaseLocalTask* task = task_to_execute[tid];
 //                    if (task->acceptEvent(&ev))
-                        task->execute(&ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+                        task->execute(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
                 }
             }
         }
