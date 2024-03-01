@@ -104,7 +104,7 @@ protected:
 class ParametricContainer {
     friend class BaseParameter;
 private:
-    std::set<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
+    std::vector<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
 
 public:
     virtual ~ParametricContainer() {}
@@ -119,7 +119,7 @@ public:
         return typename Params<T>::InitParamsValue(name,help,this);
     }
 
-    inline const std::set<std::shared_ptr<BaseParameter> > & getParams() const {
+    inline const std::vector<std::shared_ptr<BaseParameter> > & getParams() const {
         return m_setParams;
     }
 
@@ -128,7 +128,7 @@ public:
             if ((*it).get() == p) return;
         }
 
-        m_setParams.insert(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
+        m_setParams.push_back(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
     }
 
     inline void unregisterParam(BaseParameter * p) {
@@ -149,7 +149,7 @@ private:
 
 protected:
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }

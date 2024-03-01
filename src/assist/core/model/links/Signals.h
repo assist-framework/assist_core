@@ -100,7 +100,8 @@ public:
 
     SignalIn(const BaseLink::InitLink & init)
     : BaseLink(init)
-    , m_internalData(this) {
+    , m_internalData(this)
+    , m_exported(true) {
         init.m_owner->registerInputSignal(this);
     }
 
@@ -123,6 +124,8 @@ public:
 
         return false;
     }
+
+    bool isExported() { return m_exported; }
 
     void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
 
@@ -151,6 +154,7 @@ public:
 protected:
     std::vector<BaseConnectable*> m_connectedLinks;
     InternalDataContainer m_internalData;
+    bool m_exported;
 };
 
 template<class T>

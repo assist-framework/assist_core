@@ -29,11 +29,11 @@ class TaskNode : public BaseNode, public BaseLinkContainer, public TaskContainer
     friend class LocalTask;
 
 protected:
-    std::set<std::shared_ptr<BaseDataLinkIn> > m_links_input;
-    std::set<std::shared_ptr<BaseDataLinkOut> > m_links_output;
-    std::set<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
-    std::set<std::shared_ptr<BaseDataListInput> > m_links_listinput;
-    std::set<std::shared_ptr<SignalIn> > m_links_signal_in;
+    std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
+    std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
+    std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
+    std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
+    std::vector<std::shared_ptr<SignalIn> > m_links_signal_in;
 
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
@@ -216,15 +216,15 @@ public:
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
 
-    const std::set<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
+    const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
 
-    const std::set<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
+    const std::vector<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
 
-    const std::set<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
+    const std::vector<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
 
-    const std::set<std::shared_ptr<SignalIn>> & getInputSignals() const { return m_links_signal_in; }
+    const std::vector<std::shared_ptr<SignalIn>> & getInputSignals() const { return m_links_signal_in; }
 
-    const std::set<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
+    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
 
     virtual BaseDataLinkIn::WPtr getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
@@ -254,7 +254,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInputLink(l);
 
-        m_links_input.insert(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
+        m_links_input.push_back(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -266,7 +266,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterOutputLink(l);
 
-        m_links_output.insert(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
+        m_links_output.push_back(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -278,7 +278,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInOutputLink(l);
 
-        m_links_inoutput.insert(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
+        m_links_inoutput.push_back(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -290,7 +290,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInputSignal(l);
 
-        m_links_signal_in.insert(std::shared_ptr<SignalIn>(l,ReleaseLinkDestroy));
+        m_links_signal_in.push_back(std::shared_ptr<SignalIn>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -302,7 +302,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterListInput(l);
 
-        m_links_listinput.insert(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
+        m_links_listinput.push_back(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -370,7 +370,7 @@ protected:
 protected:
 
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
