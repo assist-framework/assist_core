@@ -17,7 +17,9 @@ public:
     typedef std::shared_ptr<BaseNode> SPtr;
     typedef std::weak_ptr<BaseNode> WPtr;
 
-    BaseNode() : m_id(((size_t) this)) {}
+    BaseNode()
+    : InternalDataOwner()
+    , m_id(((size_t) this)) {}
 
     virtual ~BaseNode() {}
 

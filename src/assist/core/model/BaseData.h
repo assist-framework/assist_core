@@ -262,6 +262,16 @@ protected:
 
 };
 
+template<>
+inline std::string BaseTDataContainer<std::string>::getValueString() const {
+    return m_value;
+}
+
+template<>
+inline void BaseTDataContainer<std::string>::setValueString(const char * v) {
+    beginEdit() = std::string(v);
+    endEdit();
+}
 
 class DataEvent_Create {
 public:

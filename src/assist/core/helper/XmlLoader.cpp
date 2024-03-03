@@ -15,7 +15,7 @@ namespace assist::core::helper {
 
 static void recursive_load_from_xml(TreeElement::SPtr & root, TiXmlElement * rootElement) {
     for (const TiXmlAttribute *attr = rootElement->FirstAttribute(); attr != 0; attr = attr->Next()) {
-        root->setAttribute(attr->Name(),attr->Value());
+        root->addAttribute(attr->Name(),attr->ValueStr());
     }
 
     for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement()) {

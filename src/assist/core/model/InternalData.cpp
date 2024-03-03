@@ -20,8 +20,9 @@ const std::set<InternalDataContainer*> & InternalDataContainer::getRegisteredInt
 }
 
 void InternalDataContainer::InternalDataWithParams::loadFromXml(helper::TreeElement::SPtr loadedInternalData) {
-    for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++)
+    for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++) {
         this->setAttribute(it->first, it->second);
+    }
 }
 
 void InternalDataContainer::InternalDataWithParams::saveToXml(helper::TreeElement::SPtr currXmlElem) {

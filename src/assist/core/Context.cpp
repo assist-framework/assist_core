@@ -336,27 +336,27 @@ bool Context::saveXML(const std::string & filename, const Context *ctx) {
 void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ctx)
 {
 
-//    const auto & datas = ctx->getDatas();
-//    const auto & tasks  = ctx->getTasks();
+    const auto & datas = ctx->getDatas();
+    const auto & tasks  = ctx->getTasks();
 
     node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Nodes"));
+    node->insertEndChild(helper::CommentTreeElement::create("Data"));
 
 
-//    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-//        (*it)->save_object(node);
-//    }
-
-//    node->insertEndChild(helper::NewLineTreeElement::create());
-//    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
-
-//    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-//        (*it)->save_object(node);
-//    }
-
-    for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
+    for (auto it=datas.cbegin();it!=datas.cend();it++) {
         (*it)->save_object(node);
     }
+
+    node->insertEndChild(helper::NewLineTreeElement::create());
+    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
+
+    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+        (*it)->save_object(node);
+    }
+
+//    for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
+//        (*it)->save_object(node);
+//    }
 
     node->insertEndChild(helper::NewLineTreeElement::create());
     node->insertEndChild(helper::CommentTreeElement::create("Connections"));
@@ -376,28 +376,7 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
 }
 
 
-void Context::loadInternalData(helper::TreeElement::SPtr rootElement) {
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        core::helper::TreeElement::SPtr e = *it;
-        setNodeInternalData(e);
 
-    }
-}
-
-void Context::setNodeInternalData(helper::TreeElement::SPtr e) {
-//    if (std::string(e->Value()) == std::string("Node")) {//If it is a DataNode
-        core::BaseNode::SPtr dataNode=NULL;
-        if (e->Attribute("id")) {
-            size_t id;
-            std::stringstream ss(e->Attribute("id"));
-            ss>>id;
-            dataNode = getNode(id).lock();
-        }
-
-        if(dataNode) dataNode->internalData().setXmlElements(e);
-        else std::cout<<"XmlLoader ERROR : could not find data with id "<<e->Attribute("id")<<" while loading the view."<<std::endl;
-//    }
-}
 
 
 }

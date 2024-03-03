@@ -111,6 +111,11 @@ inline void TreeElement::getAttribute<std::string>(const std::string & key,std::
     v = std::string(Attribute(key));
 }
 
+template<>
+inline void TreeElement::setAttribute<std::string>(const std::string & key,const std::string & v) {
+    m_attributes[key] = v;
+}
+
 class CommentTreeElement : public TreeElement {
 public:
     static inline TreeElement::SPtr create(const std::string & name) {

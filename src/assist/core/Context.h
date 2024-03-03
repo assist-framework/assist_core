@@ -192,10 +192,6 @@ public:
         return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
     }
 
-    void loadInternalData(helper::TreeElement::SPtr rootElement);
-
-    void setNodeInternalData(helper::TreeElement::SPtr rootElement);
-
     void setSaveLoadCallback(SaveLoadCallback * l) {
         m_callback_saveload = l;
     }

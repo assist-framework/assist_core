@@ -47,14 +47,14 @@ public:
     virtual ~InternalDataContainer();
 
     template<class CLASS>
-    inline std::weak_ptr<CLASS> get(size_t hash) {
+    inline std::shared_ptr<CLASS> get(size_t hash) {
         auto it = m_internalData.find(hash);
-        if (it==m_internalData.cend()) return std::weak_ptr<CLASS>();
+        if (it==m_internalData.cend()) return NULL;
         return std::dynamic_pointer_cast<CLASS>(it->second);
     }
 
     template<class KEY,class CLASS = KEY>
-    inline std::weak_ptr<CLASS> get() {
+    inline std::shared_ptr<CLASS> get() {
         size_t hash = typeid(KEY).hash_code();
         return get<CLASS>(hash);
     }
@@ -98,25 +98,40 @@ public:
     }
 
     template<class CLASS>
-    inline std::weak_ptr<CLASS> get_from_xml() {
+    std::shared_ptr<CLASS> get_from_xml() {
         size_t hash = typeid(CLASS).hash_code();
         auto it = m_internalData.find(hash);
-        if (it!=m_internalData.cend()) return std::dynamic_pointer_cast<CLASS>(it->second);
-        if (m_loadedXMLElements==NULL) return std::weak_ptr<CLASS>();
-        //search in xml if there is a stored value
+        if (it==m_internalData.cend()) {
+            if (m_loadedXMLElements==NULL) return NULL;
 
+            for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
+                if (m_loadedXMLElements->childs()[i]->Value() == helper::NameDecoder::decodeClassName(typeid(CLASS))) {
+                    std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS());
+                    ptr->initName();
+                    m_internalData[hash] = ptr;
+                    initFromXML(ptr.get());
+                    return ptr;
+                }
+            }
+
+            return NULL;
+        } else return std::dynamic_pointer_cast<CLASS>(it->second);
+    }
+
+    template<class CLASS>
+    inline void clear_from_xml() {
+        if (m_loadedXMLElements==NULL) return ;
+
+        std::vector<core::helper::TreeElement::SPtr> to_remove;
         for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
             if (m_loadedXMLElements->childs()[i]->Value() == helper::NameDecoder::decodeClassName(typeid(CLASS))) {
-                std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS());
-                ptr->initName();
-                ptr->loadFromXml(m_loadedXMLElements->childs()[i]);
-                m_internalData[hash] = ptr;
-                m_loadedXMLElements->removeChild(m_loadedXMLElements->childs()[i]);
-                return ptr;
+                to_remove.push_back(m_loadedXMLElements->childs()[i]);
             }
         }
 
-        return std::weak_ptr<CLASS>();
+        //Delete XML component: avoids saving it twice afterwards
+        for (unsigned i=0;i<to_remove.size();i++)
+            m_loadedXMLElements->removeChild(to_remove[i]);
     }
 
     unsigned size() const { return m_internalData.size(); }
@@ -145,6 +160,7 @@ private:
 
     template<class CLASS>
     inline void initFromXML(CLASS * ptr) {
+        if (m_loadedXMLElements==NULL) return;
         if (std::string(m_loadedXMLElements->Value()) == std::string("none")) return;
 
         //Find if internal data has already been loaded from view file
