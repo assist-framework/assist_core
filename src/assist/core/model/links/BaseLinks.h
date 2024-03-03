@@ -49,6 +49,8 @@ public:
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
+    const std::string & getHelp() const override { return m_help; }
+
 protected:
     std::string m_name;
     std::string m_help;

@@ -138,10 +138,12 @@ public:
         DataEvent_Init(this) << this->m_value;
     }
 
+    const std::string & getHelp() const override { return m_help; }
+
 private:
     InternalDataContainer m_internalData;
     helper::TreeElement::SPtr m_loaded;
-
+    std::string m_help;
 };
 
 

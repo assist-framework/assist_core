@@ -80,6 +80,8 @@ public:
 
     bool isExported() { return m_exported; }
 
+    const std::string & getHelp() const override { return m_help; }
+
 protected:
     std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;

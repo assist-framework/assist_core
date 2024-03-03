@@ -223,6 +223,8 @@ public:
     virtual bool load_connection(core::helper::TreeElement::SPtr ) { return true; }
 
     virtual const std::string & getName() const = 0;
+
+    virtual const std::string & getHelp() const = 0;
 };
 
 class DeleteListener {

@@ -59,7 +59,6 @@ public:
         return get<CLASS>(hash);
     }
 
-
     inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
         ptr->initName();
         m_internalData[hash] = ptr;
@@ -83,7 +82,7 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
-    inline std::weak_ptr<CLASS> get_or_create(ARGS... args) {
+    inline std::shared_ptr<CLASS> get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
         auto it = m_internalData.find(hash);
@@ -99,24 +98,25 @@ public:
     }
 
     template<class CLASS>
-    inline void initFromXML(CLASS * ptr) {
-        if (std::string(m_loadedXMLElements->Value()) == std::string("none")) return;
+    inline std::weak_ptr<CLASS> get_from_xml() {
+        size_t hash = typeid(CLASS).hash_code();
+        auto it = m_internalData.find(hash);
+        if (it!=m_internalData.cend()) return std::dynamic_pointer_cast<CLASS>(it->second);
+        if (m_loadedXMLElements==NULL) return std::weak_ptr<CLASS>();
+        //search in xml if there is a stored value
 
-        //Find if internal data has already been loaded from view file
-        InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
-        if(po == NULL) return;
-
-        std::vector<core::helper::TreeElement::SPtr> to_remove;
         for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
-            if (m_loadedXMLElements->childs()[i]->Value() == po->getName()) {
-                po->loadFromXml(m_loadedXMLElements->childs()[i]);
-                to_remove.push_back(m_loadedXMLElements->childs()[i]);
+            if (m_loadedXMLElements->childs()[i]->Value() == helper::NameDecoder::decodeClassName(typeid(CLASS))) {
+                std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS());
+                ptr->initName();
+                ptr->loadFromXml(m_loadedXMLElements->childs()[i]);
+                m_internalData[hash] = ptr;
+                m_loadedXMLElements->removeChild(m_loadedXMLElements->childs()[i]);
+                return ptr;
             }
         }
 
-        //Delete XML component: avoids saving it twice afterwards
-        for (unsigned i=0;i<to_remove.size();i++)
-            m_loadedXMLElements->removeChild(to_remove[i]);
+        return std::weak_ptr<CLASS>();
     }
 
     unsigned size() const { return m_internalData.size(); }
@@ -142,6 +142,27 @@ private:
     InternalDataOwner * m_owner;
     helper::TreeElement::SPtr m_loadedXMLElements;
     std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
+
+    template<class CLASS>
+    inline void initFromXML(CLASS * ptr) {
+        if (std::string(m_loadedXMLElements->Value()) == std::string("none")) return;
+
+        //Find if internal data has already been loaded from view file
+        InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
+        if(po == NULL) return;
+
+        std::vector<core::helper::TreeElement::SPtr> to_remove;
+        for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
+            if (m_loadedXMLElements->childs()[i]->Value() == po->getName()) {
+                po->loadFromXml(m_loadedXMLElements->childs()[i]);
+                to_remove.push_back(m_loadedXMLElements->childs()[i]);
+            }
+        }
+
+        //Delete XML component: avoids saving it twice afterwards
+        for (unsigned i=0;i<to_remove.size();i++)
+            m_loadedXMLElements->removeChild(to_remove[i]);
+    }
 };
 
 }

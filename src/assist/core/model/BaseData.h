@@ -139,7 +139,7 @@ public:
 
     const std::string & getName() const { return m_name; }
 
-    std::string getHelp() const { return m_help; }
+    const std::string & getHelp() const override { return m_help; }
 
     inline void addFlag(FlagParam f) { m_flag |= f; }
 
