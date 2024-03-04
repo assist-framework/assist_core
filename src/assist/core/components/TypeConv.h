@@ -103,7 +103,7 @@ public:
 
         installTask("Conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
-        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
+//        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
         ;
     }
@@ -122,6 +122,8 @@ public:
     }
 
     void conversion(core::TaskEvent* ) {
+        if (m_conv_entry == NULL) return;
+
         const void * in = m_link_in->getValueVoid();
         void * out = m_link_out->beginEditVoid();
 

@@ -162,23 +162,23 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
-//Task condition are specific conditions will be tested each time before the execution of the task
-class TaskCondition {
-    friend class LocalTask;
-public:
-    typedef std::shared_ptr<TaskCondition> SPtr;
+////Task condition are specific conditions will be tested each time before the execution of the task
+//class TaskCondition {
+//    friend class LocalTask;
+//public:
+//    typedef std::shared_ptr<TaskCondition> SPtr;
 
-    virtual std::string getClassName();
+//    virtual std::string getClassName();
 
-    virtual bool canExecute() = 0;
+//    virtual bool canExecute() = 0;
 
-    virtual void clearLinkFromTasks(BaseLink* l) = 0;
+//    virtual void clearLinkFromTasks(BaseLink* l) = 0;
 
-    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+//    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
 
-protected:
-    std::weak_ptr<LocalTask> m_task;
-};
+//protected:
+//    std::weak_ptr<LocalTask> m_task;
+//};
 
 class TaskContainer : public virtual Base, public virtual SignalHandler {
 public:
@@ -215,11 +215,11 @@ public:
             return *this;
         }
 
-        TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
-            sptr->m_task = m_task;
-            m_task->m_conditions.push_back(sptr);
-            return *this;
-        }
+//        TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
+//            sptr->m_task = m_task;
+//            m_task->m_conditions.push_back(sptr);
+//            return *this;
+//        }
 
         TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
             sptr->m_task = m_task;
@@ -258,7 +258,7 @@ public:
 
     const std::vector<TaskInputs::SPtr > & getInputs() { return m_inputs; }
 
-    const std::vector<TaskCondition::SPtr > & getConditions() { return m_conditions; }
+//    const std::vector<TaskCondition::SPtr > & getConditions() { return m_conditions; }
 
     inline bool isRequirementMet() {
         for (unsigned i=0;i<m_requirements.size();i++)
@@ -271,12 +271,12 @@ public:
         m_exec_id = i;
     }
 
-    inline bool isConditionMet() {
-        for (unsigned i=0;i<m_conditions.size();i++)
-            if (! m_conditions[i]->canExecute())
-                return false;
-        return true;
-    }
+//    inline bool isConditionMet() {
+//        for (unsigned i=0;i<m_conditions.size();i++)
+//            if (! m_conditions[i]->canExecute())
+//                return false;
+//        return true;
+//    }
 
     void updateValidity() override {
         bool prev_valid = isValid();
@@ -292,13 +292,13 @@ public:
         }
     }
 
-    void execute(TaskEvent * ev) override {
-        if (isConditionMet()) {
+    inline void execute(TaskEvent * ev) override {
+//        if (isConditionMet()) {
             auto r = helper::AdvancedTimer::stepBegin(m_sub_task_name.c_str());
             m_task_function(ev);
             m_numberOfExecution++;
             helper::AdvancedTimer::stepEnd(r);
-        }
+//        }
     }
 
     const std::string & getName() const { return m_sub_task_name; }
@@ -315,9 +315,9 @@ public:
         for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
             (*it)->clearLinkFromTasks(l);
         }
-        for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
-            (*it)->clearLinkFromTasks(l);
-        }
+//        for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
+//            (*it)->clearLinkFromTasks(l);
+//        }
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
             (*it)->clearLinkFromTasks(l);
         }
@@ -332,7 +332,7 @@ private:
     std::string m_sub_task_name;
     std::function<void(TaskEvent *)>     m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;
-    std::vector<TaskCondition::SPtr >    m_conditions;
+//    std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;

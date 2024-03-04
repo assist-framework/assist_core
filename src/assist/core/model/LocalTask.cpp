@@ -29,14 +29,14 @@ std::string TaskRequirements::getClassName() {
     else res += "invalid !!!";
     return res;
 }
-std::string TaskCondition::getClassName() {
-    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
+//std::string TaskCondition::getClassName() {
+//    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
 
-    auto t = m_task.lock();
-    if (t) res += t->getName();
-    else res += "invalid !!!";
-    return res;
-}
+//    auto t = m_task.lock();
+//    if (t) res += t->getName();
+//    else res += "invalid !!!";
+//    return res;
+//}
 
 
 

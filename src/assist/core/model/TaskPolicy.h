@@ -219,75 +219,75 @@ private:
     std::set<BaseDataLink*> m_links;
 };
 
-////This task policy will execute as soon as all required connection are
-class TaskCondition_DataValid : public TaskCondition {
-public:
+//////This task policy will execute as soon as all required connection are
+//class TaskCondition_DataValid : public TaskCondition {
+//public:
 
-    typedef std::shared_ptr<TaskCondition> SPtr;
+//    typedef std::shared_ptr<TaskCondition> SPtr;
 
-    TaskCondition_DataValid(const std::list<BaseLink*> & l) {
-        for (auto it=l.cbegin();it!=l.cend();it++) {
-            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
-                m_links_list.insert(BDLI);
-            } else if(BaseDataLink* datalink = dynamic_cast<BaseDataLink*>(*it)) {
-                m_links_data.insert(datalink);
-            } else {
-                std::cerr << "Cannot add requirement on " << core::helper::NameDecoder::decodeFullName((*it)->getTypeInfo()) << std::endl;
-            }
-        }
-    }
+//    TaskCondition_DataValid(const std::list<BaseLink*> & l) {
+//        for (auto it=l.cbegin();it!=l.cend();it++) {
+//            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
+//                m_links_list.insert(BDLI);
+//            } else if(BaseDataLink* datalink = dynamic_cast<BaseDataLink*>(*it)) {
+//                m_links_data.insert(datalink);
+//            } else {
+//                std::cerr << "Cannot add requirement on " << core::helper::NameDecoder::decodeFullName((*it)->getTypeInfo()) << std::endl;
+//            }
+//        }
+//    }
 
-    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskCondition_DataValid(i)); }
+//    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskCondition_DataValid(i)); }
 
-    bool canExecute() override {
-        for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
-            for (auto it2=(*it)->getLinked().cbegin();it2!=(*it)->getLinked().cend();it2++) {
-                if (! (*it2)->isValid())
-                    return false;
-            }
-        }
+//    bool canExecute() override {
+//        for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
+//            for (auto it2=(*it)->getLinked().cbegin();it2!=(*it)->getLinked().cend();it2++) {
+//                if (! (*it2)->isValid())
+//                    return false;
+//            }
+//        }
 
-        for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
-            if ((*it)->isConnected()) {
-                if (! (*it)->getLinked()->isValid())
-                    return false;
-            }
-        }
+//        for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
+//            if ((*it)->isConnected()) {
+//                if (! (*it)->getLinked()->isValid())
+//                    return false;
+//            }
+//        }
 
-        return true;
-    }
+//        return true;
+//    }
 
-    void clearLinkFromTasks(BaseLink* l) override {
-        m_links_list.erase((BaseDataListInput*)l);
-        m_links_data.erase((BaseDataLink*)l);
-    }
+//    void clearLinkFromTasks(BaseLink* l) override {
+//        m_links_list.erase((BaseDataListInput*)l);
+//        m_links_data.erase((BaseDataLink*)l);
+//    }
 
-private:
-    std::set<BaseDataListInput*> m_links_list;
-    std::set<BaseDataLink*> m_links_data;
-};
+//private:
+//    std::set<BaseDataListInput*> m_links_list;
+//    std::set<BaseDataLink*> m_links_data;
+//};
 
 
-////This task policy will execute as soon as all required connection are
-class TaskCondition_Lambda : public TaskCondition {
-public:
+//////This task policy will execute as soon as all required connection are
+//class TaskCondition_Lambda : public TaskCondition {
+//public:
 
-    typedef std::shared_ptr<TaskCondition_Lambda> SPtr;
+//    typedef std::shared_ptr<TaskCondition_Lambda> SPtr;
 
-    TaskCondition_Lambda(std::function<bool()> f)
-    : m_function(f) {}
+//    TaskCondition_Lambda(std::function<bool()> f)
+//    : m_function(f) {}
 
-    static inline SPtr create(std::function<bool()> f) { return SPtr(new TaskCondition_Lambda(f)); }
+//    static inline SPtr create(std::function<bool()> f) { return SPtr(new TaskCondition_Lambda(f)); }
 
-    bool canExecute() override {
-        return m_function();
-    }
+//    bool canExecute() override {
+//        return m_function();
+//    }
 
-    void clearLinkFromTasks(BaseLink* ) override {}
+//    void clearLinkFromTasks(BaseLink* ) override {}
 
-private:
-    std::function<bool()> m_function;
-};
+//private:
+//    std::function<bool()> m_function;
+//};
 
 //////This task policy will execute as soon as all required connection are
 template<class T>
