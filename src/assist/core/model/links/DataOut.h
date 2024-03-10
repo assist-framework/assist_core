@@ -22,14 +22,12 @@ template<class T>
 class DataOut : public Params<T> {
 public:
     DataOut(const typename Params<T>::InitParams & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , Params<T>(init){
+    : Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_OUT);
     }
 
     DataOut(const typename Params<T>::InitParamsValue & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , Params<T>(init){
+    : Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_OUT);
     }
 
@@ -42,14 +40,12 @@ template<class T>
 class DataIn : public Params<T> {
 public:
     DataIn(const typename Params<T>::InitParams & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , Params<T>(init){
+    : Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_IN);
     }
 
     DataIn(const typename Params<T>::InitParamsValue & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , Params<T>(init){
+    : Params<T>(init){
         this->addFlag(BaseParameter::EXPORT_IN);
     }
 

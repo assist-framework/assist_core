@@ -12,7 +12,7 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : public BaseTDataContainer<T>, virtual public BaseDataNode {
+class DataNode : public BaseDataNode {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
@@ -22,11 +22,12 @@ public:
     Params<bool> d_saveValue;
 
     DataNode()
-    : BaseTDataContainer<T>()
-    , d_name(initParams(&d_name, "name", "Name of the component"))
+    : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , m_internalData(this)
-    , m_loaded(NULL) {
+    , m_loaded(NULL)
+    , m_value(T())
+    , m_modifications(0) {
         DataEvent_Create(this) << this->m_value;
     }
 
@@ -140,11 +141,61 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
+    T & beginEdit() { return this->m_value; }
+
+    const T & getValue() const { return this->m_value; }
+
+    void endEdit() override {
+        this->m_modifications++;
+
+        if (DataEvent_Validity(this) << this->m_value) this->validate();
+        else this->invalidate();
+
+        this->signal_modification.notify_event(this);
+    }
+
+    long getNumberOfModification() const override { return this->m_modifications; }
+
+    const void * getValueVoid() const override { return (const void*) &this->m_value; }
+
+    void * beginEditVoid() override  { return (void*) &this->m_value; }
+
+    inline void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+    virtual std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
+
+    virtual void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
+    }
+
 private:
     InternalDataContainer m_internalData;
     helper::TreeElement::SPtr m_loaded;
     std::string m_help;
+    T m_value;
+    long m_modifications;
 };
+
+template<>
+inline std::string DataNode<std::string>::getValueString() const {
+    return getValue();
+}
+
+template<>
+inline void DataNode<std::string>::setValueString(const char * v) {
+    beginEdit() = std::string(v);
+    endEdit();
+}
 
 
 }

@@ -57,7 +57,7 @@ protected:
 
 };
 
-class BaseDataNode : public BaseNode, public virtual BaseDataContainer {
+class BaseDataNode : public BaseNode, public BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;

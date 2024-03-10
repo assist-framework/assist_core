@@ -20,7 +20,7 @@
 namespace assist::core {
 
 template<class T>
-class Params : public BaseParameter, virtual public BaseTDataContainer<T>  {
+class Params : public BaseParameter {
 public:
     typedef std::shared_ptr<Params<T> > SPtr;
     typedef std::weak_ptr<Params<T> > WPtr;
@@ -45,18 +45,20 @@ public:
     };
 
     Params(const InitParams & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , BaseParameter(init)
-    , m_internalData(this) {
+    : BaseParameter(init)
+    , m_internalData(this)
+    , m_value(init.m_value)
+    , m_modifications(0) {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
     }
 
     Params(const InitParamsValue & init)
-    : BaseTDataContainer<T>(init.m_value)
-    , BaseParameter(init)
-    , m_internalData(this) {
+    : BaseParameter(init)
+    , m_internalData(this)
+    , m_value(init.m_value)
+    , m_modifications(0) {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
@@ -76,20 +78,64 @@ public:
 
 	virtual const std::type_info & getTypeInfo() const { return typeid(T); }
 
+    T & beginEdit() { return this->m_value; }
+
+    const T & getValue() const { return this->m_value; }
+
     void endEdit() override {
-        BaseTDataContainer<T>::endEdit();
+        this->m_modifications++;
+
+        if (DataEvent_Validity(this) << this->m_value) this->validate();
+        else this->invalidate();
+
+        this->signal_modification.notify_event(this);
 
         for (unsigned i=0;i<m_callbacks.size();i++) {
             m_callbacks[i]();
         }
     }
 
+    long getNumberOfModification() const override { return this->m_modifications; }
+
+    const void * getValueVoid() const override { return (const void*) &this->m_value; }
+
+    void * beginEditVoid() override  { return (void*) &this->m_value; }
+
+    inline void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+    virtual std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
+
+    virtual void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
+    }
+
 private:
     std::vector<std::function<void()> > m_callbacks;
     InternalDataContainer m_internalData;
+    T m_value;
+    long m_modifications;
 };
 
+template<>
+inline std::string Params<std::string>::getValueString() const {
+    return getValue();
+}
 
+template<>
+inline void Params<std::string>::setValueString(const char * v) {
+    beginEdit() = std::string(v);
+    endEdit();
+}
 }
 
 namespace assist {

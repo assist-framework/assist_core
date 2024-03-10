@@ -46,7 +46,7 @@ public:
         else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 
-    operator const BaseConnectable*() const { return dynamic_cast<const BaseConnectable*>(this); }
+//    operator const BaseConnectable*() const { return dynamic_cast<const BaseConnectable*>(this); }
 
     void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
         if (&typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
@@ -67,7 +67,7 @@ public:
 
     virtual void setValueString(const char * str) = 0;
 
-    virtual const void * getValueVoid() = 0;
+    virtual const void * getValueVoid() const = 0;
 
     virtual void * beginEditVoid() = 0;
 
@@ -101,7 +101,7 @@ protected:
 /// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
 /// It also inherits from BaseData so that the widget factory can create the associated widget
 ///
-class BaseParameter : virtual public BaseDataContainer {
+class BaseParameter : public BaseDataContainer {
     friend class ParametricContainer;
 public:
     typedef std::shared_ptr<BaseParameter> SPtr;
@@ -197,81 +197,6 @@ inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
 template<class T>
 inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
-/// This is the parent class once we know the contained data
-/// Inherited components are Params and DataNode
-/// This is necessary to get common class for widgets
-template<class T>
-class BaseTDataContainer : public virtual BaseDataContainer {
-public:
-    typedef std::shared_ptr<BaseTDataContainer<T> > SPtr;
-    typedef std::weak_ptr<BaseTDataContainer<T> > WPtr;
-
-    BaseTDataContainer()
-    : m_value(T())
-    , m_modifications(0) {}
-
-    BaseTDataContainer(const T & v)
-    : m_value(v)
-    , m_modifications(0) {}
-
-    virtual ~BaseTDataContainer() {
-        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
-        notify_delete_to_listeners();
-    }
-
-    virtual T & beginEdit() { return m_value; }
-
-    virtual const T & getValue() const { return m_value; }
-
-    inline void setValue(const T & v) {
-        beginEdit() = v;
-        endEdit();
-    }
-
-    virtual void endEdit() {
-        m_modifications++;
-
-        if (DataEvent_Validity(this) << m_value) validate();
-        else invalidate();
-
-        signal_modification.notify_event(this);
-    }
-
-    virtual long getNumberOfModification() const override { return m_modifications; }
-
-    virtual const void * getValueVoid() override  { return (const void*) &m_value; }
-
-    virtual void * beginEditVoid() override  { return (void*) &m_value; }
-
-    virtual std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    virtual void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-protected:
-    T m_value;
-    long m_modifications;
-
-};
-
-template<>
-inline std::string BaseTDataContainer<std::string>::getValueString() const {
-    return m_value;
-}
-
-template<>
-inline void BaseTDataContainer<std::string>::setValueString(const char * v) {
-    beginEdit() = std::string(v);
-    endEdit();
-}
 
 class DataEvent_Create {
 public:
