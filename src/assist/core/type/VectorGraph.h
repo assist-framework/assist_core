@@ -53,6 +53,14 @@ public:
         m_max_size = i;
     }
 
+    GRAPH_TYPE getType() const {
+        return m_type;
+    }
+
+    void setType(GRAPH_TYPE t) {
+        m_type = t;
+    }
+
 private:
     unsigned m_max_size;
     std::vector<T> m_data;
