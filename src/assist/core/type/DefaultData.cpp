@@ -5,6 +5,7 @@
 #include <assist/core/type/FileName.h>
 #include <assist/core/type/RigidTypes.h>
 #include <assist/core/type/vector.h>
+#include <assist/core/factory/TypeConvFactory.h>
 #include <assist/core/type/DataListOption.h>
 #include <assist/core/type/TextFile.h>
 #include <assist/core/type/RigidDeriv.h>
