@@ -14,7 +14,7 @@ public:
         GRAPH_CLEAR,
     } GRAPH_TYPE;
 
-    VectorGraph(unsigned m = 100,GRAPH_TYPE t = GRAPH_CONTINUE)
+    VectorGraph(unsigned m = 0,GRAPH_TYPE t = GRAPH_CONTINUE)
     : m_max_size(m)
     , m_type(t)
     , m_id(0) {}
@@ -28,6 +28,7 @@ public:
     }
 
     void insert(const T & d) {
+        if (m_max_size==0) return;
         if (m_type == GRAPH_CLEAR) {
             if (m_data.size()>=m_max_size) m_data.clear();
             m_data.push_back(d);
