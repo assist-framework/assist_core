@@ -13,80 +13,89 @@ public:
 
     class SaveLoadCallback {
     public:
-        virtual bool callback_load(const std::string & filename) = 0;
+        SaveLoadCallback() { getRootContext()->addSaveLoadCallback(this); }
 
-        virtual bool callback_save(const std::string & filename) = 0;
+        virtual ~SaveLoadCallback() { getRootContext()->delSaveLoadCallback(this); }
+
+        virtual void callback_load(const std::string & filename) = 0;
+
+        virtual void callback_save(const std::string & filename) = 0;
+    };
+
+    class ContextModificationCallback {
+    public:
+        ContextModificationCallback() { getRootContext()->addContextModificationCallback(this); }
+
+        virtual ~ContextModificationCallback() { getRootContext()->delContextModificationCallback(this); }
+
+        virtual void node_created(BaseNode::SPtr obj, size_t id) = 0;
+
+        virtual void node_delete(BaseNode::SPtr obj) = 0;
+
+        virtual void node_id_changed(BaseNode::SPtr obj,size_t id,size_t prev_id) = 0;
     };
 
 	static Context * getRootContext();
 
-    void delObject(BaseNode::SPtr obj);
 
-    void delObject(BaseNode * obj);
+    void delObject(BaseNode * obj) { delNode(getId(obj)); }
 
-    void delData(BaseDataNode::SPtr dn) { delNode(dn); }
+    void delObject(BaseNode::SPtr obj) { delNode(getId(obj)); }
 
-    void delTask(TaskNode::SPtr tn) { delNode(tn); }
+    void delData(BaseDataNode::SPtr dn) { delNode(getId(dynamic_cast<BaseNode*>(dn.get()))); }
 
-    void clear() ;
+    void delTask(TaskNode::SPtr tn) { delNode(getId(dynamic_cast<BaseNode*>(tn.get()))); }
+
+    void clear() {
+        while (m_nodes.size())
+            delNode(m_nodes.begin()->first);
+    }
 
     bool empty() { return m_nodes.empty(); }
 
-    const std::set<BaseNode::SPtr> & getNodes() const { return m_nodes; }
+    const std::map<size_t,BaseNode::SPtr> & getNodes() const { return m_nodes; }
 
     const std::set<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
 
     const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
-    BaseNode::WPtr createData(BaseObjectDescription* arg) {
-        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
-            core::ObjectFactory * factory = it->second;
-            if (!factory->hasData()) continue;
-
-            BaseNode::SPtr obj = factory->create(arg);
-//            if (BaseDataNode::SPtr data = std::dynamic_pointer_cast<BaseDataNode>(obj)) {
-            addNode(obj);
-            return obj;
-//            }
-        }
-
-        return BaseDataNode::WPtr();
-    }
-
-    void addTask(TaskNode::SPtr t) { addNode(t); }
-
-    TaskNode::WPtr createTask(BaseObjectDescription* arg) {
-        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
-            core::ObjectFactory * factory = it->second;
-            if (!factory->hasTask()) continue;
-
-            BaseNode::SPtr obj = factory->create(arg);
-            if (TaskNode::SPtr task = std::dynamic_pointer_cast<TaskNode>(obj)) {
-                addNode(task);
-                return task;
-            }
-        }
-
-        return TaskNode::WPtr();
-    }
-
-    BaseNode::WPtr createObject(BaseObjectDescription* arg) {
+    BaseNode::WPtr createObject(BaseObjectDescription* arg,size_t id = 0) {
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;
 
             BaseNode::SPtr obj = factory->create(arg);
-            addNode(obj);
+            if (id == 0) addNode((size_t) obj.get(), obj);
+            else addNode(id, obj);
+
             return obj;
         }
 
         return BaseNode::WPtr();
     }
 
-    //GETTERS
-    // ---- >
-    BaseNode::WPtr getNode(std::string name) ;
+    BaseNode::WPtr getNode(std::string name) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if (it->second->getName() == name) {
+                return it->second;
+            }
+        }
+        return BaseNode::WPtr();
+    }
 
-    BaseNode::WPtr getNode(size_t id) ;
+    BaseNode::WPtr getNode(const BaseNode * node) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if (it->second.get() == node) {
+                return it->second;
+            }
+        }
+        return BaseNode::WPtr();
+    }
+
+    BaseNode::WPtr getNode(size_t id) {
+        auto it = m_nodes.find(id);
+        if (it == m_nodes.cend()) return BaseNode::WPtr();
+        return it->second;
+    }
 
     BaseDataNode::WPtr getData(size_t id) {
         return m_data->find(id);
@@ -111,17 +120,19 @@ public:
     inline bool loadXML(const std::string & fn/*, bool initAsynch = false*/) {
         if (! loadXML(fn,this/*,initAsynch*/)) return false;
 
-        if (m_callback_saveload == NULL) return true;
+        for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
+            (*it)->callback_load(fn);
 
-        return m_callback_saveload->callback_load(fn);
+        return true;
     }
 
     inline bool saveXML(const std::string & fn) {
         if (! saveXML(fn,this)) return false;
 
-        if (m_callback_saveload == NULL) return true;
+        for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
+            (*it)->callback_save(fn);
 
-        return m_callback_saveload->callback_save(fn);
+        return true;
     }
 
     class FastAccessor {
@@ -180,7 +191,7 @@ public:
         FastAccessor::SPtr accessor(new TFastAccessor<T>());
 
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++)
-            accessor->add(*it);
+            accessor->add(it->second);
 
         m_fast_access[&typeid(T)] = accessor;
     }
@@ -192,13 +203,84 @@ public:
         return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
     }
 
-    void setSaveLoadCallback(SaveLoadCallback * l) {
-        m_callback_saveload = l;
+
+    void addNode(size_t id, BaseNode::SPtr n) {
+        if (n==NULL) return;
+        if (id == 0) return;
+        auto it = m_nodes.find(id);
+        if (it != m_nodes.cend()) {
+            std::cerr << "Error id " << id << " already exists" << std::endl;
+            return;
+        }
+
+        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
+            (*it)->node_created(n,id);
+
+        m_nodes[id] = n;
+
+        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
+            it->second->add(n);
     }
 
-protected:
-    Context()
-    : m_callback_saveload(NULL) {
+    void delNode(BaseNode::SPtr tn) { delNode(getId(tn)); }
+
+    size_t getId(BaseNode::SPtr tn) { return getId(tn.get()); }
+
+    void setId(const BaseNode::SPtr tn, size_t id) {
+        auto it = m_nodes.find(id);
+        if (it != m_nodes.cend()) {
+            std::cerr << "Error id already exists " << std::endl;
+            return;
+        }
+
+        size_t prev_id = getId(tn);
+
+        m_nodes[id] = tn;
+
+        if (prev_id != 0) m_nodes.erase(prev_id);
+
+        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
+            (*it)->node_id_changed(tn,id,prev_id);
+    }
+
+    void setId(const BaseNode * tn, size_t id) {
+        if (tn == NULL) return;
+        BaseNode::SPtr node = getNode(tn).lock();
+        if (node == NULL) {
+            std::cerr << "Error node " << tn->getClassName() << ":" << tn->getName() << " does not exist in context" << std::endl;
+            return;
+        }
+
+        setId(node,id);
+    }
+
+    size_t getId(const BaseNode * tn) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if (it->second.get() == tn) {
+                return it->first;
+            }
+        }
+        return 0;
+    }
+
+    void delNode(size_t id) {
+        if (id == 0) return;
+
+        auto it=m_nodes.find(id);
+        if (it == m_nodes.cend()) return;
+
+        BaseNode::SPtr tn = it->second;
+        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
+            (*it)->node_delete(tn);
+
+        m_nodes.erase(id);
+        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
+            it->second->del(tn);
+    }
+
+
+private:
+    Context() {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
 
@@ -206,28 +288,29 @@ protected:
         m_tasks = getFastAccess<TaskNode>();
     }
 
-    void addNode(BaseNode::SPtr n) {
-        if (n==NULL) return;
-        m_nodes.insert(n);
-
-        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
-            it->second->add(n);
-    }
-
-    void delNode(BaseNode::SPtr tn) {
-        BaseNode::SPtr tmp = tn;// copy reference to remove the data before deleting it
-        m_nodes.erase(tn);
-        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
-            it->second->del(tn);
-        tmp = NULL;
-    }    
-
-private:
-    std::set<BaseNode::SPtr> m_nodes;
+    std::map<size_t,BaseNode::SPtr> m_nodes;
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
-    SaveLoadCallback * m_callback_saveload;
+    std::set<SaveLoadCallback *> m_callback_saveload;
+    std::set<ContextModificationCallback*> m_modification_call_back;
+
+    void addSaveLoadCallback(SaveLoadCallback * l) {
+        m_callback_saveload.insert(l);
+    }
+
+    void delSaveLoadCallback(SaveLoadCallback * l) {
+        m_callback_saveload.erase(l);
+    }
+
+    void addContextModificationCallback(ContextModificationCallback * l) {
+        m_modification_call_back.insert(l);
+    }
+
+    void delContextModificationCallback(ContextModificationCallback * l) {
+        m_modification_call_back.erase(l);
+    }
+
 
 private:
 

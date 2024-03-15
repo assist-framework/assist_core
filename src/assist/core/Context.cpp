@@ -14,42 +14,7 @@ assist::core::Context * Context::getRootContext() {
     return s_root;
 }
 
-void Context::delObject(BaseNode * obj) {
-    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-        if ((*it).get() == obj) {
-            delNode(*it);
-            return;
-        }
-    }
-}
 
-void Context::delObject(BaseNode::SPtr obj) {
-    if (BaseDataNode::SPtr dn = dynamic_pointer_cast<BaseDataNode>(obj)) delData(dn);
-    else if (TaskNode::SPtr tn = dynamic_pointer_cast<TaskNode>(obj)) delTask(tn);
-}
-
-void Context::clear() {
-    while (m_nodes.size())
-        delNode(*(m_nodes.begin()));
-}
-
-BaseNode::WPtr Context::getNode(std::string name) {
-    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-        if ((*it)->getName() == name) {
-			return (*it);
-		}
-	}
-    return BaseNode::WPtr();
-}
-
-BaseNode::WPtr Context::getNode(size_t id) {
-    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-        if ((*it)->getId() == id) {
-			return (*it);
-		}
-	}
-    return BaseNode::WPtr();
-}
 
 //Recursive too
 void initContext(Context * ctx)
@@ -167,18 +132,14 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
         {
             assist::core::BaseObjectDescription arg;
 
-            if (e->Attribute("classname")) {
-                arg.className = e->Attribute("classname");
-                if (e->Attribute("template")) arg.templateName = e->Attribute("template");
-                if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
-            } else {
-                std::cerr << "ERROR I didnt' find attribute classname !!! I USE THE TEMPLATE FOR COMPATIBILITY" << std::endl;
-                arg.className = decodeClassName(e->Attribute("template"));
-                arg.templateName = decodeTemplateName(e->Attribute("template"));
-                arg.namespaceName = decodeNamespaceName(e->Attribute("namespace"));
-            }
+            size_t id = 0;
 
-            core::BaseNode::SPtr dataNode = ctx->createData(&arg).lock();
+            e->getAttribute("classname",arg.className);
+            e->getAttribute("template",arg.templateName);
+            e->getAttribute("namespace",arg.namespaceName);
+            e->getAttribute("id",id);
+
+            core::BaseNode::SPtr dataNode = ctx->createObject(&arg,id).lock();
             if (! dataNode)
             {
                 std::cerr << "Error cannot create object with type " << arg.className << std::endl;
@@ -192,10 +153,13 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement, Context 
         {
             assist::core::BaseObjectDescription arg;
             arg.className = e->Value();
-            if (e->Attribute("template")) arg.templateName = e->Attribute("template");
-            if (e->Attribute("namespace")) arg.namespaceName = e->Attribute("namespace");
 
-            core::TaskNode::SPtr obj = ctx->createTask(&arg).lock();
+            size_t id = 0;
+            e->getAttribute("template",arg.templateName );
+            e->getAttribute("namespace",arg.namespaceName);
+            e->getAttribute("id",id);
+
+            core::BaseNode::SPtr obj = ctx->createObject(&arg,id).lock();
 
             if (obj == NULL)
             {
@@ -362,7 +326,7 @@ void Context::saveContextToXML(helper::TreeElement::SPtr node, const Context *ct
     node->insertEndChild(helper::CommentTreeElement::create("Connections"));
 
     for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
-        (*it)->save_connection(node);
+        it->second->save_connection(node);
     }
 
 

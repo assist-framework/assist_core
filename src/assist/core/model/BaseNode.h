@@ -18,8 +18,7 @@ public:
     typedef std::weak_ptr<BaseNode> WPtr;
 
     BaseNode()
-    : InternalDataOwner()
-    , m_id(((size_t) this)) {}
+    : InternalDataOwner() {}
 
     virtual ~BaseNode() {}
 
@@ -35,10 +34,6 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    inline size_t getId() const { return m_id;}
-
-    inline void setId(size_t s) { m_id = s;}
-
     virtual void load_object(core::helper::TreeElement::SPtr node) = 0;
 
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
@@ -49,12 +44,12 @@ public:
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
+    size_t getId() const;
+
 protected:
     std::string m_className;
     std::string m_templateName;
     std::string m_namespaceName;
-    size_t m_id;
-
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {

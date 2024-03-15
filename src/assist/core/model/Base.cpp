@@ -1,8 +1,14 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/Context.h>
 #include <assist/core/model/BaseData.h>
+#include <assist/core/model/BaseNode.h>
 
 namespace assist::core {
+
+size_t BaseNode::getId() const {
+    return Context::getRootContext()->getId(this);
+}
+
 
 void BaseLinkContainer::setLinkOwner(BaseLink * l) {
     l->m_owner = this;
