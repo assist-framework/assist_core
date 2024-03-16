@@ -201,6 +201,8 @@ public:
 class BaseSignalHandler {
 public:
 
+    virtual const std::string & getName() const = 0;
+
     virtual void unregisterOutputSignal(BaseSignalOut * s) = 0;
 
     virtual void registerOutputSignal(BaseSignalOut * s) = 0;

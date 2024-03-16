@@ -9,7 +9,8 @@ void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * 
     if (event_type != &typeid(core::TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
             std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(*event_type) << " on signal " <<
-                         core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
+                (getOwner()->getName() + ":" + this->getName() + ":"+ core::helper::NameDecoder::decodeFullName(getTypeInfo())) <<
+                "for task " << t->getName() << std::endl;
             return;
         }
     }

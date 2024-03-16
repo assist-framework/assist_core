@@ -4,6 +4,7 @@
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/DataNode.h>
 #include <assist/core/ObjectFactory.h>
+#include <assist/core/helper/BackTrace.h>
 
 namespace assist::core {
 class ContextNode;
@@ -64,10 +65,11 @@ public:
             core::ObjectFactory * factory = it->second;
 
             BaseNode::SPtr obj = factory->create(arg);
-            if (id == 0) addNode((size_t) obj.get(), obj);
-            else addNode(id, obj);
-
-            return obj;
+            if (obj!=NULL) {
+                if (id == 0) addNode((size_t) obj.get(), obj);
+                else addNode(id, obj);
+                return obj;
+            }
         }
 
         return BaseNode::WPtr();
@@ -210,16 +212,17 @@ public:
         auto it = m_nodes.find(id);
         if (it != m_nodes.cend()) {
             std::cerr << "Error id " << id << " already exists" << std::endl;
+            assist::core::helper::BackTrace::dump();
             return;
         }
-
-        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
-            (*it)->node_created(n,id);
 
         m_nodes[id] = n;
 
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
             it->second->add(n);
+
+        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
+            (*it)->node_created(n,id);
     }
 
     void delNode(BaseNode::SPtr tn) { delNode(getId(tn)); }
@@ -229,7 +232,10 @@ public:
     void setId(const BaseNode::SPtr tn, size_t id) {
         auto it = m_nodes.find(id);
         if (it != m_nodes.cend()) {
-            std::cerr << "Error id already exists " << std::endl;
+            if (it->second  == tn) return;
+
+            std::cerr << "Error id " << id << " already exists" << std::endl;
+            assist::core::helper::BackTrace::dump();
             return;
         }
 
@@ -248,6 +254,7 @@ public:
         BaseNode::SPtr node = getNode(tn).lock();
         if (node == NULL) {
             std::cerr << "Error node " << tn->getClassName() << ":" << tn->getName() << " does not exist in context" << std::endl;
+            assist::core::helper::BackTrace::dump();
             return;
         }
 
