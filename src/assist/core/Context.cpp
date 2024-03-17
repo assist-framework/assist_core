@@ -192,13 +192,12 @@ void createLinks_internal_recursive(std::set<helper::TreeElement::SPtr> & connec
         ss_src >> src_id;
 
         core::BaseNode::SPtr task = ctx->getNode(src_id).lock();
-        if (! task) {
+        if (task == NULL) { //maybe the component will be created lated ?
             process_later.insert(e);
-            continue;
+        } else {
+            if (task->load_connection(e)) redo_connections = true;
+            else process_later.insert(e);
         }
-
-        if (task->load_connection(e)) redo_connections = true;
-        else process_later.insert(e);
     }
 
     if (redo_connections) {

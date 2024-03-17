@@ -66,8 +66,7 @@ public:
 
             BaseNode::SPtr obj = factory->create(arg);
             if (obj!=NULL) {
-                if (id == 0) addNode((size_t) obj.get(), obj);
-                else addNode(id, obj);
+                addNode(obj,id);
                 return obj;
             }
         }
@@ -206,9 +205,14 @@ public:
     }
 
 
-    void addNode(size_t id, BaseNode::SPtr n) {
-        if (n==NULL) return;
-        if (id == 0) return;
+    void addNode(BaseNode::SPtr n, size_t id = 0) {
+        if (n==NULL) {
+            std::cerr << "Cannot add a NULL node" << std::endl;
+            return;
+        }
+
+        if (id == 0) id = (size_t) n.get();
+
         auto it = m_nodes.find(id);
         if (it != m_nodes.cend()) {
             std::cerr << "Error id " << id << " already exists" << std::endl;
@@ -230,11 +234,21 @@ public:
     size_t getId(BaseNode::SPtr tn) { return getId(tn.get()); }
 
     void setId(const BaseNode::SPtr tn, size_t id) {
+        if (tn == NULL) {
+            std::cerr << "Cannot set id of a NULL node" << std::endl;
+            assist::core::helper::BackTrace::dump();
+            return;
+        }
+        if (id == 0) {
+            std::cerr << "Cannot set id to 0 " << std::endl;
+            assist::core::helper::BackTrace::dump();
+            return;
+        }
         auto it = m_nodes.find(id);
         if (it != m_nodes.cend()) {
             if (it->second  == tn) return;
 
-            std::cerr << "Error id " << id << " already exists" << std::endl;
+            std::cerr << "Error cannot move id of " << tn->getName() << " to id " << id << " since " << it->second->getName() << " has already this id" << std::endl;
             assist::core::helper::BackTrace::dump();
             return;
         }
@@ -250,15 +264,12 @@ public:
     }
 
     void setId(const BaseNode * tn, size_t id) {
-        if (tn == NULL) return;
-        BaseNode::SPtr node = getNode(tn).lock();
-        if (node == NULL) {
-            std::cerr << "Error node " << tn->getClassName() << ":" << tn->getName() << " does not exist in context" << std::endl;
-            assist::core::helper::BackTrace::dump();
-            return;
-        }
+        setId(getNode(tn).lock(),id);
+    }
 
-        setId(node,id);
+    bool isFreeId(size_t id) {
+        auto it = m_nodes.find(id);
+        return it == m_nodes.cend();
     }
 
     size_t getId(const BaseNode * tn) {
