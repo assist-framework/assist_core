@@ -33,32 +33,34 @@ public:
         notify_delete_to_listeners();
     }
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
-        if (&typeid(TaskEvent_Modification) == info) signal_modification.add_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.add_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.add_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_Any) == info)
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+        if (typeid(TaskEvent_Modification) == info) signal_modification.add_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_DataValidation) == info) signal_validation.add_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.add_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_Any) == info)
         {
             signal_modification.add_task_on_event(info,i,t);
             signal_validation.add_task_on_event(info,i,t);
             signal_invalidation.add_task_on_event(info,i,t);
+        } else {
+            std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(info) << " on data " << this->getName() << " for task" << t->getName() << std::endl;
         }
-        else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 
 //    operator const BaseConnectable*() const { return dynamic_cast<const BaseConnectable*>(this); }
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
-        if (&typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_DataValidation) == info) signal_validation.del_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.del_task_on_event(info,i,t);
-        else if (&typeid(TaskEvent_Any) == info)
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+        if (typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_DataValidation) == info) signal_validation.del_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.del_task_on_event(info,i,t);
+        else if (typeid(TaskEvent_Any) == info)
         {
             signal_modification.del_task_on_event(info,i,t);
             signal_validation.del_task_on_event(info,i,t);
             signal_invalidation.del_task_on_event(info,i,t);
+        } else {
+            std::cerr << "Cannot uninstall signal " << core::helper::NameDecoder::decodeFullName(info) << " on data" << " for task " << t->getName() << std::endl;
         }
-        else std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(*info) << " on data" << std::endl;
     }
 
     virtual const std::string & getName() const = 0;

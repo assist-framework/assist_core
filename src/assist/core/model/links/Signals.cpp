@@ -5,12 +5,12 @@
 
 namespace assist::core {
 
-void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t) {
-    if (event_type != &typeid(core::TaskEvent_Any)) {
+void BaseSignalOut::add_task_on_event(const std::type_info & event_type, Base * node,LocalTask* t) {
+    if (event_type != typeid(core::TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
-            std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(*event_type) << " on signal " <<
+            std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
                 (getOwner()->getName() + ":" + this->getName() + ":"+ core::helper::NameDecoder::decodeFullName(getTypeInfo())) <<
-                "for task " << t->getName() << std::endl;
+                " for task " << t->getName() << std::endl;
             return;
         }
     }
@@ -44,10 +44,10 @@ void BaseSignalOut::add_task_on_event(const std::type_info * event_type, Base * 
     installed_tasks[pos_id] = t;
 }
 
-void BaseSignalOut::del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t) {
-    if (event_type != &typeid(core::TaskEvent_Any)) {
+void BaseSignalOut::del_task_on_event(const std::type_info & event_type, Base * i,LocalTask* t) {
+    if (event_type != typeid(core::TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
-            std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(*event_type) << " on signal " <<
+            std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
                          core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
             return;
         }
@@ -73,13 +73,13 @@ void SignalIn::notify_deleted(BaseConnectable * l) {
     disconnect(l);
 }
 
-void SignalIn::add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+void SignalIn::add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->add_task_on_event(info,i,t);
     }
 }
 
-void SignalIn::del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) {
+void SignalIn::del_task_on_event(const std::type_info &info, Base * i, LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->del_task_on_event(info,i,t);
     }

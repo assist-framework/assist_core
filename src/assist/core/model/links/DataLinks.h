@@ -55,11 +55,11 @@ public:
 
     virtual ~BaseDataLinkIn() {}
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
@@ -80,11 +80,11 @@ public:
 
     virtual ~BaseDataLinkOut() {}
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         if (getLinked()) getLinked()->del_task_on_event(info,i,t);
     }
 
@@ -160,13 +160,13 @@ public:
 
     virtual ~BaseDataListInput() {}
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
             (*it)->add_task_on_event(info,i,t);
         }
     }
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
             (*it)->del_task_on_event(info,i,t);
         }

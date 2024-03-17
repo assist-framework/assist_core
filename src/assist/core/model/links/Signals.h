@@ -52,11 +52,11 @@ public:
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
-    void add_task_on_event(const std::type_info * event_type, Base * node,LocalTask* t);
+    void add_task_on_event(const std::type_info & event_type, Base * node,LocalTask* t) override;
 
-    void del_task_on_event(const std::type_info * event_type, Base * i,LocalTask* t);
+    void del_task_on_event(const std::type_info & event_type, Base * i,LocalTask* t) override;
 
-    virtual bool acceptEventType(const std::type_info * event_type) = 0;
+    virtual bool acceptEventType(const std::type_info & event_type) = 0;
 
     const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
@@ -129,9 +129,9 @@ public:
 
     bool isExported() { return m_exported; }
 
-    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
-    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override;
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
     void connect(BaseConnectable * l) override;
 
@@ -241,8 +241,8 @@ public:
         }
     }
 
-    bool acceptEventType(const std::type_info * event_type) override {
-        return event_type == &typeid(T);
+    bool acceptEventType(const std::type_info & event_type) override {
+        return event_type == typeid(T);
     }
 
     //For print debug
