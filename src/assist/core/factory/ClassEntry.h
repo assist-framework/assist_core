@@ -7,6 +7,7 @@
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/DataNode.h>
+#include <assist/core/model/GroupNode.h>
 
 namespace assist::core {
 
@@ -68,6 +69,22 @@ class TaskClassEntry : public ClassEntry {
 public:
 
     TaskClassEntry()
+    : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
+                 core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
+                 core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
+
+    BaseNode::SPtr create() override {
+        BaseNode::SPtr res(new T());
+        res->setName(getDefaultName());
+        return res;
+    }
+};
+
+template<class T>
+class GroupClassEntry : public ClassEntry {
+public:
+
+    GroupClassEntry()
     : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
                  core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
                  core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
