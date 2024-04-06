@@ -59,6 +59,17 @@ public:
         return get<CLASS>(hash);
     }
 
+    inline void del(size_t hash) {
+        m_internalData.erase(hash);
+    }
+
+    template<class T>
+    inline void del() {
+        size_t hash = typeid (T).hash_code();
+        del(hash);
+    }
+
+
     inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
         ptr->initName();
         m_internalData[hash] = ptr;

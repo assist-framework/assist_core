@@ -28,6 +28,9 @@ namespace assist::core {
 class GroupNode : public BaseNode {
 public:
 
+    typedef std::shared_ptr<GroupNode> SPtr;
+    typedef std::weak_ptr<GroupNode> WPtr;
+
     Params<std::string> d_name;
     Params<bool> d_printLog;
 
@@ -47,48 +50,25 @@ public:
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-//    inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
-//        return typename BaseLink::InitLink(name,help,this);
-//    }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    template<class T>
-    inline typename DataLinkInOut<T>::InitLinkInout initData(DataLinkInOut<T> * , const T & v, const char * name, const char * help) {
-        return typename DataLinkInOut<T>::InitLinkInout(v,name,help,this);
-    }
+    virtual void load_object(core::helper::TreeElement::SPtr /*node*/) override {}
 
-    template<class T>
-    inline typename DataLinkInOut<T>::InitLinkInoutValue initData(DataLinkInOut<T> * , const char * name, const char * help) {
-        return typename DataLinkInOut<T>::InitLinkInoutValue(name,help,this);
-    }
+    virtual void save_object(core::helper::TreeElement::SPtr /*node*/) override {}
 
-    template<class T>
-    inline typename Params<T>::InitParams initData(Params<T> * , const T & v, const char * name, const char * help) {
-        return typename Params<T>::InitParams(v,name,help,this);
-    }
+    virtual bool load_connection(core::helper::TreeElement::SPtr /*connection*/) override { return true; }
 
-    template<class T>
-    inline typename Params<T>::InitParamsValue initData(Params<T> * , const char * name, const char * help) {
-        return typename Params<T>::InitParamsValue(name,help,this);
-    }
+    virtual void save_connection(core::helper::TreeElement::SPtr /*root*/) override {}
 
-    const std::type_info& getTypeInfo() const override {
-        return typeid(*this);
-    }
+    virtual const std::set<BaseNode::SPtr> & get_grouped_nodes() const { return m_grouped_nodes; }
 
-    const std::stringstream& getInternalStream() const { return stream; }
+    virtual void add_grouped_node(BaseNode::SPtr n) { m_grouped_nodes.insert(n); }
 
-    virtual void load_object(core::helper::TreeElement::SPtr node) override {}
-
-    virtual void save_object(core::helper::TreeElement::SPtr node) override {}
-
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection) {}
-
-    virtual void save_connection(core::helper::TreeElement::SPtr root) {}
+    virtual void del_grouped_node(BaseNode::SPtr n) { m_grouped_nodes.erase(n); }
 
 protected:
-    std::stringstream stream;
     InternalDataContainer m_internalData;
-
+    std::set<BaseNode::SPtr> m_grouped_nodes;
 };
 
 
