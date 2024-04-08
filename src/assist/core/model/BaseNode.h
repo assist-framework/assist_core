@@ -11,14 +11,16 @@ namespace assist::core {
 ///
 class BaseNode : public virtual InternalDataOwner, public ParametricObject {
     friend class ObjectFactory;
-
+    friend class Context;
 
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
     typedef std::weak_ptr<BaseNode> WPtr;
 
     BaseNode()
-    : InternalDataOwner() {}
+    : InternalDataOwner()
+    , m_id((size_t) this)
+    , m_group_id(0) {}
 
     virtual ~BaseNode() {}
 
@@ -44,12 +46,22 @@ public:
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
-    size_t getId() const;
+    size_t getId() const { return m_id; }
+
+    size_t getGroupId() const { return m_group_id; }
+
+    void setGroup(size_t g) { m_group_id = g; }
+
+    void clearGroup() { m_group_id = 0; }
 
 protected:
     std::string m_className;
     std::string m_templateName;
     std::string m_namespaceName;
+
+private:
+    size_t m_id;
+    size_t m_group_id;
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {

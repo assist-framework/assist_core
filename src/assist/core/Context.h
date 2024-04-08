@@ -3,6 +3,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/DataNode.h>
+#include <assist/core/model/GroupNode.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/BackTrace.h>
 
@@ -39,13 +40,13 @@ public:
 	static Context * getRootContext();
 
 
-    void delObject(BaseNode * obj) { delNode(getId(obj)); }
+//    void delObject(BaseNode * obj) { delNode(getId(obj)); }
 
-    void delObject(BaseNode::SPtr obj) { delNode(getId(obj)); }
+//    void delObject(BaseNode::SPtr obj) { delNode(getId(obj)); }
 
-    void delData(BaseDataNode::SPtr dn) { delNode(getId(dynamic_cast<BaseNode*>(dn.get()))); }
+//    void delData(BaseDataNode::SPtr dn) { delNode(getId(dynamic_cast<BaseNode*>(dn.get()))); }
 
-    void delTask(TaskNode::SPtr tn) { delNode(getId(dynamic_cast<BaseNode*>(tn.get()))); }
+//    void delTask(TaskNode::SPtr tn) { delNode(getId(dynamic_cast<BaseNode*>(tn.get()))); }
 
     void clear() {
         while (m_nodes.size())
@@ -60,18 +61,15 @@ public:
 
     const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
-    BaseNode::WPtr createObject(BaseObjectDescription* arg,size_t id = 0) {
+    BaseNode::SPtr createNode(BaseObjectDescription* arg) {
         for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             core::ObjectFactory * factory = it->second;
 
             BaseNode::SPtr obj = factory->create(arg);
-            if (obj!=NULL) {
-                addNode(obj,id);
-                return obj;
-            }
+            if (obj != NULL) return obj;
         }
 
-        return BaseNode::WPtr();
+        return NULL;
     }
 
     BaseNode::WPtr getNode(std::string name) {
@@ -118,8 +116,8 @@ public:
         return typeid(Context);
     }
 
-    inline bool loadXML(const std::string & fn/*, bool initAsynch = false*/) {
-        if (! loadXML(fn,this/*,initAsynch*/)) return false;
+    inline bool loadXML(const std::string & fn) {
+        if (! doLoadXML(fn)) return false;
 
         for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
             (*it)->callback_load(fn);
@@ -128,7 +126,7 @@ public:
     }
 
     inline bool saveXML(const std::string & fn) {
-        if (! saveXML(fn,this)) return false;
+        if (! doSaveXML(fn)) return false;
 
         for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
             (*it)->callback_save(fn);
@@ -140,9 +138,9 @@ public:
     public:
         typedef std::shared_ptr<FastAccessor> SPtr;
 
-        virtual void add(core::BaseNode::SPtr n) = 0;
+        virtual void notify_add(core::BaseNode::SPtr n) = 0;
 
-        virtual void del(core::BaseNode::SPtr n) = 0;
+        virtual void notify_del(core::BaseNode::SPtr n) = 0;
 
     };
 
@@ -152,13 +150,13 @@ public:
 
         typedef std::shared_ptr<TFastAccessor<T>> SPtr;
 
-        void add(core::BaseNode::SPtr n) override {
+        void notify_add(core::BaseNode::SPtr n) override {
             if (auto c = std::dynamic_pointer_cast<T>(n)) {
                 m_objects.insert(c);
             }
         }
 
-        void del(core::BaseNode::SPtr n) override {
+        void notify_del(core::BaseNode::SPtr n) override {
             if (auto c = std::dynamic_pointer_cast<T>(n)) {
                 m_objects.erase(c);
             }
@@ -191,8 +189,9 @@ public:
 
         FastAccessor::SPtr accessor(new TFastAccessor<T>());
 
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++)
-            accessor->add(it->second);
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            accessor->notify_add(it->second);
+        }
 
         m_fast_access[&typeid(T)] = accessor;
     }
@@ -205,28 +204,27 @@ public:
     }
 
 
-    void addNode(BaseNode::SPtr n, size_t id = 0) {
+    void addNode(BaseNode::SPtr n) {
         if (n==NULL) {
             std::cerr << "Cannot add a NULL node" << std::endl;
             return;
         }
 
-        if (id == 0) id = (size_t) n.get();
-
-        auto it = m_nodes.find(id);
+        auto it = m_nodes.find(n->getId());
         if (it != m_nodes.cend()) {
-            std::cerr << "Error id " << id << " already exists" << std::endl;
+            std::cerr << "Error id " << n->getId() << " already exists" << std::endl;
             assist::core::helper::BackTrace::dump();
             return;
         }
 
-        m_nodes[id] = n;
+        m_nodes[n->getId()] = n;
 
-        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
-            it->second->add(n);
+        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
+            it->second->notify_add(n);
+        }
 
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
-            (*it)->node_created(n,id);
+            (*it)->node_created(n,n->getId());
     }
 
     void delNode(BaseNode::SPtr tn) { delNode(getId(tn)); }
@@ -256,6 +254,7 @@ public:
         size_t prev_id = getId(tn);
 
         m_nodes[id] = tn;
+        tn->m_id = id;
 
         if (prev_id != 0) m_nodes.erase(prev_id);
 
@@ -281,6 +280,8 @@ public:
         return 0;
     }
 
+    void delNode(BaseNode * obj) { delNode(getId(obj)); }
+
     void delNode(size_t id) {
         if (id == 0) return;
 
@@ -292,24 +293,60 @@ public:
             (*it)->node_delete(tn);
 
         m_nodes.erase(id);
-        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++)
-            it->second->del(tn);
+        for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
+            it->second->notify_del(tn);
+        }
     }
 
+    GroupNode::SPtr getGroup(size_t id) {
+        for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
+            if ((*it)->getId()==id) {
+                return *it;
+            }
+        }
+        return NULL;
+    }
+
+    const std::set<GroupNode::SPtr> & getGroups() const {
+        return m_groups;
+    }
+
+    GroupNode::SPtr createGroup() {
+        GroupNode::SPtr res(new GroupNode());
+        m_groups.insert(res);
+        return res;
+    }
+
+    std::set<core::BaseNode::SPtr> getGroupedNodes(size_t id) const{
+        std::set<core::BaseNode::SPtr> res;
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if (it->second->getGroupId() == id) {
+                res.insert(it->second);
+            }
+        }
+        return res;
+    }
 
 private:
     Context() {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
+//        allocate_fast_access<GroupNode>();
 
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
+//        m_groups = getFastAccess<GroupNode>();
     }
 
     std::map<size_t,BaseNode::SPtr> m_nodes;
+    std::set<GroupNode::SPtr> m_groups;
+
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
+//    TFastAccessor<GroupNode>::SPtr m_groups;
+
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
+
     std::set<SaveLoadCallback *> m_callback_saveload;
     std::set<ContextModificationCallback*> m_modification_call_back;
 
@@ -332,17 +369,23 @@ private:
 
 private:
 
-    static bool loadXML(const std::string & fn, Context *ctx/*, bool initAsynch = false*/);
+    bool doLoadXML(const std::string & fn);
 
-    static bool saveXML(const std::string & fn,const Context* ctx);
+    bool doSaveXML(const std::string & fn);
 
-    static void createNodesFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+    void load_data(helper::TreeElement::SPtr e, size_t g);
 
-    static void createLinksFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+    void load_task(helper::TreeElement::SPtr e,size_t g);
 
-    static void initializeDataFromXML(helper::TreeElement::SPtr rootElement, Context *ctx);
+    void load_group(helper::TreeElement::SPtr rootElement, size_t g);
 
-    static void saveContextToXML(helper::TreeElement::SPtr node,const  Context *ctx);
+    void createNodesFromXML(helper::TreeElement::SPtr rootElement);
+
+    void createLinksFromXML(helper::TreeElement::SPtr rootElement);
+
+    void initializeDataFromXML(helper::TreeElement::SPtr rootElement);
+
+    void saveContextToXML(helper::TreeElement::SPtr node);
 
 };
 

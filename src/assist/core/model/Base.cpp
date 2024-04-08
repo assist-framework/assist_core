@@ -5,9 +5,9 @@
 
 namespace assist::core {
 
-size_t BaseNode::getId() const {
-    return Context::getRootContext()->getId(this);
-}
+//size_t BaseNode::getId() const {
+//    return Context::getRootContext()->getId(this);
+//}
 
 
 void BaseLinkContainer::setLinkOwner(BaseLink * l) {

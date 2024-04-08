@@ -25,7 +25,9 @@
 
 namespace assist::core {
 
-class GroupNode : public BaseNode {
+class GroupNode : public virtual InternalDataOwner, public ParametricObject {
+    friend class Context;
+
 public:
 
     typedef std::shared_ptr<GroupNode> SPtr;
@@ -38,37 +40,26 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
+    , m_id((long) this)
     {}
 
     virtual ~GroupNode() {}
 
-    void setName(const std::string & name) override { d_name.setValue(name); }
+    void setName(const std::string & name) { d_name.setValue(name); }
 
-    virtual const std::string & getName() const override { return d_name.getValue(); }
+    virtual const std::string & getName() const { return d_name.getValue(); }
+
+    const std::type_info& getTypeInfo() const { return typeid(*this); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
+    size_t getId() { return m_id; }
 
-    virtual void load_object(core::helper::TreeElement::SPtr /*node*/) override {}
-
-    virtual void save_object(core::helper::TreeElement::SPtr /*node*/) override {}
-
-    virtual bool load_connection(core::helper::TreeElement::SPtr /*connection*/) override { return true; }
-
-    virtual void save_connection(core::helper::TreeElement::SPtr /*root*/) override {}
-
-    virtual const std::set<BaseNode::SPtr> & get_grouped_nodes() const { return m_grouped_nodes; }
-
-    virtual void add_grouped_node(BaseNode::SPtr n) { m_grouped_nodes.insert(n); }
-
-    virtual void del_grouped_node(BaseNode::SPtr n) { m_grouped_nodes.erase(n); }
-
-protected:
+private:
     InternalDataContainer m_internalData;
-    std::set<BaseNode::SPtr> m_grouped_nodes;
+    size_t m_id;
 };
 
 
