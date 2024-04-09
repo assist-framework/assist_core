@@ -10,7 +10,7 @@
 namespace assist::core {
 class ContextNode;
 
-class Context {
+class Context : public InternalDataOwner {
 public:
 
     class SaveLoadCallback {
@@ -327,8 +327,13 @@ public:
         return res;
     }
 
+    InternalDataContainer & internalData() override { return m_internalData; }
+
+    const InternalDataContainer & internalData() const  { return m_internalData; }
+
 private:
-    Context() {
+    Context()
+    : m_internalData(this) {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
 //        allocate_fast_access<GroupNode>();
@@ -368,6 +373,7 @@ private:
 
 
 private:
+    InternalDataContainer m_internalData;
 
     bool doLoadXML(const std::string & fn);
 
