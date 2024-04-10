@@ -176,6 +176,14 @@ public:
             return std::weak_ptr<T>();
         }
 
+        const typename std::set<std::shared_ptr<T> >::const_iterator cbegin() const { return m_objects.cbegin(); }
+
+        const typename std::set<std::shared_ptr<T> >::const_iterator cend() const { return m_objects.cend(); }
+
+        typename std::set<std::shared_ptr<T> >::iterator begin() { return m_objects.begin(); }
+
+        typename std::set<std::shared_ptr<T> >::iterator end() { return m_objects.end(); }
+
         const std::set<std::shared_ptr<T> > & get() const { return m_objects; }
 
     private:
@@ -299,7 +307,7 @@ public:
     }
 
     GroupNode::SPtr getGroup(size_t id) {
-        for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
+        for (auto it=m_groups->cbegin();it!=m_groups->cend();it++) {
             if ((*it)->getId()==id) {
                 return *it;
             }
@@ -308,12 +316,12 @@ public:
     }
 
     const std::set<GroupNode::SPtr> & getGroups() const {
-        return m_groups;
+        return m_groups->get();
     }
 
     GroupNode::SPtr createGroup() {
         GroupNode::SPtr res(new GroupNode());
-        m_groups.insert(res);
+        addNode(res);
         return res;
     }
 
@@ -336,19 +344,19 @@ private:
     : m_internalData(this) {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
-//        allocate_fast_access<GroupNode>();
+        allocate_fast_access<GroupNode>();
 
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
-//        m_groups = getFastAccess<GroupNode>();
+        m_groups = getFastAccess<GroupNode>();
     }
 
     std::map<size_t,BaseNode::SPtr> m_nodes;
-    std::set<GroupNode::SPtr> m_groups;
+//    std::set<GroupNode::SPtr> m_groups;
 
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
-//    TFastAccessor<GroupNode>::SPtr m_groups;
+    TFastAccessor<GroupNode>::SPtr m_groups;
 
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
 

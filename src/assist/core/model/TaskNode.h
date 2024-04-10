@@ -221,9 +221,9 @@ public:
 
     virtual void save_object(core::helper::TreeElement::SPtr node) override;
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
+    virtual bool load_connection(core::helper::TreeElement::SPtr connection) override;
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
+    virtual void save_connection(core::helper::TreeElement::SPtr root) override;
 
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }

@@ -25,7 +25,7 @@
 
 namespace assist::core {
 
-class GroupNode : public virtual InternalDataOwner, public ParametricObject {
+class GroupNode : public BaseNode {
     friend class Context;
 
 public:
@@ -40,26 +40,30 @@ public:
     : d_name(initParams(&d_name, "name", "Name of the component"))
     , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
-    , m_id((long) this)
     {}
 
     virtual ~GroupNode() {}
 
     void setName(const std::string & name) { d_name.setValue(name); }
 
-    virtual const std::string & getName() const { return d_name.getValue(); }
+    virtual const std::string & getName() const override { return d_name.getValue(); }
 
-    const std::type_info& getTypeInfo() const { return typeid(*this); }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    const InternalDataContainer & internalData() const  { return m_internalData; }
+    const InternalDataContainer & internalData() const { return m_internalData; }
 
-    size_t getId() { return m_id; }
+    void load_object(core::helper::TreeElement::SPtr node) override;
+
+    void save_object(core::helper::TreeElement::SPtr node) override;
+
+    bool load_connection(core::helper::TreeElement::SPtr connection) override;
+
+    void save_connection(core::helper::TreeElement::SPtr root) override;
 
 private:
     InternalDataContainer m_internalData;
-    size_t m_id;
 };
 
 
