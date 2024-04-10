@@ -64,8 +64,6 @@ public:
 
     void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
 
-    bool load_connection(core::helper::TreeElement::SPtr /*connection*/) { return true; }
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
     //For print debug
@@ -150,8 +148,6 @@ public:
     void notify_deleted(BaseConnectable * l) override;
 
     void save_connection(core::helper::TreeElement::SPtr ) override;
-
-    bool load_connection(core::helper::TreeElement::SPtr ) override;
 
 protected:
     std::vector<BaseConnectable*> m_connectedLinks;

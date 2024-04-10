@@ -36,13 +36,9 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual void load_object(core::helper::TreeElement::SPtr node) = 0;
+    virtual void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) = 0;
 
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
-
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection) = 0;
-
-    virtual void save_connection(core::helper::TreeElement::SPtr root) = 0;
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
@@ -53,6 +49,8 @@ public:
     void setGroup(size_t g) { m_group_id = g; }
 
     void clearGroup() { m_group_id = 0; }
+
+    virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
 protected:
     std::string m_className;
@@ -78,6 +76,8 @@ public:
     virtual void setSaveValue(bool) = 0;
 
     virtual const std::string & getName() const = 0;
+
+
 
 };
 

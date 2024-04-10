@@ -3,40 +3,25 @@
 
 namespace assist::core {
 
-void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement) {
-//    //First pass (creation of every node)
-//    for (unsigned i=0;i<rootElement->childs().size();i++) {
-//        helper::TreeElement::SPtr e = rootElement->childs()[i];
-
-//        if(std::string(e->Value()) == std::string("DataNode")) {
-//            load_data(e,g);
-//        } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
-//            auto g = createGroup();
-//            if (e->Attribute("id")) {
-//                size_t id = 0;
-//                e->getAttribute("id",id);
-//                g->m_id = id;
-//            }
-//            load_group(e,g->getId());
-//        } else { //It is a Task Node
-//            load_task(e,g);
-//        }
-//    }
+void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement, std::vector<ConnectionLoading::SPtr> & loading_connections) {
+    //First pass (creation of every node)
+    for (unsigned i=0;i<rootElement->childs().size();i++) {
+        helper::TreeElement::SPtr e = rootElement->childs()[i];
+        core::Context::getRootContext()->load_treeElement(e,this->getId(),loading_connections);
+    }
 }
 
 void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
+    auto group = core::helper::TreeElement::create("Group");
 
+    group->setAttribute("id",getId());
+
+    for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+        if (it->second->getGroupId() != getId()) continue;
+        it->second->save_object(group);
+    }
+
+    node->insertEndChild(group);
 }
-
-bool GroupNode::load_connection(core::helper::TreeElement::SPtr connection) {
-
-}
-
-void GroupNode::save_connection(core::helper::TreeElement::SPtr root) {
-
-}
-
-//int GroupNodeClass = RegisterObject("GroupNode")
-//.add_group<GroupNode>();
 
 }

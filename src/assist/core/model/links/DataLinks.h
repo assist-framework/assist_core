@@ -67,7 +67,6 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -92,7 +91,6 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer {
@@ -143,8 +141,6 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
-
 protected:
     TaskInputsLinkOut m_task_input;
     bool m_link_valid;
@@ -182,7 +178,6 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection);
 };
 
 template<class T>

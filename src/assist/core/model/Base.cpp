@@ -5,6 +5,29 @@
 
 namespace assist::core {
 
+bool ConnectionLoading::load() {
+    if (m_loaded) return false;
+
+    auto src_node = core::Context::getRootContext()->getNode(m_src_id).lock();
+    if (src_node == NULL) return false;
+
+    auto dst_node = core::Context::getRootContext()->getNode(m_dst_id).lock();
+    if (dst_node == NULL) return false;
+
+    BaseConnectable * src = src_node->getConnectable(m_src_pin,m_src_type);
+    if (src==NULL) return false;
+
+    BaseConnectable * dst = dst_node->getConnectable(m_dst_pin,m_dst_type);
+    if (dst==NULL) return false;
+
+    if (! src->canConnect(dst->getTypeInfo())) return false;
+
+    src->connect(dst);
+    m_loaded = true;
+
+    return true;
+}
+
 //size_t BaseNode::getId() const {
 //    return Context::getRootContext()->getId(this);
 //}

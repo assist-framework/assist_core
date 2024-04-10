@@ -57,27 +57,10 @@ bool Context::doLoadXML(const std::string & filename) {
     //Recursive for every context
     createNodesFromXML(rootElement);
 
-    //Recursive too
-    createLinksFromXML(rootElement);
-
     //Last pass to initialize the datas
     initializeDataFromXML(rootElement);
 
-
-//    if(initAsynch)
-//    {    //may need to be init asynch to avoid segfault for openGL components coming from sofa
-//        assist::core::helper::Scheduler::executeLater(
-//        [ctx]()
-//        {
-//            initContext(ctx);
-//        });
-//    }
-//    else
-//    {
-        initContext(this);
-//    }
-
-
+    initContext(this);
 
     return true;
 }
@@ -117,7 +100,7 @@ std::string decodeNamespaceName(std::string realname) {
     return "";
 }
 
-void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
+void Context::load_data(helper::TreeElement::SPtr e,size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
     assist::core::BaseObjectDescription arg;
 
     e->getAttribute("classname",arg.className);
@@ -130,18 +113,14 @@ void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
         return ;
     }
 
-    if (e->Attribute("id")) {
-        size_t id = 0;
-        e->getAttribute("id",id);
-        dataNode->m_id = id;
-    }
+    if (e->Attribute("id")) e->getAttribute("id",dataNode->m_id);
 
     dataNode->m_group_id = g;
-    dataNode->load_object(e);
+    dataNode->load_object(e,connections);
     addNode(dataNode);
 }
 
-void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
+void Context::load_task(helper::TreeElement::SPtr e,size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
     assist::core::BaseObjectDescription arg;
     arg.className = e->Value();
 
@@ -155,121 +134,62 @@ void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
         return;
     }
 
-    if (e->Attribute("id")) {
-        size_t id = 0;
-        e->getAttribute("id",id);
-        obj->m_id = id;
-    }
-
+    if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
 
     obj->m_group_id = g;
-    obj->load_object(e);
+    obj->load_object(e,connections);
     addNode(obj);
 }
 
-void Context::load_group(helper::TreeElement::SPtr rootElement, size_t g) {
-    //First pass (creation of every node)
-    for (unsigned i=0;i<rootElement->childs().size();i++) {
-        helper::TreeElement::SPtr e = rootElement->childs()[i];
+void Context::load_group(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+    auto obj = createGroup();
 
-        if(std::string(e->Value()) == std::string("DataNode")) {
-            load_data(e,g);
-        } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
-            auto g = createGroup();
-            if (e->Attribute("id")) {
-                size_t id = 0;
-                e->getAttribute("id",id);
-                g->m_id = id;
-            }
-            load_group(e,g->getId());
-        } else { //It is a Task Node
-            load_task(e,g);
-        }
+    if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
+    obj->m_group_id = g;
+    obj->load_object(e,connections);
+    addNode(obj);
+}
+
+void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+    if (std::string(e->Value()) == std::string("RequiredPlugin")) return;
+//    if (std::string(e->Value()) == std::string("Connection")) return;
+
+    if(std::string(e->Value()) == std::string("DataNode")) {
+        load_data(e,g,connections);
+    } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
+        load_group(e,g,connections);
+    } else if(std::string(e->Value()) == std::string("Connection")) { //If it is a DataNode
+        connections.push_back(ConnectionLoading::create(e));
+    } else { //It is a Task Node
+        load_task(e,g,connections);
     }
 }
 
 //Recursive method
 void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
 {
+    std::vector<ConnectionLoading::SPtr> connections;
+
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
         helper::TreeElement::SPtr e = rootElement->childs()[i];
-
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-        if (std::string(e->Value()) == std::string("Connection")) continue;
-
-        if(std::string(e->Value()) == std::string("DataNode")) {
-            load_data(e,0);
-        } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
-            auto g = createGroup();
-            if (e->Attribute("id")) {
-                size_t id = 0;
-                e->getAttribute("id",id);
-                g->m_id = id;
-            }
-            load_group(e,g->getId());
-        } else { //It is a Task Node
-            load_task(e,0);
-        }
+        load_treeElement(e,0,connections);
     }
 
-}
-
-void createLinks_internal_recursive(std::set<helper::TreeElement::SPtr> & connections_to_process, Context *ctx) {
-    std::set<helper::TreeElement::SPtr> process_later;
-    bool redo_connections = false;
-
-    //Second pass (links creation)
-    for (auto it=connections_to_process.cbegin();it!=connections_to_process.cend();it++) {
-        helper::TreeElement::SPtr e = *it;
-
-        const char * _src_id = e->Attribute("src_id");
-        if (! _src_id) {
-            process_later.insert(e);
-            continue;
-        }
-
-        size_t src_id;
-        std::stringstream ss_src(_src_id);
-        ss_src >> src_id;
-
-        core::BaseNode::SPtr task = ctx->getNode(src_id).lock();
-        if (task == NULL) { //maybe the component will be created lated ?
-            process_later.insert(e);
-        } else {
-            if (task->load_connection(e)) redo_connections = true;
-            else process_later.insert(e);
-        }
+    //load connection untile at least a new one is loaded
+    bool new_connection = true;
+    while (new_connection) {
+        new_connection = false;
+        for (unsigned i=0;i<connections.size();i++)
+            new_connection |= connections[i]->load();
     }
 
-    if (redo_connections) {
-        if (!process_later.empty()) {
-            //redo connection since previous connections may have initiated tasks and potentially created tasks
-            //we try to create connections until there are no new connections activated
-//            std::cout << "REDO CONNECTSIONS " << std::endl;
-            createLinks_internal_recursive(process_later,ctx);
-        }
-    } else {
-        for (auto it = process_later.cbegin();it!=process_later.cend();it++) {
 
-            std::cerr << "Cannot create connection with params : " << std::endl;
-            for (auto itc = (*it)->attributes().cbegin();itc!=(*it)->attributes().cend();itc++) {
-                std::cerr << "-" << itc->first << "=" << itc->second << std::endl;
-            }
+    for (unsigned i=0;i<connections.size();i++) {
+        if (! connections[i]->isLoaded()) {
+            std::cerr << "Cannot load connection :" << *(connections[i].get()) << std::endl;
         }
     }
-}
-
-void Context::createLinksFromXML(helper::TreeElement::SPtr rootElement) {
-    std::set<helper::TreeElement::SPtr> connections;
-
-    //Second pass (links creation)
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        if (std::string((*it)->Value()) == std::string("Connection"))
-            connections.insert(*it);
-    }
-
-    createLinks_internal_recursive(connections,this);
 }
 
 void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement) {
@@ -321,7 +241,11 @@ bool Context::doSaveXML(const std::string & filename) {
     }
 
     //recursive
-    saveContextToXML(node);
+//    saveContextToXML(node);
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+        if (it->second->getGroupId() != 0) continue;
+        it->second->save_object(node);
+    }
 
     if (! helper::XmlLoader::save_document(node,filename))
     {
@@ -337,62 +261,62 @@ bool Context::doSaveXML(const std::string & filename) {
 }
 
 
-void Context::saveContextToXML(helper::TreeElement::SPtr node)
-{
+//void Context::saveContextToXML(helper::TreeElement::SPtr node)
+//{
 
-    const auto & datas = getDatas();
-    const auto & tasks  = getTasks();
+//    const auto & datas = getDatas();
+//    const auto & tasks  = getTasks();
 
-    node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Data"));
+//    node->insertEndChild(helper::NewLineTreeElement::create());
+//    node->insertEndChild(helper::CommentTreeElement::create("Data"));
 
-    std::map<size_t,std::set<core::BaseNode::SPtr> > groups;
+//    std::map<size_t,std::set<core::BaseNode::SPtr> > groups;
 
-    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-        if ((*it)->getGroupId()) {
-            groups[(*it)->getGroupId()].insert(*it);
-            continue;
-        }
+//    for (auto it=datas.cbegin();it!=datas.cend();it++) {
+//        if ((*it)->getGroupId()) {
+//            groups[(*it)->getGroupId()].insert(*it);
+//            continue;
+//        }
 
-        (*it)->save_object(node);
-    }
+//        (*it)->save_object(node);
+//    }
 
-    node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
+//    node->insertEndChild(helper::NewLineTreeElement::create());
+//    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
 
-    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-        if ((*it)->getGroupId()) {
-            groups[(*it)->getGroupId()].insert(*it);
-            continue;
-        }
+//    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+//        if ((*it)->getGroupId()) {
+//            groups[(*it)->getGroupId()].insert(*it);
+//            continue;
+//        }
 
-        (*it)->save_object(node);
-    }
+//        (*it)->save_object(node);
+//    }
 
-    if (! groups.empty()) {
-        node->insertEndChild(helper::NewLineTreeElement::create());
-        node->insertEndChild(helper::CommentTreeElement::create("Groups"));
+//    if (! groups.empty()) {
+//        node->insertEndChild(helper::NewLineTreeElement::create());
+//        node->insertEndChild(helper::CommentTreeElement::create("Groups"));
 
-        for (auto it=groups.cbegin();it!=groups.cend();it++) {
-            auto g = helper::TreeElement::create("Group");
-            g->setAttribute("id",it->first);
+//        for (auto it=groups.cbegin();it!=groups.cend();it++) {
+//            auto g = helper::TreeElement::create("Group");
+//            g->setAttribute("id",it->first);
 
-            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-                (*it2)->save_object(g);
-            }
+//            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+//                (*it2)->save_object(g);
+//            }
 
-            node->insertEndChild(g);
-        }
-    }
+//            node->insertEndChild(g);
+//        }
+//    }
 
 
-    node->insertEndChild(helper::NewLineTreeElement::create());
-    node->insertEndChild(helper::CommentTreeElement::create("Connections"));
+////    node->insertEndChild(helper::NewLineTreeElement::create());
+////    node->insertEndChild(helper::CommentTreeElement::create("Connections"));
 
-    for (auto it=getNodes().cbegin();it!=getNodes().cend();it++) {
-        it->second->save_connection(node);
-    }
-}
+////    for (auto it=getNodes().cbegin();it!=getNodes().cend();it++) {
+////        it->second->save_connection(node);
+////    }
+//}
 
 
 

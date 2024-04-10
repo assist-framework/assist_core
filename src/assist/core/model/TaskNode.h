@@ -217,14 +217,11 @@ public:
         }
     }
 
-    virtual void load_object(core::helper::TreeElement::SPtr node) override;
+    BaseConnectable * getConnectable(const std::string & name, const std::string & type) override;
 
-    virtual void save_object(core::helper::TreeElement::SPtr node) override;
+    void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) override;
 
-    virtual bool load_connection(core::helper::TreeElement::SPtr connection) override;
-
-    virtual void save_connection(core::helper::TreeElement::SPtr root) override;
-
+    void save_object(core::helper::TreeElement::SPtr node) override;
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
 

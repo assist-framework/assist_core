@@ -54,13 +54,14 @@ public:
 
     const InternalDataContainer & internalData() const { return m_internalData; }
 
-    void load_object(core::helper::TreeElement::SPtr node) override;
+    void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) override;
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 
-    bool load_connection(core::helper::TreeElement::SPtr connection) override;
+    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
+        return NULL;
+    }
 
-    void save_connection(core::helper::TreeElement::SPtr root) override;
 
 private:
     InternalDataContainer m_internalData;

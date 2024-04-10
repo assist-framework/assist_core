@@ -321,7 +321,6 @@ public:
 
     GroupNode::SPtr createGroup() {
         GroupNode::SPtr res(new GroupNode());
-        addNode(res);
         return res;
     }
 
@@ -338,6 +337,8 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
+
+    void load_treeElement(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections);
 
 private:
     Context()
@@ -387,19 +388,19 @@ private:
 
     bool doSaveXML(const std::string & fn);
 
-    void load_data(helper::TreeElement::SPtr e, size_t g);
+    void load_data(helper::TreeElement::SPtr e, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
 
-    void load_task(helper::TreeElement::SPtr e,size_t g);
+    void load_task(helper::TreeElement::SPtr e, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
 
-    void load_group(helper::TreeElement::SPtr rootElement, size_t g);
+    void load_group(helper::TreeElement::SPtr rootElement, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
 
     void createNodesFromXML(helper::TreeElement::SPtr rootElement);
 
-    void createLinksFromXML(helper::TreeElement::SPtr rootElement);
+//    void createLinksFromXML(helper::TreeElement::SPtr rootElement);
 
     void initializeDataFromXML(helper::TreeElement::SPtr rootElement);
 
-    void saveContextToXML(helper::TreeElement::SPtr node);
+//    void saveContextToXML(helper::TreeElement::SPtr node);
 
 };
 

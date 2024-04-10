@@ -49,7 +49,7 @@ public:
 
     void setSaveValue(bool b) override { d_saveValue.setValue(b); }
 
-    void load_object(core::helper::TreeElement::SPtr e) override {
+    void load_object(core::helper::TreeElement::SPtr e, std::vector<ConnectionLoading::SPtr> & /*loading_connections*/) override {
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
             else if (it->first == "template") continue;
@@ -127,10 +127,6 @@ public:
         }
     }
 
-    bool load_connection(core::helper::TreeElement::SPtr ) override { return false; }
-
-    void save_connection(core::helper::TreeElement::SPtr ) override {}
-
     virtual void init() override {
         DataEvent_Init(this) << this->m_value;
     }
@@ -172,6 +168,10 @@ public:
         std::stringstream ss(line);
         ss >> beginEdit();
         endEdit();
+    }
+
+    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
+        return this;
     }
 
 private:
