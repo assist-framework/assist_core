@@ -142,7 +142,13 @@ void Context::load_task(helper::TreeElement::SPtr e,size_t g,std::vector<Connect
 }
 
 void Context::load_group(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
-    auto obj = createGroup();
+//    auto obj = createGroup();
+//    GroupNode::SPtr createGroup() {
+    GroupNode::SPtr obj(new GroupNode());
+    obj->setName("DefaultGroup");
+//        return res;
+//    }
+
 
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
     obj->m_group_id = g;
@@ -259,67 +265,5 @@ bool Context::doSaveXML(const std::string & filename) {
 
     return true;
 }
-
-
-//void Context::saveContextToXML(helper::TreeElement::SPtr node)
-//{
-
-//    const auto & datas = getDatas();
-//    const auto & tasks  = getTasks();
-
-//    node->insertEndChild(helper::NewLineTreeElement::create());
-//    node->insertEndChild(helper::CommentTreeElement::create("Data"));
-
-//    std::map<size_t,std::set<core::BaseNode::SPtr> > groups;
-
-//    for (auto it=datas.cbegin();it!=datas.cend();it++) {
-//        if ((*it)->getGroupId()) {
-//            groups[(*it)->getGroupId()].insert(*it);
-//            continue;
-//        }
-
-//        (*it)->save_object(node);
-//    }
-
-//    node->insertEndChild(helper::NewLineTreeElement::create());
-//    node->insertEndChild(helper::CommentTreeElement::create("Tasks"));
-
-//    for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-//        if ((*it)->getGroupId()) {
-//            groups[(*it)->getGroupId()].insert(*it);
-//            continue;
-//        }
-
-//        (*it)->save_object(node);
-//    }
-
-//    if (! groups.empty()) {
-//        node->insertEndChild(helper::NewLineTreeElement::create());
-//        node->insertEndChild(helper::CommentTreeElement::create("Groups"));
-
-//        for (auto it=groups.cbegin();it!=groups.cend();it++) {
-//            auto g = helper::TreeElement::create("Group");
-//            g->setAttribute("id",it->first);
-
-//            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-//                (*it2)->save_object(g);
-//            }
-
-//            node->insertEndChild(g);
-//        }
-//    }
-
-
-////    node->insertEndChild(helper::NewLineTreeElement::create());
-////    node->insertEndChild(helper::CommentTreeElement::create("Connections"));
-
-////    for (auto it=getNodes().cbegin();it!=getNodes().cend();it++) {
-////        it->second->save_connection(node);
-////    }
-//}
-
-
-
-
 
 }

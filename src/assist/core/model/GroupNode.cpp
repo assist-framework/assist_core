@@ -16,6 +16,11 @@ void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
 
     group->setAttribute("id",getId());
 
+    for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
+        (*itd)->save(group);
+//        component->setAttribute(d->getName(), d->getValueString());
+    }
+
     for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
         if (it->second->getGroupId() != getId()) continue;
         it->second->save_object(group);
@@ -23,5 +28,8 @@ void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
 
     node->insertEndChild(group);
 }
+
+int GroupNodeClass = core::RegisterObject("GroupNode")
+.add_group<GroupNode>();
 
 }

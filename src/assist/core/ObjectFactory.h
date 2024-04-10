@@ -141,12 +141,12 @@ public:
         return *this;
     }
 
-//    template<class RealObject>
-//    RegisterObject& add_group() {
-//        ClassEntry::SPtr entry(new GroupClassEntry<RealObject >());
-//        ObjectFactory::register_entry_to_factory<GroupNode>(entry);
-//        return *this;
-//    }
+    template<class RealObject>
+    RegisterObject& add_group() {
+        ClassEntry::SPtr entry(new GroupClassEntry<RealObject >());
+        ObjectFactory::register_entry_to_factory<GroupNode>(entry);
+        return *this;
+    }
 
     operator int() { return 0; }
 

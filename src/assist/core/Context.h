@@ -319,11 +319,6 @@ public:
         return m_groups->get();
     }
 
-    GroupNode::SPtr createGroup() {
-        GroupNode::SPtr res(new GroupNode());
-        return res;
-    }
-
     std::set<core::BaseNode::SPtr> getGroupedNodes(size_t id) const{
         std::set<core::BaseNode::SPtr> res;
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {

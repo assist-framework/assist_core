@@ -215,6 +215,20 @@ public:
 
     bool load();
 
+    static SPtr create(size_t id, core::helper::TreeElement::SPtr e) {
+        SPtr res(new ConnectionLoading());
+
+        res->m_src_id = id;
+        e->getAttribute("src_pin",res->m_src_pin);
+        e->getAttribute("src_type",res->m_src_type);
+
+        e->getAttribute("dst_id",res->m_dst_id);
+        e->getAttribute("dst_pin",res->m_dst_pin);
+        e->getAttribute("dst_type",res->m_dst_type);
+
+        return res;
+    }
+
     static SPtr create(core::helper::TreeElement::SPtr e) {
         SPtr res(new ConnectionLoading());
 

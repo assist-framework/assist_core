@@ -15,7 +15,7 @@ void TaskNode::load_object(core::helper::TreeElement::SPtr node, std::vector<Con
         helper::TreeElement::SPtr e = node->childs()[i];
 
         if (e->Value() == "Connection") {
-            loading_connections.push_back(ConnectionLoading::create(e));
+            loading_connections.push_back(ConnectionLoading::create(getId(), e));
         }
     }
 }
