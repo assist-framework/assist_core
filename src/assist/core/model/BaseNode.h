@@ -93,7 +93,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual SignalIn::WPtr getSignal() = 0;
+    virtual BaseSignalIn::WPtr getSignal() = 0;
 };
 
 

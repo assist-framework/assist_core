@@ -33,7 +33,7 @@ protected:
     std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
     std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
     std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
-    std::vector<std::shared_ptr<SignalIn> > m_links_signal_in;
+    std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
 
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
@@ -229,7 +229,7 @@ public:
 
     const std::vector<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
 
-    const std::vector<std::shared_ptr<SignalIn>> & getInputSignals() const { return m_links_signal_in; }
+    const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
 
     const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
 
@@ -245,7 +245,7 @@ public:
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    virtual SignalIn::WPtr getInputSignal(const std::string & name) {
+    virtual BaseSignalIn::WPtr getInputSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal_in);
     }
 
@@ -289,7 +289,7 @@ public:
         setLinkOwner(l);
     }
 
-    void registerInputSignal(SignalIn * l) override {
+    void registerInputSignal(BaseSignalIn * l) override {
         for (auto it=m_links_signal_in.cbegin();it!=m_links_signal_in.cend();it++) {
             if ((*it).get() == l) return;
         }
@@ -297,7 +297,7 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInputSignal(l);
 
-        m_links_signal_in.push_back(std::shared_ptr<SignalIn>(l,ReleaseLinkDestroy));
+        m_links_signal_in.push_back(std::shared_ptr<BaseSignalIn>(l,ReleaseLinkDestroy));
         setLinkOwner(l);
     }
 
@@ -347,7 +347,7 @@ public:
         }
     }
 
-    void unregisterInputSignal(SignalIn * l) override {
+    void unregisterInputSignal(BaseSignalIn * l) override {
         clearLinkFromTasks(l);
 
         for (auto it=m_links_signal_in.cbegin();it!=m_links_signal_in.cend();it++) {

@@ -15,6 +15,7 @@
 
 #include <assist/core/model/links/BaseLinks.h>
 #include <assist/core/model/Base.h>
+#include <assist/core/model/TaskEvent.h>
 
 namespace assist::core {
 
@@ -89,19 +90,64 @@ protected:
     bool m_exported;
 };
 
+class BaseSignalIn : public BaseLink, public DeleteListener
+{
+public:
+
+    BaseSignalIn(const BaseLink::InitLink & init)
+    : BaseLink(init)
+    , m_internalData(this)
+    , m_exported(true) {}
+
+    typedef std::shared_ptr<BaseSignalIn> SPtr;
+    typedef std::weak_ptr<BaseSignalIn> WPtr;
+
+    const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
+
+    bool isConnected(BaseConnectable * l) {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) return true;
+        }
+
+        return false;
+    }
+
+    bool isExported() { return m_exported; }
+
+    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
+
+    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
+
+    void connect(BaseConnectable * l) override;
+
+    void disconnect(BaseConnectable * l) override;
+
+    inline InternalDataContainer & internalData() { return m_internalData; }
+
+    const char * getType() { return "signal"; }
+
+    unsigned size() { return m_connectedLinks.size(); }
+
+    void notify_deleted(BaseConnectable * l) override;
+
+    void save_connection(core::helper::TreeElement::SPtr ) override;
+
+protected:
+    std::vector<BaseConnectable*> m_connectedLinks;
+    InternalDataContainer m_internalData;
+    bool m_exported;
+};
 
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class SignalIn : public BaseLink, public DeleteListener {
+template<class T>
+class SignalIn : public BaseSignalIn {
 public:
-    typedef std::shared_ptr<SignalIn> SPtr;
-    typedef std::weak_ptr<SignalIn> WPtr;
 
     SignalIn(const BaseLink::InitLink & init)
-    : BaseLink(init)
-    , m_internalData(this)
-    , m_exported(true) {
+    : BaseSignalIn(init)
+    {
         init.m_owner->registerInputSignal(this);
     }
 
@@ -127,32 +173,22 @@ public:
 
     bool isExported() { return m_exported; }
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
-
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
-
-    void connect(BaseConnectable * l) override;
-
-    void disconnect(BaseConnectable * l) override;
-
-    bool canConnect(const std::type_info & ) override { return true; }
+    bool canConnect(const std::type_info & l) override
+    {
+        if (typeid(T) == typeid(core::TaskEvent_Any) || l == typeid(T)) return true;
+        else return false;
+    }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
-    const std::type_info & getTypeInfo() const { return typeid(SignalIn); }
+    const std::type_info& getTypeInfo() const override { return typeid(T); }
 
     const char * getType() { return "signal"; }
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    void notify_deleted(BaseConnectable * l) override;
-
-    void save_connection(core::helper::TreeElement::SPtr ) override;
-
 protected:
-    std::vector<BaseConnectable*> m_connectedLinks;
-    InternalDataContainer m_internalData;
-    bool m_exported;
+
 };
 
 template<class T>
@@ -268,7 +304,8 @@ private:
 
 namespace assist {
 
-using SignalIn=core::SignalIn;
+template<class T>
+using SignalIn=core::SignalIn<T>;
 
 template<class T>
 using SignalOut=core::SignalOut<T>;

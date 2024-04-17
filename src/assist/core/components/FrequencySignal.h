@@ -1,5 +1,6 @@
 #pragma once
 
+#include <assist/core/components/RTScheduler.h>
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/TaskPolicy.h>
 #include <assist/core/type/vector.h>
@@ -10,7 +11,7 @@ namespace assist::core {
 class FrequencySignal : public core::TaskNode {
 public:
 
-    SignalIn d_signal;
+    SignalIn<RTEvent> d_signal;
     Params<VectorGraph<double> > d_frequency;
 
     FrequencySignal()

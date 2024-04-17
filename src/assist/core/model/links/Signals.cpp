@@ -69,23 +69,23 @@ void BaseSignalOut::del_task_on_event(const std::type_info & event_type, Base * 
         m_tasks_exec.erase(it2);
 }
 
-void SignalIn::notify_deleted(BaseConnectable * l) {
+void BaseSignalIn::notify_deleted(BaseConnectable * l) {
     disconnect(l);
 }
 
-void SignalIn::add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+void BaseSignalIn::add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->add_task_on_event(info,i,t);
     }
 }
 
-void SignalIn::del_task_on_event(const std::type_info &info, Base * i, LocalTask* t) {
+void BaseSignalIn::del_task_on_event(const std::type_info &info, Base * i, LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->del_task_on_event(info,i,t);
     }
 }
 
-void SignalIn::connect(BaseConnectable * l) {
+void BaseSignalIn::connect(BaseConnectable * l) {
     if (l==NULL) return;
     if(!canConnect(l->getTypeInfo())) return;
     if (isConnected(l)) return;
@@ -98,7 +98,7 @@ void SignalIn::connect(BaseConnectable * l) {
     if (m_owner) m_owner->notify_connection(this);
 }
 
-void SignalIn::disconnect(BaseConnectable * l) {
+void BaseSignalIn::disconnect(BaseConnectable * l) {
     if(!l) return;
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -114,7 +114,7 @@ void SignalIn::disconnect(BaseConnectable * l) {
     }
 }
 
-void SignalIn::save_connection(core::helper::TreeElement::SPtr root) {
+void BaseSignalIn::save_connection(core::helper::TreeElement::SPtr root) {
     for(BaseConnectable* sig : getLinked()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 

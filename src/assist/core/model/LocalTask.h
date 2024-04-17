@@ -15,12 +15,13 @@
 #include <unordered_set>
 #include <list>
 
+#include <assist/core/model/links/Signals.h>
 #include <assist/core/model/InternalData.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/core/model/links/Signals.h>
+
 
 namespace assist::core {
 
@@ -35,7 +36,8 @@ class SignalHandler;
 
 class SignalHandler : public BaseSignalHandler {
 private:
-    std::set<BaseSignalOut::SPtr> m_signals;
+    std::set<std::shared_ptr<BaseSignalOut>> m_signals;
+
 
 public:
     void unregisterOutputSignal(BaseSignalOut * s) override {
@@ -89,7 +91,7 @@ public:
 //            (*it)->del_task_on_event(event_type,i,t);
 //    }
 
-    const std::set<BaseSignalOut::SPtr> & getOutputSignals() { return m_signals; }
+    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() { return m_signals; }
 
     inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
         return typename BaseSignalOut::InitSignal(name,help,true, this);

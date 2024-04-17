@@ -28,7 +28,7 @@ class BaseLink;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
 class BaseDataLinkInOut;
-class SignalIn;
+class BaseSignalIn;
 class BaseSignalOut;
 class BaseDataContainer;
 class BaseDataListInput;
@@ -74,7 +74,7 @@ public:
 
     virtual void registerInOutputLink(BaseDataLinkInOut* l) = 0;
 
-    virtual void registerInputSignal(SignalIn* l) = 0;
+    virtual void registerInputSignal(BaseSignalIn* l) = 0;
 
     virtual void registerListInput(BaseDataListInput* l) = 0;
 
@@ -84,7 +84,7 @@ public:
 
     virtual void unregisterInOutputLink(BaseDataLinkInOut* l) = 0;
 
-    virtual void unregisterInputSignal(SignalIn * l) = 0;
+    virtual void unregisterInputSignal(BaseSignalIn * l) = 0;
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
 
