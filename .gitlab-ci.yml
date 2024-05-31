@@ -5,12 +5,6 @@ before_script:
   - apk update 
   - apk add doxygen graphviz ttf-freefont
 
-test:
-  script: ["echo 'test' > file.txt"]
-  artifacts:
-    expose_as: 'artifact 1'
-    paths: ['file.txt']
-
 pages:
   stage: deploy
   script:
