@@ -9,7 +9,6 @@ pages:
   script:
     - doxygen Doxyfile.in
   artifacts:
-    paths:
-      # The folder that contains the files to be exposed at the Page URL
-      - public/
+    expose_as: 'artifact 1'
+    paths: ['public/']
 
