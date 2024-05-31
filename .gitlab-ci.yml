@@ -7,6 +7,7 @@ before_script:
 pages:
   script:
     - doxygen Doxyfile.in
+    - echo "Pages accessible through ${CI_PAGES_URL}/${PAGES_PREFIX}"
   artifacts:
     paths:
       # The folder that contains the files to be exposed at the Page URL
