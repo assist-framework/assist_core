@@ -2,10 +2,12 @@
 image: alpine
 # Functions that should be executed before the build script is run
 before_script:
-  - apk update && apk add doxygen graphviz ttf-freefont
+  - apk update 
+  - apk add doxygen graphviz ttf-freefont
 pages:
   script:
     - doxygen Doxyfile.in
+    - mv documentation/html/ public/
   artifacts:
     paths:
       # The folder that contains the files to be exposed at the Page URL
