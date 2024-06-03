@@ -9,6 +9,7 @@ pages:
   stage: deploy
   script:
     - doxygen Doxyfile.in
+    - mv public/html/ public/
   artifacts:
     paths: 
       - public
