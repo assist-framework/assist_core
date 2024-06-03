@@ -15,7 +15,7 @@ public:
 };
 
 /*!
-* \class OpenCVRTScheduler
+* \class RTScheduler
 * \brief Real time scheduler component
 */
 class RTScheduler : public TaskNode {
@@ -27,7 +27,7 @@ public:
     SignalOut<RTEvent> d_signal;
 
 	/*!
-	* \fn OpenCVScheduler()
+    * \fn RTScheduler()
 	* \brief Scheduler constructor
 	*/
     RTScheduler()
