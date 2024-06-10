@@ -3,4 +3,3 @@
 @PACKAGE_GUARD@
 @PACKAGE_INIT@
 
-find_package(tinyXML REQUIRED)
