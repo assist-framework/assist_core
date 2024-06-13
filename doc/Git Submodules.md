@@ -54,7 +54,7 @@ git submodule foreach --recursive git submodule update
 
 
 
-## Removing a submodule
+# Removing a submodule
 To remove a submodule, you need to delete the relevant entry from the .gitmodules and .git/config files, remove the submodule's directory, and commit the changes.
 ```bash
 git submodule deinit -f -- PATH_TO_SUBMODULE

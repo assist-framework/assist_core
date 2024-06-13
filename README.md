@@ -22,3 +22,4 @@ For more information about the Assist Core Plugin and its functionalities, pleas
 Table of content:
 - @subpage gettingstarted
 - @subpage git_modules
+- @subpage git_plugins
