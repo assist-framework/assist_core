@@ -204,3 +204,27 @@ if (NOT "${CLEAN_AUTOLOAD}" STREQUAL "")
 endif()
 
 include(${CMAKE_CURRENT_LIST_DIR}/git.cmake)
+
+
+######################
+# Wrapper macro to set boolean value to a variable
+macro(setAssistOption name value)
+    set(${name} "${value}" CACHE BOOL "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistPath name value)
+    set(${name} "${value}" CACHE PATH "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistString name value)
+    set(${name} "${value}" CACHE STRING "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistFilePath name value)
+    set(${name} "${value}" CACHE FILEPATH "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+######################
