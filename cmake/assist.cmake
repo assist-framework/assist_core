@@ -42,10 +42,11 @@ endforeach()
 
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
 
-macro(add_search_path)
-    list(APPEND ASSIST_WORK_DIRECTORY "${ARGV0}")
-endmacro(add_search_path)
+set(ASSIST_WORK_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR};" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
 
+macro(add_search_path)
+    set(ASSIST_WORK_DIRECTORY "${ARGV0};${ASSIST_WORK_DIRECTORY}" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
+endmacro(add_search_path)
 
 macro(make_plugin_autoload)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/autoload.in")
@@ -109,7 +110,10 @@ macro(get_plugin_path PLUGIN_PATH BUILD_PLUGIN_PATH)
     set(${ARGV1} ${ARGV0})
     set(${ARGV2} ${ARGV0})
 
-    FOREACH(DIR_TEST ${ASSIST_WORK_DIRECTORY})
+    set(ASSIST_WORK_DIRECTORY_CACHE ${ASSIST_WORK_DIRECTORY})
+    list(REMOVE_ITEM ${ASSIST_WORK_DIRECTORY_CACHE} "") # Remove empty imtem
+
+    foreach(DIR_TEST IN LISTS ASSIST_WORK_DIRECTORY_CACHE)
         if(EXISTS ${DIR_TEST}/${ARGV0})
             get_filename_component(FULL_PATH "${DIR_TEST}/${ARGV0}" ABSOLUTE)
             string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${FULL_PATH}) # replace space by ; so that it's a list
