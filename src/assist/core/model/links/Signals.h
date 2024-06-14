@@ -175,7 +175,8 @@ public:
 
     bool canConnect(const std::type_info & l) override
     {
-        if (typeid(T) == typeid(core::TaskEvent_Any) || l == typeid(T)) return true;
+        if (typeid(T) == typeid(core::TaskEvent_Any) || typeid(T) == typeid(core::TaskEvent_Modification)
+                || typeid(T) == typeid(core::TaskEvent_Connection) || typeid(T) == typeid(core::TaskEvent_Disconnection) || l == typeid(T)) return true;
         else return false;
     }
 
