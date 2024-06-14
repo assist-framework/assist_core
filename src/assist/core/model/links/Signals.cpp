@@ -90,6 +90,23 @@ void BaseSignalIn::connect(BaseConnectable * l) {
     if(!canConnect(l->getTypeInfo())) return;
     if (isConnected(l)) return;
 
+    // This allows to connect Modification, connection and disconnection to data but could be improved.
+    // canCOnnect is always true for this signals so the link will appear green in GUI but won't be created.
+    if (getTypeInfo() == typeid(core::TaskEvent_Modification)
+            || getTypeInfo() == typeid(core::TaskEvent_Connection) || getTypeInfo() == typeid(core::TaskEvent_Disconnection))
+    {
+        if (getTypeInfo() != l->getTypeInfo())
+        {
+
+            if(BaseDataNode * dc = dynamic_cast<BaseDataNode*>(l)) ;
+            else
+            {
+                std::cerr << "Modification, connection and disconnection signal can only be connected to same signal type or DataNode" << std::endl;
+                return;
+            }
+        }
+    }
+
     ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
     if (data) data->addListner(this);
 
