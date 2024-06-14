@@ -53,7 +53,6 @@ git submodule foreach --recursive git submodule update
 ```
 
 
-
 # Removing a submodule
 To remove a submodule, you need to delete the relevant entry from the .gitmodules and .git/config files, remove the submodule's directory, and commit the changes.
 ```bash
@@ -61,4 +60,11 @@ git submodule deinit -f -- PATH_TO_SUBMODULE
 rm -rf PATH_TO_SUBMODULE
 git rm -f PATH_TO_SUBMODULE
 git commit -m "Removed submodule: [name_of_submodule]"
+```
+
+# Set a submodule to a specific branch
+
+The git submodule set-branch command is used to set or update the branch of a submodule to track a specific branch. This is useful when you want a submodule to always track a particular branch of its repository, rather than a specific commit.
+```bash
+git submodule set-branch --branch BRANCH -- sofa/SofaSolvers
 ```
