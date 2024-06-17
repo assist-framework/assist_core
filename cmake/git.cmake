@@ -138,15 +138,7 @@ function(git_clone)
     endif()
 
 
-    if (GIT_FORCE_PULL)
-        if (NOT ${GIT_FORCE_PULL})
-            if(PARGS_ON_NEEDED)
-                IF(EXISTS ${PARGS_DIRECTORY}/${PARGS_PROJECT_NAME}/.git)
-                    return()
-                endif()
-            endif()
-        endif()
-    else()
+    if (NOT ${GIT_FORCE_PULL})
         if(PARGS_ON_NEEDED)
             IF(EXISTS ${PARGS_DIRECTORY}/${PARGS_PROJECT_NAME}/.git)
                 return()
@@ -197,6 +189,11 @@ function(git_clone)
                 RESULT_VARIABLE     git_result
                 OUTPUT_VARIABLE     git_output)
         if(git_result EQUAL "0")
+                execute_process(
+                COMMAND             ${GIT_EXECUTABLE} submodule init
+                WORKING_DIRECTORY   ${${SOURCE_DIR}})
+           
+            
                 execute_process(
                 COMMAND             ${GIT_EXECUTABLE} submodule update --remote
                 WORKING_DIRECTORY   ${${SOURCE_DIR}}
