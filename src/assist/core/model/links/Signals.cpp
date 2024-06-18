@@ -95,12 +95,8 @@ void BaseSignalIn::connect(BaseConnectable * l) {
     if (getTypeInfo() == typeid(core::TaskEvent_Modification)
             || getTypeInfo() == typeid(core::TaskEvent_Connection) || getTypeInfo() == typeid(core::TaskEvent_Disconnection))
     {
-        if (getTypeInfo() != l->getTypeInfo())
-        {
-
-            if(BaseDataNode * dc = dynamic_cast<BaseDataNode*>(l)) ;
-            else
-            {
+        if (getTypeInfo() != l->getTypeInfo()) {
+            if(! dynamic_cast<BaseDataNode*>(l)) {
                 std::cerr << "Modification, connection and disconnection signal can only be connected to same signal type or DataNode" << std::endl;
                 return;
             }

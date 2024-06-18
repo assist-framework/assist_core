@@ -284,6 +284,15 @@ public:
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
+    BaseConnectable()
+    : m_flag(0) {}
+
+    typedef enum {
+        EXPORT_IN = 1<<1,
+        EXPORT_OUT = 1<<2,
+        NO_SAVE = 1<<3,
+    } FlagConnectable;
+
     virtual bool canConnect(const std::type_info & ) { return false; }
 
     virtual void connect(BaseConnectable * ) {}
@@ -295,6 +304,15 @@ public:
     virtual const std::string & getName() const = 0;
 
     virtual const std::string & getHelp() const = 0;
+
+    inline void addFlag(FlagConnectable f) { m_flag |= f; }
+
+    inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
+
+    inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
+
+protected:
+    int m_flag;
 };
 
 class DeleteListener {

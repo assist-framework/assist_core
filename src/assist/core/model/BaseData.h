@@ -109,12 +109,6 @@ public:
     typedef std::shared_ptr<BaseParameter> SPtr;
     typedef std::weak_ptr<BaseParameter> WPtr;
 
-    typedef enum {
-        EXPORT_IN = 1<<1,
-        EXPORT_OUT = 1<<2,
-        NO_SAVE = 1<<3,
-    } FlagParam;
-
     class BaseInitParams {
     public:
         const std::string m_name;
@@ -130,8 +124,7 @@ public:
     BaseParameter(const BaseInitParams & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(NULL)
-    , m_flag(0) {
+    , m_owner(NULL){
         setOwner(init.m_owner);
     }
 
@@ -142,12 +135,6 @@ public:
     const std::string & getName() const { return m_name; }
 
     const std::string & getHelp() const override { return m_help; }
-
-    inline void addFlag(FlagParam f) { m_flag |= f; }
-
-    inline void delFlag(FlagParam f) { m_flag &= ~f; }
-
-    inline bool hasFlag(FlagParam f) { return m_flag & f; }
 
     inline ParametricContainer * getOwner() const { return m_owner; }
 
@@ -165,7 +152,7 @@ protected:
     const std::string m_help;
     std::string m_default_value;
     ParametricContainer * m_owner;
-    int m_flag;
+
 };
 
 class DataEvent_Validity {
