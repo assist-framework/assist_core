@@ -64,6 +64,12 @@ public:
         m_default_value = ss.str();
     }
 
+    bool canConnect(const std::type_info &) override { return false; }
+
+    void connect(BaseConnectable * ) override {}
+
+    void disconnect(BaseConnectable * ) override {}
+
     virtual ~Params() {
         notify_delete_to_listeners();
     }

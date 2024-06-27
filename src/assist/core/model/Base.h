@@ -293,11 +293,11 @@ public:
         NO_SAVE = 1<<3,
     } FlagConnectable;
 
-    virtual bool canConnect(const std::type_info & ) { return false; }
+    virtual bool canConnect(const std::type_info & ) = 0;
 
-    virtual void connect(BaseConnectable * ) {}
+    virtual void connect(BaseConnectable * ) = 0;
 
-    virtual void disconnect(BaseConnectable * ) {}
+    virtual void disconnect(BaseConnectable * ) = 0;
 
     virtual void save_connection(core::helper::TreeElement::SPtr ) {}
 

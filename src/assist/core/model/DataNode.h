@@ -31,6 +31,12 @@ public:
         DataEvent_Create(this) << this->m_value;
     }
 
+    bool canConnect(const std::type_info &) override { return false; }
+
+    void connect(BaseConnectable * ) override {}
+
+    void disconnect(BaseConnectable * ) override {}
+
     virtual ~DataNode() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
         //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here

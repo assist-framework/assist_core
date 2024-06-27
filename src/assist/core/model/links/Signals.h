@@ -50,6 +50,12 @@ public:
     , m_exported(init.m_exported)
     {}
 
+    bool canConnect(const std::type_info &) override { return false; }
+
+    void connect(BaseConnectable * ) override {}
+
+    void disconnect(BaseConnectable * ) override {}
+
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
