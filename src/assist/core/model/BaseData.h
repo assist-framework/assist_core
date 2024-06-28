@@ -139,7 +139,7 @@ public:
     inline ParametricContainer * getOwner() const { return m_owner; }
 
     virtual void save(core::helper::TreeElement::SPtr component) {
-        if (m_flag & NO_SAVE) return;
+        if (hasFlag(NO_SAVE)) return;
         if (getNumberOfModification() == 0) return;
         std::string value = getValueString();
         if (value == m_default_value) return;

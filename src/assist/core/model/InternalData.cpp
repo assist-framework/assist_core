@@ -19,6 +19,14 @@ const std::set<InternalDataContainer*> & InternalDataContainer::getRegisteredInt
     return s_registered_internal_data;
 }
 
+
+void InternalDataContainer::InternalData::loadFromXml(helper::TreeElement::SPtr ) {}
+
+void InternalDataContainer::InternalData::saveToXml(helper::TreeElement::SPtr currXmlElem) {
+    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getName());
+    currXmlElem->insertEndChild(internalDataXml);
+}
+
 void InternalDataContainer::InternalDataWithParams::loadFromXml(helper::TreeElement::SPtr loadedInternalData) {
     for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++) {
         this->setAttribute(it->first, it->second);
@@ -32,6 +40,30 @@ void InternalDataContainer::InternalDataWithParams::saveToXml(helper::TreeElemen
         internalDataXml->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
 
     currXmlElem->insertEndChild(internalDataXml);
+}
+
+void InternalDataContainer::loadFromXml(helper::TreeElement::SPtr elem) {
+    setXmlElements(elem);
+//    for (auto it=elem->childs().cbegin();it!=elem->childs().cend();it++) {
+//        std::cout << "SET XML" << (*it)->Value() << std::endl;
+//        setXmlElements((*it));
+//    }
+}
+
+void InternalDataContainer::saveToXml(helper::TreeElement::SPtr currXmlElem) {
+    for (auto itd=m_internalData.cbegin();itd!=m_internalData.cend();itd++) {
+        core::InternalDataContainer::InternalData::SPtr d = (*itd).second;
+
+        if (! d->hasFlag(core::InternalDataContainer::InternalData::NEED_SAVE)) continue;
+
+        d->saveToXml(currXmlElem);
+    }
+
+    //Save back all the unused XML elements
+    for (auto it=getXmlElements()->childs().cbegin();it!=getXmlElements()->childs().cend();it++) {
+        core::helper::TreeElement::SPtr e = *it;
+        currXmlElem->insertEndChild(e);
+    }
 }
 
 }

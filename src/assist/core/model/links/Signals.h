@@ -47,7 +47,6 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
-    , m_exported(init.m_exported)
     {}
 
     bool canConnect(const std::type_info &) override { return false; }
@@ -81,10 +80,6 @@ public:
 
     BaseSignalHandler * getOwner() { return m_owner; }
 
-    void setExported(bool b) { m_exported = b;}
-
-    bool isExported() { return m_exported; }
-
     const std::string & getHelp() const override { return m_help; }
 
 protected:
@@ -93,7 +88,6 @@ protected:
     BaseSignalHandler * m_owner;
     std::string m_name;
     std::string m_help;
-    bool m_exported;
 };
 
 class BaseSignalIn : public BaseLink, public DeleteListener
@@ -102,8 +96,7 @@ public:
 
     BaseSignalIn(const BaseLink::InitLink & init)
     : BaseLink(init)
-    , m_internalData(this)
-    , m_exported(true) {}
+    , m_internalData(this) {}
 
     typedef std::shared_ptr<BaseSignalIn> SPtr;
     typedef std::weak_ptr<BaseSignalIn> WPtr;
@@ -117,8 +110,6 @@ public:
 
         return false;
     }
-
-    bool isExported() { return m_exported; }
 
     void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
@@ -141,7 +132,6 @@ public:
 protected:
     std::vector<BaseConnectable*> m_connectedLinks;
     InternalDataContainer m_internalData;
-    bool m_exported;
 };
 
 /// Base class for links
@@ -176,8 +166,6 @@ public:
 
         return false;
     }
-
-    bool isExported() { return m_exported; }
 
     bool canConnect(const std::type_info & l) override
     {

@@ -288,9 +288,9 @@ public:
     : m_flag(0) {}
 
     typedef enum {
-        EXPORT_IN = 1<<1,
-        EXPORT_OUT = 1<<2,
-        NO_SAVE = 1<<3,
+//        EXPORT_IN = 1<<1,
+//        EXPORT_OUT = 1<<2,
+        NO_SAVE = 1<<1,
     } FlagConnectable;
 
     virtual bool canConnect(const std::type_info & ) = 0;

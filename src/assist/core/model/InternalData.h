@@ -16,20 +16,43 @@ public:
 
     class InternalData {
         friend class InternalDataContainer;
+
     public:
+        typedef std::shared_ptr<InternalData> SPtr;
+
+        typedef enum {
+    //        EXPORT_IN = 1<<1,
+    //        EXPORT_OUT = 1<<2,
+            NEED_SAVE = 1<<1,
+        } FlagConnectable;
+
         virtual ~InternalData(){}
 
         virtual const std::string & getName() const { return m_name; }
 
         void initName() { m_name = helper::NameDecoder::decodeClassName(typeid(*this)); }
 
+        virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
+
+        virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
+
+        inline void addFlag(FlagConnectable f) { m_flag |= f; }
+
+        inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
+
+        inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
+
     protected:
         mutable std::string m_name;
-        InternalData(){}
+        int m_flag;
+
+        InternalData()
+        : m_flag(0){}
     };
 
     class InternalDataWithParams : public InternalData, public ParametricObject {
     public:
+
         virtual ~InternalDataWithParams() {}
 
         virtual const std::string & getName() const override { return InternalDataContainer::InternalData::getName(); }
@@ -39,18 +62,39 @@ public:
         virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
 
     protected:
-        InternalDataWithParams() {}
+
+        InternalDataWithParams()
+        : InternalData() {
+            this->m_flag = NEED_SAVE;
+        }
     };
 
     InternalDataContainer(InternalDataOwner * o);
 
     virtual ~InternalDataContainer();
 
+    template<class KEY>
+    inline bool has() {
+        size_t hash = typeid(KEY).hash_code();
+        if (m_internalData.find(hash)!=m_internalData.cend()) return true;
+
+        //search in XML
+        if (m_loadedXMLElements==NULL) return false;
+        for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
+            if (m_loadedXMLElements->childs()[i]->Value() == helper::NameDecoder::decodeClassName(typeid(KEY))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
     template<class CLASS>
     inline std::shared_ptr<CLASS> get(size_t hash) {
         auto it = m_internalData.find(hash);
-        if (it==m_internalData.cend()) return NULL;
-        return std::dynamic_pointer_cast<CLASS>(it->second);
+        if (it!=m_internalData.cend()) return std::dynamic_pointer_cast<CLASS>(it->second);
+        return NULL;
     }
 
     template<class KEY,class CLASS = KEY>
@@ -164,10 +208,15 @@ public:
 
     InternalDataOwner * getOwner() { return m_owner; }
 
+    void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
+
+    void saveToXml(helper::TreeElement::SPtr currXmlElem);
+
+
 private:
     InternalDataOwner * m_owner;
     helper::TreeElement::SPtr m_loadedXMLElements;
-    std::map<size_t,std::shared_ptr<InternalData> > m_internalData;
+    std::map<size_t,InternalData::SPtr > m_internalData;
 
     template<class CLASS>
     inline void initFromXML(CLASS * ptr) {
