@@ -31,7 +31,9 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    virtual bool isConnected() const = 0;
+    void getConnected(std::vector<BaseConnectable *> & c) const {
+        c.push_back(getLinked());
+    }
 
     inline bool isValid() const {
         if(isConnected())
@@ -672,6 +674,10 @@ public:
         }
     }
 
+    bool isConnected() const override {
+        return m_connectedLinks.size();
+    }
+
     bool isConnected(BaseDataContainer * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
@@ -681,6 +687,12 @@ public:
     }
 
     const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
+
+    void getConnected(std::vector<BaseConnectable *> & c) const override {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            c.push_back(m_connectedLinks[i]);
+        }
+    }
 
     void doConnect(BaseDataContainer * l) override {
         if (l==NULL) return;

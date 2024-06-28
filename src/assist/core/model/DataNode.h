@@ -37,6 +37,10 @@ public:
 
     void disconnect(BaseConnectable * ) override {}
 
+    void getConnected(std::vector<BaseConnectable *> & ) const override {}
+
+    bool isConnected() const override { return false; }
+
     virtual ~DataNode() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
         //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here

@@ -55,6 +55,10 @@ public:
 
     void disconnect(BaseConnectable * ) override {}
 
+    void getConnected(std::vector<BaseConnectable *> & ) const override {}
+
+    bool isConnected() const override { return false; }
+
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
@@ -114,6 +118,13 @@ public:
     void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
     void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
+
+    void getConnected(std::vector<BaseConnectable *> & c) const override {
+        for (unsigned i=0;i<m_connectedLinks.size();i++)
+            c.push_back(m_connectedLinks[i]);
+    }
+
+    bool isConnected() const override { return false; }
 
     void connect(BaseConnectable * l) override;
 

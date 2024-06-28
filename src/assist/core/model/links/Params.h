@@ -70,6 +70,10 @@ public:
 
     void disconnect(BaseConnectable * ) override {}
 
+    void getConnected(std::vector<BaseConnectable *> & ) const override {}
+
+    bool isConnected() const override { return false; }
+
     virtual ~Params() {
         notify_delete_to_listeners();
     }

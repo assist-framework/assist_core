@@ -299,6 +299,10 @@ public:
 
     virtual void disconnect(BaseConnectable * ) = 0;
 
+    virtual void getConnected(std::vector<BaseConnectable *> & c) const = 0;
+
+    virtual bool isConnected() const = 0;
+
     virtual void save_connection(core::helper::TreeElement::SPtr ) {}
 
     virtual const std::string & getName() const = 0;

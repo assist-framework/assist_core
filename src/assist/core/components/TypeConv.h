@@ -39,6 +39,10 @@ public:
 
         bool isConnected() const override { return m_conv_owner->in_isConnected(); }
 
+        void getConnected(std::vector<BaseConnectable *> & c) const override {
+            c.push_back(m_conv_owner->in_getLinked());
+        }
+
         bool canConnect(const std::type_info & t) override { return m_conv_owner->in_canConnect(t); }
 
         const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
@@ -64,6 +68,10 @@ public:
                 m_owner->unregisterOutputLink(this);
 
             doDisconnect(NULL);
+        }
+
+        void getConnected(std::vector<BaseConnectable *> & c) const override {
+            c.push_back(m_conv_owner->out_getLinked());
         }
 
         BaseDataContainer * getLinked() const override { return m_conv_owner->out_getLinked(); }
