@@ -61,9 +61,9 @@ public:
 
     void delOutput(BaseConnectable * ) override {}
 
-    void getInput(std::vector<BaseConnectable *> & ) const override {}
+    void getInputs(std::vector<BaseConnectable *> & ) const override {}
 
-    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
     bool hasInput() const override { return false; }
 
@@ -129,12 +129,12 @@ public:
 
     void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
-    void getInput(std::vector<BaseConnectable *> & c) const override {
+    void getInputs(std::vector<BaseConnectable *> & c) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++)
             c.push_back(m_connectedLinks[i]);
     }
 
-    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
     bool hasInput() const override { return m_connectedLinks.size(); }
 

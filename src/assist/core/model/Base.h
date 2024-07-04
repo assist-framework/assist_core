@@ -88,9 +88,9 @@ public:
 
     virtual void unregisterListInput(BaseDataListInput* l) = 0;
 
-    virtual void notify_connection(BaseConnectable *) = 0;
+    virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
-    virtual void notify_disconnection(BaseConnectable *) = 0;
+    virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
 protected:
     void setLinkOwner(BaseLink * l);
@@ -305,9 +305,9 @@ public:
 
     virtual void delOutput(BaseConnectable * ) = 0;
 
-    virtual void getInput(std::vector<BaseConnectable *> & c) const = 0;
+    virtual void getInputs(std::vector<BaseConnectable *> & c) const = 0;
 
-    virtual void getOutput(std::vector<BaseConnectable *> & c) const = 0;
+    virtual void getOutputs(std::vector<BaseConnectable *> & c) const = 0;
 
     virtual bool hasInput() const = 0;
 

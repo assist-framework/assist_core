@@ -203,12 +203,12 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
-    void notify_connection(BaseConnectable * l) override {
-        signal_connection.notify_event(l);
+    void notify_connection(BaseConnectable * src,BaseConnectable * dst) override {
+        signal_connection.notify_event(src,dst);
     }
 
-    void notify_disconnection(BaseConnectable * l) override {
-        signal_disconnection.notify_event(l);
+    void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) override {
+        signal_disconnection.notify_event(src,dst);
     }
 
     inline void clearLinkFromTasks(BaseLink * l) {

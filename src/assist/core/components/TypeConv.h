@@ -48,15 +48,26 @@ public:
 
         long getNumberOfModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const { return NULL; }
+        BaseDataContainer * getLinked() const { return m_conv_owner->m_link_in; }
 
-        void getInput(std::vector<BaseConnectable *> & c) const override {
+        bool isConnected() const { return getLinked()!=NULL; }
+
+        void getInputs(std::vector<BaseConnectable *> & c) const override {
             c.push_back(m_conv_owner->in_getLinked());
         }
 
-        void getOutput(std::vector<BaseConnectable *> & c) const override {
+        void getOutputs(std::vector<BaseConnectable *> & c) const override {
             c.push_back(m_conv_owner->out_getLinked());
         }
+
+        void getDataInputs(std::vector<core::BaseDataContainer *> & c) const override {
+            c.push_back(m_conv_owner->in_getLinked());
+        }
+
+        void getDataOutputs(std::vector<core::BaseDataContainer *> & c) const override {
+            c.push_back(m_conv_owner->out_getLinked());
+        }
+
 
         bool canAddInput(BaseConnectable * t) override { return m_conv_owner->in_canConnect(t); }
 
@@ -83,45 +94,6 @@ public:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
     };
-
-//    class TypeConvLinkOut : public BaseDataLinkOut {
-//    public:
-//        TypeConvLinkOut(const BaseLink::InitLink & init,TypeConv * o)
-//        : BaseDataLinkOut(init)
-//        , m_internalData(this)
-//        , m_conv_owner(o) {
-//            init.m_owner->registerOutputLink(this);
-//        }
-
-//        virtual ~TypeConvLinkOut() {
-//            if (m_owner)
-//                m_owner->unregisterOutputLink(this);
-
-//            doDisconnect(NULL);
-//        }
-
-//        void getConnected(std::vector<BaseConnectable *> & c) const override {
-//            c.push_back(m_conv_owner->out_getLinked());
-//        }
-
-//        BaseDataContainer * getLinked() const override { return m_conv_owner->out_getLinked(); }
-
-//        void doConnect(BaseDataContainer * l) override { m_conv_owner->out_connect(l); }
-
-//        void doDisconnect(BaseDataContainer * l) override { m_conv_owner->out_disconnect(l); }
-
-//        bool isConnected() const override { return m_conv_owner->out_isConnected(); }
-
-//        bool canConnect(const std::type_info & t) override { return m_conv_owner->out_canConnect(t); }
-
-//        const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
-
-//        InternalDataContainer & internalData() override { return m_internalData; }
-
-//    private:
-//        InternalDataContainer m_internalData;
-//        TypeConv * m_conv_owner;
-//    };
 
     TypeConvLink d_conv;
 
@@ -173,14 +145,13 @@ public:
     //////////////////// IN  /////////////////////
     //////////////////////////////////////////////
     BaseDataContainer * in_getLinked() const {
-        if (BaseDataLink * l = dynamic_cast<BaseDataLink*>(m_link_in)) return l->getLinked();
         return m_link_in;
     }
 
-    void in_disconnect(BaseDataContainer *) {
+    void in_disconnect(BaseDataContainer * ) {
         if (m_link_in) {
             m_link_in->delListner(&d_conv);
-            notify_disconnection(&d_conv);
+            notify_disconnection(&d_conv,m_link_in);
             m_link_in = NULL;
         }
     }
@@ -205,7 +176,7 @@ public:
 
         if (m_link_in) {
             m_link_in->addListner(&d_conv);
-            notify_connection(&d_conv);
+            notify_connection(&d_conv,m_link_in);
         }
     }
 
@@ -216,10 +187,10 @@ public:
         return m_link_out;
     }
 
-    void out_disconnect(BaseDataContainer *) {
+    void out_disconnect(BaseDataContainer * ) {
         if (m_link_out) {
             m_link_out->delListner(&d_conv);
-            notify_disconnection(&d_conv);
+            notify_disconnection(&d_conv,m_link_out);
             m_link_out = NULL;
         }
     }
@@ -244,7 +215,7 @@ public:
 
         if (m_link_out) {
             m_link_out->addListner(&d_conv);
-            notify_connection(&d_conv);
+            notify_connection(&d_conv,m_link_out);
         }
     }
 

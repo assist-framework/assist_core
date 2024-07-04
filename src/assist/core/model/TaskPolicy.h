@@ -30,7 +30,7 @@ public:
             if (! link) continue;
             m_links.insert(link); //list of links to track
 
-            if (! link->isConnected()) //check is the link is already connected
+            if (! link->hasInput() && ! link->hasOutput()) //check is the link is already connected
                 m_to_connect.insert(link); //if not we wait for connection
         }
     }
@@ -44,7 +44,7 @@ public:
         if (it != m_links.cend()) return; // the link is already there
 
         m_links.insert(link);
-        if (!link->isConnected()) {
+        if (! link->hasInput() && ! link->hasOutput()) {//check is the link is already connected
             m_to_connect.insert(link);
             getTask()->updateValidity();
         }
@@ -52,20 +52,21 @@ public:
     }
 
     bool connection(TaskEvent_Connection * ev) {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
         if (it==m_links.cend()) return false;
 
-        if (!(*it)->isConnected()) return false;
+        if (! (*it)->hasInput() && ! (*it)->hasOutput()) return false;
+
         m_to_connect.erase(*it);
 
         return true;
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getLink());
+        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
@@ -128,38 +129,33 @@ public:
     static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
     bool connection(TaskEvent_Connection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getLink()));
+        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getSrc()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
-        BaseDataContainer* data = (*it)->getLinked();
-        if (data == NULL) {
+        if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
+            data->signal_validation.listen_start(this,
+                                                 std::bind(&TaskRequirement_DataValid::data_validation,this,std::placeholders::_1));
+
+            data->signal_invalidation.listen_start(this,
+                                                   std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
+        } else {
             getTask()->invalidate();
-            return true;
         }
-
-        data->signal_validation.listen_start(this,
-                                             std::bind(&TaskRequirement_DataValid::data_validation,this,std::placeholders::_1));
-
-        data->signal_invalidation.listen_start(this,
-                                               std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
 
         return true;
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getLink()));
+        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getSrc()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
-        BaseDataContainer* data = (*it)->getLinked();
-        if (data == NULL) {
+        if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
+            data->signal_validation.listen_stop(this);
+            data->signal_invalidation.listen_stop(this);
             getTask()->invalidate();
-            return true;
+        } else {
+            getTask()->invalidate();
         }
-
-        data->signal_validation.listen_stop(this);
-        data->signal_invalidation.listen_stop(this);
-
-        getTask()->invalidate();
 
         return true;
     }
@@ -191,9 +187,19 @@ public:
 
     bool canExecute() override {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            BaseDataLink * link = *it;
-            if (!link->isConnected()) return false;
-            if (!link->getLinked()->isValid()) return false;
+            std::vector<BaseDataContainer*> c;
+            (*it)->getDataInputs(c);
+            (*it)->getDataOutputs(c);
+
+            if (c.size() == 0) return false;//no connected
+            for (unsigned i=0;i<c.size();i++) {
+                if (!c[i]->isValid()) return false;
+//                if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
+//                    if (!data->isValid()) return false;
+//                } else {
+//                    return false;
+//                }
+            }
         }
         return true;
     }
@@ -204,12 +210,18 @@ public:
 
         uninstall();
 
-        BaseDataContainer* data = (*it)->getLinked();
-        if (data == NULL) return;
+        std::vector<BaseDataContainer*> c;
+        (*it)->getDataInputs(c);
+        (*it)->getDataOutputs(c);
 
-        if ((*it)->getLinked()) {
-            data->signal_validation.listen_stop(this);
-            data->signal_invalidation.listen_stop(this);
+        for (unsigned i=0;i<c.size();i++) {            
+            c[i]->signal_validation.listen_stop(this);
+            c[i]->signal_invalidation.listen_stop(this);
+
+//            if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
+//                data->signal_validation.listen_stop(this);
+//                data->signal_invalidation.listen_stop(this);
+//            }
         }
 
         m_links.erase(it);
@@ -345,7 +357,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getLink());
+        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
@@ -358,7 +370,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getLink());
+        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);

@@ -43,9 +43,9 @@ public:
 
     void delOutput(BaseConnectable * ) override {}
 
-    void getInput(std::vector<BaseConnectable *> & ) const override {}
+    void getInputs(std::vector<BaseConnectable *> & ) const override {}
 
-    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
     bool hasInput() const override { return false; }
 

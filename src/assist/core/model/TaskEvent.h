@@ -44,26 +44,34 @@ class TaskEvent_Connection : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Connection> SPtr;
 
-    TaskEvent_Connection(BaseConnectable * l)
-    : m_link(l) {}
+    TaskEvent_Connection(BaseConnectable * src,BaseConnectable * dst)
+    : m_src(src)
+    , m_dst(dst){}
 
-    BaseConnectable * getLink() { return m_link; }
+    BaseConnectable * getSrc() { return m_src; }
+
+    BaseConnectable * getDst() { return m_dst; }
 
 private:
-    BaseConnectable * m_link;
+    BaseConnectable * m_src;
+    BaseConnectable * m_dst;
 };
 
 class TaskEvent_Disconnection : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Disconnection> SPtr;
 
-    TaskEvent_Disconnection(BaseConnectable * l)
-    : m_link(l) {}
+    TaskEvent_Disconnection(BaseConnectable * src,BaseConnectable * dst)
+    : m_src(src)
+    , m_dst(dst){}
 
-    BaseConnectable * getLink() { return m_link; }
+    BaseConnectable * getSrc() { return m_src; }
+
+    BaseConnectable * getDst() { return m_dst; }
 
 private:
-    BaseConnectable * m_link;
+    BaseConnectable * m_src;
+    BaseConnectable * m_dst;
 };
 
 class TaskEvent_Modification : public TaskEvent {

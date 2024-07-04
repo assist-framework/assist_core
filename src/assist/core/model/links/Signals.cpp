@@ -109,7 +109,7 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
 
     m_connectedLinks.push_back(l);
 
-    if (m_owner) m_owner->notify_connection(this);
+    if (m_owner) m_owner->notify_connection(this,l);
 }
 
 void BaseSignalIn::delInput(BaseConnectable * l) {
@@ -120,7 +120,7 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
             ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
             if (data) data->delListner(this);
 
-            if (m_owner) m_owner->notify_disconnection(this);
+            if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
 
             return;

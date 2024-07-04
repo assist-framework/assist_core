@@ -5,7 +5,7 @@
 namespace assist::core {
 
 void BaseDataLinkIn::save_connection(core::helper::TreeElement::SPtr root) {
-    if(isConnected()) {
+    if(hasInput()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
         root->insertEndChild(connection);
@@ -35,7 +35,7 @@ void BaseDataLinkIn::save_connection(core::helper::TreeElement::SPtr root) {
 }
 
 void BaseDataLinkOut::save_connection(core::helper::TreeElement::SPtr root) {
-    if(isConnected()) {
+    if(hasOutput()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
     //                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
@@ -62,7 +62,7 @@ void BaseDataLinkOut::save_connection(core::helper::TreeElement::SPtr root) {
 }
 
 void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
-    if(isConnected()) {
+    if(hasInput()) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
 
 //                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
@@ -92,8 +92,8 @@ void BaseDataLinkInOut::save_connection(core::helper::TreeElement::SPtr root) {
                 connection->setAttribute("dst_type","out");
             }
         }
-
     }
+    //Output is not save. It's the responsability on the connected input
 }
 
 void BaseDataListInput::save_connection(core::helper::TreeElement::SPtr root) {

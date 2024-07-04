@@ -14,13 +14,19 @@ void BaseConnectableLink::addOutput(BaseConnectable * l) {
 }
 
 void BaseConnectableLink::delInput(BaseConnectable * l) {
-    BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
-    if (d) delDataInput(d);
+    if (l==NULL) delDataInput(NULL);
+    else {
+        BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
+        if (d) delDataInput(d);
+    }
 }
 
 void BaseConnectableLink::delOutput(BaseConnectable * l) {
-    BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
-    if (d) delDataOutput(d);
+    if (l==NULL) delDataOutput(NULL);
+    else {
+        BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
+        if (d) delDataOutput(d);
+    }
 }
 
 }
