@@ -61,14 +61,22 @@ protected:
 class BaseConnectableLink : public virtual BaseConnectable {
 public:
 
-    void connect(BaseConnectable * l) override;
+    void addInput(BaseConnectable * ) override;
 
-    void disconnect(BaseConnectable * l) override;
+    void addOutput(BaseConnectable * ) override;
+
+    void delInput(BaseConnectable * ) override;
+
+    void delOutput(BaseConnectable * ) override;
 
 protected:
-    virtual void doConnect(BaseDataContainer * l) = 0;
+    virtual void addDataInput(BaseDataContainer * l) = 0;
 
-    virtual void doDisconnect(BaseDataContainer * l = NULL) = 0;
+    virtual void addDataOutput(BaseDataContainer * l) = 0;
+
+    virtual void delDataInput(BaseDataContainer * l = NULL) = 0;
+
+    virtual void delDataOutput(BaseDataContainer * l = NULL) = 0;
 
 };
 

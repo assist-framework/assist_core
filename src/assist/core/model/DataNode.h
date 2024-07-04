@@ -31,15 +31,25 @@ public:
         DataEvent_Create(this) << this->m_value;
     }
 
-    bool canConnect(const std::type_info &) override { return false; }
+    bool canAddInput(BaseConnectable * ) override { return false; }
 
-    void connect(BaseConnectable * ) override {}
+    bool canAddOutput(BaseConnectable * ) override { return false; }
 
-    void disconnect(BaseConnectable * ) override {}
+    void addInput(BaseConnectable * ) override {}
 
-    void getConnected(std::vector<BaseConnectable *> & ) const override {}
+    void addOutput(BaseConnectable * ) override {}
 
-    bool isConnected() const override { return false; }
+    void delInput(BaseConnectable * ) override {}
+
+    void delOutput(BaseConnectable * ) override {}
+
+    void getInput(std::vector<BaseConnectable *> & ) const override {}
+
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+
+    bool hasInput() const override { return false; }
+
+    bool hasOutput() const override { return false; }
 
     virtual ~DataNode() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks

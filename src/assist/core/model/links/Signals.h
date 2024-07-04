@@ -49,15 +49,25 @@ public:
     , m_help(init.m_help)
     {}
 
-    bool canConnect(const std::type_info &) override { return false; }
+    bool canAddInput(BaseConnectable *) override { return false; }
 
-    void connect(BaseConnectable * ) override {}
+    bool canAddOutput(BaseConnectable *) override { return false; }
 
-    void disconnect(BaseConnectable * ) override {}
+    void addInput(BaseConnectable * ) override {}
 
-    void getConnected(std::vector<BaseConnectable *> & ) const override {}
+    void addOutput(BaseConnectable * ) override {}
 
-    bool isConnected() const override { return false; }
+    void delInput(BaseConnectable * ) override {}
+
+    void delOutput(BaseConnectable * ) override {}
+
+    void getInput(std::vector<BaseConnectable *> & ) const override {}
+
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+
+    bool hasInput() const override { return false; }
+
+    bool hasOutput() const override { return false; }
 
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
@@ -107,7 +117,7 @@ public:
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
-    bool isConnected(BaseConnectable * l) {
+    bool hasInput(BaseConnectable * l) {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }
@@ -119,16 +129,24 @@ public:
 
     void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
 
-    void getConnected(std::vector<BaseConnectable *> & c) const override {
+    void getInput(std::vector<BaseConnectable *> & c) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++)
             c.push_back(m_connectedLinks[i]);
     }
 
-    bool isConnected() const override { return false; }
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
 
-    void connect(BaseConnectable * l) override;
+    bool hasInput() const override { return m_connectedLinks.size(); }
 
-    void disconnect(BaseConnectable * l) override;
+    bool hasOutput() const override { return false; }
+
+    void addInput(BaseConnectable * l) override;
+
+    void addOutput(BaseConnectable * ) override {}
+
+    void delInput(BaseConnectable * l) override;
+
+    void delOutput(BaseConnectable * ) override {}
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
@@ -164,7 +182,7 @@ public:
 
         std::vector<BaseConnectable*> connected = m_connectedLinks;
         for (auto it=connected.begin();it!=connected.end();it++) {
-            disconnect(*it);
+            delInput(*it);
         }
     }
 
@@ -178,10 +196,14 @@ public:
         return false;
     }
 
-    bool canConnect(const std::type_info & l) override
-    {
-        if (typeid(T) == typeid(core::TaskEvent_Any) || typeid(T) == typeid(core::TaskEvent_Modification)
-                || typeid(T) == typeid(core::TaskEvent_Connection) || typeid(T) == typeid(core::TaskEvent_Disconnection) || l == typeid(T)) return true;
+    bool canAddOutput(BaseConnectable * ) override { return false; }
+
+    bool canAddInput(BaseConnectable * l) override {
+        if (typeid(T) == typeid(core::TaskEvent_Any) ||
+            typeid(T) == typeid(core::TaskEvent_Modification) ||
+            typeid(T) == typeid(core::TaskEvent_Connection) ||
+            typeid(T) == typeid(core::TaskEvent_Disconnection) ||
+            l->getTypeInfo() == typeid(T)) return true;
         else return false;
     }
 

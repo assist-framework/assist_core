@@ -20,12 +20,16 @@ bool ConnectionLoading::load() {
     BaseConnectable * dst = dst_node->getConnectable(m_dst_pin,m_dst_type);
     if (dst==NULL) return false;
 
-    if (! src->canConnect(dst->getTypeInfo())) return false;
-
-    src->connect(dst);
-    m_loaded = true;
-
-    return true;
+    if (src->canAddInput(dst)) {
+        src->addInput(dst);
+        m_loaded = true;
+        return true;
+    } else if (src->canAddOutput(dst)) {
+        src->addOutput(dst);
+        m_loaded = true;
+        return true;
+    }
+    return false;
 }
 
 //size_t BaseNode::getId() const {

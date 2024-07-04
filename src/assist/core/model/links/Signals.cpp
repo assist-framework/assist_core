@@ -70,7 +70,7 @@ void BaseSignalOut::del_task_on_event(const std::type_info & event_type, Base * 
 }
 
 void BaseSignalIn::notify_deleted(BaseConnectable * l) {
-    disconnect(l);
+    delInput(l);
 }
 
 void BaseSignalIn::add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
@@ -85,15 +85,16 @@ void BaseSignalIn::del_task_on_event(const std::type_info &info, Base * i, Local
     }
 }
 
-void BaseSignalIn::connect(BaseConnectable * l) {
+void BaseSignalIn::addInput(BaseConnectable * l) {
     if (l==NULL) return;
-    if(!canConnect(l->getTypeInfo())) return;
-    if (isConnected(l)) return;
+    if(!canAddInput(l)) return;
+    if (hasInput(l)) return;
 
     // This allows to connect Modification, connection and disconnection to data but could be improved.
     // canCOnnect is always true for this signals so the link will appear green in GUI but won't be created.
-    if (getTypeInfo() == typeid(core::TaskEvent_Modification)
-            || getTypeInfo() == typeid(core::TaskEvent_Connection) || getTypeInfo() == typeid(core::TaskEvent_Disconnection))
+    if (getTypeInfo() == typeid(core::TaskEvent_Modification) ||
+        getTypeInfo() == typeid(core::TaskEvent_Connection) ||
+        getTypeInfo() == typeid(core::TaskEvent_Disconnection))
     {
         if (getTypeInfo() != l->getTypeInfo()) {
             if(! dynamic_cast<BaseDataNode*>(l)) {
@@ -111,7 +112,7 @@ void BaseSignalIn::connect(BaseConnectable * l) {
     if (m_owner) m_owner->notify_connection(this);
 }
 
-void BaseSignalIn::disconnect(BaseConnectable * l) {
+void BaseSignalIn::delInput(BaseConnectable * l) {
     if(!l) return;
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {

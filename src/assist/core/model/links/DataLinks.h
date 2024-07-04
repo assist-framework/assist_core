@@ -29,22 +29,29 @@ public:
     BaseDataLink(const BaseLink::InitLink & init)
     : BaseLink(init) {}
 
+//    virtual BaseDataContainer * getLinked() const = 0;
+
+//    void getConnected(std::vector<BaseConnectable *> & c) const {
+//        c.push_back(getLinked());
+//    }
+
+//    inline bool isValid() const {
+//        if(isConnected())
+//            return getLinked()->isValid();
+//        else
+//            return false;
+//    }
+
+//    void notify_deleted(BaseConnectable * l) override {
+//        disconnect(l);
+//    }
+
     virtual BaseDataContainer * getLinked() const = 0;
 
-    void getConnected(std::vector<BaseConnectable *> & c) const {
-        c.push_back(getLinked());
-    }
+    virtual bool isValid() const = 0;
 
-    inline bool isValid() const {
-        if(isConnected())
-            return getLinked()->isValid();
-        else
-            return false;
-    }
+    virtual bool isConnected() const = 0;
 
-    void notify_deleted(BaseConnectable * l) override {
-        disconnect(l);
-    }
 };
 
 class BaseDataLinkIn : public BaseDataLink {
@@ -69,6 +76,14 @@ public:
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
 
+    bool isValid() const override {
+        return hasInput() && getLinked()->isValid();
+    }
+
+    bool isConnected() const override { return hasInput(); }
+
+    void notify_deleted(BaseConnectable * l) override { delInput(l); }
+
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -92,6 +107,12 @@ public:
     virtual const char * getType() { return "out"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    bool isValid() const override { return hasOutput() && getLinked()->isValid(); }
+
+    bool isConnected() const override { return hasOutput(); }
+
+    void notify_deleted(BaseConnectable * l) override { delOutput(l); }
 
 };
 
@@ -119,19 +140,7 @@ public:
     , m_link_valid(false)
     {}
 
-//    void add_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-////        if (getLinked()) getLinked()->
-//                add_task_on_event(info,i,t);
-//    }
-
-//    void del_task_on_event(const std::type_info * info, Base * i,LocalTask* t) override {
-////        if (getLinked()) getLinked()->
-//                del_task_on_event(info,i,t);
-//    }
-
-
-
-    inline bool isLocalValid() { return isConnected() && m_link_valid; }
+    inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
     virtual ~BaseDataLinkInOut() {}
 
@@ -139,9 +148,16 @@ public:
 
     virtual bool isValid() const = 0;
 
+    bool isConnected() const override { return hasInput(); }
+
     virtual const char * getType() { return "inout"; }
 
     virtual void save_connection(core::helper::TreeElement::SPtr root);
+
+    void notify_deleted(BaseConnectable * l) override {
+        delInput(l);
+        delOutput(l);
+    }
 
 protected:
     TaskInputsLinkOut m_task_input;
@@ -174,7 +190,7 @@ public:
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    void notify_deleted(BaseConnectable * l) override { disconnect(l); }
+    void notify_deleted(BaseConnectable * l) override { delInput(l); }
 
     virtual const char * getType() { return "list"; }
 
@@ -203,7 +219,7 @@ public:
         if (m_owner)
             m_owner->unregisterInputLink(this);
 
-        doDisconnect(m_link);
+        delInput(m_link);
     }
 
     long getNumberOfModification() const {
@@ -215,14 +231,22 @@ public:
         return m_link;
     }
 
-    bool canConnect(const std::type_info & l) override {
-        return m_caster->canCast(l);
+    void getInput(std::vector<BaseConnectable *> & c) const override {
+        if (m_link) c.push_back(m_link);
     }
 
-    void doConnect(BaseDataContainer * l) override {
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+
+    bool canAddInput(BaseConnectable * l) override {
+        return m_caster->canCast(l->getTypeInfo());
+    }
+
+    bool canAddOutput(BaseConnectable * ) override { return false; }
+
+    void addDataInput(BaseDataContainer * l) override {
         if (l==NULL) return;
-        if (!canConnect(l->getTypeInfo())) return;
-        doDisconnect(m_link);
+        if (!canAddInput(l)) return;
+        delInput(m_link);
 
         m_link = l;
 
@@ -236,7 +260,9 @@ public:
         }
     }
 
-    void doDisconnect(BaseDataContainer * = NULL) override {
+    void addDataOutput(BaseDataContainer * ) override {}
+
+    void delDataInput(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -247,9 +273,13 @@ public:
         }
     }
 
-    inline bool isConnected() const override {
+    void delDataOutput(BaseDataContainer * = NULL) override {}
+
+    inline bool hasInput() const override {
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
+
+    inline bool hasOutput() const override { return false; }
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
@@ -305,18 +335,27 @@ public:
         if (m_owner)
             m_owner->unregisterOutputLink(this);
 
-        doDisconnect(m_link);
+        delOutput(m_link);
     }
 
+    void getInput(std::vector<BaseConnectable *> & ) const override {}
 
-    bool canConnect(const std::type_info & l) override {
-        return m_caster->canCast(l);
+    void getOutput(std::vector<BaseConnectable *> & c) const override {
+        if (m_link) c.push_back(m_link);
     }
 
-    void doConnect(BaseDataContainer * l) override {
+    bool canAddInput(BaseConnectable * ) override { return false; }
+
+    bool canAddOutput(BaseConnectable * l) override {
+        return m_caster->canCast(l->getTypeInfo());
+    }
+
+    void addDataInput(BaseDataContainer * ) override {}
+
+    void addDataOutput(BaseDataContainer * l) override {
         if (l==NULL) return;
-        if (!canConnect(l->getTypeInfo())) return;
-        doDisconnect(m_link);
+        if (!canAddOutput(l)) return;
+        delOutput(m_link);
 
         m_link = l;
 
@@ -330,7 +369,9 @@ public:
         }
     }
 
-    void doDisconnect(BaseDataContainer * = NULL) override {
+    void delDataInput(BaseDataContainer * = NULL) override {}
+
+    void delDataOutput(BaseDataContainer * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -341,7 +382,9 @@ public:
         }
     }
 
-    bool isConnected() const override {
+    bool hasInput() const override { return false; }
+
+    bool hasOutput() const override {
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
@@ -441,7 +484,7 @@ public:
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
 
-        doDisconnect(m_link);
+        delDataInput(m_link);
     }
 
     const std::string & getName() const override {
@@ -457,14 +500,22 @@ public:
         return m_link;
     }
 
-    bool canConnect(const std::type_info & l) override {
-        return m_caster->canCast(l);
+    void getInput(std::vector<BaseConnectable *> & c) const override {
+        if (m_link) c.push_back(m_link);
     }
 
-    void doConnect(BaseDataContainer * l) override {
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+
+    bool canAddInput(BaseConnectable * l) override { return m_caster->canCast(l->getTypeInfo()); }
+
+    bool canAddOutput(BaseConnectable * ) override { return false; }
+
+    void addDataOutput(BaseDataContainer * ) override {}
+
+    void addDataInput(BaseDataContainer * l) override {
         if (l==NULL) return;
-        if (!canConnect(l->getTypeInfo())) return;
-        doDisconnect(m_link);
+        if (!canAddInput(l)) return;
+        delDataInput(m_link);
 
         m_link = l;
 
@@ -503,7 +554,7 @@ public:
         }
     }
 
-    void doDisconnect(BaseDataContainer * = NULL) override {
+    void delDataInput(BaseDataContainer * = NULL) override {
         if (m_link) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             this->m_modifications = m_link->getNumberOfModification();
@@ -524,7 +575,11 @@ public:
         }
     }
 
-    bool isConnected() const override {
+    void delDataOutput(BaseDataContainer * = NULL) override {}
+
+    bool hasOutput() const override { return false; }
+
+    bool hasInput() const override {
         return (!m_disconnectionState) && (getLinked() != NULL);
     }
 
@@ -670,13 +725,15 @@ public:
 
         std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
-            doDisconnect(*it);
+            delDataInput(*it);
         }
     }
 
-    bool isConnected() const override {
+    bool hasInput() const override {
         return m_connectedLinks.size();
     }
+
+    bool hasOutput() const override { return false; }
 
     bool isConnected(BaseDataContainer * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -688,15 +745,17 @@ public:
 
     const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
 
-    void getConnected(std::vector<BaseConnectable *> & c) const override {
+    void getInput(std::vector<BaseConnectable *> & c) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             c.push_back(m_connectedLinks[i]);
         }
     }
 
-    void doConnect(BaseDataContainer * l) override {
+    void getOutput(std::vector<BaseConnectable *> & ) const override {}
+
+    void addDataInput(BaseDataContainer * l) override {
         if (l==NULL) return;
-        if(!canConnect(l->getTypeInfo())) return;
+        if(!canAddInput(l)) return;
         if (isConnected(l)) return;
 
 
@@ -711,7 +770,9 @@ public:
         if (m_owner) m_owner->notify_connection(this);
     }
 
-    void doDisconnect(BaseDataContainer * l) override {
+    void addDataOutput(BaseDataContainer * ) override {}
+
+    void delDataInput(BaseDataContainer * l) override {
         if(!l) return;
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -727,8 +788,14 @@ public:
         }
     }
 
-    bool canConnect(const std::type_info & l) override {
-        return m_caster->canCast(l);
+    void delDataOutput(BaseDataContainer * l) override {}
+
+    bool canAddInput(BaseConnectable * l) override {
+        return m_caster->canCast(l->getTypeInfo());
+    }
+
+    bool canAddOutput(BaseConnectable * ) override {
+        return false;
     }
 
     inline InternalDataContainer & internalData() { return m_internalData; }

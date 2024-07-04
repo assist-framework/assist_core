@@ -3,14 +3,24 @@
 
 namespace assist::core {
 
-void BaseConnectableLink::connect(BaseConnectable * l) {
+void BaseConnectableLink::addInput(BaseConnectable * l) {
     BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
-    if (d) doConnect(d);
+    if (d) addDataInput(d);
 }
 
-void BaseConnectableLink::disconnect(BaseConnectable * l) {
+void BaseConnectableLink::addOutput(BaseConnectable * l) {
     BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
-    if (d) doDisconnect(d);
+    if (d) addDataOutput(d);
+}
+
+void BaseConnectableLink::delInput(BaseConnectable * l) {
+    BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
+    if (d) delDataInput(d);
+}
+
+void BaseConnectableLink::delOutput(BaseConnectable * l) {
+    BaseDataContainer * d = dynamic_cast<BaseDataContainer *>(l);
+    if (d) delDataOutput(d);
 }
 
 }

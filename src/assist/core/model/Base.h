@@ -293,15 +293,25 @@ public:
         NO_SAVE = 1<<1,
     } FlagConnectable;
 
-    virtual bool canConnect(const std::type_info & ) = 0;
+    virtual bool canAddInput(BaseConnectable * ) = 0;
 
-    virtual void connect(BaseConnectable * ) = 0;
+    virtual bool canAddOutput(BaseConnectable * ) = 0;
 
-    virtual void disconnect(BaseConnectable * ) = 0;
+    virtual void addInput(BaseConnectable * ) = 0;
 
-    virtual void getConnected(std::vector<BaseConnectable *> & c) const = 0;
+    virtual void addOutput(BaseConnectable * ) = 0;
 
-    virtual bool isConnected() const = 0;
+    virtual void delInput(BaseConnectable * ) = 0;
+
+    virtual void delOutput(BaseConnectable * ) = 0;
+
+    virtual void getInput(std::vector<BaseConnectable *> & c) const = 0;
+
+    virtual void getOutput(std::vector<BaseConnectable *> & c) const = 0;
+
+    virtual bool hasInput() const = 0;
+
+    virtual bool hasOutput() const = 0;
 
     virtual void save_connection(core::helper::TreeElement::SPtr ) {}
 
