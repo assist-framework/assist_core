@@ -35,13 +35,13 @@ public:
             return _t1->canCast(t1) && _t2->canCast(t2);
         }
 
-        void conv(const std::type_info & real_type_1,const void * d1,
-                  const std::type_info & real_type_2,void * d2) {
-            void * src = (void*) d1;
-            void * dst = (void*) d2;
+        void conv(const std::type_info & real_type_1,const void * _src,
+                  const std::type_info & real_type_2,void * _dst) {
+            void * src = (void*) _src;
+            void * dst = (void*) _dst;
 
-            _t1->doCast(real_type_1,(void**) &src,(void*) d1);
-            _t2->doCast(real_type_2,(void**) &dst,(void*) d2);
+            _t1->doCast(real_type_1,(void**) &src,(void*) _src);
+            _t2->doCast(real_type_2,(void**) &dst,(void*) _dst);
 
             _func(src,dst);
         }
