@@ -354,5 +354,26 @@ protected:
     }
 };
 
+template<bool>
+class CopyData;
+
+template<>
+class CopyData<true> {
+public:
+    template<class T1>
+    static inline void doCopy(T1 & dst, const T1 & src) { dst = src; }
+
+};
+
+template<>
+class CopyData<false> {
+public:
+    template<class T1>
+    static inline void doCopy(T1 & , const T1 & ) {
+        std::cerr << "Error copy operator is not defined for " << helper::NameDecoder::decodeFullClassName(typeid(T1)) << std::endl;
+    }
+
+};
+
 
 }

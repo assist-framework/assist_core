@@ -48,7 +48,8 @@ public:
     : BaseParameter(init)
     , m_internalData(this)
     , m_value(init.m_value)
-    , m_modifications(0) {
+    , m_modifications(0)
+    , m_caster(helper::CanCast::create(typeid(T))) {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
@@ -58,7 +59,8 @@ public:
     : BaseParameter(init)
     , m_internalData(this)
     , m_value(init.m_value)
-    , m_modifications(0) {
+    , m_modifications(0)
+    , m_caster(helper::CanCast::create(typeid(T))) {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
@@ -121,6 +123,32 @@ public:
 
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
+    void copyVoidValueFromData(BaseDataContainer * data) override {
+        if (! m_caster->canCast(data->getTypeInfo())) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        T * src;
+        m_caster->doCast(typeid(T),(void**) &src,data->getValueVoid());
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
+        endEdit();
+    }
+
+    void copyVoidValueToData(BaseDataContainer * data) const override {
+        if (! m_caster->canCast(data->getTypeInfo())) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        T * dst;
+        m_caster->doCast(typeid(T),(void**) &dst,data->beginEditVoid());
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
+        data->endEdit();
+    }
+
     inline void setValue(const T & v) {
         beginEdit() = v;
         endEdit();
@@ -144,6 +172,7 @@ private:
     InternalDataContainer m_internalData;
     T m_value;
     long m_modifications;
+    helper::CanCast::UPtr m_caster;
 };
 
 template<>

@@ -77,6 +77,10 @@ public:
 
     virtual void endEdit() = 0;
 
+    virtual void copyVoidValueFromData(BaseDataContainer * data) = 0;
+
+    virtual void copyVoidValueToData(BaseDataContainer * data) const = 0;
+
     virtual bool isValid() const { return m_valid; }
 
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }

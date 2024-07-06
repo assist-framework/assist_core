@@ -697,6 +697,32 @@ public:
         endEdit();
     }
 
+    void copyVoidValueFromData(BaseDataContainer * data) override {
+        if (! m_caster->canCast(data->getTypeInfo())) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        T * src;
+        m_caster->doCast(typeid(T),(void**) &src,data->getValueVoid());
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
+        endEdit();
+    }
+
+    void copyVoidValueToData(BaseDataContainer * data) const override {
+        if (! m_caster->canCast(data->getTypeInfo())) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        T * dst;
+        m_caster->doCast(typeid(T),(void**) &dst,data->beginEditVoid());
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
+        data->endEdit();
+    }
+
     InternalDataContainer & internalData() override { return m_internalData; }
 
 private:
