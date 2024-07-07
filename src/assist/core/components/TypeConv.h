@@ -71,6 +71,10 @@ public:
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
+        size_t getOwnerId() { return getOwner()->getId(); }
+
+        const char * getType() { return "in"; }
+
     private:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
@@ -130,6 +134,11 @@ public:
        const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
 
        InternalDataContainer & internalData() override { return m_internalData; }
+
+       size_t getOwnerId() { return getOwner()->getId(); }
+
+       const char * getType() { return "out"; }
+
 
     private:
        InternalDataContainer m_internalData;

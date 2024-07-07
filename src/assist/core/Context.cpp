@@ -100,7 +100,7 @@ std::string decodeNamespaceName(std::string realname) {
     return "";
 }
 
-void Context::load_data(helper::TreeElement::SPtr e,size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
     assist::core::BaseObjectDescription arg;
 
     e->getAttribute("classname",arg.className);
@@ -116,11 +116,11 @@ void Context::load_data(helper::TreeElement::SPtr e,size_t g,std::vector<Connect
     if (e->Attribute("id")) e->getAttribute("id",dataNode->m_id);
 
     dataNode->m_group_id = g;
-    dataNode->load_object(e,connections);
+    dataNode->load_object(e);
     addNode(dataNode);
 }
 
-void Context::load_task(helper::TreeElement::SPtr e,size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
     assist::core::BaseObjectDescription arg;
     arg.className = e->Value();
 
@@ -137,11 +137,11 @@ void Context::load_task(helper::TreeElement::SPtr e,size_t g,std::vector<Connect
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
 
     obj->m_group_id = g;
-    obj->load_object(e,connections);
+    obj->load_object(e);
     addNode(obj);
 }
 
-void Context::load_group(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+void Context::load_group(helper::TreeElement::SPtr e, size_t g) {
 //    auto obj = createGroup();
 //    GroupNode::SPtr createGroup() {
     GroupNode::SPtr obj(new GroupNode());
@@ -152,22 +152,37 @@ void Context::load_group(helper::TreeElement::SPtr e, size_t g,std::vector<Conne
 
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
     obj->m_group_id = g;
-    obj->load_object(e,connections);
+    obj->load_object(e);
     addNode(obj);
 }
 
-void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections) {
+void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g) {
     if (std::string(e->Value()) == std::string("RequiredPlugin")) return;
 //    if (std::string(e->Value()) == std::string("Connection")) return;
 
     if(std::string(e->Value()) == std::string("DataNode")) {
-        load_data(e,g,connections);
+        load_data(e,g);
     } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
-        load_group(e,g,connections);
-    } else if(std::string(e->Value()) == std::string("Connection")) { //If it is a DataNode
-        connections.push_back(ConnectionLoading::create(e));
+        load_group(e,g);
     } else { //It is a Task Node
-        load_task(e,g,connections);
+        load_task(e,g);
+    }
+}
+
+void Context::load_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections) {
+    std::vector<helper::TreeElement::SPtr> toRemove;
+
+    for (unsigned i=0;i<rootElement->childs().size();i++) {
+        if (rootElement->childs()[i]->Value() == "Connection") {
+            toRemove.push_back(rootElement->childs()[i]);
+        } else {
+            load_connections(rootElement->childs()[i],connections);
+        }
+    }
+
+    for (unsigned i=0;i<toRemove.size();i++) {
+        rootElement->removeChild(toRemove[i]);
+        connections.push_back(ConnectionLoading::create(toRemove[i]));
     }
 }
 
@@ -175,11 +190,12 @@ void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g,std::vector
 void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
 {
     std::vector<ConnectionLoading::SPtr> connections;
+    load_connections(rootElement,connections);
 
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
         helper::TreeElement::SPtr e = rootElement->childs()[i];
-        load_treeElement(e,0,connections);
+        load_treeElement(e,0);
     }
 
     //load connection untile at least a new one is loaded

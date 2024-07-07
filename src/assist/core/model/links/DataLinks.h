@@ -65,11 +65,11 @@ public:
 
     virtual const char * getType() { return "in"; }
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
-
     void notify_deleted(BaseConnectable * l) override { delInput(l); }
 
     virtual BaseDataContainer * getLinked() const = 0;
+
+    ConnectionType getType() const override { return LINK_IN; }
 
 };
 
@@ -101,11 +101,11 @@ public:
 
     virtual const char * getType() { return "out"; }
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
-
     void notify_deleted(BaseConnectable * l) override { delOutput(l); }
 
     virtual BaseDataContainer * getLinked() const = 0;
+
+    ConnectionType getType() const override { return LINK_OUT; }
 
 };
 
@@ -141,14 +141,14 @@ public:
 
     virtual const char * getType() { return "inout"; }
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
-
     void notify_deleted(BaseConnectable * l) override {
         delInput(l);
         delOutput(l);
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
+
+    ConnectionType getType() const override { return LINK_INOUT; }
 
 protected:
     TaskInputsLinkOut m_task_input;
@@ -183,9 +183,9 @@ public:
 
     virtual const char * getType() { return "list"; }
 
-    virtual void save_connection(core::helper::TreeElement::SPtr root);
-
     virtual bool isConnected(BaseDataContainer * l) = 0;
+
+    ConnectionType getType() const override { return LINK_LIST; }
 };
 
 template<class T>

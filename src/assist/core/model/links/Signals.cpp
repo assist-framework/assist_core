@@ -128,45 +128,5 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
     }
 }
 
-void BaseSignalIn::save_connection(core::helper::TreeElement::SPtr root) {
-    for(BaseConnectable* sig : getLinked()) {
-        helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-
-//                helper::TreeElement::SPtr src = helper::TreeElement::create("Src");
-//                helper::TreeElement::SPtr dst = helper::TreeElement::create("Dst");
-//                connection->insertEndChild(src);
-//                connection->insertEndChild(dst);
-        root->insertEndChild(connection);
-
-        connection->setAttribute("src_id", getOwner()->getId());
-        connection->setAttribute("src_pin", getName());
-        connection->setAttribute("src_type", getType());
-
-        if (BaseParameter * dlc = dynamic_cast<BaseParameter*>(sig)) {
-            if (auto owner = dynamic_cast<BaseNode*>(dlc->getOwner())) {
-                connection->setAttribute("dst_id",owner->getId());
-                connection->setAttribute("dst_pin",sig->getName());
-                connection->setAttribute("dst_type","out");
-            }
-        } else if (BaseDataLinkInOut * dlio = dynamic_cast<BaseDataLinkInOut*>(sig)) {
-            connection->setAttribute("dst_id",dlio->getOwner()->getId());
-            connection->setAttribute("dst_pin",sig->getName());
-            connection->setAttribute("dst_type","inout");
-        } else if (BaseDataNode * dc = dynamic_cast<BaseDataNode*>(sig)) {
-            connection->setAttribute("dst_id",dc->getId());
-            connection->setAttribute("dst_type","data");
-        } else if (BaseSignalOut * so = dynamic_cast<BaseSignalOut*>(sig)) {
-            BaseNode * node = dynamic_cast<BaseNode *>(so->getOwner());
-            if (node) {
-                connection->setAttribute("dst_id",node->getId());
-                connection->setAttribute("dst_pin",sig->getName());
-                connection->setAttribute("dst_type","signalout");
-            } else {
-                std::cerr << "Cannot save link to a signal that is not owned by a node !" << std::endl;
-            }
-        }
-    }
-}
-
 }
 

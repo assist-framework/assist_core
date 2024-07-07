@@ -32,6 +32,103 @@ bool ConnectionLoading::load() {
     return false;
 }
 
+ConnectionLoading::SPtr ConnectionLoading::create(size_t id, core::helper::TreeElement::SPtr e) {
+    SPtr res(new ConnectionLoading());
+
+    res->m_src_id = id;
+    e->getAttribute("src_pin",res->m_src_pin);
+    e->getAttribute("src_type",res->m_src_type);
+
+    e->getAttribute("dst_id",res->m_dst_id);
+    e->getAttribute("dst_pin",res->m_dst_pin);
+    e->getAttribute("dst_type",res->m_dst_type);
+
+    return res;
+}
+
+
+ConnectionLoading::SPtr ConnectionLoading::create(core::helper::TreeElement::SPtr e) {
+    SPtr res(new ConnectionLoading());
+
+    e->getAttribute("src_id",res->m_src_id);
+    e->getAttribute("src_pin",res->m_src_pin);
+    e->getAttribute("src_type",res->m_src_type);
+
+    e->getAttribute("dst_id",res->m_dst_id);
+    e->getAttribute("dst_pin",res->m_dst_pin);
+    e->getAttribute("dst_type",res->m_dst_type);
+
+    return res;
+}
+
+template<class T>
+inline bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
+    auto owner = dynamic_cast<T*>(c);
+    if (! owner) {
+        std::cerr << "Error cannt cast owner to node ==> cannot save connection " << std::endl;
+        return false;
+    }
+
+    core::BaseNode * node = dynamic_cast<core::BaseNode *>(owner->getOwner());
+    if (! node) {
+        std::cerr << "Error cannot cast owner to node ==> cannot save connection " << std::endl;
+        return false;
+    }
+
+    connection->setAttribute(prefix + "_id", node->getId());
+    connection->setAttribute(prefix + "_pin", c->getName());
+    connection->setAttribute(prefix + "_type", type);
+
+    return true;
+}
+
+template<>
+inline bool BaseConnectable::doSaveConnection<core::BaseDataNode>(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
+    auto owner = dynamic_cast<core::BaseDataNode*>(c);
+    if (! owner) {
+        std::cerr << "Error cannot cast owner to node ==> cannot save connection " << std::endl;
+        return false;
+    }
+
+    connection->setAttribute(prefix + "_id", owner->getId());
+    connection->setAttribute(prefix + "_type", type);
+
+    return true;
+}
+
+bool BaseConnectable::save_connection_from_type(core::helper::TreeElement::SPtr connection, std::string prefix, BaseConnectable * c) {
+    if (c->getType() == LINK_PARAM) return doSaveConnection<core::BaseParameter>(connection, c, prefix, "param");
+    else if (c->getType() == LINK_DATA) return doSaveConnection<core::BaseDataNode>(connection, c, prefix, "data");
+    else if (c->getType() == LINK_IN) return doSaveConnection<core::BaseDataLinkIn>(connection, c, prefix, "in");
+    else if (c->getType() == LINK_OUT) return doSaveConnection<core::BaseDataLinkOut>(connection, c, prefix, "out");
+    else if (c->getType() == LINK_INOUT) return doSaveConnection<core::BaseDataLinkInOut>(connection, c, prefix, "inout");
+    else if (c->getType() == LINK_SIGNAL_IN) return doSaveConnection<core::BaseSignalIn>(connection, c, prefix, "signal");
+    else if (c->getType() == LINK_SIGNAL_OUT) return doSaveConnection<core::BaseSignalOut>(connection, c, prefix, "signalout");
+    else if (c->getType() == LINK_LIST) return doSaveConnection<core::BaseDataListInput>(connection, c, prefix, "list");
+
+    std::cerr << "Error Cannot save connection" << std::endl;
+    return false;
+}
+
+void BaseConnectable::save_connection(core::helper::TreeElement::SPtr parent) {
+    std::vector<BaseConnectable *> in;
+    getInputs(in);
+    for (unsigned i=0;i<in.size();i++) {
+        helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
+        if (save_connection_from_type(connection, "src", this) && save_connection_from_type(connection, "dst", in[i]))
+            parent->insertEndChild(connection);
+    }
+
+    std::vector<BaseConnectable *> out;
+    getOutputs(out);
+    for (unsigned i=0;i<out.size();i++) {
+        helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
+        if (save_connection_from_type(connection, "src", this) && save_connection_from_type(connection, "dst", out[i]))
+            parent->insertEndChild(connection);
+    }
+}
+
+
 //size_t BaseNode::getId() const {
 //    return Context::getRootContext()->getId(this);
 //}

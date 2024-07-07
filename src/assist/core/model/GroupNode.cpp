@@ -3,11 +3,11 @@
 
 namespace assist::core {
 
-void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement, std::vector<ConnectionLoading::SPtr> & loading_connections) {
+void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement) {
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
         helper::TreeElement::SPtr e = rootElement->childs()[i];
-        core::Context::getRootContext()->load_treeElement(e,this->getId(),loading_connections);
+        core::Context::getRootContext()->load_treeElement(e,this->getId());
     }
 }
 

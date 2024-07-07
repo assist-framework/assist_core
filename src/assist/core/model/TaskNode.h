@@ -219,7 +219,7 @@ public:
 
     BaseConnectable * getConnectable(const std::string & name, const std::string & type) override;
 
-    void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) override;
+    void load_object(core::helper::TreeElement::SPtr node) override;
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 

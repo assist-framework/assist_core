@@ -70,7 +70,7 @@ public:
 
     void setSaveValue(bool b) override { d_saveValue.setValue(b); }
 
-    void load_object(core::helper::TreeElement::SPtr e, std::vector<ConnectionLoading::SPtr> & /*loading_connections*/) override {
+    void load_object(core::helper::TreeElement::SPtr e) override {
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
             else if (it->first == "template") continue;
@@ -217,9 +217,14 @@ public:
         endEdit();
     }
 
-    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
-        return this;
+    BaseConnectable * getConnectable(const std::string & name, const std::string & type) override {
+        if (type == "param") {
+            if (auto l = getParam(name).lock()) return l.get();
+            else return NULL;
+        } else return this;
     }
+
+    ConnectionType getType() const override { return LINK_DATA; }
 
 private:
     InternalDataContainer m_internalData;

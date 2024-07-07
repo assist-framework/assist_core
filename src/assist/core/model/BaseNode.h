@@ -36,7 +36,7 @@ public:
 
     virtual InternalDataContainer & internalData() = 0;
 
-    virtual void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) = 0;
+    virtual void load_object(core::helper::TreeElement::SPtr node) = 0;
 
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
 
@@ -77,7 +77,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-
+    size_t getId() { return BaseNode::getId(); }
 
 };
 

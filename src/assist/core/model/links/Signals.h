@@ -82,8 +82,6 @@ public:
 
     const std::string & getName() const override  { return m_name; }
 
-    void save_connection(core::helper::TreeElement::SPtr /*root*/) {}
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
     //For print debug
@@ -95,6 +93,8 @@ public:
     BaseSignalHandler * getOwner() { return m_owner; }
 
     const std::string & getHelp() const override { return m_help; }
+
+    ConnectionType getType() const override { return LINK_SIGNAL_OUT; }
 
 protected:
     std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
@@ -156,7 +156,7 @@ public:
 
     void notify_deleted(BaseConnectable * l) override;
 
-    void save_connection(core::helper::TreeElement::SPtr ) override;
+    ConnectionType getType() const override { return LINK_SIGNAL_IN; }
 
 protected:
     std::vector<BaseConnectable*> m_connectedLinks;
@@ -211,11 +211,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(T); }
 
-    const char * getType() { return "signal"; }
-
     unsigned size() { return m_connectedLinks.size(); }
-
-protected:
 
 };
 

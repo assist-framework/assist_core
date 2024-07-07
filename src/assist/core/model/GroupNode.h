@@ -54,7 +54,7 @@ public:
 
     const InternalDataContainer & internalData() const { return m_internalData; }
 
-    void load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) override;
+    void load_object(core::helper::TreeElement::SPtr node) override;
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 

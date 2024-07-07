@@ -3,20 +3,12 @@
 
 namespace assist::core {
 
-void TaskNode::load_object(core::helper::TreeElement::SPtr node, std::vector<ConnectionLoading::SPtr> & loading_connections) {
+void TaskNode::load_object(core::helper::TreeElement::SPtr node) {
     for (auto it=node->attributes().cbegin();it!=node->attributes().cend();it++) {
         if (it->first == "classname") continue;
         else if (it->first == "template") continue;
         else if (it->first == "id") continue;
         else setAttribute(it->first,it->second);
-    }
-
-    for (unsigned i=0;i<node->childs().size();i++) {
-        helper::TreeElement::SPtr e = node->childs()[i];
-
-        if (e->Value() == "Connection") {
-            loading_connections.push_back(ConnectionLoading::create(getId(), e));
-        }
     }
 }
 
@@ -35,6 +27,7 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
 
     for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
         (*itd)->save(component);
+        (*itd)->save_connection(component);
 //        component->setAttribute(d->getName(), d->getValueString());
     }
 
@@ -82,6 +75,7 @@ BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::
         if (auto l = getInputLink(name).lock()) return l.get();
     } else if (type == "out") {
         if (auto l = getOutputLink(name).lock()) return l.get();
+    } else if (type == "param") {
         if (auto l = getParam(name).lock()) return l.get();
     } else if (type == "inout") {
         if (auto l = getInOutputLink(name).lock()) return l.get();
@@ -91,15 +85,15 @@ BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::
         if (auto l = getOutputSignal(name).lock()) return l.get();
     } else if (type == "list") {
         if (auto l = getDataListInput(name).lock()) return l.get();
-    } else {
-        if (auto l = getInputLink(name).lock()) return l.get();
-        if (auto l = getOutputLink(name).lock()) return l.get();
-        if (auto l = getParam(name).lock()) return l.get();
-        if (auto l = getInOutputLink(name).lock()) return l.get();
-        if (auto l = getInputSignal(name).lock()) return l.get();
-        if (auto l = getOutputSignal(name).lock()) return l.get();
-        if (auto l = getDataListInput(name).lock()) return l.get();
     }
+
+    if (auto l = getInputLink(name).lock()) return l.get();
+    if (auto l = getOutputLink(name).lock()) return l.get();
+    if (auto l = getParam(name).lock()) return l.get();
+    if (auto l = getInOutputLink(name).lock()) return l.get();
+    if (auto l = getInputSignal(name).lock()) return l.get();
+    if (auto l = getOutputSignal(name).lock()) return l.get();
+    if (auto l = getDataListInput(name).lock()) return l.get();
 
     return NULL;
 }

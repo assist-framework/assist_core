@@ -333,7 +333,7 @@ public:
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-    void load_treeElement(helper::TreeElement::SPtr e, size_t g,std::vector<ConnectionLoading::SPtr> & connections);
+    void load_treeElement(helper::TreeElement::SPtr e, size_t g);
 
 private:
     Context()
@@ -375,7 +375,6 @@ private:
         m_modification_call_back.erase(l);
     }
 
-
 private:
     InternalDataContainer m_internalData;
 
@@ -383,11 +382,11 @@ private:
 
     bool doSaveXML(const std::string & fn);
 
-    void load_data(helper::TreeElement::SPtr e, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
+    void load_data(helper::TreeElement::SPtr e, size_t g);
 
-    void load_task(helper::TreeElement::SPtr e, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
+    void load_task(helper::TreeElement::SPtr e, size_t g);
 
-    void load_group(helper::TreeElement::SPtr rootElement, size_t g, std::vector<ConnectionLoading::SPtr> & connections);
+    void load_group(helper::TreeElement::SPtr rootElement, size_t g);
 
     void createNodesFromXML(helper::TreeElement::SPtr rootElement);
 
@@ -397,6 +396,7 @@ private:
 
 //    void saveContextToXML(helper::TreeElement::SPtr node);
 
+    void load_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections);
 };
 
 }

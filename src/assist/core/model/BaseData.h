@@ -151,6 +151,8 @@ public:
         component->setAttribute(getName(), value);
     }
 
+    ConnectionType getType() const override { return LINK_PARAM; }
+
 protected:
     std::string m_name;
     const std::string m_help;

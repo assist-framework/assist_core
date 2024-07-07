@@ -206,6 +206,7 @@ public:
     virtual void unregisterOutputSignal(BaseSignalOut * s) = 0;
 
     virtual void registerOutputSignal(BaseSignalOut * s) = 0;
+
 };
 
 class ConnectionLoading {
@@ -214,34 +215,8 @@ public:
     typedef std::shared_ptr<ConnectionLoading> SPtr;
 
     bool load();
-
-    static SPtr create(size_t id, core::helper::TreeElement::SPtr e) {
-        SPtr res(new ConnectionLoading());
-
-        res->m_src_id = id;
-        e->getAttribute("src_pin",res->m_src_pin);
-        e->getAttribute("src_type",res->m_src_type);
-
-        e->getAttribute("dst_id",res->m_dst_id);
-        e->getAttribute("dst_pin",res->m_dst_pin);
-        e->getAttribute("dst_type",res->m_dst_type);
-
-        return res;
-    }
-
-    static SPtr create(core::helper::TreeElement::SPtr e) {
-        SPtr res(new ConnectionLoading());
-
-        e->getAttribute("src_id",res->m_src_id);
-        e->getAttribute("src_pin",res->m_src_pin);
-        e->getAttribute("src_type",res->m_src_type);
-
-        e->getAttribute("dst_id",res->m_dst_id);
-        e->getAttribute("dst_pin",res->m_dst_pin);
-        e->getAttribute("dst_type",res->m_dst_type);
-
-        return res;
-    }
+    static SPtr create(size_t id, core::helper::TreeElement::SPtr e);
+    static SPtr create(core::helper::TreeElement::SPtr e);
 
     bool isLoaded() { return m_loaded; }
 
@@ -254,19 +229,12 @@ public:
                    << " dst_type:" << c.m_dst_type;
     }
 
-
-//    static SPtr create(const std::string & src_node, const std::string & src_pin, const std::string & dst_node, const std::string & dst_pin) {
-//        return SPtr(new ConnectionLoading(src_node,src_pin,dst_node,dst_pin));
-//    }
-
 private:
-//    ConnectionLoading(const std::string & a, const std::string &b,const std::string & c, const std::string &d)
-//    : m_src_node(a)
-//    , m_src_pin(b)
-//    , m_dst_node(c)
-//    , m_dst_pin(d)
-//    , m_loaded(false)
-//    {}
+    ConnectionLoading()
+    : m_src_id(0)
+    , m_dst_id(0)
+    , m_loaded(false)
+    {}
 
     size_t m_src_id;
     std::string m_src_pin;
@@ -281,6 +249,18 @@ private:
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:
+
+    typedef enum {
+        LINK_PARAM,
+        LINK_DATA,
+        LINK_IN,
+        LINK_OUT,
+        LINK_INOUT,
+        LINK_LIST,
+        LINK_SIGNAL_IN,
+        LINK_SIGNAL_OUT,
+    } ConnectionType;
+
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
@@ -313,7 +293,7 @@ public:
 
     virtual bool hasOutput() const = 0;
 
-    virtual void save_connection(core::helper::TreeElement::SPtr ) {}
+    virtual void save_connection(core::helper::TreeElement::SPtr parent);
 
     virtual const std::string & getName() const = 0;
 
@@ -325,9 +305,18 @@ public:
 
     inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
 
+    virtual ConnectionType getType() const = 0;
+
 protected:
     int m_flag;
+
+    template<class T>
+    inline bool doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type);
+
+    bool save_connection_from_type(core::helper::TreeElement::SPtr connection, std::string prefix, BaseConnectable * c);
 };
+
+
 
 class DeleteListener {
 public:
