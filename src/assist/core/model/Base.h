@@ -43,6 +43,9 @@ class Params;
 
 class Base {
 public:
+    typedef std::shared_ptr<Base> SPtr;
+    typedef std::weak_ptr<Base> WPtr;
+
     virtual const std::type_info& getTypeInfo() const = 0;
 
     Base * toBase() { return this; }
