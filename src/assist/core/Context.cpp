@@ -210,7 +210,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
     for (unsigned i=0;i<connections.size();i++) {
         if (! connections[i]->isLoaded()) {
             std::cerr << "Cannot load connection :" << *(connections[i].get()) << std::endl;
-            connections[i]->printError();
+//            connections[i]->printError();
         }
     }
 }
