@@ -32,6 +32,34 @@ bool ConnectionLoading::load() {
     return false;
 }
 
+//void ConnectionLoading::printError() {
+//    if (m_loaded) return;
+
+//    auto src_node = core::Context::getRootContext()->getNode(m_src_id).lock();
+//    if (src_node == NULL) std::cerr << "NO SRC NODE" << std::endl;
+
+//    auto dst_node = core::Context::getRootContext()->getNode(m_dst_id).lock();
+//    if (dst_node == NULL) std::cerr << "NO DST NODE" << std::endl;
+
+//    BaseConnectable * src = NULL;
+//    BaseConnectable * dst = NULL;
+
+//    if (src_node) {
+//        src = src_node->getConnectable(m_src_pin,m_src_type);
+//        if (src == NULL) std::cerr << "NO SRC Connectable" << std::endl;
+//    }
+
+//    if (dst_node) {
+//        dst = dst_node->getConnectable(m_dst_pin,m_dst_type);
+//        if (dst == NULL) std::cerr << "NO DST Connectable" << std::endl;
+//    }
+
+//    if (src && dst) {
+//        if (! src->canAddInput(dst)) std::cerr << "CANNOT ADDINPUT " << src->getName() << " :: " << dst->getName()  << std::endl;
+//        if (! src->canAddOutput(dst)) std::cerr << "CANONT ADDOUTPUT" << std::endl;
+//    }
+//}
+
 ConnectionLoading::SPtr ConnectionLoading::create(size_t id, core::helper::TreeElement::SPtr e) {
     SPtr res(new ConnectionLoading());
 
