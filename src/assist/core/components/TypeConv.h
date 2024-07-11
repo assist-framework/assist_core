@@ -52,13 +52,15 @@ public:
         bool isConnected() const { return getLinked()!=NULL; }
 
         void getInputs(std::vector<BaseConnectable *> & c) const override {
-            c.push_back(m_conv_owner->in_getLinked());
+            if (m_conv_owner->in_getLinked())
+                c.push_back(m_conv_owner->in_getLinked());
         }
 
         void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
         void getDataInputs(std::vector<core::BaseDataContainer *> & c) const override {
-            c.push_back(m_conv_owner->in_getLinked());
+            if (m_conv_owner->in_getLinked())
+                c.push_back(m_conv_owner->in_getLinked());
         }
 
         void getDataOutputs(std::vector<core::BaseDataContainer *> & ) const override {}
@@ -118,13 +120,15 @@ public:
        void getInputs(std::vector<BaseConnectable *> & ) const override {}
 
        void getOutputs(std::vector<BaseConnectable *> & c) const override {
-           c.push_back(m_conv_owner->out_getLinked());
+           if (m_conv_owner->out_getLinked())
+                c.push_back(m_conv_owner->out_getLinked());
        }
 
        void getDataInputs(std::vector<core::BaseDataContainer *> & ) const override {}
 
        void getDataOutputs(std::vector<core::BaseDataContainer *> & c) const override {
-           c.push_back(m_conv_owner->out_getLinked());
+           if (m_conv_owner->out_getLinked())
+                c.push_back(m_conv_owner->out_getLinked());
        }
 
        bool canAddInput(BaseConnectable * ) override { return false; }
