@@ -17,10 +17,7 @@ public:
     typedef std::shared_ptr<BaseNode> SPtr;
     typedef std::weak_ptr<BaseNode> WPtr;
 
-    BaseNode()
-    : InternalDataOwner()
-    , m_id((size_t) this)
-    , m_group_id(0) {}
+    BaseNode();
 
     virtual ~BaseNode() {}
 
@@ -52,6 +49,8 @@ public:
 
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
+    static unsigned getNbCreatedNodes();
+
 protected:
     std::string m_className;
     std::string m_templateName;
@@ -60,6 +59,10 @@ protected:
 private:
     size_t m_id;
     size_t m_group_id;
+
+    virtual void setup() = 0;
+
+
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {
@@ -78,6 +81,7 @@ public:
     virtual const std::string & getName() const = 0;
 
     size_t getId() { return BaseNode::getId(); }
+
 
 };
 

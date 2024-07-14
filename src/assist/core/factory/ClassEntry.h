@@ -34,16 +34,6 @@ public:
     const std::string _namespaceName;
     const std::string _templateName;
 
-    static inline std::string getDefaultName(const std::string & cn) {
-        static unsigned _ncreated = 0;
-        _ncreated++;
-        return cn + std::to_string(_ncreated);
-    }
-
-    inline std::string getDefaultName() {
-        return getDefaultName(_className);
-    }
-
 private:
     virtual BaseNode::SPtr create() = 0;
 };
@@ -59,7 +49,6 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new core::DataNode<T>());
-        res->setName(getDefaultName());
         return res;
     }
 };
@@ -75,9 +64,10 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());
-        res->setName(getDefaultName());
         return res;
     }
+
+    const std::type_info & getType() { return typeid(T); }
 };
 
 template<class T>
@@ -91,9 +81,10 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());
-        res->setName(getDefaultName());
         return res;
     }
+
+    const std::type_info & getType() { return typeid(T); }
 };
 
 }

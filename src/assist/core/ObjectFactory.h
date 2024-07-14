@@ -57,10 +57,18 @@ public:
     static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
         BaseNode::SPtr res = entry->create();
         if (res == NULL) return NULL;
+        res->setup();
+        return res;
+    }
 
-        res->m_className = entry->_className;
-        res->m_templateName = entry->_templateName;
-        res->m_namespaceName = entry->_namespaceName;
+    template<class T>
+    static inline BaseNode::SPtr create() {
+        BaseNode::SPtr res = BaseNode::SPtr(new T());
+        res->setup();
+
+//        res->m_className = entry->_className;
+//        res->m_templateName = entry->_templateName;
+//        res->m_namespaceName = entry->_namespaceName;
 
         return res;
     }

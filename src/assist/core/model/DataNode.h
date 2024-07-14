@@ -234,6 +234,15 @@ private:
     T m_value;
     long m_modifications;
     helper::CanCast::UPtr m_caster;
+
+
+private:
+    void setup() override {
+        m_className = core::helper::NameDecoder::decodeClassName(typeid(T));
+        m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(T));
+        m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(typeid(T));
+        setName(m_className + std::to_string(getNbCreatedNodes()));
+    }
 };
 
 template<>
