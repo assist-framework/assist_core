@@ -266,8 +266,8 @@ bool Context::doSaveXML(const std::string & filename) {
     //recursive
 //    saveContextToXML(node);
     for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-        if (it->second->getGroupId() != 0) continue;
-        it->second->save_object(node);
+        if ((*it)->getGroupId() != 0) continue;
+        (*it)->save_object(node);
     }
 
     if (! helper::XmlLoader::save_document(node,filename))

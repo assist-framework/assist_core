@@ -4,6 +4,13 @@
 namespace assist::core {
 
 void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement) {
+    for (auto it=rootElement->attributes().cbegin();it!=rootElement->attributes().cend();it++) {
+        if (it->first == "classname") continue;
+        else if (it->first == "template") continue;
+        else if (it->first == "id") continue;
+        else setAttribute(it->first,it->second);
+    }
+
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
         helper::TreeElement::SPtr e = rootElement->childs()[i];
@@ -22,8 +29,8 @@ void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
     }
 
     for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-        if (it->second->getGroupId() != getId()) continue;
-        it->second->save_object(group);
+        if ((*it)->getGroupId() != getId()) continue;
+        (*it)->save_object(group);
     }
 
     node->insertEndChild(group);

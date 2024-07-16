@@ -62,7 +62,6 @@ public:
         return NULL;
     }
 
-
 private:
     InternalDataContainer m_internalData;
 

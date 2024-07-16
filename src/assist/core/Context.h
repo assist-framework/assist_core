@@ -50,12 +50,12 @@ public:
 
     void clear() {
         while (m_nodes.size())
-            delNode(m_nodes.begin()->first);
+            delNode(*m_nodes.begin());
     }
 
     bool empty() { return m_nodes.empty(); }
 
-    const std::map<size_t,BaseNode::SPtr> & getNodes() const { return m_nodes; }
+    const std::set<BaseNode::SPtr> & getNodes() const { return m_nodes; }
 
     const std::set<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
 
@@ -74,8 +74,8 @@ public:
 
     BaseNode::WPtr getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if (it->second->getName() == name) {
-                return it->second;
+            if ((*it)->getName() == name) {
+                return (*it);
             }
         }
         return BaseNode::WPtr();
@@ -83,16 +83,16 @@ public:
 
     BaseNode::WPtr getNode(const BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if (it->second.get() == node) {
-                return it->second;
+            if ((*it).get() == node) {
+                return (*it);
             }
         }
         return BaseNode::WPtr();
     }
 
     BaseNode::WPtr getNode(size_t id) {
-        auto it = m_nodes.find(id);
-        if (it == m_nodes.cend()) return BaseNode::WPtr();
+        auto it = m_nodes_ids.find(id);
+        if (it == m_nodes_ids.cend()) return BaseNode::WPtr();
         return it->second;
     }
 
@@ -198,7 +198,7 @@ public:
         FastAccessor::SPtr accessor(new TFastAccessor<T>());
 
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            accessor->notify_add(it->second);
+            accessor->notify_add(*it);
         }
 
         m_fast_access[&typeid(T)] = accessor;
@@ -218,14 +218,15 @@ public:
             return;
         }
 
-        auto it = m_nodes.find(n->getId());
-        if (it != m_nodes.cend()) {
+        auto it = m_nodes_ids.find(n->getId());
+        if (it != m_nodes_ids.cend()) {
             std::cerr << "Error id " << n->getId() << " already exists" << std::endl;
             assist::core::helper::BackTrace::dump();
             return;
         }
 
-        m_nodes[n->getId()] = n;
+        m_nodes.insert(n);
+        m_nodes_ids[n->getId()] = n;
 
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
             it->second->notify_add(n);
@@ -235,9 +236,7 @@ public:
             (*it)->node_created(n,n->getId());
     }
 
-    void delNode(BaseNode::SPtr tn) { delNode(getId(tn)); }
-
-    size_t getId(BaseNode::SPtr tn) { return getId(tn.get()); }
+    void delNode(BaseNode::SPtr tn) { delNode(tn->getId()); }
 
     void setId(const BaseNode::SPtr tn, size_t id) {
         if (tn == NULL) {
@@ -250,21 +249,22 @@ public:
             assist::core::helper::BackTrace::dump();
             return;
         }
-        auto it = m_nodes.find(id);
-        if (it != m_nodes.cend()) {
-            if (it->second  == tn) return;
+        auto it = m_nodes_ids.find(id);
+        if (it != m_nodes_ids.cend()) {
+            if (it->second.lock() == tn) return;
 
-            std::cerr << "Error cannot move id of " << tn->getName() << " to id " << id << " since " << it->second->getName() << " has already this id" << std::endl;
+            std::cerr << "Error cannot move id of " << tn->getName() << " to id " << id << " since " << it->second.lock()->getName() << " has already this id" << std::endl;
             assist::core::helper::BackTrace::dump();
             return;
         }
 
-        size_t prev_id = getId(tn);
+        size_t prev_id = tn->getId();
 
-        m_nodes[id] = tn;
+        m_nodes.insert(tn);
+        m_nodes_ids[id] = tn;
         tn->m_id = id;
 
-        if (prev_id != 0) m_nodes.erase(prev_id);
+        if (prev_id != 0) m_nodes_ids.erase(prev_id);
 
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
             (*it)->node_id_changed(tn,id,prev_id);
@@ -275,32 +275,26 @@ public:
     }
 
     bool isFreeId(size_t id) {
-        auto it = m_nodes.find(id);
-        return it == m_nodes.cend();
+        auto it = m_nodes_ids.find(id);
+        return it == m_nodes_ids.cend();
     }
 
-    size_t getId(const BaseNode * tn) {
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if (it->second.get() == tn) {
-                return it->first;
-            }
-        }
-        return 0;
+    void delNode(BaseNode * obj) {
+        delNode(obj->getId());
     }
-
-    void delNode(BaseNode * obj) { delNode(getId(obj)); }
 
     void delNode(size_t id) {
         if (id == 0) return;
 
-        auto it=m_nodes.find(id);
-        if (it == m_nodes.cend()) return;
+        auto it=m_nodes_ids.find(id);
+        if (it == m_nodes_ids.cend()) return;
 
-        BaseNode::SPtr tn = it->second;
+        BaseNode::SPtr tn = it->second.lock();
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
             (*it)->node_delete(tn);
 
-        m_nodes.erase(id);
+        m_nodes_ids.erase(id);
+        m_nodes.erase(tn);
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
             it->second->notify_del(tn);
         }
@@ -322,8 +316,8 @@ public:
     std::set<core::BaseNode::SPtr> getGroupedNodes(size_t id) const{
         std::set<core::BaseNode::SPtr> res;
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if (it->second->getGroupId() == id) {
-                res.insert(it->second);
+            if ((*it)->getGroupId() == id) {
+                res.insert(*it);
             }
         }
         return res;
@@ -347,7 +341,8 @@ private:
         m_groups = getFastAccess<GroupNode>();
     }
 
-    std::map<size_t,BaseNode::SPtr> m_nodes;
+    std::set<BaseNode::SPtr> m_nodes;
+    std::map<size_t,std::weak_ptr<BaseNode>> m_nodes_ids;
 //    std::set<GroupNode::SPtr> m_groups;
 
     TFastAccessor<BaseDataNode>::SPtr m_data;
