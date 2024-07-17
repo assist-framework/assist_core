@@ -114,10 +114,10 @@ void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
     }
 
     if (e->Attribute("id")) e->getAttribute("id",dataNode->m_id);
-
     dataNode->m_group_id = g;
-    dataNode->load_object(e);
+
     addNode(dataNode);
+    dataNode->load_object(e);
 }
 
 void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
@@ -135,25 +135,21 @@ void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
     }
 
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
-
     obj->m_group_id = g;
-    obj->load_object(e);
+
     addNode(obj);
+    obj->load_object(e);
 }
 
 void Context::load_group(helper::TreeElement::SPtr e, size_t g) {
-//    auto obj = createGroup();
-//    GroupNode::SPtr createGroup() {
     GroupNode::SPtr obj(new GroupNode());
     obj->setName("DefaultGroup");
-//        return res;
-//    }
-
 
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
     obj->m_group_id = g;
-    obj->load_object(e);
+
     addNode(obj);
+    obj->load_object(e);
 }
 
 void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g) {

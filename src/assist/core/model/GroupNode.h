@@ -58,9 +58,7 @@ public:
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 
-    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
-        return NULL;
-    }
+    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override;
 
 private:
     InternalDataContainer m_internalData;

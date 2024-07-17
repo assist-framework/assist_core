@@ -43,9 +43,9 @@ public:
 
     size_t getGroupId() const { return m_group_id; }
 
-    void setGroup(size_t g) { m_group_id = g; }
+    virtual void setGroup(size_t g) { m_group_id = g; }
 
-    void clearGroup() { m_group_id = 0; }
+    virtual void clearGroup() { m_group_id = 0; }
 
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
