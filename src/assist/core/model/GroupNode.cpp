@@ -27,7 +27,7 @@ BaseConnectable * GroupNode::getConnectable(const std::string & name, const std:
 }
 
 void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
-    auto group = core::helper::TreeElement::create("Group");
+    auto group = core::helper::TreeElement::create(getClassName());
 
     group->setAttribute("id",getId());
 
