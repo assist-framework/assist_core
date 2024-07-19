@@ -18,11 +18,8 @@ void GroupNode::load_object(core::helper::TreeElement::SPtr rootElement) {
     }
 }
 
-BaseConnectable * GroupNode::getConnectable(const std::string & name, const std::string & type) {
-    if (type == "param") {
-        if (auto l = getParam(name).lock()) return l.get();
-    }
-
+BaseConnectable * GroupNode::getConnectable(const std::string & name, const std::string & /*type*/) {
+    if (auto l = getParam(name).lock()) return l.get();
     return NULL;
 }
 

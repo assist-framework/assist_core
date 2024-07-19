@@ -71,8 +71,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    ConnectionType getType() const override { return LINK_IN; }
-
     std::string getLinkPath() const override {
         if (getLinked()) return std::string("@") + getLinked()->getName();
         else return std::string("");
@@ -112,8 +110,6 @@ public:
     void notify_deleted(BaseConnectable * l) override { delOutput(l); }
 
     virtual BaseDataContainer * getLinked() const = 0;
-
-    ConnectionType getType() const override { return LINK_OUT; }
 
     std::string getLinkPath() const override {
         if (getLinked()) return std::string("@") + getLinked()->getName();
@@ -163,8 +159,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    ConnectionType getType() const override { return LINK_INOUT; }
-
     std::string getLinkPath() const override {
         if (getLinked()) return std::string("@") + getLinked()->getName();
         else return std::string("");
@@ -206,8 +200,6 @@ public:
     virtual const char * getType() { return "list"; }
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
-
-    ConnectionType getType() const override { return LINK_LIST; }
 
     std::string getLinkPath() const override {
         std::string res("");

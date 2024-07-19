@@ -94,8 +94,6 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
-    ConnectionType getType() const override { return LINK_SIGNAL_OUT; }
-
 protected:
     std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
@@ -155,8 +153,6 @@ public:
     unsigned size() { return m_connectedLinks.size(); }
 
     void notify_deleted(BaseConnectable * l) override;
-
-    ConnectionType getType() const override { return LINK_SIGNAL_IN; }
 
     std::string getLinkPath() const override {
         std::string res("");

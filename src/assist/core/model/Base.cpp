@@ -20,15 +20,66 @@ bool ConnectionLoading::load() {
     BaseConnectable * dst = dst_node->getConnectable(m_dst_pin,m_dst_type);
     if (dst==NULL) return false;
 
+
+    if (m_src_type=="INPUT") {
+        if (src->canAddInput(dst)) {
+            src->addInput(dst);
+            m_loaded = true;
+            return true;
+        }
+    }
+
+    if (m_src_type=="OUTPUT") {
+        if (src->canAddOutput(dst)) {
+            src->addOutput(dst);
+            m_loaded = true;
+            return true;
+        }
+    }
+
+    if (m_dst_type=="INPUT") {
+        if (dst->canAddInput(src)) {
+            dst->addInput(src);
+            m_loaded = true;
+            return true;
+        }
+    }
+
+    if (m_dst_type=="OUTPUT") {
+        if (dst->canAddOutput(src)) {
+            dst->addOutput(src);
+            m_loaded = true;
+            return true;
+        }
+    }
+
+    //For compatibility with old param scenes
     if (src->canAddInput(dst)) {
         src->addInput(dst);
         m_loaded = true;
+        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
+        std::cerr << *this << std::endl;
         return true;
     } else if (src->canAddOutput(dst)) {
         src->addOutput(dst);
         m_loaded = true;
+        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
+        std::cerr << *this << std::endl;
+        return true;
+    } else if (dst->canAddInput(src)) {
+        dst->addInput(src);
+        m_loaded = true;
+        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
+        std::cerr << *this << std::endl;
+        return true;
+    } else if (dst->canAddOutput(src)) {
+        dst->addOutput(src);
+        m_loaded = true;
+        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
+        std::cerr << *this << std::endl;
         return true;
     }
+
     return false;
 }
 
@@ -89,15 +140,22 @@ ConnectionLoading::SPtr ConnectionLoading::create(core::helper::TreeElement::SPt
     return res;
 }
 
-template<class T>
-inline bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
-    auto owner = dynamic_cast<T*>(c);
-    if (! owner) {
+bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
+    core::BaseNode * node = NULL;
+
+    if (auto p = dynamic_cast<core::BaseParameter*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseDataNode*>(c)) node = p;
+    else if (auto p = dynamic_cast<core::BaseDataLinkIn*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseDataLinkOut*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseDataLinkInOut*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseSignalIn*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseSignalOut*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else if (auto p = dynamic_cast<core::BaseDataListInput*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
+    else {
         std::cerr << "Error cannt cast owner to node ==> cannot save connection " << std::endl;
         return false;
     }
 
-    core::BaseNode * node = dynamic_cast<core::BaseNode *>(owner->getOwner());
     if (! node) {
         std::cerr << "Error cannot cast owner to node ==> cannot save connection " << std::endl;
         return false;
@@ -110,40 +168,12 @@ inline bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr co
     return true;
 }
 
-template<>
-inline bool BaseConnectable::doSaveConnection<core::BaseDataNode>(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
-    auto owner = dynamic_cast<core::BaseDataNode*>(c);
-    if (! owner) {
-        std::cerr << "Error cannot cast owner to node ==> cannot save connection " << std::endl;
-        return false;
-    }
-
-    connection->setAttribute(prefix + "_id", owner->getId());
-    connection->setAttribute(prefix + "_type", type);
-
-    return true;
-}
-
-bool BaseConnectable::save_connection_from_type(core::helper::TreeElement::SPtr connection, std::string prefix, BaseConnectable * c) {
-    if (c->getType() == LINK_PARAM) return doSaveConnection<core::BaseParameter>(connection, c, prefix, "param");
-    else if (c->getType() == LINK_DATA) return doSaveConnection<core::BaseDataNode>(connection, c, prefix, "data");
-    else if (c->getType() == LINK_IN) return doSaveConnection<core::BaseDataLinkIn>(connection, c, prefix, "in");
-    else if (c->getType() == LINK_OUT) return doSaveConnection<core::BaseDataLinkOut>(connection, c, prefix, "out");
-    else if (c->getType() == LINK_INOUT) return doSaveConnection<core::BaseDataLinkInOut>(connection, c, prefix, "inout");
-    else if (c->getType() == LINK_SIGNAL_IN) return doSaveConnection<core::BaseSignalIn>(connection, c, prefix, "signal");
-    else if (c->getType() == LINK_SIGNAL_OUT) return doSaveConnection<core::BaseSignalOut>(connection, c, prefix, "signalout");
-    else if (c->getType() == LINK_LIST) return doSaveConnection<core::BaseDataListInput>(connection, c, prefix, "list");
-
-    std::cerr << "Error Cannot save connection" << std::endl;
-    return false;
-}
-
 void BaseConnectable::save_connection(core::helper::TreeElement::SPtr parent) {
     std::vector<BaseConnectable *> in;
     getInputs(in);
     for (unsigned i=0;i<in.size();i++) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-        if (save_connection_from_type(connection, "src", this) && save_connection_from_type(connection, "dst", in[i]))
+        if (doSaveConnection(connection, this, "src", "INPUT") && doSaveConnection(connection, in[i], "dst", "OUTPUT"))
             parent->insertEndChild(connection);
     }
 
@@ -151,7 +181,7 @@ void BaseConnectable::save_connection(core::helper::TreeElement::SPtr parent) {
     getOutputs(out);
     for (unsigned i=0;i<out.size();i++) {
         helper::TreeElement::SPtr connection = helper::TreeElement::create("Connection");
-        if (save_connection_from_type(connection, "src", this) && save_connection_from_type(connection, "dst", out[i]))
+        if (doSaveConnection(connection, this, "src", "OUTPUT") && doSaveConnection(connection, out[i], "dst", "INPUT"))
             parent->insertEndChild(connection);
     }
 }

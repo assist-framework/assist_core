@@ -217,15 +217,10 @@ public:
         endEdit();
     }
 
-    BaseConnectable * getConnectable(const std::string & name, const std::string & type) override {
-        if (type == "param") {
-            if (auto l = getParam(name).lock()) return l.get();
-        }
-
+    BaseConnectable * getConnectable(const std::string & name, const std::string & /*type*/) override {
+        if (auto l = getParam(name).lock()) return l.get();
         return this;
     }
-
-    ConnectionType getType() const override { return LINK_DATA; }
 
 private:
     InternalDataContainer m_internalData;

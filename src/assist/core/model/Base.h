@@ -255,17 +255,6 @@ private:
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:
 
-    typedef enum {
-        LINK_PARAM,
-        LINK_DATA,
-        LINK_IN,
-        LINK_OUT,
-        LINK_INOUT,
-        LINK_LIST,
-        LINK_SIGNAL_IN,
-        LINK_SIGNAL_OUT,
-    } ConnectionType;
-
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
@@ -273,8 +262,6 @@ public:
     : m_flag(0) {}
 
     typedef enum {
-//        EXPORT_IN = 1<<1,
-//        EXPORT_OUT = 1<<2,
         NO_SAVE = 1<<1,
     } FlagConnectable;
 
@@ -310,15 +297,11 @@ public:
 
     inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
 
-    virtual ConnectionType getType() const = 0;
-
 protected:
     int m_flag;
 
-    template<class T>
-    inline bool doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type);
+    bool doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type);
 
-    bool save_connection_from_type(core::helper::TreeElement::SPtr connection, std::string prefix, BaseConnectable * c);
 };
 
 

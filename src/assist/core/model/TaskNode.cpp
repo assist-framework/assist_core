@@ -71,25 +71,22 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
 }
 
 BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::string & type) {
-    if (type == "in") {
+    if (type == "INPUT") {
         if (auto l = getInputLink(name).lock()) return l.get();
-    } else if (type == "out") {
-        if (auto l = getOutputLink(name).lock()) return l.get();
-    } else if (type == "param") {
-        if (auto l = getParam(name).lock()) return l.get();
-    } else if (type == "inout") {
         if (auto l = getInOutputLink(name).lock()) return l.get();
-    } else if (type == "signal") {
         if (auto l = getInputSignal(name).lock()) return l.get();
-    } else if (type == "signalout") {
-        if (auto l = getOutputSignal(name).lock()) return l.get();
-    } else if (type == "list") {
         if (auto l = getDataListInput(name).lock()) return l.get();
+        if (auto l = getParam(name).lock()) return l.get();
+    } else if (type == "OUTPUT") {
+        if (auto l = getOutputLink(name).lock()) return l.get();
+        if (auto l = getInOutputLink(name).lock()) return l.get();
+        if (auto l = getOutputSignal(name).lock()) return l.get();
+        if (auto l = getParam(name).lock()) return l.get();
     }
 
+    if (auto l = getParam(name).lock()) return l.get();
     if (auto l = getInputLink(name).lock()) return l.get();
     if (auto l = getOutputLink(name).lock()) return l.get();
-    if (auto l = getParam(name).lock()) return l.get();
     if (auto l = getInOutputLink(name).lock()) return l.get();
     if (auto l = getInputSignal(name).lock()) return l.get();
     if (auto l = getOutputSignal(name).lock()) return l.get();
