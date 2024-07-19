@@ -43,7 +43,9 @@ public:
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
 
     BaseDataLinkIn(const BaseLink::InitLink & init)
-    : BaseDataLink(init) {}
+    : BaseDataLink(init) {
+        init.m_owner->registerInputLink(this);
+    }
 
     virtual ~BaseDataLinkIn() {}
 
@@ -71,6 +73,10 @@ public:
 
     ConnectionType getType() const override { return LINK_IN; }
 
+    std::string getLinkPath() const override {
+        if (getLinked()) return std::string("@") + getLinked()->getName();
+        else return std::string("");
+    }
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -79,7 +85,9 @@ public:
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
 
     BaseDataLinkOut(const BaseLink::InitLink & init)
-    : BaseDataLink(init) {}
+    : BaseDataLink(init) {
+        init.m_owner->registerOutputLink(this);
+    }
 
     virtual ~BaseDataLinkOut() {}
 
@@ -107,6 +115,11 @@ public:
 
     ConnectionType getType() const override { return LINK_OUT; }
 
+    std::string getLinkPath() const override {
+        if (getLinked()) return std::string("@") + getLinked()->getName();
+        else return std::string("");
+    }
+
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer {
@@ -131,7 +144,9 @@ public:
     , BaseDataContainer()
     , m_task_input(this)
     , m_link_valid(false)
-    {}
+    {
+        init.m_owner->registerInOutputLink(this);
+    }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
@@ -150,6 +165,11 @@ public:
 
     ConnectionType getType() const override { return LINK_INOUT; }
 
+    std::string getLinkPath() const override {
+        if (getLinked()) return std::string("@") + getLinked()->getName();
+        else return std::string("");
+    }
+
 protected:
     TaskInputsLinkOut m_task_input;
     bool m_link_valid;
@@ -161,7 +181,9 @@ public:
     typedef std::weak_ptr<BaseDataListInput> WPtr;
 
     BaseDataListInput(const BaseLink::InitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init) {
+        init.m_owner->registerListInput(this);
+    }
 
     virtual ~BaseDataListInput() {}
 
@@ -186,6 +208,14 @@ public:
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
     ConnectionType getType() const override { return LINK_LIST; }
+
+    std::string getLinkPath() const override {
+        std::string res("");
+        for (auto it=getLinked().cbegin();it!=getLinked().cend();it++) {
+            res += std::string(";@")+(*it)->getName();
+        }
+        return res;
+    }
 };
 
 template<class T>
@@ -201,9 +231,7 @@ public:
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
-    {
-        init.m_owner->registerInputLink(this);
-    }
+    {}
 
     virtual ~DataLinkIn() {
         if (m_owner)
@@ -328,7 +356,7 @@ public:
     , m_disconnectionState(false)
     , m_cast_offset(0)
     {
-        init.m_owner->registerOutputLink(this);
+
     }
 
     virtual ~DataLinkOut() {
@@ -472,7 +500,7 @@ public:
     , m_value(init.m_value)
     , m_modifications(0)
     {
-        init.m_owner->registerInOutputLink(this);
+
     }
 
     DataLinkInOut(const InitLinkInoutValue & init)
@@ -759,9 +787,7 @@ public:
     DataListInput(const BaseLink::InitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this)
-    , m_caster(helper::CanCast::create(typeid(T))) {
-        init.m_owner->registerListInput(this);
-    }
+    , m_caster(helper::CanCast::create(typeid(T))) {}
 
     virtual ~DataListInput() {
         if (m_owner)
