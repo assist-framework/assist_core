@@ -130,6 +130,8 @@ public:
     inline void clear() {
         size_t hash = typeid (T).hash_code();
         m_internalData.erase(hash);
+
+        clear_from_xml<T>();
     }
 
     inline void clear() {

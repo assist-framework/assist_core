@@ -3,7 +3,45 @@
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseNode.h>
 
+
+
 namespace assist::core {
+
+void ConnectionLoading::steal_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections) {
+    std::vector<helper::TreeElement::SPtr> toRemove;
+
+    for (unsigned i=0;i<rootElement->childs().size();i++) {
+        if (rootElement->childs()[i]->Value() == "Connection") {
+            toRemove.push_back(rootElement->childs()[i]);
+        } else {
+            steal_connections(rootElement->childs()[i],connections);
+        }
+    }
+
+    for (unsigned i=0;i<toRemove.size();i++) {
+        rootElement->removeChild(toRemove[i]);
+        connections.push_back(ConnectionLoading::create(toRemove[i]));
+    }
+}
+
+void ConnectionLoading::load_connections(std::vector<ConnectionLoading::SPtr> & connections) {
+    //load connection untile at least a new one is loaded
+    bool new_connection = true;
+    while (new_connection) {
+        new_connection = false;
+        for (unsigned i=0;i<connections.size();i++)
+            new_connection |= connections[i]->load();
+    }
+
+
+//    std::cout << "NB CONNECTIONS : " << connections.size() << std::endl;
+    for (unsigned i=0;i<connections.size();i++) {
+        if (! connections[i]->isLoaded()) {
+            std::cerr << "Cannot load connection :" << *(connections[i].get()) << std::endl;
+//            connections[i]->printError();
+        }
+    }
+}
 
 bool ConnectionLoading::load() {
     if (m_loaded) return false;
@@ -20,65 +58,48 @@ bool ConnectionLoading::load() {
     BaseConnectable * dst = dst_node->getConnectable(m_dst_pin,m_dst_type);
     if (dst==NULL) return false;
 
-
-    if (m_src_type=="INPUT") {
+    if (m_src_type==std::string("INPUT") && m_dst_type==std::string("OUTPUT")) {
         if (src->canAddInput(dst)) {
             src->addInput(dst);
             m_loaded = true;
             return true;
-        }
-    }
-
-    if (m_src_type=="OUTPUT") {
-        if (src->canAddOutput(dst)) {
-            src->addOutput(dst);
-            m_loaded = true;
-            return true;
-        }
-    }
-
-    if (m_dst_type=="INPUT") {
-        if (dst->canAddInput(src)) {
-            dst->addInput(src);
-            m_loaded = true;
-            return true;
-        }
-    }
-
-    if (m_dst_type=="OUTPUT") {
-        if (dst->canAddOutput(src)) {
+        } else if (dst->canAddOutput(src)) {
             dst->addOutput(src);
             m_loaded = true;
             return true;
         }
     }
 
+    if (m_src_type==std::string("OUTPUT") && m_dst_type==std::string("INPUT")) {
+        if (src->canAddOutput(dst)) {
+            src->addOutput(dst);
+            m_loaded = true;
+            return true;
+        } else if (dst->canAddInput(src)) {
+            dst->addInput(src);
+            m_loaded = true;
+            return true;
+        }
+    }
+
+#ifdef ASSIST_COMPATIBILITY
     //For compatibility with old param scenes
-    if (src->canAddInput(dst)) {
+    if (src->canAddInput(dst) || dst->canAddOutput(src)) {
         src->addInput(dst);
-        m_loaded = true;
-        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
-        std::cerr << *this << std::endl;
-        return true;
-    } else if (src->canAddOutput(dst)) {
-        src->addOutput(dst);
-        m_loaded = true;
-        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
-        std::cerr << *this << std::endl;
-        return true;
-    } else if (dst->canAddInput(src)) {
-        dst->addInput(src);
-        m_loaded = true;
-        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
-        std::cerr << *this << std::endl;
-        return true;
-    } else if (dst->canAddOutput(src)) {
         dst->addOutput(src);
         m_loaded = true;
         std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
         std::cerr << *this << std::endl;
         return true;
+    } else if (src->canAddOutput(dst) || dst->canAddInput(src)) {
+        src->addOutput(dst);
+        dst->addInput(src);
+        m_loaded = true;
+        std::cerr << "You are using caompatibility load of connections save/reload your scene" << std::endl;
+        std::cerr << *this << std::endl;
+        return true;
     }
+#endif
 
     return false;
 }

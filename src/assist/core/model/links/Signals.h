@@ -154,14 +154,6 @@ public:
 
     void notify_deleted(BaseConnectable * l) override;
 
-    std::string getLinkPath() const override {
-        std::string res("");
-        for (auto it=getLinked().cbegin();it!=getLinked().cend();it++) {
-            res += std::string(";@")+(*it)->getName();
-        }
-        return res;
-    }
-
 protected:
     std::vector<BaseConnectable*> m_connectedLinks;
     InternalDataContainer m_internalData;

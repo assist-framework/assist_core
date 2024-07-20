@@ -51,8 +51,6 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
-    virtual std::string getLinkPath() const = 0;
-
 protected:
     std::string m_name;
     std::string m_help;

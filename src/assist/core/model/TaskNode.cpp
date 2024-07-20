@@ -71,13 +71,13 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
 }
 
 BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::string & type) {
-    if (type == "INPUT") {
+    if (type == std::string("INPUT")) {
         if (auto l = getInputLink(name).lock()) return l.get();
         if (auto l = getInOutputLink(name).lock()) return l.get();
         if (auto l = getInputSignal(name).lock()) return l.get();
         if (auto l = getDataListInput(name).lock()) return l.get();
         if (auto l = getParam(name).lock()) return l.get();
-    } else if (type == "OUTPUT") {
+    } else if (type == std::string("OUTPUT")) {
         if (auto l = getOutputLink(name).lock()) return l.get();
         if (auto l = getInOutputLink(name).lock()) return l.get();
         if (auto l = getOutputSignal(name).lock()) return l.get();

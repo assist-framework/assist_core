@@ -71,10 +71,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    std::string getLinkPath() const override {
-        if (getLinked()) return std::string("@") + getLinked()->getName();
-        else return std::string("");
-    }
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -110,11 +106,6 @@ public:
     void notify_deleted(BaseConnectable * l) override { delOutput(l); }
 
     virtual BaseDataContainer * getLinked() const = 0;
-
-    std::string getLinkPath() const override {
-        if (getLinked()) return std::string("@") + getLinked()->getName();
-        else return std::string("");
-    }
 
 };
 
@@ -159,11 +150,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    std::string getLinkPath() const override {
-        if (getLinked()) return std::string("@") + getLinked()->getName();
-        else return std::string("");
-    }
-
 protected:
     TaskInputsLinkOut m_task_input;
     bool m_link_valid;
@@ -201,13 +187,6 @@ public:
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    std::string getLinkPath() const override {
-        std::string res("");
-        for (auto it=getLinked().cbegin();it!=getLinked().cend();it++) {
-            res += std::string(";@")+(*it)->getName();
-        }
-        return res;
-    }
 };
 
 template<class T>

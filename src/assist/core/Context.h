@@ -385,13 +385,8 @@ private:
 
     void createNodesFromXML(helper::TreeElement::SPtr rootElement);
 
-//    void createLinksFromXML(helper::TreeElement::SPtr rootElement);
-
     void initializeDataFromXML(helper::TreeElement::SPtr rootElement);
 
-//    void saveContextToXML(helper::TreeElement::SPtr node);
-
-    void load_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections);
 };
 
 }

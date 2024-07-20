@@ -165,28 +165,11 @@ void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g) {
     }
 }
 
-void Context::load_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections) {
-    std::vector<helper::TreeElement::SPtr> toRemove;
-
-    for (unsigned i=0;i<rootElement->childs().size();i++) {
-        if (rootElement->childs()[i]->Value() == "Connection") {
-            toRemove.push_back(rootElement->childs()[i]);
-        } else {
-            load_connections(rootElement->childs()[i],connections);
-        }
-    }
-
-    for (unsigned i=0;i<toRemove.size();i++) {
-        rootElement->removeChild(toRemove[i]);
-        connections.push_back(ConnectionLoading::create(toRemove[i]));
-    }
-}
-
 //Recursive method
 void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
 {
     std::vector<ConnectionLoading::SPtr> connections;
-    load_connections(rootElement,connections);
+    ConnectionLoading::steal_connections(rootElement,connections);
 
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
@@ -194,21 +177,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
         load_treeElement(e,0);
     }
 
-    //load connection untile at least a new one is loaded
-    bool new_connection = true;
-    while (new_connection) {
-        new_connection = false;
-        for (unsigned i=0;i<connections.size();i++)
-            new_connection |= connections[i]->load();
-    }
-
-
-    for (unsigned i=0;i<connections.size();i++) {
-        if (! connections[i]->isLoaded()) {
-            std::cerr << "Cannot load connection :" << *(connections[i].get()) << std::endl;
-//            connections[i]->printError();
-        }
-    }
+    ConnectionLoading::load_connections(connections);
 }
 
 void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement) {
