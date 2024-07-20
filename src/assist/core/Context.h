@@ -329,6 +329,10 @@ public:
 
     void load_treeElement(helper::TreeElement::SPtr e, size_t g);
 
+#ifdef ASSIST_COMPATIBILITY
+       std::map<size_t,std::weak_ptr<BaseNode>> & compatibility_ids() { return m_nodes_ids; }
+#endif
+
 private:
     Context()
     : m_internalData(this) {
