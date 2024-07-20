@@ -117,7 +117,9 @@ public:
     inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
         ptr->initName();
         m_internalData[hash] = ptr;
-        initFromXML(ptr.get());
+
+        InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr.get());
+        if (po) initFromXML(po);
     }
 
     template<class T>
@@ -148,7 +150,9 @@ public:
             ptr->initName();
             m_internalData[hash] = ptr;
 
-            initFromXML(ptr.get());
+            InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr.get());
+            if (po) initFromXML(po);
+
             return ptr;
         }
         return std::dynamic_pointer_cast<CLASS>(it->second);
@@ -200,7 +204,9 @@ public:
     inline void setXmlElements(helper::TreeElement::SPtr elem) {
         m_loadedXMLElements = elem;
         for (auto it=m_internalData.begin();it!=m_internalData.end();it++) {
-            initFromXML(it->second.get());
+            auto ptr = it->second.get();
+            InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
+            if (po) initFromXML(po);
         }
     }
 
@@ -220,15 +226,11 @@ private:
     helper::TreeElement::SPtr m_loadedXMLElements;
     std::map<size_t,InternalData::SPtr > m_internalData;
 
-    template<class CLASS>
-    inline void initFromXML(CLASS * ptr) {
+    inline void initFromXML(InternalDataWithParams * po) {
         if (m_loadedXMLElements==NULL) return;
         if (std::string(m_loadedXMLElements->Value()) == std::string("none")) return;
 
         //Find if internal data has already been loaded from view file
-        InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
-        if(po == NULL) return;
-
         std::vector<core::helper::TreeElement::SPtr> to_remove;
         for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
             if (m_loadedXMLElements->childs()[i]->Value() == po->getName()) {
