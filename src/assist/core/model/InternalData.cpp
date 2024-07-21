@@ -23,7 +23,7 @@ const std::set<InternalDataContainer*> & InternalDataContainer::getRegisteredInt
 void InternalDataContainer::InternalData::loadFromXml(helper::TreeElement::SPtr ) {}
 
 void InternalDataContainer::InternalData::saveToXml(helper::TreeElement::SPtr currXmlElem) {
-    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getName());
+    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getClassName());
     currXmlElem->insertEndChild(internalDataXml);
 }
 
@@ -34,7 +34,7 @@ void InternalDataContainer::InternalDataWithParams::loadFromXml(helper::TreeElem
 }
 
 void InternalDataContainer::InternalDataWithParams::saveToXml(helper::TreeElement::SPtr currXmlElem) {
-    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getName());
+    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getClassName());
 
     for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
         internalDataXml->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
@@ -53,9 +53,6 @@ void InternalDataContainer::loadFromXml(helper::TreeElement::SPtr elem) {
 void InternalDataContainer::saveToXml(helper::TreeElement::SPtr currXmlElem) {
     for (auto itd=m_internalData.cbegin();itd!=m_internalData.cend();itd++) {
         core::InternalDataContainer::InternalData::SPtr d = (*itd).second;
-
-        if (! d->hasFlag(core::InternalDataContainer::InternalData::NEED_SAVE)) continue;
-
         d->saveToXml(currXmlElem);
     }
 

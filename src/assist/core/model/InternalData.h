@@ -20,34 +20,19 @@ public:
     public:
         typedef std::shared_ptr<InternalData> SPtr;
 
-        typedef enum {
-    //        EXPORT_IN = 1<<1,
-    //        EXPORT_OUT = 1<<2,
-            NEED_SAVE = 1<<1,
-        } FlagConnectable;
+        InternalData()
+        : m_loadedXMLElements(NULL) {}
 
         virtual ~InternalData(){}
 
-        virtual const std::string & getName() const { return m_name; }
-
-        void initName() { m_name = helper::NameDecoder::decodeClassName(typeid(*this)); }
+        virtual const std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
 
         virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
 
         virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
 
-        inline void addFlag(FlagConnectable f) { m_flag |= f; }
-
-        inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
-
-        inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
-
     protected:
-        mutable std::string m_name;
-        int m_flag;
-
-        InternalData()
-        : m_flag(0){}
+        helper::TreeElement::SPtr m_loadedXMLElements;
     };
 
     class InternalDataWithParams : public InternalData, public ParametricObject {
@@ -55,18 +40,9 @@ public:
 
         virtual ~InternalDataWithParams() {}
 
-        virtual const std::string & getName() const override { return InternalDataContainer::InternalData::getName(); }
-
         virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
 
         virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
-
-    protected:
-
-        InternalDataWithParams()
-        : InternalData() {
-            this->m_flag = NEED_SAVE;
-        }
     };
 
     InternalDataContainer(InternalDataOwner * o);
@@ -115,11 +91,8 @@ public:
 
 
     inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
-        ptr->initName();
         m_internalData[hash] = ptr;
-
-        InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr.get());
-        if (po) initFromXML(po);
+        initFromXML(ptr.get());
     }
 
     template<class T>
@@ -147,11 +120,9 @@ public:
         auto it = m_internalData.find(hash);
         if (it==m_internalData.cend()) {
             std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
-            ptr->initName();
             m_internalData[hash] = ptr;
 
-            InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr.get());
-            if (po) initFromXML(po);
+            initFromXML(ptr.get());
 
             return ptr;
         }
@@ -168,7 +139,6 @@ public:
             for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
                 if (m_loadedXMLElements->childs()[i]->Value() == helper::NameDecoder::decodeClassName(typeid(CLASS))) {
                     std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS());
-                    ptr->initName();
                     m_internalData[hash] = ptr;
                     initFromXML(ptr.get());
                     return ptr;
@@ -205,8 +175,7 @@ public:
         m_loadedXMLElements = elem;
         for (auto it=m_internalData.begin();it!=m_internalData.end();it++) {
             auto ptr = it->second.get();
-            InternalDataWithParams * po = dynamic_cast<InternalDataWithParams*>(ptr);
-            if (po) initFromXML(po);
+            initFromXML(ptr);
         }
     }
 
@@ -226,22 +195,18 @@ private:
     helper::TreeElement::SPtr m_loadedXMLElements;
     std::map<size_t,InternalData::SPtr > m_internalData;
 
-    inline void initFromXML(InternalDataWithParams * po) {
+    inline void initFromXML(InternalData * po) {
         if (m_loadedXMLElements==NULL) return;
-        if (std::string(m_loadedXMLElements->Value()) == std::string("none")) return;
 
         //Find if internal data has already been loaded from view file
-        std::vector<core::helper::TreeElement::SPtr> to_remove;
         for (unsigned i=0;i<m_loadedXMLElements->childs().size();i++) {
-            if (m_loadedXMLElements->childs()[i]->Value() == po->getName()) {
-                po->loadFromXml(m_loadedXMLElements->childs()[i]);
-                to_remove.push_back(m_loadedXMLElements->childs()[i]);
+            if (m_loadedXMLElements->childs()[i]->Value() == po->getClassName()) {
+                po->m_loadedXMLElements = m_loadedXMLElements->childs()[i];
+                m_loadedXMLElements->removeChild(m_loadedXMLElements->childs()[i]);
+                po->loadFromXml(po->m_loadedXMLElements);
+                return;
             }
         }
-
-        //Delete XML component: avoids saving it twice afterwards
-        for (unsigned i=0;i<to_remove.size();i++)
-            m_loadedXMLElements->removeChild(to_remove[i]);
     }
 };
 

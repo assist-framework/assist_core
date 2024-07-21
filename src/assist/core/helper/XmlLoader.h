@@ -88,6 +88,10 @@ public:
         return root;
     }
 
+    void setValue(const std::string & v) {
+        m_value = v;
+    }
+
 
 private:
     std::string m_value;
