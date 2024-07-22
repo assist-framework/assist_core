@@ -334,6 +334,7 @@ protected:
         std::set<DeleteListener*> listeners = m_listeners;
         for (auto it=listeners.cbegin();it!=listeners.cend();it++)
             (*it)->notify_deleted(this);
+        m_listeners.clear();
     }
 };
 
