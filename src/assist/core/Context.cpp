@@ -19,12 +19,7 @@ assist::core::Context * Context::getRootContext() {
 //Recursive too
 void initContext(Context * ctx)
 {
-    for (auto it = ctx->getDatas().begin(); it != ctx->getDatas().end(); ++it)
-    {
-        (*it)->init();
-    }
-
-    for (auto it = ctx->getTasks().begin(); it != ctx->getTasks().end(); ++it)
+    for (auto it = ctx->getNodes().begin(); it != ctx->getNodes().end(); ++it)
     {
         (*it)->init();
     }
