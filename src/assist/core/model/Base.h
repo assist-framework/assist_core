@@ -269,6 +269,7 @@ public:
 
     typedef enum {
         NO_SAVE = 1<<1,
+        SAVE_XML = 1<<2,
     } FlagConnectable;
 
     virtual bool canAddInput(BaseConnectable * ) = 0;

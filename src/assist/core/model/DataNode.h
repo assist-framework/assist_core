@@ -19,11 +19,9 @@ public:
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
 	Params<std::string> d_name;
-    Params<bool> d_saveValue;
 
     DataNode()
     : d_name(initParams(&d_name, "name", "Name of the component"))
-    , d_saveValue(initParams(&d_saveValue,true, "saveValue", "Name of the component"))
     , m_internalData(this)
     , m_loaded(NULL)
     , m_value(T())
@@ -66,9 +64,14 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
-    bool saveValue() override { return d_saveValue.getValue(); }
+    bool saveValue() override {
+        return ! hasFlag(core::BaseDataContainer::NO_SAVE);
+    }
 
-    void setSaveValue(bool b) override { d_saveValue.setValue(b); }
+    void setSaveValue(bool b) override {
+        if (b) delFlag(core::BaseDataContainer::NO_SAVE);
+        else addFlag(core::BaseDataContainer::NO_SAVE);
+    }
 
     void load_object(core::helper::TreeElement::SPtr e) override {
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
@@ -136,13 +139,15 @@ public:
         } else {
             if (m_loaded==NULL) return;
 
-            if (m_loaded->Attribute("value")) {
-                node->setAttribute("value",m_loaded->Attribute("value"));
-            } else {
-                if (m_loaded->childs().size() == 1 &&
-                    m_loaded->childs()[0]->Value() == "Value" &&
-                    m_loaded->childs()[0]->Attribute("value") != NULL) {
-                    node->setAttribute("value",m_loaded->childs()[0]->Attribute("value"));
+            if (hasFlag(SAVE_XML)) {
+                if (m_loaded->Attribute("value")) {
+                    node->setAttribute("value",m_loaded->Attribute("value"));
+                } else {
+                    if (m_loaded->childs().size() == 1 &&
+                        m_loaded->childs()[0]->Value() == "Value" &&
+                        m_loaded->childs()[0]->Attribute("value") != NULL) {
+                        node->setAttribute("value",m_loaded->childs()[0]->Attribute("value"));
+                    }
                 }
             }
         }
