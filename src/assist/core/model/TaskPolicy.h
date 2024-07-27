@@ -354,6 +354,7 @@ public:
     void notify_connection(TaskEvent_Connection * ev) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
+        if (ev->getDst() == NULL) return;
 
         ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
         if (!link) return;
@@ -361,12 +362,13 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->add_task_on_event(typeid(T),(*it),task.get());
+        ev->getDst()->add_task_on_event(typeid(T),(*it),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
+        if (ev->getDst() == NULL) return;
 
         ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
         if (!link) return;
@@ -374,7 +376,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->del_task_on_event(typeid(T), (*it),task.get());
+        ev->getDst()->del_task_on_event(typeid(T), (*it),task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
@@ -453,6 +455,7 @@ public:
     void notify_connection(TaskEvent_Connection * ev) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
+        if (ev->getDst() == NULL) return;
 
         BaseSignalIn * link = dynamic_cast<BaseSignalIn*>(ev->getSrc());
         if (!link) return;
@@ -460,12 +463,13 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->add_task_on_event(link->getTypeInfo(),(*it),task.get());
+        ev->getDst()->add_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
+        if (ev->getDst() == NULL) return;
 
         BaseSignalIn * link = dynamic_cast<BaseSignalIn*>(ev->getSrc());
         if (!link) return;
@@ -473,7 +477,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->del_task_on_event(link->getTypeInfo(),(*it),task.get());
+        ev->getDst()->del_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
