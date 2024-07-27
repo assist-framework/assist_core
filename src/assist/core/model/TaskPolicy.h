@@ -323,7 +323,7 @@ public:
         if (!task) return;
 
         if (task->isRequirementMet()) {
-            in->add_task_on_event(typeid(T), task->getOwner(),task.get());
+            in->add_task_on_event(typeid(T), in, task.get());
         }
     }
 
@@ -332,8 +332,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            DataTaskInstaller * accessor = *it;
-            accessor->add_task_on_event<T>(task->getOwner(),task.get());
+            (*it)->add_task_on_event<T>(*it,task.get());
         }
 
         getTask()->getOwner()->signal_connection.listen_start(this,
@@ -348,8 +347,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            DataTaskInstaller * accessor = *it;
-            accessor->del_task_on_event<T>(task->getOwner(),task.get());
+            (*it)->del_task_on_event<T>((*it),task.get());
         }
     }
 
@@ -363,7 +361,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->add_task_on_event(typeid(T), task->getOwner(),task.get());
+        (*it)->add_task_on_event(typeid(T),(*it),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
@@ -376,7 +374,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->del_task_on_event(typeid(T), task->getOwner(),task.get());
+        (*it)->del_task_on_event(typeid(T), (*it),task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
@@ -392,7 +390,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event(typeid(T), task->getOwner(),task.get());
+        (*it)->del_task_on_event(typeid(T), (*it),task.get());
 
         m_inputs_data_link.erase(it);
     }
@@ -424,7 +422,7 @@ public:
         if (!task) return;
 
         if (task->isRequirementMet()) {
-            in->add_task_on_event(in->getTypeInfo(), task->getOwner(),task.get());
+            in->add_task_on_event(in->getTypeInfo(), in,task.get());
         }
     }
 
@@ -433,8 +431,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseSignalIn * accessor = *it;
-            accessor->add_task_on_event(accessor->getTypeInfo(), task->getOwner(),task.get());
+            (*it)->add_task_on_event((*it)->getTypeInfo(), (*it),task.get());
         }
 
         getTask()->getOwner()->signal_connection.listen_start(this,
@@ -449,8 +446,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            BaseSignalIn * accessor = *it;
-            accessor->del_task_on_event(accessor->getTypeInfo(), task->getOwner(),task.get());
+            (*it)->del_task_on_event((*it)->getTypeInfo(), (*it),task.get());
         }
     }
 
@@ -464,7 +460,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->add_task_on_event(link->getTypeInfo(),task->getOwner(),task.get());
+        (*it)->add_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
@@ -477,7 +473,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->del_task_on_event(link->getTypeInfo(),task->getOwner(),task.get());
+        (*it)->del_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
@@ -490,7 +486,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event((*it)->getTypeInfo(), task->getOwner(),task.get());
+        (*it)->del_task_on_event((*it)->getTypeInfo(), (*it),task.get());
 
         m_inputs_data_link.erase(it);
     }
@@ -520,13 +516,17 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->signal_connection.add_task_on_event(typeid(TaskEvent_Connection), task->getOwner(), task.get());
+        auto * signal = &task->getOwner()->signal_connection;
+
+        signal->add_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->signal_connection.del_task_on_event(typeid(TaskEvent_Connection), task->getOwner(), task.get());
+        auto * signal = &task->getOwner()->signal_connection;
+
+        signal->del_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
@@ -535,8 +535,9 @@ public:
 
         LocalTask::SPtr task = getTask();
         if (!task) return;
+        auto * signal = &task->getOwner()->signal_connection;
 
-        task->getOwner()->signal_connection.del_task_on_event(typeid(TaskEvent_Connection),task->getOwner(),task.get());
+        signal->del_task_on_event(typeid(TaskEvent_Connection),signal,task.get());
 
         m_inputs_link.erase(it);
     }
@@ -566,13 +567,15 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->signal_disconnection.add_task_on_event(typeid(TaskEvent_Disconnection), task->getOwner(),task.get());
+        auto * signal = &task->getOwner()->signal_disconnection;
+        signal->add_task_on_event(typeid(TaskEvent_Disconnection), signal,task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->getOwner()->signal_disconnection.del_task_on_event(typeid(TaskEvent_Disconnection), task->getOwner(), task.get());
+        auto * signal = &task->getOwner()->signal_disconnection;
+        signal->del_task_on_event(typeid(TaskEvent_Disconnection), signal, task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
@@ -582,7 +585,8 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        task->getOwner()->signal_disconnection.del_task_on_event(typeid(TaskEvent_Disconnection),task->getOwner(),task.get());
+        auto * signal = &task->getOwner()->signal_disconnection;
+        signal->del_task_on_event(typeid(TaskEvent_Disconnection),signal,task.get());
 
         m_inputs_link.erase(it);
     }
@@ -601,13 +605,16 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->signal_task_validation.add_task_on_event(typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
+        auto * signal = &task->signal_task_validation;
+
+        signal->add_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->signal_task_validation.del_task_on_event(typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
+        auto * signal = &task->signal_task_validation;
+        signal->del_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable*) override {}
@@ -623,13 +630,17 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->signal_task_invalidation.del_task_on_event(typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
+        auto * signal = &task->signal_task_invalidation;
+
+        signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        task->signal_task_invalidation.del_task_on_event(typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
+        auto * signal = &task->signal_task_invalidation;
+
+        signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
     }
 
     void clearLinkFromTasks(BaseConnectable*) override {}

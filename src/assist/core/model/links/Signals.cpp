@@ -5,7 +5,7 @@
 
 namespace assist::core {
 
-void BaseSignalOut::add_task_on_event(const std::type_info & event_type, Base * node,LocalTask* t) {
+void BaseSignalOut::add_task_on_event(const std::type_info & event_type, BaseConnectable * node,LocalTask* t) {
     if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
             std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -44,7 +44,7 @@ void BaseSignalOut::add_task_on_event(const std::type_info & event_type, Base * 
     installed_tasks[pos_id] = t;
 }
 
-void BaseSignalOut::del_task_on_event(const std::type_info & event_type, Base * i,LocalTask* t) {
+void BaseSignalOut::del_task_on_event(const std::type_info & event_type, BaseConnectable * i,LocalTask* t) {
     if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
             std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -73,15 +73,13 @@ void BaseSignalIn::notify_deleted(BaseConnectable * l) {
     delInput(l);
 }
 
-void BaseSignalIn::add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+void BaseSignalIn::add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->add_task_on_event(info,i,t);
     }
 }
 
-void BaseSignalIn::del_task_on_event(const std::type_info &info, Base * i, LocalTask* t) {
-    std::cout << "DISCO " << core::helper::NameDecoder::decodeFullName(i->getTypeInfo()) << std::endl;
-
+void BaseSignalIn::del_task_on_event(const std::type_info &info, BaseConnectable * i, LocalTask* t) {
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->del_task_on_event(info,i,t);
     }

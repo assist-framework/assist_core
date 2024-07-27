@@ -70,9 +70,9 @@ public:
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
-    void add_task_on_event(const std::type_info & event_type, Base * node,LocalTask* t) override;
+    void add_task_on_event(const std::type_info & event_type, BaseConnectable * node,LocalTask* t) override;
 
-    void del_task_on_event(const std::type_info & event_type, Base * i,LocalTask* t) override;
+    void del_task_on_event(const std::type_info & event_type, BaseConnectable * i,LocalTask* t) override;
 
     virtual bool acceptEventType(const std::type_info & event_type) = 0;
 
@@ -133,9 +133,9 @@ public:
         return false;
     }
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override;
 
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override;
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override;
 
     void getInputs(std::vector<BaseConnectable *> & c) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++)

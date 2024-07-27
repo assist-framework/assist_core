@@ -49,7 +49,7 @@ public:
 
     virtual ~BaseDataLinkIn() {}
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
         getInputs(connected);
 
@@ -57,7 +57,7 @@ public:
             connected[c]->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
         getInputs(connected);
 
@@ -88,7 +88,7 @@ public:
 
     virtual ~BaseDataLinkOut() {}
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
         getOutputs(connected);
 
@@ -96,7 +96,7 @@ public:
             connected[c]->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
         getOutputs(connected);
 
@@ -177,13 +177,13 @@ public:
 
     virtual ~BaseDataListInput() {}
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
             (*it)->add_task_on_event(info,i,t);
         }
     }
 
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
             (*it)->del_task_on_event(info,i,t);
         }

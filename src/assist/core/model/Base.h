@@ -179,14 +179,14 @@ class DataTaskInstaller {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(Base * i,LocalTask* t) { add_task_on_event(typeid(EVENT),i,t); }
+    inline void add_task_on_event(BaseConnectable * i,LocalTask* t) { add_task_on_event(typeid(EVENT),i,t); }
 
     template<class EVENT>
-    inline void del_task_on_event(Base * i,LocalTask* t) { del_task_on_event(typeid(EVENT),i,t); }
+    inline void del_task_on_event(BaseConnectable * i,LocalTask* t) { del_task_on_event(typeid(EVENT),i,t); }
 
-    virtual void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) = 0;
+    virtual void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) = 0;
+    virtual void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) = 0;
 
 };
 

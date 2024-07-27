@@ -33,7 +33,7 @@ public:
         notify_delete_to_listeners();
     }
 
-    void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
         if (info == typeid(TaskEvent_Any)) {
             for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
                 (*it)->add_task_on_event(info,i,t);
@@ -47,7 +47,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
         if (info == typeid(TaskEvent_Any)) {
             for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
                 (*it)->del_task_on_event(info,i,t);
