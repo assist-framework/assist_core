@@ -15,10 +15,10 @@ public:
     Params<VectorGraph<double> > d_frequency;
 
     FrequencySignal()
-    : d_signal(initLink(&d_signal, "signal", "link to scheduling data"))
+    : d_signal(initSignal(&d_signal, "signal", "link to scheduling data"))
     , d_frequency(initData(&d_frequency, "frequency","Max Iterations")) {
         installTask("update_frequency",std::bind(&FrequencySignal::update_frequency,this,std::placeholders::_1))
-        .addInputs(core::TaskInput_OnAnyEvent::create({&d_signal}));
+        .addInputs(core::TaskInput_OnSignal::create({&d_signal}));
     }
 
     void update_frequency(core::TaskEvent*) {

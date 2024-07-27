@@ -95,7 +95,7 @@ public:
         return m_to_connect.empty();
     }
 
-    void clearLinkFromTasks(BaseLink* l) override {
+    void clearLinkFromTasks(BaseConnectable* l) override {
         BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
         if (!link) return;
 
@@ -204,8 +204,8 @@ public:
         return true;
     }
 
-    void clearLinkFromTasks(BaseLink* l) override {
-        auto it = m_links.find((BaseDataLink*)l);
+    void clearLinkFromTasks(BaseConnectable* l) override {
+        auto it = m_links.find(dynamic_cast<BaseDataLink*>(l));
         if (it==m_links.cend()) return;
 
         uninstall();
@@ -269,7 +269,7 @@ private:
 //        return true;
 //    }
 
-//    void clearLinkFromTasks(BaseLink* l) override {
+//    void clearLinkFromTasks(BaseConnectable* l) override {
 //        m_links_list.erase((BaseDataListInput*)l);
 //        m_links_data.erase((BaseDataLink*)l);
 //    }
@@ -295,7 +295,7 @@ private:
 //        return m_function();
 //    }
 
-//    void clearLinkFromTasks(BaseLink* ) override {}
+//    void clearLinkFromTasks(BaseConnectable* ) override {}
 
 //private:
 //    std::function<bool()> m_function;
@@ -308,22 +308,22 @@ public:
 
     typedef std::shared_ptr<TaskInput_OnEvent<T>> SPtr;
 
-    TaskInput_OnEvent(const std::list<DataTaskInstaller *>& inputs) {
+    TaskInput_OnEvent(const std::list<ConnectableInputTask *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_data_link.insert(*it);
         }
     }
 
-    static inline SPtr create(const std::list<DataTaskInstaller *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
+    static inline SPtr create(const std::list<ConnectableInputTask *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
 
-    void addInput(DataTaskInstaller * in) {
+    void addInput(ConnectableInputTask * in) {
         m_inputs_data_link.insert(in);
 
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
         if (task->isRequirementMet()) {
-            in->add_task_on_event<T>(task->getOwner(),task.get());
+            in->add_task_on_event(typeid(T), task->getOwner(),task.get());
         }
     }
 
@@ -357,30 +357,131 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getSrc());
+        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->add_task_on_event<T>(task->getOwner(),task.get());
+        (*it)->add_task_on_event(typeid(T), task->getOwner(),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        DataTaskInstaller * link = dynamic_cast<DataTaskInstaller*>(ev->getSrc());
+        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        (*it)->del_task_on_event<T>(task->getOwner(),task.get());
+        (*it)->del_task_on_event(typeid(T), task->getOwner(),task.get());
     }
 
-    void clearLinkFromTasks(BaseLink* l) override {
-        DataTaskInstaller* acc = dynamic_cast<DataTaskInstaller*>(l);
+    void clearLinkFromTasks(BaseConnectable* l) override {
+        BaseConnectable* acc = dynamic_cast<BaseConnectable*>(l);
+        if (acc == NULL) return;
+
+        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(l);
+        if (!link) return;
+
+        auto it = m_inputs_data_link.find(link);
+        if (it == m_inputs_data_link.cend()) return;
+
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        (*it)->del_task_on_event(typeid(T), task->getOwner(),task.get());
+
+        m_inputs_data_link.erase(it);
+    }
+
+protected:
+    std::set<ConnectableInputTask*> m_inputs_data_link;
+};
+
+
+
+//////This task policy will execute as soon as all required connection are
+class TaskInput_OnSignal : public TaskInputs {
+public:
+
+    typedef std::shared_ptr<TaskInput_OnSignal> SPtr;
+
+    TaskInput_OnSignal(const std::list<BaseSignalIn *>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            m_inputs_data_link.insert(*it);
+        }
+    }
+
+    static inline SPtr create(const std::list<BaseSignalIn *>& i) { return SPtr(new TaskInput_OnSignal(i)); }
+
+    void addInput(BaseSignalIn * in) {
+        m_inputs_data_link.insert(in);
+
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        if (task->isRequirementMet()) {
+            in->add_task_on_event(in->getTypeInfo(), task->getOwner(),task.get());
+        }
+    }
+
+    void install() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            BaseSignalIn * accessor = *it;
+            accessor->add_task_on_event(accessor->getTypeInfo(), task->getOwner(),task.get());
+        }
+
+        getTask()->getOwner()->signal_connection.listen_start(this,
+                                            std::bind(&TaskInput_OnSignal::notify_connection,this,std::placeholders::_1));
+
+        getTask()->getOwner()->signal_disconnection.listen_start(this,
+                                            std::bind(&TaskInput_OnSignal::notify_disconnection,this,std::placeholders::_1));
+    }
+
+    void uninstall() override {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            BaseSignalIn * accessor = *it;
+            accessor->del_task_on_event(accessor->getTypeInfo(), task->getOwner(),task.get());
+        }
+    }
+
+    void notify_connection(TaskEvent_Connection * ev) {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        BaseSignalIn * link = dynamic_cast<BaseSignalIn*>(ev->getSrc());
+        if (!link) return;
+
+        auto it = m_inputs_data_link.find(link);
+        if (it==m_inputs_data_link.cend()) return;
+
+        (*it)->add_task_on_event(link->getTypeInfo(),task->getOwner(),task.get());
+    }
+
+    void notify_disconnection(TaskEvent_Disconnection * ev) {
+        LocalTask::SPtr task = getTask();
+        if (!task) return;
+
+        BaseSignalIn * link = dynamic_cast<BaseSignalIn*>(ev->getSrc());
+        if (!link) return;
+
+        auto it = m_inputs_data_link.find(link);
+        if (it==m_inputs_data_link.cend()) return;
+
+        (*it)->del_task_on_event(link->getTypeInfo(),task->getOwner(),task.get());
+    }
+
+    void clearLinkFromTasks(BaseConnectable* l) override {
+        BaseSignalIn* acc = dynamic_cast<BaseSignalIn*>(l);
         if (acc == NULL) return;
 
         auto it = m_inputs_data_link.find(acc);
@@ -389,15 +490,14 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event<T>(task->getOwner(),task.get());
+        (*it)->del_task_on_event((*it)->getTypeInfo(), task->getOwner(),task.get());
 
         m_inputs_data_link.erase(it);
     }
 
 protected:
-    std::set<DataTaskInstaller*> m_inputs_data_link;
+    std::set<BaseSignalIn*> m_inputs_data_link;
 };
-
 
 //////This task policy will execute as soon as all required connection are
 class TaskInput_OnConnection : public TaskInputs {
@@ -429,7 +529,7 @@ public:
         task->getOwner()->signal_connection.del_task_on_event(typeid(TaskEvent_Connection), task->getOwner(), task.get());
     }
 
-    void clearLinkFromTasks(BaseLink* l) override {
+    void clearLinkFromTasks(BaseConnectable* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -475,7 +575,7 @@ public:
         task->getOwner()->signal_disconnection.del_task_on_event(typeid(TaskEvent_Disconnection), task->getOwner(), task.get());
     }
 
-    void clearLinkFromTasks(BaseLink* l) override {
+    void clearLinkFromTasks(BaseConnectable* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -510,7 +610,7 @@ public:
         task->signal_task_validation.del_task_on_event(typeid(TaskEvent_TaskValidation),getTask()->getOwner(), task.get());
     }
 
-    void clearLinkFromTasks(BaseLink*) override {}
+    void clearLinkFromTasks(BaseConnectable*) override {}
 };
 
 class TaskInput_OnTaskInvalidation : public TaskInputs {
@@ -532,7 +632,7 @@ public:
         task->signal_task_invalidation.del_task_on_event(typeid(TaskEvent_TaskInvalidation),getTask()->getOwner(), task.get());
     }
 
-    void clearLinkFromTasks(BaseLink*) override {}
+    void clearLinkFromTasks(BaseConnectable*) override {}
 };
 
 typedef TaskInput_OnEvent<TaskEvent_Any> TaskInput_OnAnyEvent;

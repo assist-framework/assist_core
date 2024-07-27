@@ -6,7 +6,7 @@
 namespace assist::core {
 
 void BaseSignalOut::add_task_on_event(const std::type_info & event_type, Base * node,LocalTask* t) {
-    if (event_type != typeid(core::TaskEvent_Any)) {
+    if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
             std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
                 (getOwner()->getName() + ":" + this->getName() + ":"+ core::helper::NameDecoder::decodeFullName(getTypeInfo())) <<
@@ -45,7 +45,7 @@ void BaseSignalOut::add_task_on_event(const std::type_info & event_type, Base * 
 }
 
 void BaseSignalOut::del_task_on_event(const std::type_info & event_type, Base * i,LocalTask* t) {
-    if (event_type != typeid(core::TaskEvent_Any)) {
+    if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
             std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
                          core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
@@ -80,36 +80,82 @@ void BaseSignalIn::add_task_on_event(const std::type_info & info, Base * i,Local
 }
 
 void BaseSignalIn::del_task_on_event(const std::type_info &info, Base * i, LocalTask* t) {
+    std::cout << "DISCO " << core::helper::NameDecoder::decodeFullName(i->getTypeInfo()) << std::endl;
+
     for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
         (*it)->del_task_on_event(info,i,t);
     }
 }
 
-void BaseSignalIn::addInput(BaseConnectable * l) {
-    if (l==NULL) return;
-    if(!canAddInput(l)) return;
-    if (hasInput(l)) return;
-
-    // This allows to connect Modification, connection and disconnection to data but could be improved.
-    // canCOnnect is always true for this signals so the link will appear green in GUI but won't be created.
-    if (getTypeInfo() == typeid(core::TaskEvent_Modification) ||
-        getTypeInfo() == typeid(core::TaskEvent_Connection) ||
-        getTypeInfo() == typeid(core::TaskEvent_Disconnection))
-    {
-        if (getTypeInfo() != l->getTypeInfo()) {
-            if(! dynamic_cast<BaseDataNode*>(l)) {
-                std::cerr << "Modification, connection and disconnection signal can only be connected to same signal type or DataNode" << std::endl;
-                return;
-            }
+inline bool hasSignal(const std::type_info & type, core::BaseDataContainer* data) {
+    for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
+        if (type == (*it)->getTypeInfo()) {
+            return true;
         }
     }
 
-    ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
-    if (data) data->addListner(this);
+    return false;
+}
 
-    m_connectedLinks.push_back(l);
+bool BaseSignalIn::canAddInput(BaseConnectable * l) {
+    if (l == NULL) return false;
 
-    if (m_owner) m_owner->notify_connection(this,l);
+    if (getTypeInfo() == typeid(TaskEvent_Any)) {
+        return true;
+    } else if (auto data = dynamic_cast<core::BaseDataContainer*>(l)) {
+        for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
+            if (getTypeInfo() == (*it)->getTypeInfo()) {
+                return true;
+            }
+        }
+        return false;
+    } else if (getTypeInfo() == l->getTypeInfo()) {
+        return true;
+    }
+
+    return false;
+}
+
+void BaseSignalIn::addInput(BaseConnectable * l) {
+    if (l==NULL) return;
+    if (hasInput(l)) return;
+
+
+    std::set<BaseConnectable*> toConnect;
+
+    if (auto data = dynamic_cast<core::BaseDataContainer*>(l)) {
+        // This allows to connect Modification, connection and disconnection to data but could be improved.
+        // canCOnnect is always true for this signals so the link will appear green in GUI but won't be created.
+
+        if (getTypeInfo() == typeid(TaskEvent_Any)) {
+            for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
+                toConnect.insert((*it).get());
+            }
+        } else {
+            for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
+                if (getTypeInfo() == (*it)->getTypeInfo()) {
+                    toConnect.insert((*it).get());
+                }
+            }
+        }
+    } else if (getTypeInfo() == typeid(TaskEvent_Any)) {
+        toConnect.insert(l);
+    } else if (getTypeInfo() == l->getTypeInfo()) {
+        toConnect.insert(l);
+    }
+
+    if (! toConnect.empty()) {
+        ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
+        if (data) data->addListner(this);
+
+        m_connectedLinks.push_back(l);
+
+        if (m_owner) {
+            for (auto it = toConnect.cbegin();it!=toConnect.cend();it++) {
+                m_owner->notify_connection(this,(*it));
+            }
+        }
+    }
 }
 
 void BaseSignalIn::delInput(BaseConnectable * l) {

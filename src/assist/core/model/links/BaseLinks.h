@@ -21,7 +21,7 @@ namespace assist::core {
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
-class BaseLink : public virtual InternalDataOwner, public virtual BaseConnectable {
+class BaseLink : public virtual InternalDataOwner, public virtual ConnectableInputTask {
     friend class BaseLinkContainer;
 
 public:
@@ -51,14 +51,27 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
+    void setLinkOwner(BaseLinkContainer * o) {
+        m_owner = o;
+    }
+
 protected:
     std::string m_name;
     std::string m_help;
     BaseLinkContainer * m_owner;
+
+    static void ReleaseLinkDestroy(BaseLink* l) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+        l->m_owner = NULL;
+    }
 };
 
 //share interface betwwen datalinks / signal/ listlinks
-class BaseConnectableLink : public virtual BaseConnectable {
+class BaseConnectableLink : public virtual ConnectableInputTask {
 public:
 
     void addInput(BaseConnectable * ) override;

@@ -10,7 +10,7 @@ class BaseDataNode;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public ConnectableDeleteNotifier, public SignalHandler {
+class BaseDataContainer : public ConnectableDeleteNotifier, public SignalHandler, public virtual ConnectableInputTask {
     friend class LocalTask;
 
 public:
@@ -22,9 +22,9 @@ public:
     SignalOut<TaskEvent_DataInvalidation> signal_invalidation;
 
     BaseDataContainer()
-    : signal_modification(initSignal(&signal_modification,false, "modification","Signal event called at data modification"))
-    , signal_validation(initSignal(&signal_validation,false, "validation","Signal event called at data validation"))
-    , signal_invalidation(initSignal(&signal_invalidation, false, "invalidation","Signal event called at data invalidation"))
+    : signal_modification(initSignal(&signal_modification, "modification","Signal event called at data modification"))
+    , signal_validation(initSignal(&signal_validation, "validation","Signal event called at data validation"))
+    , signal_invalidation(initSignal(&signal_invalidation, "invalidation","Signal event called at data invalidation"))
     , m_valid(false)
     {}
 
@@ -34,32 +34,30 @@ public:
     }
 
     void add_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
-        if (typeid(TaskEvent_Modification) == info) signal_modification.add_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_DataValidation) == info) signal_validation.add_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.add_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_Any) == info)
-        {
-            signal_modification.add_task_on_event(info,i,t);
-            signal_validation.add_task_on_event(info,i,t);
-            signal_invalidation.add_task_on_event(info,i,t);
+        if (info == typeid(TaskEvent_Any)) {
+            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
+                (*it)->add_task_on_event(info,i,t);
+            }
         } else {
-            std::cerr << "Cannot install signal " << core::helper::NameDecoder::decodeFullName(info) << " on data " << this->getName() << " for task" << t->getName() << std::endl;
+            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
+                if ((*it)->getTypeInfo() == info) {
+                    (*it)->add_task_on_event(info,i,t);
+                }
+            }
         }
     }
 
-//    operator const BaseConnectable*() const { return dynamic_cast<const BaseConnectable*>(this); }
-
     void del_task_on_event(const std::type_info & info, Base * i,LocalTask* t) {
-        if (typeid(TaskEvent_Modification) == info) signal_modification.del_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_DataValidation) == info) signal_validation.del_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_DataInvalidation) == info) signal_invalidation.del_task_on_event(info,i,t);
-        else if (typeid(TaskEvent_Any) == info)
-        {
-            signal_modification.del_task_on_event(info,i,t);
-            signal_validation.del_task_on_event(info,i,t);
-            signal_invalidation.del_task_on_event(info,i,t);
+        if (info == typeid(TaskEvent_Any)) {
+            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
+                (*it)->del_task_on_event(info,i,t);
+            }
         } else {
-            std::cerr << "Cannot uninstall signal " << core::helper::NameDecoder::decodeFullName(info) << " on data" << " for task " << t->getName() << std::endl;
+            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
+                if ((*it)->getTypeInfo() == info) {
+                    (*it)->del_task_on_event(info,i,t);
+                }
+            }
         }
     }
 

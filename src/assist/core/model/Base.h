@@ -97,10 +97,6 @@ public:
 
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
-protected:
-    void setLinkOwner(BaseLink * l);
-
-    static void ReleaseLinkDestroy(BaseLink* l);
 };
 
 /// This is the main class for objects in the graph
@@ -311,12 +307,16 @@ protected:
 
 };
 
-
-
 class DeleteListener {
 public:
     virtual void notify_deleted(BaseConnectable *) = 0;
 };
+
+class ConnectableInputTask : public virtual BaseConnectable {
+public:
+    virtual ~ConnectableInputTask() {}
+};
+
 
 class ConnectableDeleteNotifier : public virtual BaseConnectable {
 public:
@@ -338,6 +338,7 @@ protected:
         m_listeners.clear();
     }
 };
+
 
 template<bool>
 class CopyData;

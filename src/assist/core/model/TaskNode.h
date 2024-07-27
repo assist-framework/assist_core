@@ -144,6 +144,14 @@ public:
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
+    inline BaseSignalIn::InitSignal initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+        return typename BaseSignalIn::InitSignal(name,help,this);
+    }
+
+    inline BaseSignalOut::InitSignal initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return typename BaseSignalOut::InitSignal(name,help,this);
+    }
+
     inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return typename BaseLink::InitLink(name,help,this);
     }
@@ -211,7 +219,7 @@ public:
         signal_disconnection.notify_event(src,dst);
     }
 
-    inline void clearLinkFromTasks(BaseLink * l) {
+    inline void clearLinkFromTasks(BaseConnectable * l) {
         for (unsigned i=0;i<m_tasks.size();i++) {
             m_tasks[i]->clearLinkFromTasks(l);
         }
@@ -261,8 +269,8 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInputLink(l);
 
-        m_links_input.push_back(std::shared_ptr<BaseDataLinkIn>(l,ReleaseLinkDestroy));
-        setLinkOwner(l);
+        m_links_input.push_back(l->createShared());
+        l->setLinkOwner(this);
     }
 
     void registerOutputLink(BaseDataLinkOut * l) override {
@@ -273,8 +281,8 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterOutputLink(l);
 
-        m_links_output.push_back(std::shared_ptr<BaseDataLinkOut>(l,ReleaseLinkDestroy));
-        setLinkOwner(l);
+        m_links_output.push_back(l->createShared());
+        l->setLinkOwner(this);
     }
 
     void registerInOutputLink(BaseDataLinkInOut * l) override {
@@ -285,8 +293,8 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInOutputLink(l);
 
-        m_links_inoutput.push_back(std::shared_ptr<BaseDataLinkInOut>(l,ReleaseLinkDestroy));
-        setLinkOwner(l);
+        m_links_inoutput.push_back(l->createShared());
+        l->setLinkOwner(this);
     }
 
     void registerInputSignal(BaseSignalIn * l) override {
@@ -297,8 +305,8 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterInputSignal(l);
 
-        m_links_signal_in.push_back(std::shared_ptr<BaseSignalIn>(l,ReleaseLinkDestroy));
-        setLinkOwner(l);
+        m_links_signal_in.push_back(l->createShared());
+        l->setLinkOwner(this);
     }
 
     void registerListInput(BaseDataListInput * l) override {
@@ -309,8 +317,8 @@ public:
         if (l->getOwner()!=NULL)
             l->getOwner()->unregisterListInput(l);
 
-        m_links_listinput.push_back(std::shared_ptr<BaseDataListInput>(l,ReleaseLinkDestroy));
-        setLinkOwner(l);
+        m_links_listinput.push_back(l->createShared());
+        l->setLinkOwner(this);
     }
 
     void unregisterInputLink(BaseDataLinkIn * l) override {

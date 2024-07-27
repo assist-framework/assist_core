@@ -71,6 +71,9 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
+    std::shared_ptr<BaseDataLinkIn> createShared() {
+        return std::shared_ptr<BaseDataLinkIn>(this,ReleaseLinkDestroy);
+    }
 };
 
 class BaseDataLinkOut : public BaseDataLink {
@@ -107,6 +110,9 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
+    std::shared_ptr<BaseDataLinkOut> createShared() {
+        return std::shared_ptr<BaseDataLinkOut>(this,ReleaseLinkDestroy);
+    }
 };
 
 class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer {
@@ -119,7 +125,7 @@ public:
     public:
         TaskInputsLinkOut(BaseDataLinkInOut*l) : m_inout_link(l) {}
         std::string getClassName() { return std::string("Forward Event => ") + m_inout_link->getOwner()->getName() + ":" + m_inout_link->getName(); }
-        virtual void clearLinkFromTasks(BaseLink* ) {}
+        virtual void clearLinkFromTasks(BaseConnectable* ) {}
         virtual void install() {}
         virtual void uninstall() {}
     protected:
@@ -149,6 +155,10 @@ public:
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
+
+    std::shared_ptr<BaseDataLinkInOut> createShared() {
+        return std::shared_ptr<BaseDataLinkInOut>(this,ReleaseLinkDestroy);
+    }
 
 protected:
     TaskInputsLinkOut m_task_input;
@@ -187,6 +197,9 @@ public:
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
+    std::shared_ptr<BaseDataListInput> createShared() {
+        return std::shared_ptr<BaseDataListInput>(this,ReleaseLinkDestroy);
+    }
 };
 
 template<class T>

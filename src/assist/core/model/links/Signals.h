@@ -31,13 +31,11 @@ public:
         const std::string m_name;
         const std::string m_help;
         BaseSignalHandler * m_owner;
-        bool m_exported;
 
-        InitSignal(const std::string & name, const std::string & help, bool e, BaseSignalHandler * o)
+        InitSignal(const std::string & name, const std::string & help, BaseSignalHandler * o)
         : m_name(name)
         , m_help(help)
-        , m_owner(o)
-        , m_exported(e) {}
+        , m_owner(o) {}
     };
 
 
@@ -102,12 +100,24 @@ protected:
     std::string m_help;
 };
 
-class BaseSignalIn : public BaseLink, public DeleteListener
+class BaseSignalIn : public BaseConnectable, public DeleteListener
 {
 public:
 
-    BaseSignalIn(const BaseLink::InitLink & init)
-    : BaseLink(init)
+    class InitSignal {
+    public:
+        const std::string m_name;
+        const std::string m_help;
+        BaseLinkContainer * m_owner;
+
+        InitSignal(const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : m_name(name),  m_help(help), m_owner(o) {}
+    };
+
+    BaseSignalIn(const InitSignal & init)
+    : m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_owner(init.m_owner)
     , m_internalData(this) {}
 
     typedef std::shared_ptr<BaseSignalIn> SPtr;
@@ -138,6 +148,8 @@ public:
 
     bool hasOutput() const override { return false; }
 
+    bool canAddInput(BaseConnectable * l) override;
+
     void addInput(BaseConnectable * l) override;
 
     void addOutput(BaseConnectable * ) override {}
@@ -154,9 +166,35 @@ public:
 
     void notify_deleted(BaseConnectable * l) override;
 
+    const std::string & getName() const { return m_name; }
+
+    void setName(const char * n) { m_name = std::string(n); }
+
+    BaseLinkContainer * getOwner() { return m_owner; }
+
+    const std::string & getHelp() const override { return m_help; }
+
+    void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
+
+    std::shared_ptr<BaseSignalIn> createShared() {
+        return std::shared_ptr<BaseSignalIn>(this,ReleaseLinkDestroy);
+    }
+
 protected:
-    std::vector<BaseConnectable*> m_connectedLinks;
+    std::string m_name;
+    std::string m_help;
+    BaseLinkContainer * m_owner;
     InternalDataContainer m_internalData;
+    std::vector<BaseConnectable*> m_connectedLinks;
+
+    static void ReleaseLinkDestroy(BaseSignalIn* l) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+        l->m_owner = NULL;
+    }
 };
 
 /// Base class for links
@@ -166,7 +204,7 @@ template<class T>
 class SignalIn : public BaseSignalIn {
 public:
 
-    SignalIn(const BaseLink::InitLink & init)
+    SignalIn(const BaseSignalIn::InitSignal & init)
     : BaseSignalIn(init)
     {
         init.m_owner->registerInputSignal(this);
@@ -193,15 +231,6 @@ public:
     }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
-
-    bool canAddInput(BaseConnectable * l) override {
-        if (typeid(T) == typeid(core::TaskEvent_Any) ||
-            typeid(T) == typeid(core::TaskEvent_Modification) ||
-            typeid(T) == typeid(core::TaskEvent_Connection) ||
-            typeid(T) == typeid(core::TaskEvent_Disconnection) ||
-            l->getTypeInfo() == typeid(T)) return true;
-        else return false;
-    }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 

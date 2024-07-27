@@ -37,9 +37,6 @@ public:
 
 };
 
-//specific event accepted by all signals
-using TaskEvent_Any=TaskEvent;
-
 class TaskEvent_Connection : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Connection> SPtr;
@@ -138,5 +135,12 @@ public:
 private:
     BaseDataContainer * m_data;
 };
+
+}
+
+namespace assist {
+
+//specific event accepted by all signals
+using TaskEvent_Any=core::TaskEvent;
 
 }
