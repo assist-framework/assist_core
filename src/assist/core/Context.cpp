@@ -25,6 +25,40 @@ void initContext(Context * ctx)
     }
 }
 
+bool loadView(const std::string & filename) {
+    helper::TreeElement::SPtr rootElement;
+    if (! core::helper::XmlLoader::load_document(rootElement,filename)) {
+        std::cout << "cannot parse view filename = " << filename << std::endl;
+        return false;
+    }
+
+#ifdef ASSIST_COMPATIBILITY
+
+    core::helper::TreeElement::SPtr backend = NULL;
+    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+        core::helper::TreeElement::SPtr e = *it;
+
+        if (e->Value() == "Menu") {
+            e->setValue("MenuBar");
+        } else if (e->Value() == "Context") {
+            e->setValue("NodeEditor");
+        } else if (e->Value() == "GlfwBackend") {
+            backend = helper::TreeElement::create("Backend");
+            backend->insertEndChild(e);
+        }
+    }
+    if (backend) {
+        rootElement->removeChild(backend->childs()[0]);
+        rootElement->insertEndChild(backend);
+    }
+
+#endif
+
+    core::Context::getRootContext()->internalData().loadFromXml(rootElement);
+
+    return true;
+}
+
 bool Context::doLoadXML(const std::string & filename) {
     helper::TreeElement::SPtr rootElement;
 
@@ -57,43 +91,32 @@ bool Context::doLoadXML(const std::string & filename) {
 
     initContext(this);
 
+
+
+
+    std::string viewfile;
+    if(core::helper::FileRepository::getParentDirectory(filename) == "") //if empty, no / at start
+    {
+        viewfile = "." + core::helper::FileRepository::fileName(filename) + std::string(".view");
+    }
+    else
+    {
+        viewfile = core::helper::FileRepository::getParentDirectory(filename) + "/." +
+                               core::helper::FileRepository::fileName(filename) + std::string(".view");
+    }
+
+    if(loadView(viewfile)
+#ifdef ASSIST_COMPATIBILITY
+            || loadView(filename + std::string(".view"))
+#endif
+       )
+    {
+        std::cout << " -> View file loaded !" << std::endl;
+    }
+
     return true;
 }
 
-/// Decode the template name (removing namespaces and class name)
-std::string decodeClassName(std::string realname) {
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        realname = realname.substr(0,ntemplate);
-    }
-
-    size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return realname;
-    else return realname.substr(npos+1,realname.size());
-}
-
-/// Decode the template name (removing namespaces and class name)
-std::string decodeTemplateName(std::string realname) {
-    size_t ntemplate_begin = realname.find_first_of('<');
-    size_t ntemplate_end = realname.find_last_of('>');
-    if (ntemplate_begin!=std::string::npos && ntemplate_end!=std::string::npos) {
-        return realname.substr(ntemplate_begin+1,ntemplate_end-ntemplate_begin-1);
-    }
-
-    size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return std::string("");
-    else return realname.substr(0,npos);
-}
-
-std::string decodeNamespaceName(std::string realname) {
-    std::cerr << "decodeNamespaceName not implemented" << std::endl;
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        realname = realname.substr(0,ntemplate);
-    }
-
-    return "";
-}
 
 void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
     assist::core::BaseObjectDescription arg;
@@ -239,6 +262,26 @@ bool Context::doSaveXML(const std::string & filename) {
 
     std::cout << "Xml saving complete ! "<<std::endl;
     assist::core::helper::FileRepository::setScenePath(filename);
+
+
+
+
+    std::string viewfile = core::helper::FileRepository::getParentDirectory(filename) + "/." +
+                           core::helper::FileRepository::fileName(filename) + std::string(".view");
+
+    std::cout << "Saving view in : " << viewfile << " ... " << std::endl;
+
+    core::helper::TreeElement::SPtr node_view = core::helper::TreeElement::create("Node");
+
+    core::Context::getRootContext()->internalData().saveToXml(node_view);
+
+    if (! core::helper::XmlLoader::save_document(node_view,viewfile))
+    {
+        std::cout << "WARNING : Failed to save view file ! "<<std::endl;
+        return false;
+    }
+
+    std::cout << "View saving complete ! "<<std::endl;
 
     return true;
 }

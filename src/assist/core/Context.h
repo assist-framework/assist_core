@@ -13,17 +13,6 @@ class ContextNode;
 class Context : public InternalDataOwner {
 public:
 
-    class SaveLoadCallback {
-    public:
-        SaveLoadCallback() { getRootContext()->addSaveLoadCallback(this); }
-
-        virtual ~SaveLoadCallback() { getRootContext()->delSaveLoadCallback(this); }
-
-        virtual void callback_load(const std::string & filename) = 0;
-
-        virtual void callback_save(const std::string & filename) = 0;
-    };
-
     class ContextModificationCallback {
     public:
         ContextModificationCallback() { getRootContext()->addContextModificationCallback(this); }
@@ -38,15 +27,6 @@ public:
     };
 
 	static Context * getRootContext();
-
-
-//    void delObject(BaseNode * obj) { delNode(getId(obj)); }
-
-//    void delObject(BaseNode::SPtr obj) { delNode(getId(obj)); }
-
-//    void delData(BaseDataNode::SPtr dn) { delNode(getId(dynamic_cast<BaseNode*>(dn.get()))); }
-
-//    void delTask(TaskNode::SPtr tn) { delNode(getId(dynamic_cast<BaseNode*>(tn.get()))); }
 
     void clear() {
         while (m_nodes.size())
@@ -117,21 +97,11 @@ public:
     }
 
     inline bool loadXML(const std::string & fn) {
-        if (! doLoadXML(fn)) return false;
-
-        for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
-            (*it)->callback_load(fn);
-
-        return true;
+        return doLoadXML(fn);
     }
 
     inline bool saveXML(const std::string & fn) {
-        if (! doSaveXML(fn)) return false;
-
-        for (auto it=m_callback_saveload.cbegin();it!=m_callback_saveload.cend();it++)
-            (*it)->callback_save(fn);
-
-        return true;
+        return doSaveXML(fn);
     }
 
     class FastAccessor {
@@ -347,7 +317,6 @@ private:
 
     std::set<BaseNode::SPtr> m_nodes;
     std::map<size_t,std::weak_ptr<BaseNode>> m_nodes_ids;
-//    std::set<GroupNode::SPtr> m_groups;
 
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
@@ -355,16 +324,7 @@ private:
 
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
 
-    std::set<SaveLoadCallback *> m_callback_saveload;
     std::set<ContextModificationCallback*> m_modification_call_back;
-
-    void addSaveLoadCallback(SaveLoadCallback * l) {
-        m_callback_saveload.insert(l);
-    }
-
-    void delSaveLoadCallback(SaveLoadCallback * l) {
-        m_callback_saveload.erase(l);
-    }
 
     void addContextModificationCallback(ContextModificationCallback * l) {
         m_modification_call_back.insert(l);
