@@ -15,6 +15,9 @@ static std::set<const void*> s_remove_callback;
 static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
 static AdvancedTimer::Time_t s_scheduler_timer;
+static const void* s_running_key = NULL;
+static const void* s_unpause_key = NULL;
+static std::vector<const void *> s_paused_keys;
 
 static std::vector<Scheduler::SchedulingAsyncFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
@@ -36,6 +39,7 @@ Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std:
     d.m_update_timer = std::chrono::high_resolution_clock::now();
     d.m_desiredEllapsedTime = ell;
     d.m_function = f;
+    d.m_pause = false;
 
     return d;
 }
@@ -43,6 +47,80 @@ Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std:
 void Scheduler::removeScheduler(const void *key) {
     s_remove_callback.insert(key);
 }
+
+const void * Scheduler::getCurrentProcess() {
+    return s_running_key;
+}
+
+bool Scheduler::loop_unpause() {
+    //return true means that the loop on the stack will return
+
+    if (s_unpause_key != NULL) {
+        if (s_paused_keys.empty()) {
+            std::cerr << "Error there are no paused process !!! cannot unpause " << std::endl;
+            s_unpause_key = NULL;
+            return false;
+        }
+
+        const void * res = s_paused_keys.back();
+        auto it = s_callbacks.find(res);
+        if (it == s_callbacks.cend()) {
+            std::cerr << "Error !!! The paused process is no longer valid ==> cannot unpause !!! "<< std::endl;
+            return true; // specific case where a paused process has been removed from scheduler.
+        }
+
+        //Test if this is the process we wan to unpause ... if yes, we don't need to pause anything
+        if (s_unpause_key == res)  {
+            s_running_key = s_unpause_key;
+            s_unpause_key = NULL;
+        }
+
+        //remove last paused process
+        s_paused_keys.resize(s_paused_keys.size()-1);
+
+        it->second.m_pause = false;
+
+        return true;
+    }
+
+    return false;
+}
+
+void Scheduler::main_loop() {
+    while (s_running) {
+        step();
+        if (loop_unpause()) return;
+    }
+}
+
+void Scheduler::pause() {
+    if (s_running_key == NULL) {
+        std::cerr << "Error no process is running cannot pause ...."  << std::endl;
+        return;
+    }
+
+    auto it = s_callbacks.find(s_running_key);
+    if (it == s_callbacks.cend()) {
+        std::cerr << "Error !!! No running process to pause ... "<< std::endl;
+        return;
+    }
+
+    if (it->second.m_pause) {
+        std::cerr << "Error this process " << it->second.m_name << " is alread paused !!! " << std::endl;
+        return;
+    }
+
+    //call a new loop pausing the process
+    s_paused_keys.push_back(s_running_key);
+    s_running_key = NULL;
+    it->second.m_pause = true;
+    main_loop();
+}
+
+void Scheduler::unpause(const void * process) {
+    s_unpause_key = process;
+}
+
 
 bool Scheduler::isRunning() {
     return s_running;
@@ -65,6 +143,9 @@ void Scheduler::step() {
 //        AdvancedTimer::updateStep();
 
     for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
+        s_running_key = it->first;
+        if (it->second.m_pause) continue;
+
         if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
 //            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
             it->second.m_function();
@@ -81,6 +162,8 @@ void Scheduler::step() {
                 it->second.m_update_timer = now;
             }
         }
+
+        s_running_key = NULL;
     }
 
     if (m_functions_async[m_functions_async_id].size()) {
@@ -109,7 +192,7 @@ void Scheduler::start() {
 
     s_running = 1;
 
-    while (s_running) step();
+    main_loop();
 
     cleanup();
 }

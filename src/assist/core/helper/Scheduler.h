@@ -26,6 +26,7 @@ public:
         double m_desiredEllapsedTime;
 		std::chrono::high_resolution_clock::time_point m_update_timer;
         SchedulingFunction m_function;
+        bool m_pause;
     } SchedulingData;
 
     static bool isRunning();
@@ -37,6 +38,12 @@ public:
     static void stop();
 
     static void cleanup();
+
+    static const void * getCurrentProcess();
+
+    static void pause();
+
+    static void unpause(const void *);
 
     static Scheduler::SchedulingData & addScheduler(const void * key, const std::string & name, SchedulingFunction f, double ell = 0);
 
@@ -53,6 +60,11 @@ public:
     static void executeLater(SchedulingFunction f,SchedulingFunction c=NULL);
 
     static unsigned getFPS();
+
+private:
+    static void main_loop();
+
+    static bool loop_unpause();
 };
 
 }
