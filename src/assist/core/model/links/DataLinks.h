@@ -228,8 +228,8 @@ public:
         return m_link!=NULL && m_link->isValid();
     }
 
-    long getNumberOfModification() const {
-        if (m_link) return m_link->getNumberOfModification();
+    long getNbModification() const {
+        if (m_link) return m_link->getNbModification();
         return 0;
     }
 
@@ -511,8 +511,8 @@ public:
         return this->m_name;
     }
 
-    long getNumberOfModification() const override {
-        if (m_link && m_link_valid) return m_link->getNumberOfModification();
+    long getNbModification() const override {
+        if (m_link && m_link_valid) return m_link->getNbModification();
         return this->m_modifications;
     }
 
@@ -557,7 +557,7 @@ public:
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
             m_link_valid = true;
-            this->m_modifications = m_link->getNumberOfModification();
+            this->m_modifications = m_link->getNbModification();
 
             m_link->addListner(this);
 
@@ -587,7 +587,7 @@ public:
     void delDataInput(BaseDataContainer * = NULL) override {
         if (m_link) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
-            this->m_modifications = m_link->getNumberOfModification();
+            this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid = false;
 
@@ -631,7 +631,7 @@ public:
     void setValueString(const char * v) override {
         //nothing to do the value will never be saved here
         if (m_link && m_link_valid) {
-            this->m_modifications = m_link->getNumberOfModification();
+            this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
         }
 
@@ -654,7 +654,7 @@ public:
 
 //            std::cout << "COPY AFTER " << this->m_value << std::endl;
 
-            this->m_modifications = m_link->getNumberOfModification();
+            this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid=false;
         }
@@ -688,7 +688,7 @@ public:
 
 //            std::cout << "BE AFTER " << this->m_value << std::endl;
 
-            this->m_modifications = m_link->getNumberOfModification();
+            this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid=false;
         }

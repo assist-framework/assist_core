@@ -45,7 +45,7 @@ public:
 
         bool hasOutput() const override { return false; }
 
-        long getNumberOfModification() const { return 0; }
+        long getNbModification() const { return 0; }
 
         BaseDataContainer * getLinked() const { return m_conv_owner->m_link_in; }
 
@@ -111,7 +111,7 @@ public:
 
        bool hasOutput() const override { return m_conv_owner->out_isConnected(); }
 
-       long getNumberOfModification() const { return 0; }
+       long getNbModification() const { return 0; }
 
        BaseDataContainer * getLinked() const { return m_conv_owner->m_link_out; }
 

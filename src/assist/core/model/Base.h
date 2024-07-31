@@ -298,7 +298,7 @@ public:
 
     inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
 
-    inline bool hasFlag(FlagConnectable f) { return m_flag & f; }
+    inline bool hasFlag(FlagConnectable f) const { return m_flag & f; }
 
 protected:
     int m_flag;

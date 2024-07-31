@@ -45,6 +45,7 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
+    , m_nbevent(0)
     {}
 
     bool canAddInput(BaseConnectable *) override { return false; }
@@ -92,12 +93,15 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
+    unsigned getNbEvent() const { return m_nbevent; }
+
 protected:
     std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     BaseSignalHandler * m_owner;
     std::string m_name;
     std::string m_help;
+    mutable unsigned m_nbevent;
 };
 
 class BaseSignalIn : public BaseConnectable, public DeleteListener
@@ -320,6 +324,8 @@ public:
                 }
             }
         }
+
+        m_nbevent++;
     }
 
     bool acceptEventType(const std::type_info & event_type) override {

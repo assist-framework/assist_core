@@ -117,7 +117,7 @@ public:
         }
     }
 
-    long getNumberOfModification() const override { return this->m_modifications; }
+    long getNbModification() const override { return this->m_modifications; }
 
     const void * getValueVoid() const override { return (const void*) &this->m_value; }
 

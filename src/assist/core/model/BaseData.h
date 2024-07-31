@@ -71,7 +71,7 @@ public:
 
     virtual void * beginEditVoid() = 0;
 
-    virtual long getNumberOfModification() const = 0;
+    virtual long getNbModification() const = 0;
 
     virtual void endEdit() = 0;
 
@@ -140,9 +140,9 @@ public:
 
     inline ParametricContainer * getOwner() const { return m_owner; }
 
-    virtual void save(core::helper::TreeElement::SPtr component) {
+    virtual void save(core::helper::TreeElement::SPtr component) const {
         if (hasFlag(NO_SAVE)) return;
-        if (getNumberOfModification() == 0) return;
+        if (getNbModification() == 0) return;
         std::string value = getValueString();
         if (value == m_default_value) return;
 
@@ -181,7 +181,7 @@ private:
 //default function for validity test
 template<class T>
 inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
-    return dv.getOwner()->getNumberOfModification() >= 1;
+    return dv.getOwner()->getNbModification() >= 1;
 }
 
 //default function for init function i.e. after creation connections
