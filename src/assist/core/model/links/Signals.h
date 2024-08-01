@@ -45,7 +45,6 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
-    , m_nbevent(0)
     {}
 
     bool canAddInput(BaseConnectable *) override { return false; }
@@ -77,7 +76,7 @@ public:
 
     virtual bool acceptEventType(const std::type_info & event_type) = 0;
 
-    const std::map<Base*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
+    const std::map<BaseConnectable*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
     const std::string & getName() const override  { return m_name; }
 
@@ -93,15 +92,25 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
-    unsigned getNbEvent() const { return m_nbevent; }
+    unsigned getNbEvent(BaseConnectable * c) const override {
+        unsigned res = 0;
+
+        auto it = m_tasks_exec.find(c);
+        if (it != m_tasks_exec.cend()) {
+            for (unsigned i=0;i<it->second.size();i++) {
+                res += it->second[i]->getNbExec();
+            }
+        }
+
+        return res;
+    }
 
 protected:
-    std::map<Base*, std::vector<BaseLocalTask*> > m_tasks_exec;
+    std::map<BaseConnectable*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     BaseSignalHandler * m_owner;
     std::string m_name;
     std::string m_help;
-    mutable unsigned m_nbevent;
 };
 
 class BaseSignalIn : public BaseConnectable, public DeleteListener
@@ -324,8 +333,6 @@ public:
                 }
             }
         }
-
-        m_nbevent++;
     }
 
     bool acceptEventType(const std::type_info & event_type) override {

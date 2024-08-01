@@ -91,7 +91,7 @@ public:
 //            (*it)->del_task_on_event(event_type,i,t);
 //    }
 
-    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() { return m_signals; }
+    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals; }
 
     inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
         return typename BaseSignalOut::InitSignal(name,help, this);
@@ -322,6 +322,8 @@ public:
     }
 
     unsigned getExecId() const override { return m_exec_id; }
+
+    unsigned long getNbExec() const override { return m_numberOfExecution; }
 
     bool isValid() { return m_valid; }
 

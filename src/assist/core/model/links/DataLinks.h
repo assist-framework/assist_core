@@ -88,20 +88,20 @@ public:
 
     virtual ~BaseDataLinkOut() {}
 
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        std::vector<BaseConnectable*> connected;
-        getOutputs(connected);
+    void add_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
+//        std::vector<BaseConnectable*> connected;
+//        getOutputs(connected);
 
-        for (unsigned c=0;c<connected.size();c++)
-            connected[c]->add_task_on_event(info,i,t);
+//        for (unsigned c=0;c<connected.size();c++)
+//            connected[c]->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        std::vector<BaseConnectable*> connected;
-        getOutputs(connected);
+    void del_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
+//        std::vector<BaseConnectable*> connected;
+//        getOutputs(connected);
 
-        for (unsigned c=0;c<connected.size();c++)
-            connected[c]->del_task_on_event(info,i,t);
+//        for (unsigned c=0;c<connected.size();c++)
+//            connected[c]->del_task_on_event(info,i,t);
     }
 
     virtual const char * getType() { return "out"; }
@@ -339,6 +339,7 @@ public:
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
+    , m_nbevent(0)
     {
 
     }
@@ -433,6 +434,7 @@ public:
     }
 
     void endEdit() {
+        m_nbevent++;
         return m_link->endEdit();
     }
 
@@ -440,12 +442,18 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
+    unsigned getNbEvent(BaseConnectable * c) const override {
+        if (c == getLinked()) return m_nbevent;
+        else return 0;
+    }
+
 private:
     BaseDataContainer * m_link;
     helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
     int m_cast_offset;
+    unsigned m_nbevent;
 };
 
 template<class T>
@@ -693,6 +701,20 @@ public:
             m_link_valid=false;
         }
         return this->m_value;
+    }
+
+    unsigned getNbEvent(BaseConnectable * c) const override {
+        for (auto sig=getOutputSignals().cbegin();sig!=getOutputSignals().cend();sig++) {
+            auto it = (*sig)->getExecMap().find(c);
+            if (it == (*sig)->getExecMap().cend()) return 0;
+            unsigned res = 0;
+            for (unsigned i=0;i<it->second.size();i++) {
+                res += it->second[i]->getNbExec();
+            }
+            return res;
+        }
+
+        return 0;
     }
 
     void endEdit() override {

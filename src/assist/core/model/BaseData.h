@@ -95,6 +95,14 @@ public:
         if(!last_valid) signal_validation.notify_event(this);
     }
 
+    unsigned getNbEvent(BaseConnectable * c) const override {
+        unsigned res = 0;
+        for (auto sig=getOutputSignals().cbegin();sig!=getOutputSignals().cend();sig++) {
+            res += (*sig)->getNbEvent(c);
+        }
+        return res;
+    }
+
 protected:
     bool m_valid;
 };

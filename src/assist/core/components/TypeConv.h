@@ -87,7 +87,8 @@ public:
        TypeConvLinkOut(const BaseLink::InitLink & init,TypeConv * o)
        : BaseDataLinkOut(init)
        , m_internalData(this)
-       , m_conv_owner(o) {
+       , m_conv_owner(o)
+       , nb_event(0) {
            init.m_owner->registerOutputLink(this);
        }
 
@@ -143,10 +144,17 @@ public:
 
        const char * getType() { return "out"; }
 
+       unsigned getNbEvent(BaseConnectable * c) const override {
+           if (c == getLinked()) return nb_event;
+           return 0;
+       }
+
+        void endEdit() { nb_event++; }
 
     private:
        InternalDataContainer m_internalData;
        TypeConv * m_conv_owner;
+       unsigned nb_event;
     };
 
 
@@ -193,6 +201,7 @@ public:
         m_conv_entry->conv(m_link_in->getTypeInfo(),in,
                            m_link_out->getTypeInfo(),out);
 
+        d_conv_out.endEdit();
         m_link_out->endEdit();
     }
 

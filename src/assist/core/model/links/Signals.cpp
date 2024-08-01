@@ -99,7 +99,8 @@ bool BaseSignalIn::canAddInput(BaseConnectable * l) {
     if (l == NULL) return false;
 
     if (getTypeInfo() == typeid(TaskEvent_Any)) {
-        return true;
+        return dynamic_cast<core::BaseSignalOut*>(l) != NULL ||
+               dynamic_cast<core::BaseDataContainer*>(l) != NULL;
     } else if (auto data = dynamic_cast<core::BaseDataContainer*>(l)) {
         for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
             if (getTypeInfo() == (*it)->getTypeInfo()) {
@@ -126,6 +127,8 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
         // canCOnnect is always true for this signals so the link will appear green in GUI but won't be created.
 
         if (getTypeInfo() == typeid(TaskEvent_Any)) {
+            if (dynamic_cast<core::BaseSignalOut*>(l) != NULL && dynamic_cast<core::BaseDataContainer*>(l) != NULL) return;
+
             for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
                 toConnect.insert((*it).get());
             }

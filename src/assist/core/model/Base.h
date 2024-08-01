@@ -197,6 +197,8 @@ public:
     virtual void execute(TaskEvent * ev) = 0;
 
     virtual unsigned getExecId() const = 0;
+
+    virtual unsigned long getNbExec() const = 0;
 };
 
 class BaseSignalHandler {
@@ -299,6 +301,8 @@ public:
     inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
 
     inline bool hasFlag(FlagConnectable f) const { return m_flag & f; }
+
+    virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
 protected:
     int m_flag;
