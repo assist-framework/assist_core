@@ -12,7 +12,10 @@ set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
 set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
-
+set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
+set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
+set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
+set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
 
@@ -83,27 +86,26 @@ macro(make_plugin_autoload)
     endif()
 endmacro(make_plugin_autoload)
 
+
+
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
+#macro(read_dependencies)
 function(check_dependencies)
-    file(READ ${ARGV0}/dependencies.in READING_DEPENDENCIES)
+    if(EXISTS "${ARGV0}/dependencies.in")
+        file(READ ${ARGV0}/dependencies.in READING_DEPENDENCIES)
 
-    string(REPLACE " " ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace space by ; so that it's a list
-    string(REPLACE "\n" ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace new line by ; so that it's a list
-    list(REMOVE_ITEM READING_DEPENDENCIES "") # Remove empty imtem
+        string(REPLACE " " ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace space by ; so that it's a list
+        string(REPLACE "\n" ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace new line by ; so that it's a list
+        list(REMOVE_ITEM READING_DEPENDENCIES "") # Remove empty imtem
 
-    #chek that all dependencies exist
-    FOREACH(FILE_DEP ${READING_DEPENDENCIES})
-        find_package(${FILE_DEP} QUIET)
-        if (NOT ${FILE_DEP}_FOUND)
-            message(NOTICE "WARNING : DEPENDENCIES \"${FILE_DEP}\" NOT FOUND ${ARGV0} not activated")
-            set(DEPENDENCIES False PARENT_SCOPE)
-
-            get_filename_component(PROG_NAME ${ARGV0} NAME_WE)
-            file(REMOVE ${ASSIST_BINARY_DIR}/cmake/${PROG_NAME}Config.cmake)
-            file(REMOVE ${ASSIST_BINARY_DIR}/cmake/${PROG_NAME}Targets.cmake)
-            return()
-        endif()
-    ENDFOREACH()
+        FOREACH(FILE_DEP ${READING_DEPENDENCIES})
+            find_package(${FILE_DEP} QUIET)
+            if (NOT ${FILE_DEP}_FOUND)
+                set(DEPENDENCIES False PARENT_SCOPE)
+                return()
+            endif()
+        ENDFOREACH()
+    endif()
 endfunction(check_dependencies)
 
 macro(get_plugin_path PLUGIN_PATH BUILD_PLUGIN_PATH)
@@ -124,77 +126,138 @@ macro(get_plugin_path PLUGIN_PATH BUILD_PLUGIN_PATH)
     ENDFOREACH()
 endmacro(get_plugin_path)
 
+
+##redefine cmake project() command to set the MAIN_PROJECT_NAME
+macro(project)
+    _project(${ARGN})
+    message("PROJECT ${ARGN}")
+    message("PNAME ${PROJECT_NAME}")
+
+    set(ASSIST_SUB_PROJECT_NAME "${PROJECT_NAME};${ASSIST_SUB_PROJECT_NAME}" CACHE INTERNAL "")
+    set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
+    set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
+endmacro()
+
+macro(add_subdirectory)
+    if (NOT ${ARGV0} IN_LIST ASSIST_ADDED_PLUGINS)
+        set(DEPENDENCIES True)
+        check_dependencies(${ARGV0})
+        if (${DEPENDENCIES})
+            set(LOCAL_ASSIST_PLUGINS ${ASSIST_PENDING_PLUGINS}) # Remove empty imtem
+            list(REMOVE_ITEM LOCAL_ASSIST_PLUGINS ${ARGV0}) # Remove empty imtem
+            set(ASSIST_PENDING_PLUGINS ${LOCAL_ASSIST_PLUGINS} CACHE INTERNAL "")
+            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+
+            _add_subdirectory(${ARGN})
+        else()
+            set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+        endif()
+    endif()
+endmacro(add_subdirectory)
+
+macro(export_all_new_targets)
+    FOREACH(PLUGIN ${ASSIST_SUB_PROJECT_NAME})
+        if (NOT ${PLUGIN}_TARGET_EXPORTED)
+            if (TARGET ${PLUGIN})
+                cmake_language(CALL ${${PLUGIN}_EXPORT_FUNC} ${PLUGIN})
+            endif()
+        endif()
+    ENDFOREACH()
+
+    #CHECK NEW PLUGINS AFTER THIS TARGET
+    FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
+        add_subdirectory(${PLUGIN} ${ASSIST_BINARY_DIR}/${PLUGIN})
+    ENDFOREACH()
+endmacro(export_all_new_targets)
+
+#macro(target_link_libraries)
+#    _target_link_libraries(${ARGN})
+
+#    message("TARGET LINK ${ARGN}")
+#    export_all_new_targets()
+#endmacro(target_link_libraries)
+
 macro(add_assist_plugin)
-    set(DEPENDENCIES True)
-
+    set(ASSIST_EXPORT_FUNC "assist_create_package" CACHE INTERNAL "") ##Function for exporting new package
     get_plugin_path(${ARGV0} PLUGIN_PATH BUILD_PLUGIN_PATH)
-
-    if(EXISTS "${PLUGIN_PATH}/dependencies.in")
-        check_dependencies(${PLUGIN_PATH})
-    endif()
-
-    if (${DEPENDENCIES})
-        add_subdirectory(${PLUGIN_PATH} ${BUILD_PLUGIN_PATH})
-    endif()
+    add_subdirectory(${PLUGIN_PATH} ${BUILD_PLUGIN_PATH})
+    export_all_new_targets()
 endmacro(add_assist_plugin)
 
 macro(create_package)
-    get_target_property(TARGET_INCLUDE ${PROJECT_NAME} INCLUDE_DIRECTORIES)
-    target_include_directories(${PROJECT_NAME} PUBLIC
+endmacro(create_package)
+
+macro(assist_export_package)
+    get_target_property(TARGET_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
+    target_include_directories(${ARGV0} PUBLIC
         "$<BUILD_INTERFACE:${TARGET_INCLUDE}>"
         "$<INSTALL_INTERFACE:src>"
     )
 
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.cmake.in
-                   ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake @ONLY)
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.cmake.in
+"#This file is automatically generated do not modify it
+# CMake package configuration file for the plugin
 
-    file(APPEND ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
-        "if(NOT TARGET ${PROJECT_NAME})
-            include(\${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Targets.cmake)
-        endif()"
-    )
+@PACKAGE_GUARD@
+@PACKAGE_INIT@
+")
+
+FOREACH(PLUGIN_DEP ${${ARGV0}_DEPENDENCIES})
+    file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/config.cmake.in
+    "find_package(${PLUGIN_DEP} REQUIRED)")
+ENDFOREACH()
+
+
+    configure_file(${CMAKE_CURRENT_BINARY_DIR}/config.cmake.in
+                   ${ASSIST_BINARY_DIR}/cmake/${ARGV0}Config.cmake @ONLY)
+
+file(APPEND ${ASSIST_BINARY_DIR}/cmake/${ARGV0}Config.cmake
+"if(NOT TARGET ${ARGV0})
+    include(\${CMAKE_CURRENT_LIST_DIR}/${ARGV0}Targets.cmake)
+endif()"
+)
 
     install(
-        TARGETS ${PROJECT_NAME}
-        EXPORT ${PROJECT_NAME}
+        TARGETS ${ARGV0}
+        EXPORT ${ARGV0}
     )
 
     export(
-        EXPORT ${PROJECT_NAME}
-        FILE "${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Targets.cmake"
+        EXPORT ${ARGV0}
+        FILE "${ASSIST_BINARY_DIR}/cmake/${ARGV0}Targets.cmake"
     )
 
-    set_target_properties(${PROJECT_NAME} PROPERTIES
+    set_target_properties(${ARGV0} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 
-    make_plugin_autoload(${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_NAME})
-endmacro(create_package)
+    set(${ARGV0}_TARGET_EXPORTED True CACHE INTERNAL "")
+endmacro(assist_export_package)
 
-macro(create_interface)
-    get_target_property(TARGET_INCLUDE ${PROJECT_NAME} INCLUDE_DIRECTORIES)
-    target_include_directories(${PROJECT_NAME} INTERFACE ${TARGET_INCLUDE})
+#macro(create_interface)
+#    get_target_property(TARGET_INCLUDE ${PROJECT_NAME} INCLUDE_DIRECTORIES)
+#    target_include_directories(${PROJECT_NAME} INTERFACE ${TARGET_INCLUDE})
 
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.cmake.in
-                   ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake @ONLY)
+#    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.cmake.in
+#                   ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake @ONLY)
 
-    file(APPEND ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
-       "if(NOT TARGET ${PROJECT_NAME})
-            include(\${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Targets.cmake)
-       endif()"
-    )
+#    file(APPEND ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
+#       "if(NOT TARGET ${PROJECT_NAME})
+#            include(\${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Targets.cmake)
+#       endif()"
+#    )
 
-    install(
-        TARGETS ${PROJECT_NAME}
-        EXPORT ${PROJECT_NAME}
-    )
+#    install(
+#        TARGETS ${PROJECT_NAME}
+#        EXPORT ${PROJECT_NAME}
+#    )
 
-    export(
-        EXPORT ${PROJECT_NAME}
-        FILE "${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Targets.cmake"
-    )
-endmacro(create_interface)
+#    export(
+#        EXPORT ${PROJECT_NAME}
+#        FILE "${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Targets.cmake"
+#    )
+#endmacro(create_interface)
 
 
 
