@@ -130,26 +130,25 @@ endmacro(get_plugin_path)
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(project)
     _project(${ARGN})
-    message("PROJECT ${ARGN}")
-    message("PNAME ${PROJECT_NAME}")
-
+#    message("PROJECT ${ARGN}")
+#    message("PNAME ${PROJECT_NAME}")
     set(ASSIST_SUB_PROJECT_NAME "${PROJECT_NAME};${ASSIST_SUB_PROJECT_NAME}" CACHE INTERNAL "")
     set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
     set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
 endmacro()
 
 macro(add_subdirectory)
-    if (NOT ${ARGV0} IN_LIST ASSIST_ADDED_PLUGINS)
-        set(DEPENDENCIES True)
-        check_dependencies(${ARGV0})
-        if (${DEPENDENCIES})
-            set(LOCAL_ASSIST_PLUGINS ${ASSIST_PENDING_PLUGINS}) # Remove empty imtem
-            list(REMOVE_ITEM LOCAL_ASSIST_PLUGINS ${ARGV0}) # Remove empty imtem
-            set(ASSIST_PENDING_PLUGINS ${LOCAL_ASSIST_PLUGINS} CACHE INTERNAL "")
-            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+    set(DEPENDENCIES True)
+    check_dependencies(${ARGV0})
+    if (${DEPENDENCIES})
+        set(LOCAL_ASSIST_PLUGINS ${ASSIST_PENDING_PLUGINS}) # Remove empty imtem
+        list(REMOVE_ITEM LOCAL_ASSIST_PLUGINS ${ARGV0}) # Remove empty imtem
+        set(ASSIST_PENDING_PLUGINS ${LOCAL_ASSIST_PLUGINS} CACHE INTERNAL "")
+        set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
 
-            _add_subdirectory(${ARGN})
-        else()
+        _add_subdirectory(${ARGN})
+    else()
+        if (NOT ${ARGV0} IN_LIST ASSIST_PENDING_PLUGINS)
             set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${ARGV0}" CACHE INTERNAL "")
         endif()
     endif()
@@ -178,7 +177,7 @@ endmacro(export_all_new_targets)
 #endmacro(target_link_libraries)
 
 macro(add_assist_plugin)
-    set(ASSIST_EXPORT_FUNC "assist_create_package" CACHE INTERNAL "") ##Function for exporting new package
+    set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
     get_plugin_path(${ARGV0} PLUGIN_PATH BUILD_PLUGIN_PATH)
     add_subdirectory(${PLUGIN_PATH} ${BUILD_PLUGIN_PATH})
     export_all_new_targets()
