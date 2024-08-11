@@ -16,6 +16,7 @@ set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
 set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
+set(ASSIST_CREATE_LINK True)
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
 
@@ -123,13 +124,15 @@ target_link_libraries(${ARGV0}_autoload ${ARGV0})
 set_target_properties(${ARGV0}_autoload PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS})
 
-set(${ARGV0}_autoload_EXPORT_FUNC \"\" CACHE INTERNAL \"\")")
+set(${ARGV0}_autoload_EXPORT_FUNC \"\" CACHE INTERNAL \"\")
+set(${ARGV0}_autoload_LINK_PLUGIN False CACHE INTERNAL \"\")
+")
 
             add_subdirectory(${ASSIST_BINARY_DIR}/autoload/${ARGV0} ${ASSIST_BINARY_DIR}/autoload/${ARGV0}/build)
         else()
             file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
         endif()
-    else()
+    elseif (${${ARGV0}_LINK_PLUGIN})
         add_custom_target(
             ${ARGV0}_LINK ALL
             COMMAND ${CMAKE_COMMAND} -P ${ASSIST_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
@@ -186,7 +189,7 @@ macro(project)
     set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
     set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
     set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-
+    set(${PROJECT_NAME}_LINK_PLUGIN ${ASSIST_CREATE_LINK} CACHE INTERNAL "")
 #    message("PROJECT ${PROJECT_NAME}")
 endmacro()
 
@@ -317,32 +320,6 @@ endif()"
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 endmacro(assist_export_package)
-
-#macro(create_interface)
-#    get_target_property(TARGET_INCLUDE ${PROJECT_NAME} INCLUDE_DIRECTORIES)
-#    target_include_directories(${PROJECT_NAME} INTERFACE ${TARGET_INCLUDE})
-
-#    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.cmake.in
-#                   ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake @ONLY)
-
-#    file(APPEND ${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Config.cmake
-#       "if(NOT TARGET ${PROJECT_NAME})
-#            include(\${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Targets.cmake)
-#       endif()"
-#    )
-
-#    install(
-#        TARGETS ${PROJECT_NAME}
-#        EXPORT ${PROJECT_NAME}
-#    )
-
-#    export(
-#        EXPORT ${PROJECT_NAME}
-#        FILE "${ASSIST_BINARY_DIR}/cmake/${PROJECT_NAME}Targets.cmake"
-#    )
-#endmacro(create_interface)
-
-
 
 file(GLOB_RECURSE CLEAN_AUTOLOAD
     "${ASSIST_INSTALL_LIBS}/*_autoload.so"
