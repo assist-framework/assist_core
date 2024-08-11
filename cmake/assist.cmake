@@ -54,23 +54,23 @@ endmacro(add_search_path)
 
 # target_get_linked_libraries.cmake
 #
-function(list_add_if_not_present list elem)
-    list(FIND "${list}" "${elem}" exists)
+function(list_add_if_not_present)
+    list(FIND "${ARGV0}" "${ARGV1}" exists)
     if(exists EQUAL -1)
-        list(APPEND "${list}" "${elem}")
-        set("${list}" "${${list}}" PARENT_SCOPE)
+        list(APPEND "${ARGV0}" "${ARGV1}")
+        set("${ARGV0}" "${${ARGV0}}" PARENT_SCOPE)
      endif()
 endfunction()
 
-macro(_target_get_linked_libraries_in _target _outlist)
-    list_add_if_not_present("${_outlist}" "${_target}")
+macro(_target_get_linked_libraries_in)
+    list_add_if_not_present("${ARGV1}" "${ARGV0}")
 
     # get libraries
-    get_target_property(target_type "${_target}" TYPE)
+    get_target_property(target_type "${ARGV0}" TYPE)
     if (${target_type} STREQUAL "INTERFACE_LIBRARY")
-        get_target_property(libs "${_target}" INTERFACE_LINK_LIBRARIES)
+        get_target_property(libs "${ARGV0}" INTERFACE_LINK_LIBRARIES)
     else()
-        get_target_property(libs "${_target}" LINK_LIBRARIES)
+        get_target_property(libs "${ARGV0}" LINK_LIBRARIES)
     endif()
 
     foreach(lib IN LISTS libs)
@@ -78,21 +78,21 @@ macro(_target_get_linked_libraries_in _target _outlist)
             continue()
         endif()
 
-        list(FIND "${_outlist}" "${lib}" exists)
+        list(FIND "${ARGV1}" "${lib}" exists)
         if(NOT exists EQUAL -1)
             continue()
         endif()
 
-        _target_get_linked_libraries_in("${lib}" "${_outlist}")
+        _target_get_linked_libraries_in("${lib}" "${ARGV1}")
 
     endforeach()
-endmacro()
+endmacro(_target_get_linked_libraries_in)
 
-function(target_get_linked_libraries _target _outlist)
-    set(${_outlist} "${_target}")
-    _target_get_linked_libraries_in(${_target} ${_outlist})
-    set(${_outlist} ${${_outlist}} PARENT_SCOPE)
-endfunction()
+function(target_get_linked_libraries)
+    set(${ARGV1} "${ARGV0}")
+    _target_get_linked_libraries_in(${ARGV0} ${ARGV1})
+    set(${ARGV1} ${${ARGV1}} PARENT_SCOPE)
+endfunction(target_get_linked_libraries)
 
 
 macro(make_plugin_autoload)
@@ -282,15 +282,18 @@ file(WRITE ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
 @PACKAGE_INIT@
 ")
 
-    target_get_linked_libraries(${ARGV0} DEPENDENCIES)
+    target_get_linked_libraries(${ARGV0}  DEPENDENCIES)
     list(REMOVE_ITEM DEPENDENCIES ${ARGV0}) # Remove the plugin itself
 
     FOREACH(FILE_DEP ${DEPENDENCIES})
-        file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
-            "find_package(${FILE_DEP} REQUIRED)\n")
+        find_package(${FILE_DEP} QUIET)
+        if (${FILE_DEP}_FOUND)
+            file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
+                "find_package(${FILE_DEP} REQUIRED)\n")
+        endif()
     ENDFOREACH()
 
-file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in"
+file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in "
 if(NOT TARGET ${ARGV0})
     include(\${CMAKE_CURRENT_LIST_DIR}/${ARGV0}Targets.cmake)
 endif()"
@@ -375,3 +378,16 @@ macro(setAssistFilePath name value)
     #message("${name} ${value}")
 endmacro()
 ######################
+
+
+## Things to be done at the very end of configure phase
+## as if they would be at bottom of CMakelists.txt
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _my_hook_end_of_configure())
+function(_my_hook_end_of_configure)
+    if (NOT "${ASSIST_PENDING_PLUGINS}" STREQUAL "")
+        message("=============================")
+        FOREACH(FILE_DEP ${ASSIST_PENDING_PLUGINS})
+            message("Warning : ${FILE_DEP} NOT ACTIVATED due to missing denpencies")
+        ENDFOREACH()
+    endif()
+endfunction(_my_hook_end_of_configure)
