@@ -24,6 +24,30 @@ list(APPEND ASSIST_PATH "")
 list(APPEND ASSIST_MODULE "")
 list(APPEND ASSIST_SOURCES "")
 
+
+######################
+# Wrapper macro to set boolean value to a variable
+macro(setAssistOption name value)
+    set(${name} "${value}" CACHE BOOL "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistPath name value)
+    set(${name} "${value}" CACHE PATH "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistString name value)
+    set(${name} "${value}" CACHE STRING "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistFilePath name value)
+    set(${name} "${value}" CACHE FILEPATH "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+######################
+
 #create the post build script file to make a link in the plugin directory
 file(WRITE ${ASSIST_BINARY_DIR}/cmake-generated/create_assist_link.cmake "#This file is generated automatically do not modify it
 if(EXISTS $\{CMAKE_ARGV3\})
@@ -225,11 +249,6 @@ macro(export_all_new_targets)
                     set(NEW_EXPORT True)
                 endif()
 
-                get_target_property(TARGET_TYPE ${PLUGIN} TYPE)
-                if (${TARGET_TYPE} STREQUAL "SHARED_LIBRARY")
-                    make_plugin_autoload(${PLUGIN})
-                endif()
-
                 set(${PLUGIN}_TARGET_EXPORTED True CACHE INTERNAL "")
             endif()
         endif()
@@ -319,6 +338,10 @@ endif()"
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+
+    if (${TARGET_TYPE} STREQUAL "SHARED_LIBRARY")
+        make_plugin_autoload(${ARGV0})
+    endif()
 endmacro(assist_export_package)
 
 file(GLOB_RECURSE CLEAN_AUTOLOAD
@@ -326,35 +349,12 @@ file(GLOB_RECURSE CLEAN_AUTOLOAD
     "${ASSIST_INSTALL_LIBS}/plugins/*"
     "${ASSIST_BINARY_DIR}/cmake/*"
 )
+
 if (NOT "${CLEAN_AUTOLOAD}" STREQUAL "")
     file(REMOVE ${CLEAN_AUTOLOAD})
 endif()
 
 include(${CMAKE_CURRENT_LIST_DIR}/git.cmake)
-
-
-######################
-# Wrapper macro to set boolean value to a variable
-macro(setAssistOption name value)
-    set(${name} "${value}" CACHE BOOL "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistPath name value)
-    set(${name} "${value}" CACHE PATH "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistString name value)
-    set(${name} "${value}" CACHE STRING "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistFilePath name value)
-    set(${name} "${value}" CACHE FILEPATH "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-######################
 
 
 ## Things to be done at the very end of configure phase
