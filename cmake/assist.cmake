@@ -18,6 +18,8 @@ set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
 set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 set(ASSIST_CREATE_LINK True)
 
+set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
+
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
 
 list(APPEND ASSIST_PATH "")
@@ -70,10 +72,9 @@ endforeach()
 
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
 
-set(ASSIST_WORK_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR};" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
-
 macro(add_search_path)
-    set(ASSIST_WORK_DIRECTORY "${ARGV0};${ASSIST_WORK_DIRECTORY}" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
+    get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
+    set(ASSIST_WORK_DIRECTORY "${FULL_PATH};${ASSIST_WORK_DIRECTORY}" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
 endmacro(add_search_path)
 
 
@@ -187,25 +188,6 @@ function(check_dependencies)
     endif()
 endfunction(check_dependencies)
 
-macro(get_plugin_path PLUGIN_PATH BUILD_PLUGIN_PATH)
-    set(${ARGV1} ${ARGV0})
-    set(${ARGV2} ${ARGV0})
-
-    set(ASSIST_WORK_DIRECTORY_CACHE ${ASSIST_WORK_DIRECTORY})
-    list(REMOVE_ITEM ${ASSIST_WORK_DIRECTORY_CACHE} "") # Remove empty imtem
-
-    foreach(DIR_TEST IN LISTS ASSIST_WORK_DIRECTORY_CACHE)
-        if(EXISTS ${DIR_TEST}/${ARGV0})
-            get_filename_component(FULL_PATH "${DIR_TEST}/${ARGV0}" ABSOLUTE)
-            string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${FULL_PATH}) # replace space by ; so that it's a list
-
-            set(${ARGV1} ${FULL_PATH})
-            set(${ARGV2} ${ASSIST_BINARY_DIR}/${RELATIVE_PATH})
-        endif()
-    ENDFOREACH()
-endmacro(get_plugin_path)
-
-
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(project)
     _project(${ARGN})
@@ -217,25 +199,69 @@ macro(project)
 #    message("PROJECT ${PROJECT_NAME}")
 endmacro()
 
+function(get_build_path)
+    string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0}) # replace space by ; so that it's a list
+    set(BUILD_PATH ${ASSIST_BINARY_DIR}/${RELATIVE_PATH} PARENT_SCOPE)
+endfunction(get_build_path)
+
+function(get_plugin_path)
+    if(EXISTS "${ARGV0}")
+        set(PLUGIN_PATH ${ARGV0} PARENT_SCOPE)
+        return()
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0}")
+        set(PLUGIN_PATH ${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0} PARENT_SCOPE)
+        return()
+    elseif(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${ARGV0}")
+        set(PLUGIN_PATH ${CMAKE_CURRENT_LIST_DIR}/${ARGV0} PARENT_SCOPE)
+        return()
+    else()
+        foreach(DIR_TEST IN LISTS ASSIST_WORK_DIRECTORY)
+            if(EXISTS "${DIR_TEST}/${ARGV0}")
+                set(PLUGIN_PATH ${DIR_TEST}/${ARGV0} PARENT_SCOPE)
+                return()
+            endif()
+        ENDFOREACH()
+    endif()
+
+    set(PLUGIN_PATH "" PARENT_SCOPE)
+
+endfunction(get_plugin_path)
+
 macro(add_subdirectory)
+    get_plugin_path(${ARGV0} PLUGIN_PATH)
+
+    if ("${ARGV1}" STREQUAL "")
+        get_build_path(${PLUGIN_PATH} BUILD_PATH)
+    else()
+        set(BUILD_PATH ${ARGV1})
+    endif()
+
+    if(NOT EXISTS ${PLUGIN_PATH})
+        message("Error : ${ARGV0} not found in search path :
+            -${CMAKE_CURRENT_SOURCE_DIR}
+            -${CMAKE_CURRENT_LIST_DIR}
+            -${ASSIST_WORK_DIRECTORY}")
+        return()
+    endif()
+
     set(DEPENDENCIES True)
-    check_dependencies(${ARGV0})
+    check_dependencies(${PLUGIN_PATH})
     if (${DEPENDENCIES})
 #        message("BEGIN SUB DIR ${ARGV0}")
         list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${ARGV0}) # Remove the plugin itself
         set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
         set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
 
-        _add_subdirectory(${ARGN})
+        _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
 
 #        message("END SUB DIR ${ARGV0}")
 
-    elseif (NOT ${ARGV0} IN_LIST ASSIST_PENDING_PLUGINS AND
-            NOT ${ARGV0} IN_LIST ASSIST_ADDED_PLUGINS)
+    elseif (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
+            NOT ${PLUGIN_PATH} IN_LIST ASSIST_ADDED_PLUGINS)
 #        message("PENDING ::: ${ARGV0}")
 #        message("PENDING SUB DIR ${ARGV0}")
 
-        set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+        set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
     endif()
 endmacro(add_subdirectory)
 
@@ -272,8 +298,7 @@ endmacro(export_all_new_targets)
 
 macro(add_assist_plugin)
     set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
-    get_plugin_path(${ARGV0} PLUGIN_PATH BUILD_PLUGIN_PATH)
-    add_subdirectory(${PLUGIN_PATH} ${BUILD_PLUGIN_PATH})
+    add_subdirectory(${ARGN})
     export_all_new_targets()
 endmacro(add_assist_plugin)
 
@@ -364,7 +389,24 @@ function(_my_hook_end_of_configure)
     if (NOT "${ASSIST_PENDING_PLUGINS}" STREQUAL "")
         message("=============================")
         FOREACH(FILE_DEP ${ASSIST_PENDING_PLUGINS})
-            message("Warning : ${FILE_DEP} NOT ACTIVATED due to missing denpencies")
+            message("Warning : ${FILE_DEP} NOT ACTIVATED due to missing denpencies : ")
+
+            if(EXISTS "${FILE_DEP}/dependencies.in")
+                file(READ ${FILE_DEP}/dependencies.in READING_DEPENDENCIES)
+
+                string(REPLACE " " ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace space by ; so that it's a list
+                string(REPLACE "\n" ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace new line by ; so that it's a list
+                list(REMOVE_ITEM READING_DEPENDENCIES "") # Remove empty imtem
+
+                FOREACH(FILE_DEP ${READING_DEPENDENCIES})
+                    find_package(${FILE_DEP} QUIET)
+                    if (NOT ${FILE_DEP}_FOUND)
+                        message("\t-${FILE_DEP}")
+                    endif()
+                ENDFOREACH()
+            endif()
+
+
         ENDFOREACH()
     endif()
 endfunction(_my_hook_end_of_configure)
