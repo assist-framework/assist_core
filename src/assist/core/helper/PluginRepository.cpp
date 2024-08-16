@@ -53,9 +53,14 @@ static std::string os_real_lib_name(std::string pluginName) {
 }
 
 static void * load_plugin_internal(std::string pluginName) {
-    std::string absolute = os_real_lib_name(pluginName);
+    std::string absolute;
 
-    if (! FileRepository::exists(absolute))  return NULL;
+    if (FileRepository::exists(pluginName))
+        absolute = pluginName;
+    else {
+        absolute = os_real_lib_name(pluginName);
+        if (! FileRepository::exists(absolute))  return NULL;
+    }
 
     void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
     if (handle != NULL) return NULL;//library already loaded
@@ -129,7 +134,7 @@ static bool do_auto_load(std::string file,const std::set<std::string> & all_plug
     }
 
     std::cout << "Autoloading " << file << std::endl;
-    if (! load_plugin_internal(os_independent_plugin_name(file))) {
+    if (! load_plugin_internal(file)) {
         std::cerr << "ERROR autoloading " << file << std::endl;
         return false;
     }
@@ -165,7 +170,7 @@ void PluginRepository::auto_load() {
     for (auto it=all_plugins_internal.cbegin();it!=all_plugins_internal.cend();it++) all_plugins.insert(os_independent_plugin_name(*it));
 
     std::vector<std::string> files;
-    FileRepository::listDirectory(s_plugin_dir,files);
+    FileRepository::listDirectory(s_plugin_dir + "/autoload",files);
 
     bool dirty_autoload = false;
     for (unsigned i=0;i<files.size();i++) {
