@@ -16,7 +16,8 @@ set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
 set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
-set(ASSIST_CREATE_LINK True)
+set(ASSIST_AUTOLOAD "" CACHE INTERNAL "") ##Function for exporting new package
+set(ASSIST_PLUGIN_LINKS "" CACHE INTERNAL "") ##Function for exporting new package
 
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
 
@@ -72,6 +73,7 @@ endforeach()
 ")
 
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
+file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload)
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
@@ -122,52 +124,40 @@ function(target_get_linked_libraries)
 endfunction(target_get_linked_libraries)
 
 
-macro(make_plugin_autoload)
-#    message("PLUGIN AUTOLOAD ${${ARGV0}_SOURCE_DIR}/autoload.in")
+macro(create_autoload)
+    set(PLUGIN ${PROJECT_NAME})
 
-    if(EXISTS "${${ARGV0}_SOURCE_DIR}/autoload.in")
-#        message("OK")
-        file(READ ${${ARGV0}_SOURCE_DIR}/autoload.in AUTOLOAD_DEPENDENCIES)
-        string(REPLACE " " ";" AUTOLOAD_DEPENDENCIES ${AUTOLOAD_DEPENDENCIES}) # replace space by ; so that it's a list
-        string(REPLACE "\n" ";" AUTOLOAD_DEPENDENCIES ${AUTOLOAD_DEPENDENCIES}) # replace new line by ; so that it's a list
-        list(REMOVE_ITEM AUTOLOAD_DEPENDENCIES "") # Remove empty imtem
+    string(REPLACE "-" "::" NAMESPACE ${PLUGIN})
+    string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
 
-        file(REMOVE ${ASSIST_INSTALL_LIBS}/plugins/lib${ARGV0}.so)
+    file(WRITE ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/autoload.cpp
+    "namespace ${NAMESPACE} { const char * autoload=\"autoload=[${ARGN}]\"; } ")
 
-        if (NOT "NO_AUTO_LOAD" IN_LIST AUTOLOAD_DEPENDENCIES)
-            string(REPLACE "-" "::" NAMESPACE ${ARGV0})
-            string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
+    _project(${PLUGIN}_autoload)
+    set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
+    add_library(${PLUGIN}_autoload SHARED ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/autoload.cpp)
+    target_link_libraries(${PLUGIN}_autoload ${PLUGIN})
 
-file(WRITE ${ASSIST_BINARY_DIR}/autoload/${ARGV0}/autoload.cpp
-"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD_DEPENDENCIES}]\"; } ")
+    set_target_properties(${PLUGIN}_autoload PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
+        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}/autoload)
 
-file(WRITE ${ASSIST_BINARY_DIR}/autoload/${ARGV0}/CMakeLists.txt
-"project(${ARGV0}_autoload)
-set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
-add_library(${ARGV0}_autoload SHARED ${ASSIST_BINARY_DIR}/autoload/${ARGV0}/autoload.cpp)
-target_link_libraries(${ARGV0}_autoload ${ARGV0})
+    set(ASSIST_AUTOLOAD "${ASSIST_AUTOLOAD};${ASSIST_INSTALL_LIBS}/autoload/lib${PLUGIN}_autoload.so" CACHE INTERNAL "") ##Function for exporting new package
+endmacro(create_autoload)
 
-set_target_properties(${ARGV0}_autoload PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS})
+macro(create_plugin_link)
+    set(PLUGIN ${PROJECT_NAME})
 
-set(${ARGV0}_autoload_EXPORT_FUNC \"\" CACHE INTERNAL \"\")
-set(${ARGV0}_autoload_LINK_PLUGIN False CACHE INTERNAL \"\")
-")
+    add_custom_target(
+        ${PLUGIN}_LINK_PLUGIN ALL
+        COMMAND ${CMAKE_COMMAND} -P ${ASSIST_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${PLUGIN}.so
+    )
 
-            add_subdirectory(${ASSIST_BINARY_DIR}/autoload/${ARGV0} ${ASSIST_BINARY_DIR}/autoload/${ARGV0}/build)
-        else()
-            file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
-        endif()
-    elseif (${${ARGV0}_LINK_PLUGIN})
-        add_custom_target(
-            ${ARGV0}_LINK ALL
-            COMMAND ${CMAKE_COMMAND} -P ${ASSIST_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
-        )
-        add_dependencies(${ARGV0}_LINK ${ARGV0})
-    endif()
-endmacro(make_plugin_autoload)
+    add_dependencies(${PLUGIN}_LINK_PLUGIN ${PLUGIN})
 
-
+    set(ASSIST_PLUGIN_LINKS "${ASSIST_PLUGIN_LINKS};${ASSIST_INSTALL_LIBS}/plugins/lib${PLUGIN}.so" CACHE INTERNAL "") ##Function for exporting new package
+endmacro(create_plugin_link)
 
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
 #macro(read_dependencies)
@@ -196,7 +186,6 @@ macro(project)
     set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
     set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
     set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-    set(${PROJECT_NAME}_LINK_PLUGIN ${ASSIST_CREATE_LINK} CACHE INTERNAL "")
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
 #    message("PROJECT ${PROJECT_NAME}")
 endmacro()
@@ -262,14 +251,10 @@ macro(add_subdirectory)
         set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
 
         _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-
 #        message("END SUB DIR ${ARGV0}")
 
     elseif (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
             NOT ${PLUGIN_PATH} IN_LIST ASSIST_ADDED_PLUGINS)
-#        message("PENDING ::: ${ARGV0}")
-#        message("PENDING SUB DIR ${ARGV0}")
-
         set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
     endif()
 endmacro(add_subdirectory)
@@ -281,10 +266,10 @@ macro(export_all_new_targets)
             if (TARGET ${PLUGIN})
                 if (NOT "${${PLUGIN}_EXPORT_FUNC}" STREQUAL "")
                     cmake_language(CALL ${${PLUGIN}_EXPORT_FUNC} ${PLUGIN})
-                    set(NEW_EXPORT True)
                 endif()
 
                 set(${PLUGIN}_TARGET_EXPORTED True CACHE INTERNAL "")
+                set(NEW_EXPORT True)
             endif()
         endif()
     ENDFOREACH()
@@ -409,26 +394,23 @@ macro(assist_export_package)
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
-
-    if (${TARGET_TYPE} STREQUAL "SHARED_LIBRARY")
-        make_plugin_autoload(${ARGV0})
-    endif()
 endmacro(assist_export_package)
 
-file(GLOB_RECURSE CLEAN_AUTOLOAD
-    "${ASSIST_INSTALL_LIBS}/*_autoload.so"
-    "${ASSIST_INSTALL_LIBS}/plugins/*"
+file(GLOB_RECURSE CLEAN_PREV_BUILD
     "${ASSIST_BINARY_DIR}/cmake/*"
 )
 
-if (NOT "${CLEAN_AUTOLOAD}" STREQUAL "")
-    file(REMOVE ${CLEAN_AUTOLOAD})
+if (NOT "${CLEAN_PREV_BUILD}" STREQUAL "")
+    file(REMOVE ${CLEAN_PREV_BUILD})
 endif()
 
 ## Things to be done at the very end of configure phase
 ## as if they would be at bottom of CMakelists.txt
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _my_hook_end_of_configure())
 function(_my_hook_end_of_configure)
+
+#    message("BUILD : ${ASSIST_ADDED_PLUGINS}")
+
     if (NOT "${ASSIST_PENDING_PLUGINS}" STREQUAL "")
         message("=============================")
         FOREACH(FILE_DEP ${ASSIST_PENDING_PLUGINS})
@@ -450,4 +432,29 @@ function(_my_hook_end_of_configure)
             endif()
         ENDFOREACH()
     endif()
+
+    ##Cleanup autoload and plugins that are not build by the currenct cmake !
+    #This is important since autoload files may automatically load a .so that is not complied anymore and outdated
+    #This typically results in a segfault
+    file(GLOB_RECURSE AUTOLOAD
+        "${ASSIST_INSTALL_LIBS}/autoload/*"
+    )
+
+    FOREACH(FILE_DEP ${AUTOLOAD})
+        if (NOT "${FILE_DEP}" IN_LIST ASSIST_AUTOLOAD)
+            file(REMOVE ${FILE_DEP})
+        endif()
+    ENDFOREACH()
+
+
+    file(GLOB_RECURSE PLUGIN_LINKS
+        "${ASSIST_INSTALL_LIBS}/plugins/*"
+    )
+
+    FOREACH(FILE_DEP ${PLUGIN_LINKS})
+        if (NOT "${FILE_DEP}" IN_LIST ASSIST_PLUGIN_LINKS)
+            file(REMOVE ${FILE_DEP})
+        endif()
+    ENDFOREACH()
+
 endfunction(_my_hook_end_of_configure)
