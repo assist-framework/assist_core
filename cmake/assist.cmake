@@ -15,10 +15,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
-set(ASSIST_SUB_LIBRARY_NAME "" CACHE INTERNAL "")
 
-set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
-set(ASSIST_EXPORT_LIBRARY_FUNC "" CACHE INTERNAL "") ##Function for exporting new package
+set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
 set(ASSIST_AUTOLOAD "" CACHE INTERNAL "") ##Function for exporting new package
 set(ASSIST_PLUGIN_LINKS "" CACHE INTERNAL "") ##Function for exporting new package
@@ -186,49 +184,61 @@ endfunction(check_dependencies)
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(project)
     _project(${ARGN})
-    set(ASSIST_SUB_PROJECT_NAME "${PROJECT_NAME};${ASSIST_SUB_PROJECT_NAME}" CACHE INTERNAL "")
-    set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
-    set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
-    set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+#    set(ASSIST_SUB_PROJECT_NAME "${PROJECT_NAME};${ASSIST_SUB_PROJECT_NAME}" CACHE INTERNAL "")
+#    set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
+#    set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
+#    set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
-#    message("PROJECT ${PROJECT_NAME}")
+    message("PROJECT ${PROJECT_NAME}")
 endmacro()
 
 macro(add_library)
     _add_library(${ARGN})
 
-    string(REPLACE "::" ";" LIBRARY_VAR "${ARGV0}")
-    list(GET LIBRARY_VAR 0 PROJECT)
+    set(PARAMS ${ARGN}) # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
 
-    set(ASSIST_SUB_LIBRARY_NAME "${PROJECT};${ASSIST_SUB_LIBRARY_NAME}" CACHE INTERNAL "")
-    set(${PROJECT}_TARGET_EXPORTED False CACHE INTERNAL "")
-    set(${PROJECT}_EXPORT_FUNC ${ASSIST_EXPORT_LIBRARY_FUNC} CACHE INTERNAL "")
-    set(${PROJECT}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-    set(${PROJECT}_FIND_PACKAGE "" CACHE INTERNAL "")
+    # Test if it's a built target, if yes wa call the callback associated
+    if (TARGET ${ARGV0} AND
+        NOT "IMPORTED" IN_LIST PARAMS)
+
+        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
+            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
+        endif()
+
+        # we try to export all new plugins
+        export_all_new_targets()
+    endif()
 endmacro()
 
 macro(add_executable)
     _add_executable(${ARGN})
 
-    string(REPLACE "::" ";" LIBRARY_VAR "${ARGV0}")
-    list(GET LIBRARY_VAR 0 PROJECT)
+    set(PARAMS ${ARGN}) # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
 
-    set(ASSIST_SUB_LIBRARY_NAME "${PROJECT};${ASSIST_SUB_LIBRARY_NAME}" CACHE INTERNAL "")
-    set(${PROJECT}_TARGET_EXPORTED False CACHE INTERNAL "")
-    set(${PROJECT}_EXPORT_FUNC ${ASSIST_EXPORT_LIBRARY_FUNC} CACHE INTERNAL "")
-    set(${PROJECT}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-    set(${PROJECT}_FIND_PACKAGE "" CACHE INTERNAL "")
+    # Test if it's a built target, if yes wa call the callback associated
+    if (TARGET ${ARGV0} AND
+        NOT "IMPORTED" IN_LIST PARAMS)
+
+        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
+            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
+        endif()
+
+        # we try to export all new plugins
+        export_all_new_targets()
+    endif()
 endmacro()
 
-##redefine cmake project() command to set the MAIN_PROJECT_NAME
-macro(find_package)
-    _find_package(${ARGN})
-    string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
-    set(${PROJECT_NAME}_FIND_PACKAGE "${${PROJECT_NAME}_FIND_PACKAGE};${PACKAGE}" CACHE INTERNAL "")
-endmacro()
+###redefine cmake project() command to set the MAIN_PROJECT_NAME
+#macro(find_package)
+#    _find_package(${ARGN})
+#    string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
+#    set(${PROJECT_NAME}_FIND_PACKAGE "${${PROJECT_NAME}_FIND_PACKAGE};${PACKAGE}" CACHE INTERNAL "")
+#endmacro()
 
 function(get_build_path)
-    string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0}) # replace space by ; so that it's a list
+    string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
     set(BUILD_PATH ${ASSIST_BINARY_DIR}/${RELATIVE_PATH} PARENT_SCOPE)
 endfunction(get_build_path)
 
@@ -275,62 +285,49 @@ macro(add_subdirectory)
     set(DEPENDENCIES True)
     check_dependencies(${PLUGIN_PATH})
     if (${DEPENDENCIES})
+        if (NOT "${ARGV0}" IN_LIST ASSIST_ADDED_PLUGINS)
 
-        list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${ARGV0}) # Remove the plugin itself
-        set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
-        set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+            list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${ARGV0}) # Remove the plugin itself
+            set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
+            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
 
-        _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-#        message("END SUB DIR ${ARGV0}")
+#            message("PENDING : ${ASSIST_PENDING_PLUGINS}")
 
+            set(PREV_CALLBACK ${ASSIST_EXPORT_CALLBACK})
+            string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH}) # replace space by ; so that it's a list
+            if(DEFINED ${PLUGIN_VARIABLE}_CALLBACK)
+    #            message("RESET ASSIST_FUNC ${PLUGIN_PATH} : ${${PLUGIN_VARIABLE}_CALLBACK}")
+                set(ASSIST_EXPORT_CALLBACK ${${PLUGIN_VARIABLE}_CALLBACK} CACHE INTERNAL "")
+            endif()
+            _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
+            set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
+        endif()
     elseif (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
             NOT ${PLUGIN_PATH} IN_LIST ASSIST_ADDED_PLUGINS)
+
+        #add a pending plugin since depencies are not (yet?) satisfied
+        #we also store the associated current callback since we don't know when the plugin will be activated
+        #in between you may have change the callback (ie for instance for sofa or ros)
+        #we define the {ABSOLUTE_PATH}_CALLBACK variable
+        #where {ABSOLUTE_PATH} is the path of the plugin where '/' are replaced by '_' (this is necessary to define a cmake variable)
         set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
+        string(REPLACE "/" "_" CALL_BACK_VARIABLE ${PLUGIN_PATH}) # replace space by ; so that it's a list
+        set(${CALL_BACK_VARIABLE}_CALLBACK ${ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "")
+
+#        message("ADD PENDING : ${PLUGIN_PATH}")
     endif()
 endmacro(add_subdirectory)
 
 macro(export_all_new_targets)
-    set(NEW_EXPORT False)
-    FOREACH(PLUGIN ${ASSIST_SUB_PROJECT_NAME})
-        if (NOT ${${PLUGIN}_TARGET_EXPORTED})
-            if (TARGET ${PLUGIN})
-                if (NOT "${${PLUGIN}_EXPORT_FUNC}" STREQUAL "")
-                    cmake_language(CALL ${${PLUGIN}_EXPORT_FUNC} ${PLUGIN})
-                endif()
-
-                set(${PLUGIN}_TARGET_EXPORTED True CACHE INTERNAL "")
-                set(NEW_EXPORT True)
-            endif()
-        endif()
-    ENDFOREACH()
-
-    FOREACH(PLUGIN ${ASSIST_SUB_LIBRARY_NAME})
-        if (NOT ${${PLUGIN}_TARGET_EXPORTED})
-            if (TARGET ${PLUGIN})
-                if (NOT "${${PLUGIN}_EXPORT_FUNC}" STREQUAL "")
-                    cmake_language(CALL ${${PLUGIN}_EXPORT_FUNC} ${PLUGIN})
-                endif()
-
-                set(${PLUGIN}_TARGET_EXPORTED True CACHE INTERNAL "")
-                set(NEW_EXPORT True)
-            endif()
-        endif()
-    ENDFOREACH()
-
-
     #CHECK NEW PLUGINS AFTER THIS TARGET
-    if (NEW_EXPORT)
-        FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
-            add_subdirectory(${PLUGIN} ${ASSIST_BINARY_DIR}/${PLUGIN})
-        ENDFOREACH()
-        export_all_new_targets()
-    endif()
+    FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
+        add_subdirectory(${PLUGIN} ${ASSIST_BINARY_DIR}/${PLUGIN})
+    ENDFOREACH()
 endmacro(export_all_new_targets)
 
 macro(add_assist_plugin)
-    set(ASSIST_EXPORT_FUNC "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
+    set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
     add_subdirectory(${ARGN})
-    export_all_new_targets()
 endmacro(add_assist_plugin)
 
 macro(create_package)
@@ -367,8 +364,8 @@ include_directories(${PROJECT_INCLUDE})
 #    ENDFOREACH()
 
     ##Make sure all the package listed in th eoriginal cmake list are correctly added here !
-    list(REMOVE_DUPLICATES ${ARGV0}_FIND_PACKAGE)
-    FOREACH(FILE_DEP ${${ARGV0}_FIND_PACKAGE})
+    list(REMOVE_DUPLICATES ${ARGV1}_FIND_PACKAGE)
+    FOREACH(FILE_DEP ${${ARGV1}_FIND_PACKAGE})
         file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
         "find_package(${FILE_DEP})\n")
     ENDFOREACH()
@@ -415,7 +412,7 @@ macro(assist_export_package)
     list(REMOVE_DUPLICATES TARGET_INCLUDE)
     target_include_directories(${ARGV0} INTERFACE ${TARGET_INCLUDE})
 
-    assist_create_config_file(${ARGV0})
+    assist_create_config_file(${ARGV0} ${ARGV1})
 
     install(
         TARGETS ${ARGV0}
