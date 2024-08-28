@@ -15,6 +15,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
+set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
 
 set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
@@ -126,6 +127,34 @@ function(target_get_linked_libraries)
 endfunction(target_get_linked_libraries)
 
 
+function(check_export_dependencies)
+    #    message("EXPORT SOFA_ ${ARGV0} ${ARGV1}")
+    #TODO do it in recursive !
+
+    # get libraries
+    get_target_property(target_type "${ARGV0}" TYPE)
+    if (${target_type} STREQUAL "INTERFACE_LIBRARY")
+        get_target_property(libs "${ARGV0}" INTERFACE_LINK_LIBRARIES)
+    else()
+        get_target_property(libs "${ARGV0}" LINK_LIBRARIES)
+    endif()
+
+    FOREACH(FILE_DEP ${libs})
+        if (TARGET ${FILE_DEP})
+            get_property(ALIAS TARGET ${FILE_DEP} PROPERTY ALIASED_TARGET)
+            if("${ALIAS}" STREQUAL "") # check that it's not an alias
+                find_package(${FILE_DEP} QUIET)
+                if (DEFINED ${FILE_DEP}_PROJECT AND
+                    NOT ${FILE_DEP}_FOUND)
+                    set(DO_EXPORT False PARENT_SCOPE)
+#                    message("EXPORT NOT FOUND ${ARGV0} :: ${FILE_DEP}")
+                endif()
+            endif()
+        endif()
+    ENDFOREACH()
+endfunction(check_export_dependencies)
+
+
 macro(create_autoload)
     set(PLUGIN ${PROJECT_NAME})
 
@@ -189,53 +218,68 @@ macro(project)
 #    set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
 #    set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
-    message("PROJECT ${PROJECT_NAME}")
+#    message("PROJECT ${PROJECT_NAME}")
 endmacro()
+
+#macro(target_link_libraries)
+#    _target_link_libraries(${ARGN})
+
+#    # Test if it's a built target, if yes wa call the callback associated
+#    if (${ARGV0} IN_LIST ASSIST_ADDED_TARGETS)
+#        message("TARGET_LINK ${ARGV0}")
+
+#        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+#        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
+#            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
+#        endif()
+
+#        # we try to export all new plugins
+#        export_all_new_targets()
+#    endif()
+#endmacro()
 
 macro(add_library)
     _add_library(${ARGN})
 
-    set(PARAMS ${ARGN}) # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+    # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+    set(PARAMS ${ARGN})
 
-    # Test if it's a built target, if yes wa call the callback associated
-    if (TARGET ${ARGV0} AND
-        NOT "IMPORTED" IN_LIST PARAMS)
-
+    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
+    # this is important since we need to wait taget_linked_library to know the dependencies of the target
+    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
+    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
+    if (TARGET ${ARGV0} AND NOT "IMPORTED" IN_LIST PARAMS)
+        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
+        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
         set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
-            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
-        endif()
-
-        # we try to export all new plugins
-        export_all_new_targets()
+        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
     endif()
 endmacro()
 
 macro(add_executable)
     _add_executable(${ARGN})
 
-    set(PARAMS ${ARGN}) # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+    # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+    set(PARAMS ${ARGN})
 
-    # Test if it's a built target, if yes wa call the callback associated
-    if (TARGET ${ARGV0} AND
-        NOT "IMPORTED" IN_LIST PARAMS)
-
+    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
+    # this is important since we need to wait taget_linked_library to know the dependencies of the target
+    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
+    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
+    if (TARGET ${ARGV0} AND NOT "IMPORTED" IN_LIST PARAMS)
+        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
+        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
         set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
-            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
-        endif()
-
-        # we try to export all new plugins
-        export_all_new_targets()
+        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
     endif()
 endmacro()
 
-###redefine cmake project() command to set the MAIN_PROJECT_NAME
-#macro(find_package)
-#    _find_package(${ARGN})
-#    string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
-#    set(${PROJECT_NAME}_FIND_PACKAGE "${${PROJECT_NAME}_FIND_PACKAGE};${PACKAGE}" CACHE INTERNAL "")
-#endmacro()
+##redefine cmake project() command to set the MAIN_PROJECT_NAME
+macro(find_package)
+    _find_package(${ARGN})
+    string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
+    set(${PROJECT_NAME}_FIND_PACKAGE "${${PROJECT_NAME}_FIND_PACKAGE};${PACKAGE}" CACHE INTERNAL "")
+endmacro()
 
 function(get_build_path)
     string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
@@ -268,12 +312,6 @@ endfunction(get_plugin_path)
 macro(add_subdirectory)
     get_plugin_path(${ARGV0} PLUGIN_PATH)
 
-    if ("${ARGV1}" STREQUAL "")
-        get_build_path(${PLUGIN_PATH} BUILD_PATH)
-    else()
-        set(BUILD_PATH ${ARGV1})
-    endif()
-
     if(NOT EXISTS ${PLUGIN_PATH})
         message("Error : ${ARGV0} not found in search path :
             -${CMAKE_CURRENT_SOURCE_DIR}
@@ -282,43 +320,74 @@ macro(add_subdirectory)
         return()
     endif()
 
+    if ("${ARGV1}" STREQUAL "")
+        get_build_path(${PLUGIN_PATH} BUILD_PATH)
+    else()
+        set(BUILD_PATH ${ARGV1})
+    endif()
+
+    string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH}) # replace / by _ so that it's a list
+
     set(DEPENDENCIES True)
     check_dependencies(${PLUGIN_PATH})
     if (${DEPENDENCIES})
-        if (NOT "${ARGV0}" IN_LIST ASSIST_ADDED_PLUGINS)
+        if (NOT "${PLUGIN_PATH}" IN_LIST ASSIST_ADDED_PLUGINS)
 
-            list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${ARGV0}) # Remove the plugin itself
+            list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${PLUGIN_PATH}) # Remove the plugin itself
             set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
-            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${ARGV0}" CACHE INTERNAL "")
+            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
 
-#            message("PENDING : ${ASSIST_PENDING_PLUGINS}")
+#            message("SUB DIR : ${PLUGIN_PATH}")
 
             set(PREV_CALLBACK ${ASSIST_EXPORT_CALLBACK})
-            string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH}) # replace space by ; so that it's a list
             if(DEFINED ${PLUGIN_VARIABLE}_CALLBACK)
     #            message("RESET ASSIST_FUNC ${PLUGIN_PATH} : ${${PLUGIN_VARIABLE}_CALLBACK}")
                 set(ASSIST_EXPORT_CALLBACK ${${PLUGIN_VARIABLE}_CALLBACK} CACHE INTERNAL "")
             endif()
             _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
             set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
+
+            # we try to export all new plugins
+            export_all_new_targets()
         endif()
-    elseif (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
+    else()
+        if (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
             NOT ${PLUGIN_PATH} IN_LIST ASSIST_ADDED_PLUGINS)
 
-        #add a pending plugin since depencies are not (yet?) satisfied
-        #we also store the associated current callback since we don't know when the plugin will be activated
-        #in between you may have change the callback (ie for instance for sofa or ros)
-        #we define the {ABSOLUTE_PATH}_CALLBACK variable
-        #where {ABSOLUTE_PATH} is the path of the plugin where '/' are replaced by '_' (this is necessary to define a cmake variable)
-        set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
-        string(REPLACE "/" "_" CALL_BACK_VARIABLE ${PLUGIN_PATH}) # replace space by ; so that it's a list
-        set(${CALL_BACK_VARIABLE}_CALLBACK ${ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "")
+            #add a pending plugin since depencies are not (yet?) satisfied
+            #we also store the associated current callback since we don't know when the plugin will be activated
+            #in between you may have change the callback (ie for instance for sofa or ros)
+            #we define the {ABSOLUTE_PATH}_CALLBACK variable
+            #where {ABSOLUTE_PATH} is the path of the plugin where '/' are replaced by '_' (this is necessary to define a cmake variable)
+            set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
+            set(${PLUGIN_VARIABLE}_CALLBACK ${ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "")
 
-#        message("ADD PENDING : ${PLUGIN_PATH}")
+#            message("ADD PENDING : ${PLUGIN_PATH}")
+        endif()
     endif()
 endmacro(add_subdirectory)
 
 macro(export_all_new_targets)
+    #first call the callback of targets to export it !
+    FOREACH(TARGET ${ASSIST_ADDED_TARGETS})
+        if (TARGET ${TARGET})
+            get_property(ALIAS TARGET ${TARGET} PROPERTY ALIASED_TARGET)
+
+            if("${ALIAS}" STREQUAL "") # check that it's not an alias
+                if (NOT "${${TARGET}_FUNC}" STREQUAL "")
+                    cmake_language(CALL ${${TARGET}_FUNC}
+                        ${TARGET}  #First parameter is the name of the target
+                        ${${TARGET}_PROJECT} #Second is the name of the project
+                        ${${TARGET}_SOURCE_DIR} #Third is the directory
+                    )
+                endif()
+            endif()
+        endif()
+    ENDFOREACH()
+
+    ## All current targets have been exported no need to do it anymore
+    set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
+
     #CHECK NEW PLUGINS AFTER THIS TARGET
     FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
         add_subdirectory(${PLUGIN} ${ASSIST_BINARY_DIR}/${PLUGIN})
@@ -397,17 +466,6 @@ endmacro(assist_create_config_file)
 macro(assist_export_package)
     get_target_property(TARGET_TYPE ${ARGV0} TYPE)
 
-#    if (${TARGET_TYPE} STREQUAL "SHARED_LIBRARY")
-#        get_target_property(TARGET_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
-#        target_include_directories(${ARGV0} PUBLIC
-#            "$<BUILD_INTERFACE:${TARGET_INCLUDE}>"
-#            "$<INSTALL_INTERFACE:src>"
-#        )
-#    elseif(${TARGET_TYPE} STREQUAL "INTERFACE_LIBRARY")
-#        get_target_property(TARGET_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
-#        target_include_directories(${ARGV0} INTERFACE ${TARGET_INCLUDE})
-#    endif()
-
     get_target_property(TARGET_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
     list(REMOVE_DUPLICATES TARGET_INCLUDE)
     target_include_directories(${ARGV0} INTERFACE ${TARGET_INCLUDE})
@@ -432,6 +490,7 @@ endmacro(assist_export_package)
 
 file(GLOB_RECURSE CLEAN_PREV_BUILD
     "${ASSIST_BINARY_DIR}/cmake/*"
+    "${ASSIST_BINARY_DIR}/config/*"
 )
 
 if (NOT "${CLEAN_PREV_BUILD}" STREQUAL "")
