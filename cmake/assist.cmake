@@ -152,15 +152,14 @@ function(check_export_dependencies)
 endfunction(check_export_dependencies)
 
 macro(assist_create_autoload)
-    set(PLUGIN ${ARGV0})
     set(AUTOLOAD_DEPENDENCIES ${ARGN})
     list(REMOVE_ITEM AUTOLOAD_DEPENDENCIES ${ARGV0}) # Remove the plugin itself
 
-    set(${PLUGIN}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}" CACHE INTERNAL "")
+    set(${ARGV0}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}" CACHE INTERNAL "")
 endmacro(assist_create_autoload)
 
 macro(assist_create_plugin)
-    assist_create_autoload(${ARGV0} PLUGIN_LINK)
+    set(${ARGV0}_AUTOLOAD "PLUGIN_LINK" CACHE INTERNAL "")
 endmacro(assist_create_plugin)
 
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
@@ -199,7 +198,7 @@ macro(make_plugin_autoload)
     elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
         add_custom_target(
             ${ARGV0}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${PLUGIN}.so
+            COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
         )
 
         add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
@@ -245,25 +244,25 @@ macro(add_library)
     endif()
 endmacro()
 
-macro(add_executable)
-    _add_executable(${ARGN})
+#macro(add_executable)
+#    _add_executable(${ARGN})
 
-    # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
-    set(PARAMS ${ARGN})
+#    # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+#    set(PARAMS ${ARGN})
 
-    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
-    # this is important since we need to wait taget_linked_library to know the dependencies of the target
-    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
-    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
-    if (TARGET ${ARGV0} AND
-        NOT "IMPORTED" IN_LIST PARAMS)
+#    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
+#    # this is important since we need to wait taget_linked_library to know the dependencies of the target
+#    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
+#    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
+#    if (TARGET ${ARGV0} AND
+#        NOT "IMPORTED" IN_LIST PARAMS)
 
-        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
-        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
-        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
-    endif()
-endmacro()
+#        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
+#        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
+#        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+#        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
+#    endif()
+#endmacro()
 
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(find_package)
