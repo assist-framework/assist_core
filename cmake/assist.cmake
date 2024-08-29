@@ -153,32 +153,13 @@ function(check_export_dependencies)
     ENDFOREACH()
 endfunction(check_export_dependencies)
 
-
-macro(create_autoload)
+macro(assist_create_autoload)
     set(PLUGIN ${ARGV0})
     set(AUTOLOAD_DEPENDENCIES ${ARGN})
     list(REMOVE_ITEM AUTOLOAD_DEPENDENCIES ${ARGV0}) # Remove the plugin itself
 
-    if ("${PLUGIN}" IN_LIST ASSIST_AUTOLOAD)
-        message("ERROR Autoload is alread defined for ${ARGV0} ! you must use either autoload.in file or create_autoload in your cmake but not both !""")
-    endif()
-
     set(${PLUGIN}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}" CACHE INTERNAL "")
-    set(ASSIST_AUTOLOAD "${ASSIST_AUTOLOAD};${PLUGIN}" CACHE INTERNAL "")
-endmacro(create_autoload)
-
-#macro(create_plugin_link)
-#    set(PLUGIN ${ARGV0})
-
-#    add_custom_target(
-#        ${PLUGIN}_LINK_PLUGIN ALL
-#        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${PLUGIN}.so
-#    )
-
-#    add_dependencies(${PLUGIN}_LINK_PLUGIN ${PLUGIN})
-
-##    set(ASSIST_PLUGIN_LINKS "${ASSIST_PLUGIN_LINKS};${ASSIST_INSTALL_LIBS}/plugins/lib${PLUGIN}.so" CACHE INTERNAL "") ##Function for exporting new package
-#endmacro(create_plugin_link)
+endmacro(assist_create_autoload)
 
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
 #macro(read_dependencies)
@@ -229,43 +210,39 @@ endmacro()
 #endmacro()
 
 macro(make_plugin_autoload)
-    FOREACH(PLUGIN ${ASSIST_AUTOLOAD})
-        set(AUTOLOAD "${${PLUGIN}_AUTOLOAD}")
+    set(AUTOLOAD "${${ARGV0}_AUTOLOAD}")
 
-        if ("${AUTOLOAD}" STREQUAL "")
-            file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${PLUGIN}_autoload.so)
-        elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
-            file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${PLUGIN}_autoload.so)
-        elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
-            add_custom_target(
-                ${PLUGIN}_LINK_PLUGIN ALL
-                COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${PLUGIN}.so
-            )
+    if ("${AUTOLOAD}" STREQUAL "")
+        file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
+    elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
+        file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
+    elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
+        add_custom_target(
+            ${ARGV0}_LINK_PLUGIN ALL
+            COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${PLUGIN}.so
+        )
 
-            add_dependencies(${PLUGIN}_LINK_PLUGIN ${PLUGIN})
-        else()
-            string(REPLACE "-" "::" NAMESPACE ${PLUGIN})
-            string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
+        add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
+    else()
+        string(REPLACE "-" "::" NAMESPACE ${ARGV0})
+        string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
 
-file(WRITE ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/autoload.cpp
+file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/autoload.cpp
 "namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD_DEPENDENCIES}]\"; } ")
 
-file(WRITE ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/CMakeLists.txt
-"_project(${PLUGIN}_autoload)
+file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/CMakeLists.txt
+"_project(${ARGV0}_autoload)
 set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
-_add_library(${PLUGIN}_autoload SHARED ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/autoload.cpp)
-target_link_libraries(${PLUGIN}_autoload ${PLUGIN})
+_add_library(${ARGV0}_autoload SHARED ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/autoload.cpp)
+target_link_libraries(${ARGV0}_autoload ${ARGV0})
 
-set_target_properties(${PLUGIN}_autoload PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
-    LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}/autoload)")
+set_target_properties(${ARGV0}_autoload PROPERTIES
+ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
+LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload
+RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}/autoload)")
 
-        _add_subdirectory(${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload ${CMAKE_BINARY_DIR}/autoload/${PLUGIN}_autoload/build)
-        endif()
-    ENDFOREACH()
-
-    set(ASSIST_AUTOLOAD "" CACHE INTERNAL "") ##Clear autoload for the next subdirectory
+    _add_subdirectory(${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/build)
+    endif()
 endmacro(make_plugin_autoload)
 
 macro(add_library)
@@ -456,37 +433,12 @@ include_directories(${PROJECT_INCLUDE})
 
 ")
 
-#    target_get_linked_libraries(${ARGV0} DEPENDENCIES)
-#    list(REMOVE_ITEM DEPENDENCIES ${ARGV0}) # Remove the plugin itself
-
-#    FOREACH(FILE_DEP ${DEPENDENCIES})
-#        find_package(${FILE_DEP} QUIET)
-#        if (${FILE_DEP}_FOUND)
-#            file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
-#                "find_package(${FILE_DEP} REQUIRED)\n")
-#        endif()
-#    ENDFOREACH()
-
     ##Make sure all the package listed in th eoriginal cmake list are correctly added here !
     list(REMOVE_DUPLICATES ${ARGV1}_FIND_PACKAGE)
     FOREACH(FILE_DEP ${${ARGV1}_FIND_PACKAGE})
         file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
         "find_package(${FILE_DEP})\n")
     ENDFOREACH()
-
-#    if(EXISTS "${${ARGV0}_SOURCE_DIR}/dependencies.in")
-#        file(READ ${${ARGV0}_SOURCE_DIR}/dependencies.in READING_DEPENDENCIES)
-
-#        string(REPLACE " " ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace space by ; so that it's a list
-#        string(REPLACE "\n" ";" READING_DEPENDENCIES ${READING_DEPENDENCIES}) # replace new line by ; so that it's a list
-#        list(REMOVE_ITEM READING_DEPENDENCIES "") # Remove empty imtem
-
-#        FOREACH(FILE_DEP ${READING_DEPENDENCIES})
-#            find_package(${FILE_DEP} QUIET)
-#            file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
-#                "find_package(${FILE_DEP} QUIET)\n")
-#        ENDFOREACH()
-#    endif()
 
 file(APPEND ${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in "
 if(NOT TARGET ${ARGV0})
@@ -530,13 +482,13 @@ macro(assist_export_package)
             string(REPLACE "\n" ";" READ_AUTOLOAD ${READ_AUTOLOAD}) # replace new line by ; so that it's a list
             list(REMOVE_ITEM READ_AUTOLOAD "") # Remove empty imtem
 
-            create_autoload(${ARGV0} ${READ_AUTOLOAD})
+            assist_create_autoload(${ARGV0} ${READ_AUTOLOAD})
         elseif (NOT "${ARGV0}" IN_LIST ASSIST_AUTOLOAD)
-            create_autoload(${ARGV0} PLUGIN_LINK)
+            assist_create_autoload(${ARGV0} PLUGIN_LINK)
         endif()
 
         #make autoload for the current subdir
-        make_plugin_autoload()
+        make_plugin_autoload(${ARGV0})
     endif()
 endmacro(assist_export_package)
 
@@ -590,7 +542,6 @@ function(_my_hook_end_of_configure)
             file(REMOVE ${FILE_DEP})
         endif()
     ENDFOREACH()
-
 
     file(GLOB_RECURSE PLUGIN_LINKS
         "${ASSIST_INSTALL_LIBS}/plugins/*"
