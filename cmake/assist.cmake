@@ -19,8 +19,6 @@ set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
 
 set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
-set(ASSIST_AUTOLOAD "" CACHE INTERNAL "") ##Function for exporting new package
-
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
@@ -161,6 +159,10 @@ macro(assist_create_autoload)
     set(${PLUGIN}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}" CACHE INTERNAL "")
 endmacro(assist_create_autoload)
 
+macro(assist_create_plugin)
+    assist_create_autoload(${ARGV0} PLUGIN_LINK)
+endmacro(assist_create_plugin)
+
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
 #macro(read_dependencies)
 function(check_dependencies)
@@ -213,9 +215,9 @@ macro(make_plugin_autoload)
     set(AUTOLOAD "${${ARGV0}_AUTOLOAD}")
 
     if ("${AUTOLOAD}" STREQUAL "")
-        file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
+        file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
     elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
-        file(REMOVE ${ASSIST_INSTALL_LIBS}/lib${ARGV0}_autoload.so)
+        file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
     elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
         add_custom_target(
             ${ARGV0}_LINK_PLUGIN ALL
@@ -488,14 +490,15 @@ macro(assist_export_package)
         endif()
 
         #make autoload for the current subdir
-        make_plugin_autoload(${ARGV0})
+        if (DEFINED ${ARGV0}_AUTOLOAD)
+            make_plugin_autoload(${ARGV0})
+        endif()
     endif()
 endmacro(assist_export_package)
 
 file(GLOB_RECURSE CLEAN_PREV_BUILD
     "${ASSIST_BINARY_DIR}/cmake/*"
     "${ASSIST_BINARY_DIR}/config/*"
-    "${CMAKE_BINARY_DIR}/autoload/*"
 )
 
 if (NOT "${CLEAN_PREV_BUILD}" STREQUAL "")
@@ -537,8 +540,12 @@ function(_my_hook_end_of_configure)
         "${ASSIST_INSTALL_LIBS}/autoload/*"
     )
 
+    #Use the name of the file without extention and remove 0-3 (ie libxxxx) caracter
+    #if it'(s not a build target we delete the file
     FOREACH(FILE_DEP ${AUTOLOAD})
-        if (NOT "${FILE_DEP}" IN_LIST ASSIST_AUTOLOAD)
+        get_filename_component(FILE_NAME ${FILE_DEP} NAME_WE)
+        string(SUBSTRING ${FILE_NAME} 3 -1 FILE_NAME)
+        if (NOT TARGET ${FILE_NAME})
             file(REMOVE ${FILE_DEP})
         endif()
     ENDFOREACH()
@@ -547,8 +554,12 @@ function(_my_hook_end_of_configure)
         "${ASSIST_INSTALL_LIBS}/plugins/*"
     )
 
+    #Use the name of the file without extention and remove 0-3 (ie libxxxx) caracter
+    #if it'(s not a build target we delete the file
     FOREACH(FILE_DEP ${PLUGIN_LINKS})
-        if (NOT "${FILE_DEP}" IN_LIST ASSIST_PLUGIN_LINKS)
+        get_filename_component(FILE_NAME ${FILE_DEP} NAME_WE)
+        string(SUBSTRING ${FILE_NAME} 3 -1 FILE_NAME)
+        if (NOT TARGET ${FILE_NAME}_LINK_PLUGIN)
             file(REMOVE ${FILE_DEP})
         endif()
     ENDFOREACH()
