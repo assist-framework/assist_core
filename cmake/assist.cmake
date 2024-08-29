@@ -186,30 +186,8 @@ endfunction(check_dependencies)
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(project)
     _project(${ARGN})
-#    set(ASSIST_SUB_PROJECT_NAME "${PROJECT_NAME};${ASSIST_SUB_PROJECT_NAME}" CACHE INTERNAL "")
-#    set(${PROJECT_NAME}_TARGET_EXPORTED False CACHE INTERNAL "")
-#    set(${PROJECT_NAME}_EXPORT_FUNC ${ASSIST_EXPORT_FUNC} CACHE INTERNAL "")
-#    set(${PROJECT_NAME}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
-#    message("PROJECT ${PROJECT_NAME}")
 endmacro()
-
-#macro(target_link_libraries)
-#    _target_link_libraries(${ARGN})
-
-#    # Test if it's a built target, if yes wa call the callback associated
-#    if (${ARGV0} IN_LIST ASSIST_ADDED_TARGETS)
-#        message("TARGET_LINK ${ARGV0}")
-
-#        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-#        if (NOT "${ASSIST_EXPORT_CALLBACK}" STREQUAL "")
-#            cmake_language(CALL ${ASSIST_EXPORT_CALLBACK} ${ARGV0} ${PROJECT_NAME})
-#        endif()
-
-#        # we try to export all new plugins
-#        export_all_new_targets()
-#    endif()
-#endmacro()
 
 macro(make_plugin_autoload)
     set(AUTOLOAD "${${ARGV0}_AUTOLOAD}")
@@ -413,15 +391,7 @@ macro(add_assist_plugin)
     add_subdirectory(${ARGN})
 endmacro(add_assist_plugin)
 
-macro(create_package)
-endmacro(create_package)
-
-macro(create_interface)
-endmacro(create_interface)
-
-
 macro(assist_create_config_file)
-
     get_target_property(PROJECT_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
     list(REMOVE_DUPLICATES PROJECT_INCLUDE)
 
@@ -476,24 +446,10 @@ macro(assist_export_package)
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 
-    if ("${TARGET_TYPE}" STREQUAL "SHARED_LIBRARY")
-        if (EXISTS ${${ARGV0}_SOURCE_DIR}/autoload.in)
-            file(READ ${${ARGV0}_SOURCE_DIR}/autoload.in READ_AUTOLOAD)
-
-            string(REPLACE " " ";" READ_AUTOLOAD ${READ_AUTOLOAD}) # replace space by ; so that it's a list
-            string(REPLACE "\n" ";" READ_AUTOLOAD ${READ_AUTOLOAD}) # replace new line by ; so that it's a list
-            list(REMOVE_ITEM READ_AUTOLOAD "") # Remove empty imtem
-
-            assist_create_autoload(${ARGV0} ${READ_AUTOLOAD})
-        elseif (NOT "${ARGV0}" IN_LIST ASSIST_AUTOLOAD)
-            assist_create_autoload(${ARGV0} PLUGIN_LINK)
-        endif()
-
         #make autoload for the current subdir
         if (DEFINED ${ARGV0}_AUTOLOAD)
             make_plugin_autoload(${ARGV0})
         endif()
-    endif()
 endmacro(assist_export_package)
 
 file(GLOB_RECURSE CLEAN_PREV_BUILD

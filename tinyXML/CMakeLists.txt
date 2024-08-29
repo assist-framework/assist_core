@@ -23,3 +23,6 @@ file(GLOB_RECURSE SOURCE_FILES
 add_library(${PROJECT_NAME} STATIC ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME} )
 
+
+assist_create_plugin(${PROJECT_NAME})
+            

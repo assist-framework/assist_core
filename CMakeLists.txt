@@ -27,3 +27,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE tinyXML)
 
 assist_create_autoload(${PROJECT_NAME} NO_AUTO_LOAD)
 
+
+assist_create_autoload(${PROJECT_NAME} NO_AUTO_LOAD 
+)
+            
