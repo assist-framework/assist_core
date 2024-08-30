@@ -207,7 +207,7 @@ macro(make_plugin_autoload)
         string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
 
 file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/autoload.cpp
-"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD_DEPENDENCIES}]\"; } ")
+"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${${ARGV0}_AUTOLOAD}]\"; } ")
 
 file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/CMakeLists.txt
 "_project(${ARGV0}_autoload)
