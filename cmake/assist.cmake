@@ -186,6 +186,9 @@ endfunction(check_dependencies)
 macro(project)
     _project(${ARGN})
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
+    # cmake_policy(SET CMP0106 NEW)
+    cmake_policy(SET CMP0146 OLD)
+    # cmake_policy(SET CMP0074 NEW)
 endmacro()
 
 macro(make_plugin_autoload)
@@ -196,12 +199,15 @@ macro(make_plugin_autoload)
     elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
         file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
     elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
-        add_custom_target(
-            ${ARGV0}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
-        )
+        get_target_property(target_type "${ARGV0}" TYPE)
+        if (${target_type} STREQUAL "SHARED_LIBRARY")
+            add_custom_target(
+                ${ARGV0}_LINK_PLUGIN ALL
+                COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
+            )
 
-        add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
+            add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
+        endif()
     else()
         string(REPLACE "-" "::" NAMESPACE ${ARGV0})
         string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
@@ -266,6 +272,9 @@ endmacro()
 
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(find_package)
+    cmake_policy(SET CMP0074 NEW)
+    cmake_policy(SET CMP0146 OLD)
+
     _find_package(${ARGN})
     string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
     set(${PROJECT_NAME}_FIND_PACKAGE "${${PROJECT_NAME}_FIND_PACKAGE};${PACKAGE}" CACHE INTERNAL "")
