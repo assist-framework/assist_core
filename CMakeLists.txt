@@ -1,8 +1,6 @@
 cmake_minimum_required(VERSION 3.5)
 project(assist_core)
 
-
-
 set(CMAKE_CXX_STANDARD 20)
 add_compile_options(-Wall -Wextra -Wpedantic)
 #set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wall -O3 -fPIC" )
@@ -25,9 +23,4 @@ add_subdirectory(tinyXML)
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME} PRIVATE tinyXML)
 
-assist_create_autoload(${PROJECT_NAME} NO_AUTO_LOAD)
-
-
-assist_create_autoload(${PROJECT_NAME} NO_AUTO_LOAD 
-)
             

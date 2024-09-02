@@ -77,7 +77,11 @@ file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/autoload)
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
-    set(ASSIST_WORK_DIRECTORY "${FULL_PATH};${ASSIST_WORK_DIRECTORY}" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
+    
+    set(SEARCH_PATH "${FULL_PATH};${ASSIST_WORK_DIRECTORY}")
+    list(REMOVE_DUPLICATES SEARCH_PATH)    
+    set(ASSIST_WORK_DIRECTORY "${SEARCH_PATH}" CACHE INTERNAL "")
+    
 endmacro(add_search_path)
 
 
@@ -186,9 +190,6 @@ endfunction(check_dependencies)
 macro(project)
     _project(${ARGN})
     set(${PROJECT_NAME}_FIND_PACKAGE "" CACHE INTERNAL "")
-    # cmake_policy(SET CMP0106 NEW)
-    cmake_policy(SET CMP0146 OLD)
-    # cmake_policy(SET CMP0074 NEW)
 endmacro()
 
 macro(make_plugin_autoload)
@@ -272,8 +273,13 @@ endmacro()
 
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(find_package)
-    cmake_policy(SET CMP0074 NEW)
-    cmake_policy(SET CMP0146 OLD)
+    if (POLICY CMP0074)
+        cmake_policy(SET CMP0074 NEW)
+    endif()
+
+    if (POLICY CMP0146)
+        cmake_policy(SET CMP0146 OLD)
+    endif()
 
     _find_package(${ARGN})
     string(REPLACE ";" " " PACKAGE "${ARGN}") # replace space by ; so that it's a list
@@ -336,7 +342,7 @@ macro(add_subdirectory)
             set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
             set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
 
-#            message("SUB DIR : ${PLUGIN_PATH}")
+            #message("SUB DIR : ${PLUGIN_PATH}")
 
             set(PREV_CALLBACK ${ASSIST_EXPORT_CALLBACK})
             if(DEFINED ${PLUGIN_VARIABLE}_CALLBACK)
@@ -347,7 +353,7 @@ macro(add_subdirectory)
             _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
             set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
 
-            # we try to export all new plugins
+            #we try to export all new plugins
             export_all_new_targets()
         endif()
     else()
