@@ -148,7 +148,7 @@ function(check_export_dependencies)
                 if (DEFINED ${FILE_DEP}_PROJECT AND
                     NOT ${FILE_DEP}_FOUND)
                     set(DO_EXPORT False PARENT_SCOPE)
-#                    message("EXPORT NOT FOUND ${ARGV0} :: ${FILE_DEP}")
+                   message("EXPORT NOT FOUND ${ARGV0} :: ${FILE_DEP}")
                 endif()
             endif()
         endif()
