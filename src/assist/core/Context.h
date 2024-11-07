@@ -96,6 +96,17 @@ public:
         return typeid(Context);
     }
 
+
+    /**
+     * @brief Loads an XML file from the specified file path.
+     *
+     * This function attempts to load an XML file located at the given
+     * file path. It returns a boolean indicating whether the file was
+     * successfully loaded.
+     *
+     * @param fn The file path to the XML file to be loaded.
+     * @return `true` if the XML file was successfully loaded; `false` otherwise.
+    */
     inline bool loadXML(const std::string & fn) {
         return doLoadXML(fn);
     }
