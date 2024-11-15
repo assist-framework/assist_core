@@ -110,7 +110,17 @@ public:
     inline bool loadXML(const std::string & fn) {
         return doLoadXML(fn);
     }
-
+    
+    /**
+     * @brief Saves data to an XML file at the specified file path.
+     *
+     * This function attempts to save data to an XML file at the given
+     * file path. It returns a boolean indicating whether the file was
+     * successfully saved.
+     *
+     * @param fn The file path where the XML file will be saved.
+     * @return `true` if the data was successfully saved to the XML file; `false` otherwise.
+    */
     inline bool saveXML(const std::string & fn) {
         return doSaveXML(fn);
     }
