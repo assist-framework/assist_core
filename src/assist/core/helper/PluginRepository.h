@@ -23,6 +23,8 @@ public:
 
     static std::string getPluginDirPath();
 
+    static std::string getLibDirPath();
+
 };
 
 }

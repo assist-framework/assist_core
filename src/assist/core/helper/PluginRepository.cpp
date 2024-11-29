@@ -80,6 +80,10 @@ static void * load_plugin_internal(std::string pluginName) {
 
 #endif
 
+std::string PluginRepository::getLibDirPath() {
+    return s_plugin_dir;
+}
+
 std::string PluginRepository::getPluginDirPath() {
     return s_plugin_dir + "/plugins";
 }

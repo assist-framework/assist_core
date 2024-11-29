@@ -34,6 +34,8 @@ public:
     const std::string _namespaceName;
     const std::string _templateName;
 
+    virtual const std::type_info & getType() = 0;
+
 private:
     virtual BaseNode::SPtr create() = 0;
 };
@@ -51,6 +53,9 @@ public:
         BaseNode::SPtr res(new core::DataNode<T>());
         return res;
     }
+
+    const std::type_info & getType() override { return typeid(T); }
+
 };
 
 template<class T>
@@ -67,7 +72,7 @@ public:
         return res;
     }
 
-    const std::type_info & getType() { return typeid(T); }
+    const std::type_info & getType() override { return typeid(T); }
 };
 
 template<class T>
@@ -84,7 +89,7 @@ public:
         return res;
     }
 
-    const std::type_info & getType() { return typeid(T); }
+    const std::type_info & getType() override { return typeid(T); }
 };
 
 }
