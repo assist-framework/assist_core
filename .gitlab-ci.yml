@@ -9,8 +9,8 @@ before_script:
 
 pages:
   script:
-  - curl https://forge.icube.unistra.fr/assist/assist_doc/-/raw/master/public/generate_doc.py > generate_doc.py
-  - python generate_doc.py
+  - curl https://forge.icube.unistra.fr/assist/assist_doc/-/raw/master/public/generate.py > generate.py
+  - python generate.py
   artifacts:
     paths:
     - public
