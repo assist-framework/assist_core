@@ -34,4 +34,12 @@ GENERATE_TAGFILE = public/assist_core.tag
 
 USE_MDFILE_AS_MAINPAGE = README.md 
 
-LAYOUT_FILE += doc/DoxygenLayout.xml
+LAYOUT_FILE = doc/DoxygenLayout.xml
+
+FULL_PATH_NAMES = YES
+
+USE_DIRECTORY_GROUPING = YES
+
+ENABLE_GROUPS = YES
+
+EXTENSION_MAPPING = .md=markdown
