@@ -32,8 +32,5 @@ EXTERNAL_SEARCH = NO
 
 GENERATE_TAGFILE = public/assist_core.tag 
 
-USE_MDFILE_AS_MAINPAGE = README.md 
+LAYOUT_FILE = public/DoxygenLayout.xml
 
-LAYOUT_FILE = doc/DoxygenLayout.xml
-
-FULL_PATH_NAMES = YES

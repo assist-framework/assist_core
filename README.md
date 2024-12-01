@@ -1,6 +1,4 @@
-Assist Core Plugin {#mainpage}
-======
-
+\mainpage Assist Core Plugin
 
 The Assist Core Plugin serves as the foundational component of the Assist software, providing essential functionalities for data processing, workflow management, and integration with external libraries.
 
@@ -20,6 +18,5 @@ For more information about the Assist Core Plugin and its functionalities, pleas
 
 
 Table of content:
-- @subpage gettingstarted
-- @subpage git_modules
-- @subpage git_plugins
+- \subpage gettingstarted
+- \subpage git_modules
