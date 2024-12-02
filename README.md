@@ -16,7 +16,3 @@ The Assist Core Plugin is a foundational component of the Assist software stack 
 
 For more information about the Assist Core Plugin and its functionalities, please refer to the official documentation available on the Assist website: [https://assist.cnrs.fr/](https://assist.cnrs.fr/)
 
-
-Table of content:
-- \subpage gettingstarted
-- \subpage git_modules
