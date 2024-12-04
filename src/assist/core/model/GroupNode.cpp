@@ -42,6 +42,6 @@ void GroupNode::save_object(core::helper::TreeElement::SPtr node) {
 }
 
 int GroupNodeClass = core::RegisterObject("GroupNode")
-.add_group<GroupNode>();
+.add_group<GroupNode>("Description of a group");
 
 }

@@ -4,6 +4,6 @@
 namespace assist::core {
 
 int FrequencySignalClass = core::RegisterObject("FrequencySignal")
-.add_task<FrequencySignal>();
+.add_task<FrequencySignal>("Description of FrequencySignal");
 
 }

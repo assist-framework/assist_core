@@ -25,10 +25,11 @@ class ClassEntry {
 public:
     typedef std::shared_ptr<ClassEntry> SPtr;
 
-    ClassEntry(const std::string & c,const std::string & n,const std::string & t)
+    ClassEntry(const std::string & c,const std::string & n,const std::string & t, const char * d)
     : _className(c)
     , _namespaceName(n)
-    , _templateName(t) {}
+    , _templateName(t)
+    , m_description(d) {}
 
     const std::string _className;
     const std::string _namespaceName;
@@ -36,18 +37,23 @@ public:
 
     virtual const std::type_info & getType() = 0;
 
+    const char *  getDescription() { return m_description; }
+
 private:
     virtual BaseNode::SPtr create() = 0;
+    const char * m_description;
 };
 
 template<class T>
 class DataClassEntry : public ClassEntry {
 public:
 
-    DataClassEntry()
+    DataClassEntry(const char * d)
     : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
                  core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
+                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
+                 d)
+    {}
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new core::DataNode<T>());
@@ -55,17 +61,17 @@ public:
     }
 
     const std::type_info & getType() override { return typeid(T); }
-
 };
 
 template<class T>
 class TaskClassEntry : public ClassEntry {
 public:
 
-    TaskClassEntry()
+    TaskClassEntry(const char * d)
     : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
                  core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
+                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
+                 d) {}
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());
@@ -79,10 +85,11 @@ template<class T>
 class GroupClassEntry : public ClassEntry {
 public:
 
-    GroupClassEntry()
+    GroupClassEntry(const char * d)
     : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
                  core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T))) {}
+                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
+                 d) {}
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());

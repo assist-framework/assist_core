@@ -55,22 +55,12 @@ public:
     }
 
     static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
-        BaseNode::SPtr res = entry->create();
-        if (res == NULL) return NULL;
-        res->setup();
-        return res;
+        return setup(entry->create());
     }
 
     template<class T>
     static inline BaseNode::SPtr create() {
-        BaseNode::SPtr res = BaseNode::SPtr(new T());
-        res->setup();
-
-//        res->m_className = entry->_className;
-//        res->m_templateName = entry->_templateName;
-//        res->m_namespaceName = entry->_namespaceName;
-
-        return res;
+        return setup(BaseNode::SPtr(new T()));
     }
 
     static std::map<size_t, ObjectFactory* > & getFactories();
@@ -127,37 +117,60 @@ private:
 
     virtual void register_entry(ClassEntry::SPtr arg) = 0;
 
+
+protected:
+    static inline BaseNode::SPtr setup(BaseNode::SPtr obj) {
+        if (obj != NULL) obj->setup();
+        return obj;
+    }
 };
 
 
 class RegisterObject {
 public:
 
-    RegisterObject(const std::string& /*description*/) {}
+
+    RegisterObject()
+    : m_description("No description given") {}
+
+    RegisterObject(const char * d)
+    : m_description(d) {}
 
     template<class RealObject>
-    RegisterObject& add_task() {
-        ClassEntry::SPtr entry(new TaskClassEntry<RealObject>());
+    RegisterObject& add_task(const char * d) {
+        ClassEntry::SPtr entry(new TaskClassEntry<RealObject>(d));
         ObjectFactory::register_entry_to_factory<TaskNode>(entry);
         return *this;
     }
 
     template<class RealObject>
-    RegisterObject& add_data() {
-        ClassEntry::SPtr entry(new DataClassEntry<RealObject >());
+    RegisterObject& add_data(const char * d) {
+        ClassEntry::SPtr entry(new DataClassEntry<RealObject >(d));
         ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
         return *this;
     }
 
     template<class RealObject>
-    RegisterObject& add_group() {
-        ClassEntry::SPtr entry(new GroupClassEntry<RealObject >());
+    RegisterObject& add_group(const char * d) {
+        ClassEntry::SPtr entry(new GroupClassEntry<RealObject >(d));
         ObjectFactory::register_entry_to_factory<GroupNode>(entry);
         return *this;
     }
 
+
+    template<class RealObject>
+    inline RegisterObject& add_task() { return add_task<RealObject>(m_description); }
+
+    template<class RealObject>
+    inline RegisterObject& add_data() { return add_data<RealObject>(m_description); }
+
+    template<class RealObject>
+    RegisterObject& add_group() { return add_group<RealObject>(m_description); }
+
     operator int() { return 0; }
 
+private:
+    const char * m_description;
 };
 
 }
