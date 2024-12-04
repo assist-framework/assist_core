@@ -714,12 +714,17 @@ Text file representation for file content
 
 \defgroup component_list-assist-core-FrequencySignal FrequencySignal
 \ingroup component_list-assist-core
-Description of FrequencySignal
+
+**FrequencySignal** is a real-time component for tracking the elapsed time between events and updating frequency data for performance monitoring and analysis.
+
+Tracks elapsed time between events and stores frequency data in real-time.
+Used for performance analysis and monitoring event frequencies.
+
 
 ##Parameters: 
 + __name__ : Name of the component
 + __printLog__ : Print the log of the component on terminal
-+ __frequency__ : Max Iterations
++ __frequency__ : Stores the elapsed time between events for real-time analysis
 
 
 \defgroup component_list List of Components 

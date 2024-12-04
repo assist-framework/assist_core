@@ -18,7 +18,14 @@ namespace assist::core {
  */
 class RTEvent : public TaskEvent {
 public:
+    RTEvent(double e) : m_ellapsed(e) {}
 
+    inline double getEllapsed() {
+        return m_ellapsed;
+    }
+
+private:
+    double m_ellapsed;
 };
 
 /*!
@@ -84,21 +91,21 @@ public:
      * and emits a warning if the task execution is significantly slower than expected.
      */
     void execute() {
-        double diff = helper::Scheduler::getSchedulingData(this)->m_ellapsed;
-        auto ell = d_ellapsed.getValue();
+        // double diff = helper::Scheduler::getSchedulingData(this)->m_ellapsed;
+        // auto ell = d_ellapsed.getValue();
 
         // Calculate percentage difference from the desired elapsed time
-        auto percent = (diff - ell) * 100.0 / ell;
+        // auto percent = (diff - ell) * 100.0 / ell;
 
         // Notify linked components about the scheduling event
-        d_signal.notify_event();
+        d_signal.notify_event(helper::Scheduler::getSchedulingData(this)->m_ellapsed);
 
-        // Emit a warning if the loop exceeds the desired elapsed time by more than 10%
-        if (percent > 10) {
-            sout << "Warning: The loop takes " << diff << "ms, which is " << percent
-                 << "% slower than the requested time (" << d_ellapsed.getValue() << "ms)."
-                 << sendl;
-        }
+        // // Emit a warning if the loop exceeds the desired elapsed time by more than 10%
+        // if (percent > 10) {
+        //     sout << "Warning: The loop takes " << diff << "ms, which is " << percent
+        //          << "% slower than the requested time (" << d_ellapsed.getValue() << "ms)."
+        //          << sendl;
+        // }
     }
 
 };
