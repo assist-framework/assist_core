@@ -1,5 +1,3 @@
-#include(git.cmake)
-
 set(ASSIST_BINARY_DIR "${CMAKE_BINARY_DIR}/assist")
 
 set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
