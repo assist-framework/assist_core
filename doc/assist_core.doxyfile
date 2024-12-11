@@ -1,6 +1,9 @@
 PROJECT_NAME = assist_core
 
-INPUT = src doc/assist_core README.md 
+INPUT = src doc ../README.md 
+
+USE_MDFILE_AS_MAINPAGE = ../README.md 
+
 
 OUTPUT_DIRECTORY = public/assist_core
 
@@ -31,6 +34,4 @@ GENERATE_TREEVIEW = YES
 EXTERNAL_SEARCH = NO 
 
 GENERATE_TAGFILE = public/assist_core.tag 
-
-LAYOUT_FILE = public/DoxygenLayout.xml
 
