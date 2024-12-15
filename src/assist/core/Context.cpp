@@ -14,8 +14,6 @@ assist::core::Context * Context::getRootContext() {
     return s_root;
 }
 
-
-
 //Recursive too
 void initContext(Context * ctx)
 {

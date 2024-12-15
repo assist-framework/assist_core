@@ -199,6 +199,11 @@ file(WRITE ${ASSIST_BINARY_DIR}/config/${PROJECT_NAME}.config.cmake.in
 
 endmacro()
 
+macro(make_plugin_link)
+    assist_create_plugin(${ARGV0})
+    make_plugin_autoload(${ARGV0})
+endmacro()
+
 macro(make_plugin_autoload)
     set(AUTOLOAD "${${ARGV0}_AUTOLOAD}")
 
