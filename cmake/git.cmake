@@ -160,11 +160,11 @@ function(git_clone)
         set(SOURCE_DIR ${PARGS_SOURCE_DIR_VARIABLE})
     endif()
 
-    if(NOT PARGS_CLONE_RESULT_VARIABLE)   
+    if(NOT PARGS_CLONE_RESULT_VARIABLE)
         set(CLONE_RESULT ${PARGS_PROJECT_NAME}_CLONE_RESULT)
     else()
         set(CLONE_RESULT ${PARGS_CLONE_RESULT_VARIABLE})
-    endif()    
+    endif()
 
     # check that only one of GIT_TAG xor GIT_BRANCH xor GIT_COMMIT was passed
     at_most_one(at_most_one_tag ${PARGS_GIT_TAG} ${PARGS_GIT_BRANCH} ${PARGS_GIT_COMMIT})
@@ -229,7 +229,7 @@ function(git_clone)
                 message(WARNING "${PARGS_PROJECT_NAME} clone error")  #ToDo: maybe FATAL_ERROR?
             endif()
             return()
-        endif()        
+        endif()
     endif()
 
 
