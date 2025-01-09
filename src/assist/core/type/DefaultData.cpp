@@ -11,6 +11,7 @@
 #include <assist/core/type/RigidDeriv.h>
 
 namespace assist::core {
+    using visual_index_type = unsigned int;
 
 int DataBoolClass = RegisterObject("DataContainer")
     .add_data<bool>("Boolean data type for true/false values")
@@ -37,6 +38,7 @@ int DataBoolClass = RegisterObject("DataContainer")
     .add_data<Vec6d>("6D vector of doubles")
     .add_data<Mat3x3d>("3x3 matrix of doubles for transformations")
     .add_data<Mat4x4d>("4x4 matrix of doubles for transformations")
+    .add_data<std::vector<fixed_array<unsigned int, 3>>>("Vector of fixed_array of 3 unsigned integers")
     .add_data<std::vector<unsigned>>("Vector of unsigned integers")
     .add_data<std::vector<int>>("Vector of integers")
     .add_data<std::vector<float>>("Vector of floats")
