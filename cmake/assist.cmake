@@ -415,9 +415,18 @@ macro(export_all_new_targets)
     ENDFOREACH()
 endmacro(export_all_new_targets)
 
+macro(add_subdirectory_target)
+    set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
+    set(ASSIST_EXPORT_CALLBACK "assist_target_package" CACHE INTERNAL "") ##Function for exporting new package
+    add_subdirectory(${ARGN})
+    set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
+endmacro(add_subdirectory_target)
+
 macro(add_assist_plugin)
+    set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
     set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
     add_subdirectory(${ARGN})
+    set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
 endmacro(add_assist_plugin)
 
 macro(assist_create_config_file)
@@ -434,6 +443,18 @@ endif()
     configure_file(${ASSIST_BINARY_DIR}/config/${ARGV0}.config.cmake.in
                    ${ASSIST_BINARY_DIR}/cmake/${ARGV0}Config.cmake @ONLY)
 endmacro(assist_create_config_file)
+
+macro(assist_target_package)
+    set_target_properties(${ARGV0} PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+
+    #make autoload for the current subdir
+    if (DEFINED ${ARGV0}_AUTOLOAD)
+        make_plugin_autoload(${ARGV0})
+    endif()
+endmacro(assist_target_package)
 
 macro(assist_export_package)
     get_target_property(TARGET_TYPE ${ARGV0} TYPE)
@@ -454,15 +475,7 @@ macro(assist_export_package)
         FILE "${ASSIST_BINARY_DIR}/cmake/${ARGV0}Targets.cmake"
     )
 
-    set_target_properties(${ARGV0} PROPERTIES
-        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
-
-        #make autoload for the current subdir
-        if (DEFINED ${ARGV0}_AUTOLOAD)
-            make_plugin_autoload(${ARGV0})
-        endif()
+    assist_target_package(${ARGV0})
 endmacro(assist_export_package)
 
 file(GLOB_RECURSE CLEAN_PREV_BUILD

@@ -2,7 +2,7 @@ PROJECT_NAME = assist_core
 INPUT = src doc README.md 
 USE_MDFILE_AS_MAINPAGE = README.md 
 OUTPUT_DIRECTORY = public/assist_core
-
+IMAGE_PATH = doc/img
 
 SHOW_INCLUDE_FILES = FALSE
 RECURSIVE = TRUE 
