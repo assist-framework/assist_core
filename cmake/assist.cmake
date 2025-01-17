@@ -13,6 +13,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
+set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
 set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
 
 set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
@@ -252,11 +253,11 @@ macro(add_library)
     # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
     # this is important since we need to wait taget_linked_library to know the dependencies of the target
     # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
-    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
+    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_EXPORT_TARGETS
     if (TARGET ${ARGV0} AND
         NOT "IMPORTED" IN_LIST PARAMS)
 
-        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
+        set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
         set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
         set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
         set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
@@ -272,11 +273,11 @@ endmacro()
 #    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
 #    # this is important since we need to wait taget_linked_library to know the dependencies of the target
 #    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
-#    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_ADDED_TARGETS
+#    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_EXPORT_TARGETS
 #    if (TARGET ${ARGV0} AND
 #        NOT "IMPORTED" IN_LIST PARAMS)
 
-#        set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${ARGV0}" CACHE INTERNAL "")
+#        set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
 #        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
 #        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
 #        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
@@ -390,12 +391,14 @@ endmacro(add_subdirectory)
 
 macro(export_all_new_targets)
     #first call the callback of targets to export it !
-    FOREACH(TARGET ${ASSIST_ADDED_TARGETS})
+    FOREACH(TARGET ${ASSIST_EXPORT_TARGETS})
         if (TARGET ${TARGET})
             get_property(ALIAS TARGET ${TARGET} PROPERTY ALIASED_TARGET)
 
             if("${ALIAS}" STREQUAL "") # check that it's not an alias
                 if (NOT "${${TARGET}_FUNC}" STREQUAL "")
+                    set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${TARGET}" CACHE INTERNAL "")
+                    
                     cmake_language(CALL ${${TARGET}_FUNC}
                         ${TARGET}  #First parameter is the name of the target
                         ${${TARGET}_PROJECT} #Second is the name of the project
@@ -407,7 +410,8 @@ macro(export_all_new_targets)
     ENDFOREACH()
 
     ## All current targets have been exported no need to do it anymore
-    set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
+    
+    set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
 
     #CHECK NEW PLUGINS AFTER THIS TARGET
     FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
