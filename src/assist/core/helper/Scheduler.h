@@ -27,6 +27,8 @@ public:
 		std::chrono::high_resolution_clock::time_point m_update_timer;
         SchedulingFunction m_function;
         bool m_pause;
+        unsigned m_nexec;
+        unsigned m_fps;
     } SchedulingData;
 
     static bool isRunning();

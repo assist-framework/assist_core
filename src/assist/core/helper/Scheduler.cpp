@@ -38,8 +38,11 @@ Scheduler::SchedulingData & Scheduler::addScheduler(const void * key, const std:
     d.m_name = name;
     d.m_update_timer = std::chrono::high_resolution_clock::now();
     d.m_desiredEllapsedTime = ell;
+    d.m_ellapsed = 0.0;
     d.m_function = f;
     d.m_pause = false;
+    d.m_nexec = 0;
+    d.m_fps = 0;
 
     return d;
 }
@@ -138,6 +141,11 @@ void Scheduler::step() {
         s_scheduler_timer = current;
         s_scheduler_fps = s_scheduler_count;
         s_scheduler_count = 0;
+
+        for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
+            it->second.m_fps = it->second.m_nexec;
+            it->second.m_nexec = 0;
+        }
     }
 
 //        AdvancedTimer::updateStep();
@@ -146,21 +154,22 @@ void Scheduler::step() {
         s_running_key = it->first;
         if (it->second.m_pause) continue;
 
+        auto now = std::chrono::high_resolution_clock::now();
+        auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
+        it->second.m_ellapsed = diff;
+
         if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
 //            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
             it->second.m_function();
+            it->second.m_nexec++;
 //            helper::AdvancedTimer::stepEnd(r);
-        } else {
-            auto now = std::chrono::high_resolution_clock::now();
-            auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
-
-            if (diff > it->second.m_desiredEllapsedTime) {
-                it->second.m_ellapsed = diff;
-                auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
-                it->second.m_function();
-                helper::AdvancedTimer::stepEnd(r);
-                it->second.m_update_timer = now;
-            }
+            it->second.m_update_timer = now;
+        } else if (diff > it->second.m_desiredEllapsedTime) {
+            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+            it->second.m_function();
+            it->second.m_nexec++;
+            helper::AdvancedTimer::stepEnd(r);
+            it->second.m_update_timer = now;
         }
 
         s_running_key = NULL;
