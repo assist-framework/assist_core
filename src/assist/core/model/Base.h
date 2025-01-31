@@ -51,6 +51,16 @@ public:
     virtual const std::type_info& getTypeInfo() const = 0;
 
     Base * toBase() { return this; }
+
+    virtual bool canCast(const std::type_info & info) const {
+        auto cast = core::helper::CanCast::create(getTypeInfo());
+        return cast->canCast(info);
+    }
+
+    virtual void cast(const std::type_info & info,void** obj) const {
+        auto cast = core::helper::CanCast::create(getTypeInfo());
+        cast->doCast(info,obj,this);
+    }
 };
 
 class InternalDataOwner : public virtual Base {
