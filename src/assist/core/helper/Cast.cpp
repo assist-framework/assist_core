@@ -84,5 +84,55 @@ CanCast::UPtr CanCast::create(const std::type_info & p) {
     return caster;
 }
 
+void * CanCast::abi_down_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to) {
+    //same type cast
+    if (from == to) return basePtr;
+
+    // Vérifier si "from" est une classe polymorphe
+    const __cxxabiv1::__class_type_info * abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
+    if (! abi_to) return nullptr;
+
+    void * buffer = basePtr;
+    if (from.__do_upcast(abi_to,&buffer)) {
+        // std::cout << "UPCAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << std::endl;
+        return buffer;
+    }
+
+    const __cxxabiv1::__class_type_info * abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
+    if (! abi_from) return nullptr;
+
+    //downcast =+> dynamic_cast
+    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1))  {
+        // std::cout << "DYNAMIC CAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << " is -1"  << std::endl;
+        return res;
+    }
+
+
+    // if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, 0)) {
+    //     std::cout << "CAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << " is 0"  << std::endl;
+    //     return res;
+    // }
+
+    // if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -2))  {
+    //     std::cout << "CAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << " is -2"  << std::endl;
+    //     return res;
+    // }
+
+    // if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -3))  {
+    //     std::cout << "CAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << " is -3" << std::endl;
+    //     return res;
+    // }
+
+    // void* result = nullptr;
+    // abi_from->__do_upcast(abi_to, basePtr, (__cxxabiv1::__class_type_info::__upcast_result*) &result);
+
+
+
+    // std::cout << "CAST " << basePtr << " " << core::helper::NameDecoder::decodeFullName(from) << " TO " << core::helper::NameDecoder::decodeFullName(to) << " is NULL " << std::endl;
+
+    return nullptr; // Cast impossible
+}
+
+
 }
 

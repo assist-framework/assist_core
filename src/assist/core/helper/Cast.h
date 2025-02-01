@@ -23,6 +23,14 @@ public:
     static UPtr create(const std::type_info & p);
 
     virtual const std::type_info & getTypeInfo() = 0;
+
+    template<class T>
+    static inline T * abi_down_dynamic_cast(void* basePtr, const std::type_info& from) {
+        return (T*) abi_down_dynamic_cast(basePtr,from,typeid(T)); // Cast impossible
+    }
+
+    static void * abi_down_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to);
+
 };
 
 }
