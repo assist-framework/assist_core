@@ -251,6 +251,41 @@ static int initModule() {
     return 0;
 }
 
+struct PluginSearch {
+    const void * data;
+    const char * plugin_name;
+};
+
+
+static int callback_load_find_plugin_name(struct dl_phdr_info *info, size_t /*size*/, void * param) {
+    PluginSearch * search = (PluginSearch*) param;
+    ElfW(Addr) addr = (ElfW(Addr))search->data;
+
+    for (int i = 0; i < info->dlpi_phnum; i++) {
+        const ElfW(Phdr)* hdr = &info->dlpi_phdr[i];
+        ElfW(Addr) start = info->dlpi_addr + hdr->p_vaddr;
+        ElfW(Addr) end = info->dlpi_addr + hdr->p_vaddr + hdr->p_memsz;
+
+        if (addr>=start && addr<end) {
+            search->plugin_name = info->dlpi_name;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+//try to find the name where data has been instantiated
+std::string PluginRepository::getPluginName(const void* data) {
+    PluginSearch search;
+    search.data = data;
+    search.plugin_name = "Plugin not found";
+
+    dl_iterate_phdr(callback_load_find_plugin_name, &search);
+
+    return search.plugin_name;
+}
+
 static int findPath = initModule();
 }
 

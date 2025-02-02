@@ -51,6 +51,14 @@ public:
 
     static unsigned getNbCreatedNodes();
 
+    virtual bool canCast(const std::type_info & dst) const {
+        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst);
+    }
+
+    virtual void * cast(const std::type_info & dst) {
+        return core::helper::AbiCast::abi_dynamic_cast(this,getTypeInfo(),dst);
+    }
+
 protected:
     std::string m_className;
     std::string m_templateName;

@@ -69,7 +69,7 @@ public:
 
         bool canAddOutput(BaseConnectable * ) override { return false; }
 
-        const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
+        const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkIn); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -136,7 +136,7 @@ public:
 
        bool canAddOutput(BaseConnectable * t) override { return m_conv_owner->out_canConnect(t); }
 
-       const std::type_info & getTypeInfo() const override { return typeid(core::helper::CastConversionType); }
+       const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
        InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -182,9 +182,11 @@ public:
     void validation(core::TaskEvent* ev) {
         if (m_link_in==NULL) return;
         if (m_link_out==NULL) return;
-        m_conv_entry = TypeConvFactory::getEntry(m_link_in->getTypeInfo(),m_link_out->getTypeInfo());
+        TypeConvFactory::getEntries(m_conv_entries,
+                                    m_link_in->getTypeInfo(),
+                                    m_link_out->getTypeInfo());
 
-        if (m_conv_entry==NULL) {
+        if (m_conv_entries.empty()) {
             std::cerr << "Cannot find conversion for " <<
                          core::helper::NameDecoder::decodeFullName(m_link_in->getTypeInfo()) <<
                          " and " <<
@@ -193,13 +195,13 @@ public:
     }
 
     void conversion(core::TaskEvent* ) {
-        if (m_conv_entry == NULL) return;
+        if (m_conv_entries.empty()) return;
 
         const void * in = m_link_in->getValueVoid();
         void * out = m_link_out->beginEditVoid();
 
-        m_conv_entry->conv(m_link_in->getTypeInfo(),in,
-                           m_link_out->getTypeInfo(),out);
+        m_conv_entries[0]->conv(m_link_in->getTypeInfo(),in,
+                                m_link_out->getTypeInfo(),out);
 
         d_conv_out.endEdit();
         m_link_out->endEdit();
@@ -286,7 +288,7 @@ public:
 private:
     BaseDataContainer * m_link_in;
     BaseDataContainer * m_link_out;
-    TypeConvFactory::TypeConvEntry::SPtr m_conv_entry;
+    std::vector<TypeConvFactory::TypeConvEntry::SPtr> m_conv_entries;
 };
 
 }

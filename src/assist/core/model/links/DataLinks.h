@@ -211,7 +211,6 @@ public:
     DataLinkIn(const BaseLink::InitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
@@ -248,7 +247,7 @@ public:
     void getDataOutputs(std::vector<core::BaseDataContainer *> & ) const override {}
 
     bool canAddInput(BaseConnectable * l) override {
-        return m_caster->canCast(l->getTypeInfo());
+        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
@@ -261,8 +260,13 @@ public:
         m_link = l;
 
         if (m_link) {
-            T * value=NULL;
-            m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>((void*) l->getValueVoid(),l->getTypeInfo());
+            if (! value) {
+                std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+                m_link = NULL;
+                return;
+            }
+
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
             m_link->addListner(this);
@@ -320,7 +324,6 @@ public:
 
 private:
     BaseDataContainer * m_link;
-    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
     int m_cast_offset;
@@ -335,7 +338,6 @@ public:
     DataLinkOut(const BaseLink::InitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
-    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
@@ -368,7 +370,7 @@ public:
     bool canAddInput(BaseConnectable * ) override { return false; }
 
     bool canAddOutput(BaseConnectable * l) override {
-        return m_caster->canCast(l->getTypeInfo());
+        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
     void addDataInput(BaseDataContainer * ) override {}
@@ -381,8 +383,12 @@ public:
         m_link = l;
 
         if (m_link) {
-            T * value=NULL;
-            m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+            if (! value) {
+                std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+                m_link = NULL;
+                return;
+            }
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
             m_link->addListner(this);
@@ -449,7 +455,6 @@ public:
 
 private:
     BaseDataContainer * m_link;
-    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
     int m_cast_offset;
@@ -485,7 +490,6 @@ public:
     DataLinkInOut(const InitLinkInout & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
-    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
@@ -498,7 +502,6 @@ public:
     DataLinkInOut(const InitLinkInoutValue & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
-    , m_caster(helper::CanCast::create(typeid(T)))
     , m_internalData(this)
     , m_disconnectionState(false)
     , m_cast_offset(0)
@@ -544,7 +547,9 @@ public:
 
     void getDataOutputs(std::vector<core::BaseDataContainer *> &) const override {}
 
-    bool canAddInput(BaseConnectable * l) override { return m_caster->canCast(l->getTypeInfo()); }
+    bool canAddInput(BaseConnectable * l) override {
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
+    }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
@@ -560,8 +565,13 @@ public:
         if (m_link) {
             bool was_valid = isValid();
 
-            T * value=NULL;
-            m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+            if (! value) {
+                std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+                m_link = NULL;
+                return;
+            }
+
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
             m_link_valid = true;
@@ -731,37 +741,32 @@ public:
         endEdit();
     }
 
-    void copyVoidValueFromData(BaseDataContainer * data) override {
-        if (! m_caster->canCast(data->getTypeInfo())) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+    void copyVoidValueFromData(BaseDataContainer * l) override {
+        const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (src==NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
             return;
         }
-
-        T * src;
-        m_caster->doCast(typeid(T),(void**) &src,data->getValueVoid());
 
         CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
         endEdit();
     }
 
-    void copyVoidValueToData(BaseDataContainer * data) const override {
-        if (! m_caster->canCast(data->getTypeInfo())) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+    void copyVoidValueToData(BaseDataContainer * l) const override {
+        T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
+        if (dst==NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
             return;
         }
 
-        T * dst;
-        m_caster->doCast(typeid(T),(void**) &dst,data->beginEditVoid());
-
         CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
-        data->endEdit();
+        l->endEdit();
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
 private:
     BaseDataContainer* m_link;
-    helper::CanCast::UPtr m_caster;
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
     int m_cast_offset;
@@ -793,7 +798,7 @@ public:
     DataListInput(const BaseLink::InitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this)
-    , m_caster(helper::CanCast::create(typeid(T))) {}
+    {}
 
     virtual ~DataListInput() {
         if (m_owner)
@@ -834,9 +839,11 @@ public:
         if(!canAddInput(l)) return;
         if (isConnected(l)) return;
 
-
-        T * value=NULL;
-        m_caster->doCast(l->getTypeInfo(),(void**) &value, (void*) l->getValueVoid());
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            return;
+        }
         unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
 
         l->addListner(this);
@@ -867,7 +874,7 @@ public:
     void delDataOutput(BaseDataContainer * ) override {}
 
     bool canAddInput(BaseConnectable * l) override {
-        return m_caster->canCast(l->getTypeInfo());
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
     bool canAddOutput(BaseConnectable * ) override {
@@ -889,7 +896,6 @@ protected:
     std::vector<unsigned> m_castOffset;
 
     InternalDataContainer m_internalData;
-    helper::CanCast::UPtr m_caster;
 };
 
 }
