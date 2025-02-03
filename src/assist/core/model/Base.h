@@ -20,8 +20,6 @@
 
 namespace assist::core {
 
-#define ASSIST_COMPATIBILITY
-
 //Forward declarations
 
 class InternalDataContainer;

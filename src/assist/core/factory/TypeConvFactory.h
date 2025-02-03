@@ -118,7 +118,7 @@ private:
     inline void resgister_conversion(void (*func) (const T1*,T2*)) {
         TypeConvEntry::SPtr entry(new TypeConvEntry(typeid(T1),
                                                     typeid(T2),
-                                                    *((ConvFunc*) &func)));
+                                                    (ConvFunc) func));
 
         m_entries.push_back(entry);
     }
