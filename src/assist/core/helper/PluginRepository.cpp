@@ -253,7 +253,7 @@ static int initModule() {
 
 struct PluginSearch {
     const void * data;
-    const char * plugin_name;
+    std::string plugin_name;
 };
 
 
@@ -267,7 +267,7 @@ static int callback_load_find_plugin_name(struct dl_phdr_info *info, size_t /*si
         ElfW(Addr) end = info->dlpi_addr + hdr->p_vaddr + hdr->p_memsz;
 
         if (addr>=start && addr<end) {
-            search->plugin_name = info->dlpi_name;
+            search->plugin_name = os_independent_plugin_name(info->dlpi_name).c_str();
             return 1;
         }
     }

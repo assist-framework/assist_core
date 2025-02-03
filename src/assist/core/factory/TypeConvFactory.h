@@ -12,7 +12,7 @@ namespace assist::core {
 class TypeConvFactory {
     friend class RegisterObject;
 public:
-    typedef std::function<void(const void*,void*)> ConvFunc;
+    typedef void (*ConvFunc) (const void*,void*);
 
     class TypeConvEntry {
     public:
@@ -51,7 +51,7 @@ public:
             return _t2;
         }
 
-        inline const ConvFunc & getFunc() const {
+        inline ConvFunc getFunc() const {
             return _func;
         }
 
@@ -100,7 +100,7 @@ public:
         RegisterConversion(const std::string& /*description*/) {}
 
         template<class T1,class T2>
-        inline RegisterConversion& add(std::function<void(const T1*,T2*)> func) {
+        inline RegisterConversion& add(void (*func) (const T1*,T2*)) {
             getInstance()->resgister_conversion<T1,T2>(func);
             return *this;
         }
@@ -115,7 +115,7 @@ public:
 
 private:
     template<class T1,class T2>
-    inline void resgister_conversion(std::function<void(const T1*,T2*)> func) {
+    inline void resgister_conversion(void (*func) (const T1*,T2*)) {
         TypeConvEntry::SPtr entry(new TypeConvEntry(typeid(T1),
                                                     typeid(T2),
                                                     *((ConvFunc*) &func)));
