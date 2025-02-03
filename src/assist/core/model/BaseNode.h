@@ -56,7 +56,7 @@ public:
     }
 
     virtual void * cast(const std::type_info & dst) {
-        return core::helper::AbiCast::abi_dynamic_cast(this,getTypeInfo(),dst);
+        return core::helper::AbiCast::abi_dynamic_cast(this,typeid(BaseNode),dst);
     }
 
 protected:
