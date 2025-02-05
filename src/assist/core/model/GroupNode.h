@@ -33,35 +33,15 @@ public:
     typedef std::shared_ptr<GroupNode> SPtr;
     typedef std::weak_ptr<GroupNode> WPtr;
 
-    Params<std::string> d_name;
-    Params<bool> d_printLog;
-
-    GroupNode()
-    : d_name(initParams(&d_name, "name", "Name of the component"))
-    , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
-    , m_internalData(this)
-    {}
-
     virtual ~GroupNode() {}
 
-    void setName(const std::string & name) { d_name.setValue(name); }
-
-    virtual const std::string & getName() const override { return d_name.getValue(); }
-
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
-
-    const InternalDataContainer & internalData() const { return m_internalData; }
 
     void load_object(core::helper::TreeElement::SPtr node) override;
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 
     BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override;
-
-private:
-    InternalDataContainer m_internalData;
 
 private:
     void setup() override {

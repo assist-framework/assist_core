@@ -18,12 +18,8 @@ public:
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
-	Params<std::string> d_name;
-
     DataNode()
-    : d_name(initParams(&d_name, "name", "Name of the component"))
-    , m_internalData(this)
-    , m_loaded(NULL)
+    : m_loaded(NULL)
     , m_value(T())
     , m_modifications(0) {
         DataEvent_Create(this) << this->m_value;
@@ -54,12 +50,6 @@ public:
         //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
         notify_delete_to_listeners();
     }
-
-    const std::string & getName() const override { return d_name.getValue(); }
-
-    void setName(const std::string & name) override { d_name.setValue(name); }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
@@ -225,7 +215,6 @@ public:
     }
 
 private:
-    InternalDataContainer m_internalData;
     helper::TreeElement::SPtr m_loaded;
     std::string m_help;
     T m_value;
