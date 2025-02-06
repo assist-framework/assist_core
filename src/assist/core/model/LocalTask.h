@@ -93,8 +93,8 @@ public:
 
     const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals; }
 
-    inline typename BaseSignalOut::InitSignal initSignal(BaseSignalOut * , const char * name, const char * help) {
-        return typename BaseSignalOut::InitSignal(name,help, this);
+    inline InitSignalOut initSignal(BaseSignalOut * , const char * name, const char * help) {
+        return InitSignalOut(name,help, this);
     }
 
     virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {

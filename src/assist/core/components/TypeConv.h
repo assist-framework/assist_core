@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/factory/TypeConvFactory.h>
 #include <assist/core/model/TaskPolicy.h>
 
@@ -17,7 +17,7 @@ public:
 
     class TypeConvLinkIn : public BaseDataLinkIn {
     public:
-        TypeConvLinkIn(const BaseLink::InitLink & init,TypeConv * o)
+        TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)
         : BaseDataLinkIn(init)
         , m_internalData(this)
         , m_conv_owner(o) {
@@ -84,7 +84,7 @@ public:
 
     class TypeConvLinkOut : public BaseDataLinkOut {
     public:
-       TypeConvLinkOut(const BaseLink::InitLink & init,TypeConv * o)
+       TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)
        : BaseDataLinkOut(init)
        , m_internalData(this)
        , m_conv_owner(o)

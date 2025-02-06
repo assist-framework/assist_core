@@ -1,5 +1,5 @@
 #include <assist/core/model/BaseData.h>
-#include <assist/core/model/BaseNode.h>
+#include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/links/BaseLinks.h>
 #include <assist/core/model/links/DataLinks.h>
 

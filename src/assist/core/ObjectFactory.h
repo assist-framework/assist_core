@@ -6,7 +6,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/factory/ClassEntry.h>
-#include <assist/core/model/DataNode.h>
+#include <assist/core/model/nodes/DataNode.h>
 
 namespace assist::core {
 

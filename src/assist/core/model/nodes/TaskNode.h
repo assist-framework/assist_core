@@ -25,7 +25,7 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public TaskContainer {
+class TaskNode : public BaseNode, public virtual TaskContainer {
     friend class LocalTask;
 
 public:
@@ -115,6 +115,14 @@ public:
     void unregisterListInput(BaseDataListInput * l) {
         clearLinkFromTasks(l);
         BaseNode::unregisterListInput(l);
+    }
+
+    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+        return InitSignalIn(name,help,this);
+    }
+
+    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return InitSignalOut(name,help,this);
     }
 
 protected:

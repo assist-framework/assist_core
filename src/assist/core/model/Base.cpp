@@ -1,7 +1,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/Context.h>
 #include <assist/core/model/BaseData.h>
-#include <assist/core/model/BaseNode.h>
+#include <assist/core/model/nodes/BaseNode.h>
 
 
 

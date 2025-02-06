@@ -28,17 +28,7 @@ public:
     typedef std::shared_ptr<BaseLink> SPtr;
     typedef std::weak_ptr<BaseLink> WPtr;
 
-    class InitLink {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        BaseLinkContainer * m_owner;
-
-        InitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : m_name(name),  m_help(help), m_owner(o) {}
-	};
-
-	BaseLink(const InitLink & init)
+    BaseLink(const BaseInitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}

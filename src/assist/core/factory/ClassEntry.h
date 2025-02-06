@@ -6,8 +6,8 @@
 #include <set>
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/model/DataNode.h>
-#include <assist/core/model/GroupNode.h>
+#include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/model/nodes/GroupNode.h>
 
 namespace assist::core {
 

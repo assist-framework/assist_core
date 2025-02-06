@@ -26,20 +26,7 @@ class BaseSignalOut : public ConnectableDeleteNotifier {
     friend class SignalHandler;
 public:
 
-    class InitSignal {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        BaseSignalHandler * m_owner;
-
-        InitSignal(const std::string & name, const std::string & help, BaseSignalHandler * o)
-        : m_name(name)
-        , m_help(help)
-        , m_owner(o) {}
-    };
-
-
-    BaseSignalOut(const InitSignal & init)
+    BaseSignalOut(const InitSignalOut & init)
     : Base()
     , m_internalData(this)
     , m_owner(init.m_owner)
@@ -117,17 +104,7 @@ class BaseSignalIn : public BaseConnectable, public DeleteListener
 {
 public:
 
-    class InitSignal {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        BaseLinkContainer * m_owner;
-
-        InitSignal(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : m_name(name),  m_help(help), m_owner(o) {}
-    };
-
-    BaseSignalIn(const InitSignal & init)
+    BaseSignalIn(const InitSignalIn & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner)
@@ -217,7 +194,7 @@ template<class T>
 class SignalIn : public BaseSignalIn {
 public:
 
-    SignalIn(const BaseSignalIn::InitSignal & init)
+    SignalIn(const InitSignalIn & init)
     : BaseSignalIn(init)
     {
         init.m_owner->registerInputSignal(this);
@@ -257,7 +234,7 @@ template<class T>
 class SignalOut : public BaseSignalOut {
 public:
 
-    SignalOut(const InitSignal & init)
+    SignalOut(const InitSignalOut & init)
     : BaseSignalOut(init) {
         init.m_owner->registerOutputSignal(this);
     }

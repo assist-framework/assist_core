@@ -1,5 +1,5 @@
 #include <assist/core/model/LocalTask.h>
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 
 namespace assist::core {
 

@@ -26,7 +26,7 @@ public:
     typedef std::shared_ptr<BaseDataLink> SPtr;
     typedef std::weak_ptr<BaseDataLink> WPtr;
 
-    BaseDataLink(const BaseLink::InitLink & init)
+    BaseDataLink(const BaseInitLink & init)
     : BaseLink(init) {}
 
 //    virtual bool isValid() const = 0;
@@ -42,7 +42,7 @@ public:
     typedef std::shared_ptr<BaseDataLinkIn> SPtr;
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
 
-    BaseDataLinkIn(const BaseLink::InitLink & init)
+    BaseDataLinkIn(const BaseInitLink & init)
     : BaseDataLink(init) {
         init.m_owner->registerInputLink(this);
     }
@@ -81,7 +81,7 @@ public:
     typedef std::shared_ptr<BaseDataLinkOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
 
-    BaseDataLinkOut(const BaseLink::InitLink & init)
+    BaseDataLinkOut(const BaseInitLink & init)
     : BaseDataLink(init) {
         init.m_owner->registerOutputLink(this);
     }
@@ -132,7 +132,7 @@ public:
         BaseDataLinkInOut * m_inout_link;
     };
 
-    BaseDataLinkInOut(const BaseLink::InitLink & init)
+    BaseDataLinkInOut(const BaseInitLink & init)
     : BaseDataLink(init)
     , BaseDataContainer()
     , m_task_input(this)
@@ -170,7 +170,7 @@ public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
 
-    BaseDataListInput(const BaseLink::InitLink & init)
+    BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {
         init.m_owner->registerListInput(this);
     }
@@ -208,7 +208,7 @@ public:
     typedef std::shared_ptr<DataLinkIn<T> > SPtr;
     typedef std::weak_ptr<DataLinkIn<T> > WPtr;
 
-    DataLinkIn(const BaseLink::InitLink & init)
+    DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
     , m_internalData(this)
@@ -335,7 +335,7 @@ public:
     typedef std::shared_ptr<DataLinkOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkOut<T> > WPtr;
 
-    DataLinkOut(const BaseLink::InitLink & init)
+    DataLinkOut(const BaseInitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
     , m_internalData(this)
@@ -468,26 +468,7 @@ public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
 
-    class InitLinkInout : public BaseLink::InitLink {
-    public:
-        const T & m_value;
-
-        InitLinkInout(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : BaseLink::InitLink(name,help,o)
-        , m_value(v)
-        {}
-    };
-
-    class InitLinkInoutValue : public BaseLink::InitLink {
-    public:
-        T m_value;
-
-        InitLinkInoutValue(const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : BaseLink::InitLink(name,help,o)
-        {}
-    };
-
-    DataLinkInOut(const InitLinkInout & init)
+    DataLinkInOut(const TInitLinkRef<T> & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_internalData(this)
@@ -499,7 +480,7 @@ public:
 
     }
 
-    DataLinkInOut(const InitLinkInoutValue & init)
+    DataLinkInOut(const TInitLinkVal<T> & init)
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_internalData(this)
@@ -795,7 +776,7 @@ public:
     typedef std::weak_ptr<DataListInput<T> > WPtr;
 
 
-    DataListInput(const BaseLink::InitLink & init)
+    DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this)
     {}

@@ -5,7 +5,7 @@
 #include <iostream>
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/model/DataNode.h>
+#include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/factory/ClassEntry.h>
 

@@ -37,9 +37,13 @@ class BaseDataContainer;
 class BaseParameter;
 class LocalTask;
 class TaskEvent;
+class BaseSignalHandler;
 
 template<class T>
 class Params;
+
+template<class T>
+class DataLinkInOut;
 
 class Base {
 public:
@@ -96,6 +100,60 @@ public:
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
 };
+
+class InitSignalIn {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseLinkContainer * m_owner;
+
+    InitSignalIn(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : m_name(name),  m_help(help), m_owner(o) {}
+};
+
+class InitSignalOut {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseSignalHandler * m_owner;
+
+    InitSignalOut(const std::string & name, const std::string & help, BaseSignalHandler * o)
+    : m_name(name)
+    , m_help(help)
+    , m_owner(o) {}
+};
+
+class BaseInitLink {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseLinkContainer * m_owner;
+
+    BaseInitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : m_name(name),  m_help(help), m_owner(o) {}
+};
+
+template<class T>
+class TInitLinkVal : public BaseInitLink {
+public:
+    T m_value;
+
+    TInitLinkVal(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : BaseInitLink(name,help,o)
+    {}
+};
+
+template<class T>
+class TInitLinkRef : public BaseInitLink {
+public:
+    const T & m_value;
+
+    TInitLinkRef(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : BaseInitLink(name,help,o)
+        , m_value(v)
+    {}
+};
+
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode

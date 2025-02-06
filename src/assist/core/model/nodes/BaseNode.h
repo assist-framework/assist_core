@@ -157,26 +157,26 @@ public:
     const std::stringstream& getInternalStream() const { return stream; }
 
 
-    inline BaseSignalIn::InitSignal initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-        return typename BaseSignalIn::InitSignal(name,help,this);
+    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+        return InitSignalIn(name,help,this);
     }
 
-    inline BaseSignalOut::InitSignal initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return typename BaseSignalOut::InitSignal(name,help,this);
-    }
+    // inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+    //     return InitSignalOut(name,help,this);
+    // }
 
-    inline typename BaseLink::InitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
-        return typename BaseLink::InitLink(name,help,this);
-    }
-
-    template<class T>
-    inline typename DataLinkInOut<T>::InitLinkInout initData(DataLinkInOut<T> * , const T & v, const char * name, const char * help) {
-        return typename DataLinkInOut<T>::InitLinkInout(v,name,help,this);
+    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
     }
 
     template<class T>
-    inline typename DataLinkInOut<T>::InitLinkInoutValue initData(DataLinkInOut<T> * , const char * name, const char * help) {
-        return typename DataLinkInOut<T>::InitLinkInoutValue(name,help,this);
+    inline TInitLinkRef<T> initData(DataLinkInOut<T> * , const T & v, const char * name, const char * help) {
+        return TInitLinkRef<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline TInitLinkVal<T> initData(DataLinkInOut<T> * , const char * name, const char * help) {
+        return TInitLinkVal<T>(name,help,this);
     }
 
     template<class T>
@@ -245,6 +245,11 @@ protected:
         return typename std::weak_ptr<T>();
     }
 
+    void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
+
+    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
+
+
 private:
     size_t m_id;
     size_t m_group_id;
@@ -269,30 +274,10 @@ public:
 
     void setName(const std::string & name) override { BaseNode::setName(name); }
 
-    size_t getId() { return BaseNode::getId(); }
-
 };
-
-
-class BaseDataSignalNode : public BaseNode, public virtual BaseDataContainer, public BaseLinkContainer {
-public:
-    typedef std::shared_ptr<BaseDataSignalNode> SPtr;
-    typedef std::weak_ptr<BaseDataSignalNode> WPtr;
-
-    virtual ~BaseDataSignalNode() {}
-
-    virtual InternalDataContainer & internalData() = 0;
-
-    virtual const std::string & getName() const = 0;
-
-    virtual BaseSignalIn::WPtr getSignal() = 0;
-};
-
-
 
 template<bool T>
 class InitParametric;
-
 
 template<>
 class InitParametric<false> {
