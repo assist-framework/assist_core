@@ -1,4 +1,4 @@
-#include <assist/core/model/GroupNode.h>
+#include <assist/core/model/nodes/GroupNode.h>
 #include <assist/core/Context.h>
 
 namespace assist::core {

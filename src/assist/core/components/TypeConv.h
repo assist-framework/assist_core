@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/factory/TypeConvFactory.h>
 #include <assist/core/model/TaskPolicy.h>
 

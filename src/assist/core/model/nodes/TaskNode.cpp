@@ -1,4 +1,4 @@
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/Context.h>
 
 namespace assist::core {

@@ -13,7 +13,7 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/LocalTask.h>
 
 namespace assist::core {

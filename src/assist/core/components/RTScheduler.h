@@ -4,7 +4,7 @@
 #include <assist/core/helper/Scheduler.h>
 #include <chrono>
 
-#include <assist/core/model/DataNode.h>
+#include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
