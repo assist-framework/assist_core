@@ -241,6 +241,30 @@ public:
 
 };
 
+class BaseData : public virtual Base {
+public:
+    typedef std::shared_ptr<BaseData> SPtr;
+    typedef std::weak_ptr<BaseData> WPtr;
+
+    virtual const std::string & getName() const = 0;
+
+    virtual std::string getValueString() const = 0;
+
+    virtual void setValueString(const char * str) = 0;
+
+    virtual const void * getValueVoid() const = 0;
+
+    virtual void * beginEditVoid() = 0;
+
+    virtual long getNbModification() const = 0;
+
+    virtual void endEdit() = 0;
+
+    virtual void copyVoidValueFromData(BaseData * data) = 0;
+
+    virtual void copyVoidValueToData(BaseData * data) const = 0;
+};
+
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:

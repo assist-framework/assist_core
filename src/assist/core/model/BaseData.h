@@ -9,9 +9,10 @@ class BaseNode;
 class BaseDataNode;
 
 
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
+class BaseDataContainer : public virtual BaseData, public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
     friend class LocalTask;
 
 public:
@@ -62,24 +63,6 @@ public:
         }
     }
 
-    virtual const std::string & getName() const = 0;
-
-    virtual std::string getValueString() const = 0;
-
-    virtual void setValueString(const char * str) = 0;
-
-    virtual const void * getValueVoid() const = 0;
-
-    virtual void * beginEditVoid() = 0;
-
-    virtual long getNbModification() const = 0;
-
-    virtual void endEdit() = 0;
-
-    virtual void copyVoidValueFromData(BaseDataContainer * data) = 0;
-
-    virtual void copyVoidValueToData(BaseDataContainer * data) const = 0;
-
     virtual bool isValid() const { return m_valid; }
 
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
@@ -106,54 +89,6 @@ public:
 
 protected:
     bool m_valid;
-};
-
-
-
-/// Base class to access internal parameter of a node
-/// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
-/// It also inherits from BaseData so that the widget factory can create the associated widget
-///
-class BaseParameter : public BaseDataContainer {
-    friend class ParametricContainer;
-public:
-    typedef std::shared_ptr<BaseParameter> SPtr;
-    typedef std::weak_ptr<BaseParameter> WPtr;
-
-
-
-    BaseParameter(const BaseInitParams & init)
-    : m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_owner(NULL){
-        setOwner(init.m_owner);
-    }
-
-    virtual ~BaseParameter();
-
-    void setOwner(ParametricContainer * owner) ;
-
-    const std::string & getName() const { return m_name; }
-
-    const std::string & getHelp() const override { return m_help; }
-
-    inline ParametricContainer * getOwner() const { return m_owner; }
-
-    virtual void save(core::helper::TreeElement::SPtr component) const {
-        if (hasFlag(NO_SAVE)) return;
-        if (getNbModification() == 0) return;
-        std::string value = getValueString();
-        if (value == m_default_value) return;
-
-        component->setAttribute(getName(), value);
-    }
-
-protected:
-    std::string m_name;
-    const std::string m_help;
-    std::string m_default_value;
-    ParametricContainer * m_owner;
-
 };
 
 class DataEvent_Validity {

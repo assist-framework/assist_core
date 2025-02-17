@@ -19,6 +19,54 @@
 
 namespace assist::core {
 
+
+/// Base class to access internal parameter of a node
+/// Each parameter can have internal data so it inhjerits from InternalDataContainer (used for instance to store the widget in the gui)
+/// It also inherits from BaseData so that the widget factory can create the associated widget
+///
+class BaseParameter : public BaseDataContainer {
+    friend class ParametricContainer;
+public:
+    typedef std::shared_ptr<BaseParameter> SPtr;
+    typedef std::weak_ptr<BaseParameter> WPtr;
+
+
+
+    BaseParameter(const BaseInitParams & init)
+    : m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_owner(NULL){
+        setOwner(init.m_owner);
+    }
+
+    virtual ~BaseParameter();
+
+    void setOwner(ParametricContainer * owner) ;
+
+    const std::string & getName() const { return m_name; }
+
+    const std::string & getHelp() const override { return m_help; }
+
+    inline ParametricContainer * getOwner() const { return m_owner; }
+
+    virtual void save(core::helper::TreeElement::SPtr component) const {
+        if (hasFlag(NO_SAVE)) return;
+        if (getNbModification() == 0) return;
+        std::string value = getValueString();
+        if (value == m_default_value) return;
+
+        component->setAttribute(getName(), value);
+    }
+
+protected:
+    std::string m_name;
+    const std::string m_help;
+    std::string m_default_value;
+    ParametricContainer * m_owner;
+
+};
+
+
 template<class T>
 class Params : public BaseParameter {
 public:
@@ -107,7 +155,7 @@ public:
 
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
-    void copyVoidValueFromData(BaseDataContainer * l) override {
+    void copyVoidValueFromData(BaseData * l) override {
         const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (src==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -118,7 +166,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseDataContainer * l) const override {
+    void copyVoidValueToData(BaseData * l) const override {
         T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
         if (dst==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;

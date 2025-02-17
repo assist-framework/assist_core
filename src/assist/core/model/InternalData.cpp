@@ -1,10 +1,17 @@
 #include <assist/core/model/InternalData.h>
 #include <assist/core/model/BaseData.h>
+#include <assist/core/model/links/Params.h>
 
 namespace assist::core {
 
 static std::set<InternalDataContainer*> s_registered_internal_data;
 
+BaseParameter::WPtr ParametricContainer::getParam(const std::string & name) {
+    for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
+        if ((*it)->getName() == name) return (*it);
+    }
+    return typename std::weak_ptr<BaseParameter>();
+}
 
 void ParametricContainer::ReleaseParamDestroy(BaseParameter* p) {
     //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)

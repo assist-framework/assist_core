@@ -26,10 +26,10 @@ public:
 template<class T>
 class DataOut : public Params<T>, public BaseDataOut {
 public:
-    DataOut(const typename Params<T>::InitParams & init)
+    DataOut(const InitParams<T> & init)
     : Params<T>(init) {}
 
-    DataOut(const typename Params<T>::InitParamsValue & init)
+    DataOut(const InitParamsValue<T> & init)
     : Params<T>(init){}
 
     virtual ~DataOut() {

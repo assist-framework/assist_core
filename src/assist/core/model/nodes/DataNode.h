@@ -148,7 +148,7 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
-    void copyVoidValueFromData(BaseDataContainer * data) override {
+    void copyVoidValueFromData(BaseData * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
 
         if (src == NULL) {
@@ -160,7 +160,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseDataContainer * data) const override {
+    void copyVoidValueToData(BaseData * data) const override {
         T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
 
         if (dst == NULL) {
