@@ -179,6 +179,14 @@ public:
 
     }
 
+    inline BaseInitLink initLink(TypeConvLinkIn * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    inline BaseInitLink initLink(TypeConvLinkOut * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
     void validation(core::TaskEvent* ev) {
         if (m_link_in==NULL) return;
         if (m_link_out==NULL) return;

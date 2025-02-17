@@ -5,6 +5,7 @@
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataOut.h>
+#include <assist/core/model/links/DataLinks.h>
 
 namespace assist::core {
 
@@ -168,7 +169,33 @@ public:
     //     return InitSignalOut(name,help,this);
     // }
 
-    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+    // inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+    //     return BaseInitLink(name,help,this);
+    // }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline TInitLinkVal<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
+        return TInitLinkVal<T>(name,v,help,this);
+    }
+
+    template<class T>
+    inline TInitLinkRef<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
+        return TInitLinkRef<T>(name,help,this);
+    }
+
+
+    template<class T>
+    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
     }
 

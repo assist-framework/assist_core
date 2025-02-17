@@ -293,7 +293,7 @@ public:
     , m_value(init.m_value)
     , m_modifications(0)
     {
-
+        init.m_owner->registerInOutputLink(this);
     }
 
     DataLinkInOut(const TInitLinkVal<T> & init)

@@ -30,21 +30,21 @@ public:
 };
 
 template<class T>
-class TInitLinkVal : public BaseInitLink {
+class TInitLinkRef : public BaseInitLink {
 public:
     T m_value;
 
-    TInitLinkVal(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    TInitLinkRef(const std::string & name, const std::string & help, BaseLinkContainer * o)
     : BaseInitLink(name,help,o)
     {}
 };
 
 template<class T>
-class TInitLinkRef : public BaseInitLink {
+class TInitLinkVal : public BaseInitLink {
 public:
     const T & m_value;
 
-    TInitLinkRef(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+    TInitLinkVal(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
         : BaseInitLink(name,help,o)
         , m_value(v)
     {}
@@ -245,6 +245,8 @@ public:
     {
         init.m_owner->registerInOutputLink(this);
     }
+
+    const std::string & getHelp() const { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
