@@ -6,7 +6,7 @@
 namespace assist::core {
 
 /// Internal data containing the help of the component
-class InternalDataHelp : public InternalDataContainer::InternalDataWithParams {
+class InternalDataHelp : public InternalDataContainer::InternalData {
 public:
     typedef std::shared_ptr<InternalDataHelp> SPtr;
     typedef std::weak_ptr<InternalDataHelp> WPtr;

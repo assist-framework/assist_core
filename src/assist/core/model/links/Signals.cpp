@@ -69,8 +69,10 @@ void BaseSignalOut::del_task_on_event(const std::type_info & event_type, BaseCon
         m_tasks_exec.erase(it2);
 }
 
-void BaseSignalIn::notify_deleted(BaseConnectable * l) {
-    delInput(l);
+void BaseSignalIn::notify_deleted(ConnectableDeleteNotifier * l) {
+    if (auto c = dynamic_cast<BaseConnectable*>(l)) {
+        delInput(c);
+    }
 }
 
 void BaseSignalIn::add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {

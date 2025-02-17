@@ -10,7 +10,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public ParametricObject, public BaseLinkContainer {
+class BaseNode : public virtual InternalDataOwner, public ParametricContainer, public BaseLinkContainer {
     friend class ObjectFactory;
     friend class Context;
 
@@ -180,15 +180,14 @@ public:
     }
 
     template<class T>
-    inline typename Params<T>::InitParams initData(Params<T> * , const T & v, const char * name, const char * help) {
-        return typename Params<T>::InitParams(v,name,help,this);
+    inline InitParams<T> initData(Params<T> * , const T & v, const char * name, const char * help) {
+        return InitParams<T>(v,name,help,this);
     }
 
     template<class T>
-    inline typename Params<T>::InitParamsValue initData(Params<T> * , const char * name, const char * help) {
-        return typename Params<T>::InitParamsValue(name,help,this);
+    inline InitParamsValue<T> initData(Params<T> * , const char * name, const char * help) {
+        return InitParamsValue<T>(name,help,this);
     }
-
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
 

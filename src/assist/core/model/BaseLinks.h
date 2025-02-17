@@ -135,7 +135,10 @@ public:
 
     virtual const char * getType() { return "in"; }
 
-    void notify_deleted(BaseConnectable * l) override { delInput(l); }
+    void notify_deleted(ConnectableDeleteNotifier * l) override {
+        if (auto c = dynamic_cast<BaseConnectable*>(l))
+            delInput(c);
+    }
 
     virtual BaseDataContainer * getLinked() const = 0;
 
@@ -174,7 +177,10 @@ public:
 
     virtual const char * getType() { return "out"; }
 
-    void notify_deleted(BaseConnectable * l) override { delOutput(l); }
+    void notify_deleted(ConnectableDeleteNotifier * l) override {
+        if (auto c = dynamic_cast<BaseConnectable*>(l))
+            delOutput(c);
+    }
 
     virtual BaseDataContainer * getLinked() const = 0;
 
@@ -217,9 +223,11 @@ public:
 
     virtual const char * getType() { return "inout"; }
 
-    void notify_deleted(BaseConnectable * l) override {
-        delInput(l);
-        delOutput(l);
+    void notify_deleted(ConnectableDeleteNotifier * l) override {
+        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
+            delInput(c);
+            delOutput(c);
+        }
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
@@ -259,7 +267,11 @@ public:
 
     virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
 
-    void notify_deleted(BaseConnectable * l) override { delInput(l); }
+    void notify_deleted(ConnectableDeleteNotifier * l) override {
+        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
+            delInput(c);
+        }
+    }
 
     virtual const char * getType() { return "list"; }
 

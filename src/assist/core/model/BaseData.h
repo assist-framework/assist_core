@@ -8,6 +8,7 @@ namespace assist::core {
 class BaseNode;
 class BaseDataNode;
 
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataContainer : public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
@@ -119,17 +120,7 @@ public:
     typedef std::shared_ptr<BaseParameter> SPtr;
     typedef std::weak_ptr<BaseParameter> WPtr;
 
-    class BaseInitParams {
-    public:
-        const std::string m_name;
-        const std::string m_help;
-        ParametricContainer * m_owner;
 
-        BaseInitParams(const std::string & name, const std::string & help, ParametricContainer * o)
-        : m_name(name)
-        , m_help(help)
-        , m_owner(o) {}
-    };
 
     BaseParameter(const BaseInitParams & init)
     : m_name(init.m_name)
@@ -206,13 +197,13 @@ public:
 
     template<class PARAM>
     inline void initParam(PARAM *& param,const char * name, const char * help) const {
-        typename PARAM::InitParamsValue init_params(name,help,dynamic_cast<ParametricObject*>(m_owner));
+        typename PARAM::TInitParamsValue init_params(name,help,dynamic_cast<ParametricContainer*>(m_owner));
         param = new PARAM(init_params);
     }
 
     template<class PARAM,class T>
     inline void initParam(PARAM *& param,const T & v,const char * name, const char * help) const {
-        typename PARAM::InitParams init_params(v,name,help,dynamic_cast<ParametricObject*>(m_owner));
+        typename PARAM::TInitParams init_params(v,name,help,dynamic_cast<ParametricContainer*>(m_owner));
         param = new PARAM(init_params);
     }
 

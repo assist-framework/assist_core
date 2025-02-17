@@ -6,6 +6,68 @@
 
 namespace assist::core {
 
+/// This is the main class for objects in the graph
+/// Nodes can have params but we still do not differentiate between datanode and tasknode
+///
+class ParametricContainer {
+    friend class BaseParameter;
+private:
+    std::vector<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
+
+public:
+    virtual ~ParametricContainer() {}
+
+    template<class T>
+    inline InitParams<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
+        return InitParams<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline InitParamsValue<T> initParams(Params<T> * , const char * name, const char * help) {
+        return InitParamsValue<T>(name,help,this);
+    }
+
+    inline const std::vector<std::shared_ptr<BaseParameter> > & getParams() const {
+        return m_setParams;
+    }
+
+    inline void registerParam(BaseParameter * p) {
+        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
+            if ((*it).get() == p) return;
+        }
+
+        m_setParams.push_back(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
+    }
+
+    inline void unregisterParam(BaseParameter * p) {
+        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
+            if ((*it).get() == p) {
+                m_setParams.erase(it);
+                return;
+            }
+        }
+    }
+
+    virtual std::weak_ptr<BaseParameter> getParam(const std::string & name) {
+        return getObjectFromName(name,m_setParams);
+    }
+
+    virtual void setAttribute(const std::string & name, const std::string & value);
+
+private:
+    static void ReleaseParamDestroy(BaseParameter* p);
+
+protected:
+    template<class T>
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return typename std::weak_ptr<T>();
+    }
+};
+
+
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
@@ -14,7 +76,7 @@ namespace assist::core {
 class InternalDataContainer {
 public:
 
-    class InternalData {
+    class InternalData : public ParametricContainer {
         friend class InternalDataContainer;
 
     public:
@@ -33,16 +95,6 @@ public:
 
     protected:
         helper::TreeElement::SPtr m_loadedXMLElements;
-    };
-
-    class InternalDataWithParams : public InternalData, public ParametricObject {
-    public:
-
-        virtual ~InternalDataWithParams() {}
-
-        virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
-
-        virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
     };
 
     InternalDataContainer(InternalDataOwner * o);

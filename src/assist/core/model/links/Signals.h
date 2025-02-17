@@ -22,7 +22,7 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public ConnectableDeleteNotifier {
+class BaseSignalOut : public BaseConnectable, public ConnectableDeleteNotifier {
     friend class SignalHandler;
 public:
 
@@ -154,7 +154,7 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    void notify_deleted(BaseConnectable * l) override;
+    void notify_deleted(ConnectableDeleteNotifier * l) override;
 
     const std::string & getName() const { return m_name; }
 

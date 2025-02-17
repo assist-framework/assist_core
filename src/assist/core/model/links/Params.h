@@ -25,26 +25,10 @@ public:
     typedef std::shared_ptr<Params<T> > SPtr;
     typedef std::weak_ptr<Params<T> > WPtr;
 
-    class InitParams : public BaseParameter::BaseInitParams {
-    public:
-        const T & m_value;
+    typedef InitParams<T> TInitParams;
+    typedef InitParamsValue<T> TInitParamsValue;
 
-        InitParams(const T & v, const std::string & name, const std::string & help, ParametricContainer * o)
-        : BaseParameter::BaseInitParams(name,help,o)
-        , m_value(v)
-        {}
-    };
-
-    class InitParamsValue : public BaseParameter::BaseInitParams {
-    public:
-        T m_value;
-
-        InitParamsValue(const std::string & name, const std::string & help, ParametricContainer * o)
-        : BaseParameter::BaseInitParams(name,help,o)
-        {}
-    };
-
-    Params(const InitParams & init)
+    Params(const TInitParams & init)
     : BaseParameter(init)
     , m_internalData(this)
     , m_value(init.m_value)
@@ -55,7 +39,7 @@ public:
         m_default_value = ss.str();
     }
 
-    Params(const InitParamsValue & init)
+    Params(const TInitParamsValue & init)
     : BaseParameter(init)
     , m_internalData(this)
     , m_value(init.m_value)

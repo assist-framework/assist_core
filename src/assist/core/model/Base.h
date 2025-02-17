@@ -154,80 +154,53 @@ public:
     {}
 };
 
-
-/// This is the main class for objects in the graph
-/// Nodes can have params but we still do not differentiate between datanode and tasknode
-///
-class ParametricContainer {
-    friend class BaseParameter;
-private:
-    std::vector<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
-
+class BaseInitParams {
 public:
-    virtual ~ParametricContainer() {}
+    const std::string m_name;
+    const std::string m_help;
+    ParametricContainer * m_owner;
 
-    template<class T>
-    inline typename Params<T>::InitParams initParams(Params<T> * , const T & v, const char * name, const char * help) {
-        return typename Params<T>::InitParams(v,name,help,this);
-    }
-
-    template<class T>
-    inline typename Params<T>::InitParamsValue initParams(Params<T> * , const char * name, const char * help) {
-        return typename Params<T>::InitParamsValue(name,help,this);
-    }
-
-    inline const std::vector<std::shared_ptr<BaseParameter> > & getParams() const {
-        return m_setParams;
-    }
-
-    inline void registerParam(BaseParameter * p) {
-        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
-            if ((*it).get() == p) return;
-        }
-
-        m_setParams.push_back(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
-    }
-
-    inline void unregisterParam(BaseParameter * p) {
-        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
-            if ((*it).get() == p) {
-                m_setParams.erase(it);
-                return;
-            }
-        }
-    }
-
-    virtual std::weak_ptr<BaseParameter> getParam(const std::string & name) {
-        return getObjectFromName(name,m_setParams);
-    }
-
-private:
-    static void ReleaseParamDestroy(BaseParameter* p);
-
-protected:
-    template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return typename std::weak_ptr<T>();
-    }
+    BaseInitParams(const std::string & name, const std::string & help, ParametricContainer * o)
+    : m_name(name)
+    , m_help(help)
+    , m_owner(o) {}
 };
 
-class ParametricObject : public ParametricContainer {
-    friend class ObjectFactory;
+template<class T>
+class InitParams : public BaseInitParams {
 public:
+    const T & m_value;
 
-    typedef std::shared_ptr<ParametricObject> SPtr;
-    typedef std::weak_ptr<ParametricObject> WPtr;
-
-    ParametricObject() {}
-
-    virtual ~ParametricObject() {}
-
-    virtual void setAttribute(const std::string & name, const std::string & value);
-
+    InitParams(const T & v, const std::string & name, const std::string & help, ParametricContainer * o)
+    : BaseInitParams(name,help,o)
+    , m_value(v)
+    {}
 };
+
+template<class T>
+class InitParamsValue : public BaseInitParams {
+public:
+    T m_value;
+
+    InitParamsValue(const std::string & name, const std::string & help, ParametricContainer * o)
+    : BaseInitParams(name,help,o)
+    {}
+};
+
+//class ParametricObject : public ParametricContainer {
+//    friend class ObjectFactory;
+//public:
+
+//    typedef std::shared_ptr<ParametricObject> SPtr;
+//    typedef std::weak_ptr<ParametricObject> WPtr;
+
+//    ParametricObject() {}
+
+//    virtual ~ParametricObject() {}
+
+//    virtual void setAttribute(const std::string & name, const std::string & value);
+
+//};
 
 ///This class is a common class between BaseDataLink and TParams
 ///It is mainly used to install tasks on connected data
@@ -324,18 +297,19 @@ protected:
 
 };
 
-class DeleteListener {
-public:
-    virtual void notify_deleted(BaseConnectable *) = 0;
-};
-
 class ConnectableInputTask : public virtual BaseConnectable {
 public:
     virtual ~ConnectableInputTask() {}
 };
 
+class ConnectableDeleteNotifier;
 
-class ConnectableDeleteNotifier : public virtual BaseConnectable {
+class DeleteListener {
+public:
+    virtual void notify_deleted(ConnectableDeleteNotifier *) = 0;
+};
+
+class ConnectableDeleteNotifier {
 public:
     virtual ~ConnectableDeleteNotifier() {
         notify_delete_to_listeners();
