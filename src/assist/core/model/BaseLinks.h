@@ -19,6 +19,37 @@
 
 namespace assist::core {
 
+class BaseInitLink {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseLinkContainer * m_owner;
+
+    BaseInitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : m_name(name),  m_help(help), m_owner(o) {}
+};
+
+template<class T>
+class TInitLinkVal : public BaseInitLink {
+public:
+    T m_value;
+
+    TInitLinkVal(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : BaseInitLink(name,help,o)
+    {}
+};
+
+template<class T>
+class TInitLinkRef : public BaseInitLink {
+public:
+    const T & m_value;
+
+    TInitLinkRef(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : BaseInitLink(name,help,o)
+        , m_value(v)
+    {}
+};
+
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified

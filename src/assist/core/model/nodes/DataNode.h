@@ -21,9 +21,7 @@ public:
     DataNode()
     : m_loaded(NULL)
     , m_value(T())
-    , m_modifications(0) {
-        DataEvent_Create(this) << this->m_value;
-    }
+    , m_modifications(0) {}
 
     bool canAddInput(BaseConnectable * ) override { return false; }
 
@@ -72,6 +70,7 @@ public:
 
         load_value(e);
     }
+
 
     void save_object(core::helper::TreeElement::SPtr node) override {
         helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
@@ -213,6 +212,9 @@ public:
         if (auto l = getParam(name).lock()) return l.get();
         return this;
     }
+
+    std::string getDefaultValueString() const override { return ""; }
+
 
 private:
     helper::TreeElement::SPtr m_loaded;

@@ -22,6 +22,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/TaskEvent.h>
 #include <assist/core/model/LocalTask.h>
+#include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
 

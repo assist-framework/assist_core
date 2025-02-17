@@ -34,7 +34,7 @@ public:
      * the elapsed times between events. This data is updated in real-time and can
      * be used for performance analysis or adjustments based on event timing.
      */
-    Params<VectorGraph<double>> d_frequency;
+    DataOut<VectorGraph<double>> d_frequency;
 
     /**
      * @brief Constructor for the FrequencySignal class.
@@ -45,7 +45,7 @@ public:
      */
     FrequencySignal()
         : d_signal(initSignal(&d_signal, "signal", "link to scheduling data"))
-        , d_frequency(initData(&d_frequency, "frequency", "Stores the elapsed time between events for real-time analysis")) {
+        , d_frequency(initDataOut(&d_frequency, "frequency", "Stores the elapsed time between events for real-time analysis")) {
 
         // Registers the task "update_frequency" to be called when a signal is received.
         installTask("update_frequency", std::bind(&FrequencySignal::update_frequency, this, std::placeholders::_1))

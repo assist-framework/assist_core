@@ -18,7 +18,6 @@
 
 namespace assist::core {
 
-
 template<class T>
 class DataLinkIn : public BaseDataLinkIn {
 public:
@@ -320,6 +319,10 @@ public:
         return this->m_name;
     }
 
+    const std::string & getHelp() const override {
+        return this->m_help;
+    }
+
     long getNbModification() const override {
         if (m_link && m_link_valid) return m_link->getNbModification();
         return this->m_modifications;
@@ -562,6 +565,8 @@ public:
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
+
+    std::string getDefaultValueString() const { return ""; }
 
 private:
     BaseDataContainer* m_link;

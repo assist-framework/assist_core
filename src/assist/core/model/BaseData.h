@@ -122,34 +122,4 @@ inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
 template<class T>
 inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
-
-class DataEvent_Create {
-public:
-    DataEvent_Create(BaseNode * owner)
-    : m_owner(owner){}
-
-    inline BaseNode * getOwner() const { return m_owner; }
-
-    template<class PARAM>
-    inline void initParam(PARAM *& param,const char * name, const char * help) const {
-        typename PARAM::TInitParamsValue init_params(name,help,dynamic_cast<ParametricContainer*>(m_owner));
-        param = new PARAM(init_params);
-    }
-
-    template<class PARAM,class T>
-    inline void initParam(PARAM *& param,const T & v,const char * name, const char * help) const {
-        typename PARAM::TInitParams init_params(v,name,help,dynamic_cast<ParametricContainer*>(m_owner));
-        param = new PARAM(init_params);
-    }
-
-private:
-    mutable BaseNode * m_owner;
-};
-
-//template<class T>
-//inline std::istream& operator >> ( std::istream& in, T& ) { return in; }
-
-//template<class T>
-//inline std::ostream& operator << ( std::ostream& out, const T& ) { return out; }
-
 }

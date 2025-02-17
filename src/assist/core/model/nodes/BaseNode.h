@@ -4,17 +4,20 @@
 #include <assist/core/model/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/links/Params.h>
+#include <assist/core/model/links/DataOut.h>
 
 namespace assist::core {
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public ParametricContainer, public BaseLinkContainer {
+class BaseNode : public virtual InternalDataOwner, public BaseLinkContainer {
     friend class ObjectFactory;
     friend class Context;
 
 protected:
+    std::vector<std::shared_ptr<BaseParameter> > m_params;
+    std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
     std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
     std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
     std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
@@ -170,24 +173,29 @@ public:
     }
 
     template<class T>
-    inline TInitLinkRef<T> initData(DataLinkInOut<T> * , const T & v, const char * name, const char * help) {
-        return TInitLinkRef<T>(v,name,help,this);
+    inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
+        return InitParamsValue<T>(v,name,help,this);
     }
 
     template<class T>
-    inline TInitLinkVal<T> initData(DataLinkInOut<T> * , const char * name, const char * help) {
-        return TInitLinkVal<T>(name,help,this);
+    inline InitParams<T> initParams(Params<T> * , const char * name, const char * help) {
+        return InitParams<T>(name,help,this);
     }
 
     template<class T>
-    inline InitParams<T> initData(Params<T> * , const T & v, const char * name, const char * help) {
-        return InitParams<T>(v,name,help,this);
+    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
+        return InitDataOutValue<T>(v,name,help,this);
     }
 
     template<class T>
-    inline InitParamsValue<T> initData(Params<T> * , const char * name, const char * help) {
-        return InitParamsValue<T>(name,help,this);
+    inline InitDataOut<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
+        return InitDataOut<T>(name,help,this);
     }
+
+
+    const std::vector<std::shared_ptr<BaseParameter>> & getParams() const { return m_params; }
+
+    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
 
@@ -209,6 +217,10 @@ public:
 
     virtual std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name);
 
+    virtual void registerParameter(BaseParameter * l) override;
+
+    virtual void registerDataOut(BaseDataOut * l) override;
+
     virtual void registerInputLink(BaseDataLinkIn * l) override;
 
     virtual void registerOutputLink(BaseDataLinkOut * l) override;
@@ -219,6 +231,10 @@ public:
 
     virtual void registerListInput(BaseDataListInput * l) override;
 
+    virtual void unregisterParameter(BaseParameter * l) override;
+
+    virtual void unregisterDataOut(BaseDataOut * l) override;
+
     virtual void unregisterInputLink(BaseDataLinkIn * l) override;
 
     virtual void unregisterOutputLink(BaseDataLinkOut * l) override;
@@ -228,6 +244,25 @@ public:
     virtual void unregisterInputSignal(BaseSignalIn * l) override;
 
     virtual void unregisterListInput(BaseDataListInput * l) override;
+
+    virtual BaseParameter::WPtr getParam(const std::string & name) {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return BaseParameter::WPtr();
+    }
+
+    virtual void setAttribute(const std::string & name, const std::string & value) {
+        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
+            auto data = *it;
+
+            if (data->getName() == name) {
+                data->setValueString(value.c_str());
+                return;
+            }
+        }
+    }
+
 
 protected:
     std::string m_className;
@@ -274,37 +309,5 @@ public:
     void setName(const std::string & name) override { BaseNode::setName(name); }
 
 };
-
-template<bool T>
-class InitParametric;
-
-template<>
-class InitParametric<false> {
-public:
-    template<class T>
-    static void inline init(const DataEvent_Create & ,T *) {}
-};
-
-template<>
-class InitParametric<true> {
-public:
-    template<class T>
-    static void inline init(const DataEvent_Create & init,T * v) {
-        if (ParametricContainer * po = dynamic_cast<ParametricContainer*>(v)) {
-            //Cannot use a reference here because "setOwner" delete its pointer from the set when unregistering from the original owner, invalidating the iterator.
-            const std::set<BaseParameter::SPtr>  params = po->getParams(); // the params will be unregistered. We need to copy since we have to loop on it
-            for (auto it=params.cbegin();it!=params.cend();++it)
-                (*it)->setOwner(init.getOwner());
-        } else {
-            std::cerr << "Cannot cast the data as a Parametric Container " << std::endl;
-        }
-    }
-};
-
-template<class T>
-inline void operator<<(const DataEvent_Create & init,T & v) {
-    InitParametric<std::is_base_of<ParametricContainer,T>::value>::init(init,&v);
-}
-
 
 }

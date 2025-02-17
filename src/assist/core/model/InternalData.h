@@ -1,62 +1,10 @@
 #pragma once
 
-#include <assist/core/model/Base.h>
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/core/helper/NameDecoder.h>
+#include <assist/core/model/Data.h>
 
 namespace assist::core {
-
-/// This is the main class for objects in the graph
-/// Nodes can have params but we still do not differentiate between datanode and tasknode
-///
-class ParametricContainer {
-    friend class BaseParameter;
-private:
-    std::vector<std::shared_ptr<BaseParameter>> m_setParams;//must be declared first because it is used in the constructor of data
-
-public:
-    virtual ~ParametricContainer() {}
-
-    template<class T>
-    inline InitParams<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
-        return InitParams<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitParamsValue<T> initParams(Params<T> * , const char * name, const char * help) {
-        return InitParamsValue<T>(name,help,this);
-    }
-
-    inline const std::vector<std::shared_ptr<BaseParameter> > & getParams() const {
-        return m_setParams;
-    }
-
-    inline void registerParam(BaseParameter * p) {
-        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
-            if ((*it).get() == p) return;
-        }
-
-        m_setParams.push_back(std::shared_ptr<BaseParameter>(p,ReleaseParamDestroy));
-    }
-
-    inline void unregisterParam(BaseParameter * p) {
-        for (auto it=m_setParams.cbegin();it!=m_setParams.cend();it++) {
-            if ((*it).get() == p) {
-                m_setParams.erase(it);
-                return;
-            }
-        }
-    }
-
-    virtual std::weak_ptr<BaseParameter> getParam(const std::string & name);
-
-    virtual void setAttribute(const std::string & name, const std::string & value);
-
-private:
-    static void ReleaseParamDestroy(BaseParameter* p);
-
-};
-
 
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
@@ -66,7 +14,7 @@ private:
 class InternalDataContainer {
 public:
 
-    class InternalData : public ParametricContainer {
+    class InternalData : public DataContainer {
         friend class InternalDataContainer;
 
     public:
@@ -251,5 +199,135 @@ private:
         }
     }
 };
+
+template<class T>
+class Data : public BaseData {
+public:
+    typedef std::shared_ptr<Data<T> > SPtr;
+    typedef std::weak_ptr<Data<T> > WPtr;
+
+    Data(const InitData<T> & init)
+    : m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    , m_modifications(0)
+    {
+        std::ostringstream ss;
+        ss << this->getValue();
+        m_default_value = ss.str();
+
+        m_owner->registerData(this);
+    }
+
+    Data(const InitDataValue<T> & init)
+    : m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    , m_value(init.m_value)
+    , m_modifications(0)
+    {
+        std::ostringstream ss;
+        ss << this->getValue();
+        m_default_value = ss.str();
+
+        m_owner->registerData(this);
+    }
+
+    virtual ~Data() {
+        if (m_owner)
+            m_owner->unregisterData(this);
+    }
+
+    const std::string & getName() const override { return m_name; }
+
+    const std::string & getHelp() const override { return m_help; }
+
+    InternalDataContainer & internalData() override { return m_internalData; }
+
+    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+
+    T & beginEdit() { return this->m_value; }
+
+    const T & getValue() const { return this->m_value; }
+
+    virtual void endEdit() override {
+        this->m_modifications++;
+
+        for (unsigned i=0;i<m_callbacks.size();i++) {
+            m_callbacks[i]();
+        }
+    }
+
+    long getNbModification() const override { return this->m_modifications; }
+
+    const void * getValueVoid() const override { return (const void*) &this->m_value; }
+
+    void * beginEditVoid() override  { return (void*) &this->m_value; }
+
+    void copyVoidValueFromData(BaseData * l) override {
+        const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (src==NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
+        endEdit();
+    }
+
+    void copyVoidValueToData(BaseData * l) const override {
+        T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
+        if (dst==NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
+        l->endEdit();
+    }
+
+    inline void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+    virtual std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
+
+    virtual void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
+    }
+
+    void addCallback(std::function<void()> f) {
+        m_callbacks.push_back(f);
+    }
+
+    std::string getDefaultValueString() const override { return m_default_value; }
+
+private:
+    DataContainer * m_owner;
+    std::string m_name;
+    const std::string m_help;
+    std::vector<std::function<void()> > m_callbacks;
+    InternalDataContainer m_internalData;
+    T m_value;
+    long m_modifications;
+    std::string m_default_value;
+};
+
+}
+
+namespace assist {
+
+template<class T>
+using Data=core::Data<T>;
 
 }

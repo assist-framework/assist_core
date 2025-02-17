@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/core/model/BaseData.h>
+#include <assist/core/model/InternalData.h>
 #include <assist/core/type/FileName.h>
 #include <assist/core/model/links/Params.h>
 #include <string>
@@ -9,51 +9,49 @@
 
 namespace assist::core {
 
-class TextFile {
+class TextFile : public DataContainer {
 public:
 
-    Params<Filename> * p_filename;
+    Data<Filename> p_filename;
 
     friend std::istream& operator >> ( std::istream& in, TextFile & d) {
         std::string filename;
         in >> filename;
-        d.p_filename->beginEdit().setPath(filename);
-        d.p_filename->endEdit();
+        d.p_filename.beginEdit().setPath(filename);
+        d.p_filename.endEdit();
         return in;
     }
 
     /// Write to an output stream
     friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
-        out << d.p_filename->getValue().getRelativePath();
+        out << d.p_filename.getValue().getRelativePath();
         return out;
     }
 
     TextFile()
-    : p_filename(NULL)
+    : p_filename(initData(&p_filename,"filename","file to load"))
     , m_modified(false)
     , m_loaded(false)
     {}
 
-    virtual ~TextFile() {
-        delete p_filename;
-    }
+//    virtual ~TextFile() {
+//        delete p_filename;
+//    }
 
-    friend inline void operator<<(const core::DataEvent_Create & init,TextFile & v) {
-        init.initParam(v.p_filename,"filename","file to load");
-
-        v.p_filename->addCallback([&](){
-            v.readFile(v.p_filename->getValue().getPath().c_str());
-        });
-    }
+//    friend inline void operator<<(const core::DataEvent_Create & init,TextFile & v) {
+//        v.p_filename->addCallback([&](){
+//            v.readFile(v.p_filename->getValue().getPath().c_str());
+//        });
+//    }
 
 
     std::string getPath() const {
-        return p_filename->getValue().getPath();
+        return p_filename.getValue().getPath();
     }
 
     void setPath(const char * path) {
-        p_filename->beginEdit().setPath(path);
-        p_filename->endEdit();
+        p_filename.beginEdit().setPath(path);
+        p_filename.endEdit();
     }
 
     const std::string & getText() const {
@@ -70,7 +68,11 @@ public:
     }
 
     void reload() {
-        readFile(p_filename->getValue().getPath().c_str());
+        readFile(p_filename.getValue().getPath().c_str());
+    }
+
+    TextFile & operator=(const TextFile & ) {
+        return *this;
     }
 
 private:

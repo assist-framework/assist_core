@@ -23,7 +23,6 @@ namespace assist::core {
 //Forward declarations
 
 class InternalDataContainer;
-class ParametricContainer;
 class BaseLink;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
@@ -38,12 +37,7 @@ class BaseParameter;
 class LocalTask;
 class TaskEvent;
 class BaseSignalHandler;
-
-template<class T>
-class Params;
-
-template<class T>
-class DataLinkInOut;
+class BaseDataOut;
 
 class Base {
 public:
@@ -75,6 +69,10 @@ public:
 
     virtual size_t getId() const = 0;
 
+    virtual void registerParameter(BaseParameter* l) = 0;
+
+    virtual void registerDataOut(BaseDataOut * l) = 0;
+
     virtual void registerInputLink(BaseDataLinkIn* l) = 0;
 
     virtual void registerOutputLink(BaseDataLinkOut* l) = 0;
@@ -84,6 +82,10 @@ public:
     virtual void registerInputSignal(BaseSignalIn* l) = 0;
 
     virtual void registerListInput(BaseDataListInput* l) = 0;
+
+    virtual void unregisterParameter(BaseParameter* l) = 0;
+
+    virtual void unregisterDataOut(BaseDataOut * l) = 0;
 
     virtual void unregisterInputLink(BaseDataLinkIn* l) = 0;
 
@@ -123,84 +125,7 @@ public:
     , m_owner(o) {}
 };
 
-class BaseInitLink {
-public:
-    const std::string m_name;
-    const std::string m_help;
-    BaseLinkContainer * m_owner;
 
-    BaseInitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
-    : m_name(name),  m_help(help), m_owner(o) {}
-};
-
-template<class T>
-class TInitLinkVal : public BaseInitLink {
-public:
-    T m_value;
-
-    TInitLinkVal(const std::string & name, const std::string & help, BaseLinkContainer * o)
-    : BaseInitLink(name,help,o)
-    {}
-};
-
-template<class T>
-class TInitLinkRef : public BaseInitLink {
-public:
-    const T & m_value;
-
-    TInitLinkRef(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
-        : BaseInitLink(name,help,o)
-        , m_value(v)
-    {}
-};
-
-class BaseInitParams {
-public:
-    const std::string m_name;
-    const std::string m_help;
-    ParametricContainer * m_owner;
-
-    BaseInitParams(const std::string & name, const std::string & help, ParametricContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-template<class T>
-class InitParams : public BaseInitParams {
-public:
-    const T & m_value;
-
-    InitParams(const T & v, const std::string & name, const std::string & help, ParametricContainer * o)
-    : BaseInitParams(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitParamsValue : public BaseInitParams {
-public:
-    T m_value;
-
-    InitParamsValue(const std::string & name, const std::string & help, ParametricContainer * o)
-    : BaseInitParams(name,help,o)
-    {}
-};
-
-//class ParametricObject : public ParametricContainer {
-//    friend class ObjectFactory;
-//public:
-
-//    typedef std::shared_ptr<ParametricObject> SPtr;
-//    typedef std::weak_ptr<ParametricObject> WPtr;
-
-//    ParametricObject() {}
-
-//    virtual ~ParametricObject() {}
-
-//    virtual void setAttribute(const std::string & name, const std::string & value);
-
-//};
 
 ///This class is a common class between BaseDataLink and TParams
 ///It is mainly used to install tasks on connected data
@@ -239,30 +164,6 @@ public:
 
     virtual void registerOutputSignal(BaseSignalOut * s) = 0;
 
-};
-
-class BaseData : public virtual Base {
-public:
-    typedef std::shared_ptr<BaseData> SPtr;
-    typedef std::weak_ptr<BaseData> WPtr;
-
-    virtual const std::string & getName() const = 0;
-
-    virtual std::string getValueString() const = 0;
-
-    virtual void setValueString(const char * str) = 0;
-
-    virtual const void * getValueVoid() const = 0;
-
-    virtual void * beginEditVoid() = 0;
-
-    virtual long getNbModification() const = 0;
-
-    virtual void endEdit() = 0;
-
-    virtual void copyVoidValueFromData(BaseData * data) = 0;
-
-    virtual void copyVoidValueToData(BaseData * data) const = 0;
 };
 
 ///Shared interface betwwen data / Params / datalinks / signals
@@ -353,28 +254,5 @@ protected:
         m_listeners.clear();
     }
 };
-
-
-template<bool>
-class CopyData;
-
-template<>
-class CopyData<true> {
-public:
-    template<class T1>
-    static inline void doCopy(T1 & dst, const T1 & src) { dst = src; }
-
-};
-
-template<>
-class CopyData<false> {
-public:
-    template<class T1>
-    static inline void doCopy(T1 & , const T1 & ) {
-        std::cerr << "Error copy operator is not defined for " << helper::NameDecoder::decodeFullClassName(typeid(T1)) << std::endl;
-    }
-
-};
-
 
 }

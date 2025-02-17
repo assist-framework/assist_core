@@ -41,6 +41,30 @@ std::weak_ptr<BaseDataListInput> BaseNode::getDataListInput(const std::string & 
     return getObjectFromName(name,m_links_listinput);
 }
 
+void BaseNode::registerParameter(BaseParameter * l) {
+    for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+        if ((*it).get() == l) return;
+    }
+
+    if (l->getOwner()!=NULL)
+        l->getOwner()->unregisterParameter(l);
+
+    m_params.push_back(l->createShared());
+    l->setOwner(this);
+}
+
+void BaseNode::registerDataOut(BaseDataOut * l) {
+    for (auto it=m_data_out.cbegin();it!=m_data_out.cend();it++) {
+        if ((*it).get() == l) return;
+    }
+
+    if (l->getOwner()!=NULL)
+        l->getOwner()->unregisterDataOut(l);
+
+    m_data_out.push_back(l->createShared());
+    l->setOwner(this);
+}
+
 void BaseNode::registerInputLink(BaseDataLinkIn * l) {
     for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
         if ((*it).get() == l) return;
@@ -99,6 +123,26 @@ void BaseNode::registerListInput(BaseDataListInput * l) {
 
     m_links_listinput.push_back(l->createShared());
     l->setLinkOwner(this);
+}
+
+void BaseNode::unregisterParameter(BaseParameter * l) {
+    for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+        if ((*it).get() == l) {
+            m_params.erase(it);
+            return;
+        }
+    }
+
+}
+
+void BaseNode::unregisterDataOut(BaseDataOut * l) {
+    for (auto it=m_data_out.cbegin();it!=m_data_out.cend();it++) {
+        if ((*it).get() == l) {
+            m_data_out.erase(it);
+            return;
+        }
+    }
+
 }
 
 void BaseNode::unregisterInputLink(BaseDataLinkIn * l) {
