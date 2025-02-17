@@ -14,7 +14,7 @@
 #include <memory>
 
 #include <assist/core/model/nodes/DataNode.h>
-#include <assist/core/model/links/BaseLinks.h>
+#include <assist/core/model/BaseLinks.h>
 
 namespace assist::core {
 

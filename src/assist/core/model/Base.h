@@ -268,49 +268,6 @@ public:
 
 };
 
-class ConnectionLoading {
-public:
-
-    typedef std::shared_ptr<ConnectionLoading> SPtr;
-
-    bool load();
-    static SPtr create(size_t id, core::helper::TreeElement::SPtr e);
-    static SPtr create(core::helper::TreeElement::SPtr e);
-
-    bool isLoaded() { return m_loaded; }
-
-    static void steal_connections(helper::TreeElement::SPtr rootElement,std::vector<ConnectionLoading::SPtr> & connections);
-
-    static void load_connections(std::vector<ConnectionLoading::SPtr> & connections);
-
-    friend inline std::ostream& operator << ( std::ostream& out, const ConnectionLoading & c) {
-        return out << " src_id:" << c.m_src_id
-                   << " src_pin:" << c.m_src_pin
-                   << " src_type:" << c.m_src_type
-                   << " dst_id:" << c.m_dst_id
-                   << " dst_pin:" << c.m_dst_pin
-                   << " dst_type:" << c.m_dst_type;
-    }
-
-//    void printError();
-
-private:
-    ConnectionLoading()
-    : m_src_id(0)
-    , m_dst_id(0)
-    , m_loaded(false)
-    {}
-
-    size_t m_src_id;
-    std::string m_src_pin;
-    std::string m_src_type;
-    size_t m_dst_id;
-    std::string m_dst_pin;
-    std::string m_dst_type;
-    bool m_loaded;
-};
-
-
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:

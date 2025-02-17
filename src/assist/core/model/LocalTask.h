@@ -17,9 +17,10 @@
 
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/model/InternalData.h>
+#include <assist/core/model/TaskEvent.h>
+
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
-#include <assist/core/model/TaskEvent.h>
 #include <assist/core/helper/XmlLoader.h>
 
 
