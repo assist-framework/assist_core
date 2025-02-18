@@ -24,10 +24,9 @@ public:
 
     typedef std::shared_ptr<TaskRequirement_Connected> SPtr;
 
-    TaskRequirement_Connected(const std::list<BaseConnectable*> & l) {
+    TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseConnectable * link = dynamic_cast<BaseConnectable*>(*it);
-            if (! link) continue;
+            BaseLink * link = *it;
             m_links.insert(link); //list of links to track
 
             if (! link->hasInput() && ! link->hasOutput()) //check is the link is already connected
@@ -35,10 +34,10 @@ public:
         }
     }
 
-    static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskRequirement_Connected(i)); }
+    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_Connected(i)); }
 
-    void addLink(BaseLink* l) {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(l);
+    void addLink(BaseLink* link) {
+        // BaseConnectable * link = dynamic_cast<BaseConnectable*>(l);
 
         auto it = m_links.find(link);
         if (it != m_links.cend()) return; // the link is already there
@@ -52,7 +51,7 @@ public:
     }
 
     bool connection(TaskEvent_Connection * ev) {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
+        BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
@@ -66,7 +65,7 @@ public:
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
+        BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
@@ -96,7 +95,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(l);
+        BaseLink * link = dynamic_cast<BaseLink*>(l);
         if (!link) return;
 
         auto it = m_links.find(link);
@@ -109,8 +108,8 @@ public:
     }
 
 private:
-    std::set<BaseConnectable*> m_links;
-    std::set<BaseConnectable*> m_to_connect;
+    std::set<BaseLink*> m_links;
+    std::set<BaseLink*> m_to_connect;
 };
 
 //This task policy will execute as soon as all required connection are
