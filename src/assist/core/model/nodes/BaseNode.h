@@ -136,12 +136,6 @@ public:
 
     size_t getId() const { return m_id; }
 
-    size_t getGroupId() const { return m_group_id; }
-
-    virtual void setGroup(size_t g) { m_group_id = g; }
-
-    virtual void clearGroup() { setGroup(0); }
-
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
     static unsigned getNbCreatedNodes();
@@ -310,12 +304,15 @@ protected:
 
     void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
 
-
 private:
     size_t m_id;
-    size_t m_group_id;
 
-    virtual void setup() = 0;
+    inline void setup() {
+        m_className = core::helper::NameDecoder::decodeClassName(typeid(getTypeInfo()));
+        m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(getTypeInfo()));
+        m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(typeid(getTypeInfo()));
+        setName(m_className + std::to_string(getNbCreatedNodes()));
+    }
 
 
 };

@@ -16,7 +16,6 @@ BaseNode::BaseNode()
 , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
 , m_internalData(this)
 , m_id((size_t) this)
-, m_group_id(0)
 {
     s_nb_created_nodes++;
 }

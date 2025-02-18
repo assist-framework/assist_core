@@ -129,7 +129,6 @@ protected:
 class RegisterObject {
 public:
 
-
     RegisterObject()
     : m_description("No description given") {}
 
@@ -138,7 +137,7 @@ public:
 
     template<class RealObject>
     RegisterObject& add_task(const char * d) {
-        ClassEntry::SPtr entry(new TaskClassEntry<RealObject>(d));
+        ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(d));
         ObjectFactory::register_entry_to_factory<TaskNode>(entry);
         return *this;
     }
@@ -151,12 +150,11 @@ public:
     }
 
     template<class RealObject>
-    RegisterObject& add_group(const char * d) {
-        ClassEntry::SPtr entry(new GroupClassEntry<RealObject >(d));
-        ObjectFactory::register_entry_to_factory<GroupNode>(entry);
+    RegisterObject& add_node(const char * d) {
+        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(d));
+        ObjectFactory::register_entry_to_factory<BaseNode>(entry);
         return *this;
     }
-
 
     template<class RealObject>
     inline RegisterObject& add_task() { return add_task<RealObject>(m_description); }
@@ -165,7 +163,7 @@ public:
     inline RegisterObject& add_data() { return add_data<RealObject>(m_description); }
 
     template<class RealObject>
-    RegisterObject& add_group() { return add_group<RealObject>(m_description); }
+    inline RegisterObject& add_node() { return add_node<RealObject>(m_description); }
 
     operator int() { return 0; }
 

@@ -3,7 +3,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/nodes/DataNode.h>
-#include <assist/core/model/nodes/GroupNode.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/BackTrace.h>
 
@@ -291,34 +290,11 @@ public:
         }
     }
 
-    GroupNode::SPtr getGroup(size_t id) {
-        for (auto it=m_groups->cbegin();it!=m_groups->cend();it++) {
-            if ((*it)->getId()==id) {
-                return *it;
-            }
-        }
-        return NULL;
-    }
-
-    const std::set<GroupNode::SPtr> & getGroups() const {
-        return m_groups->get();
-    }
-
-    std::set<core::BaseNode::SPtr> getGroupedNodes(size_t id) const{
-        std::set<core::BaseNode::SPtr> res;
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if ((*it)->getGroupId() == id) {
-                res.insert(*it);
-            }
-        }
-        return res;
-    }
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-    void load_treeElement(helper::TreeElement::SPtr e, size_t g);
+    void load_treeElement(helper::TreeElement::SPtr e);
 
 #ifdef ASSIST_COMPATIBILITY
        std::map<size_t,std::weak_ptr<BaseNode>> & compatibility_ids() { return m_nodes_ids; }
@@ -329,11 +305,9 @@ private:
     : m_internalData(this) {
         allocate_fast_access<BaseDataNode>();
         allocate_fast_access<TaskNode>();
-        allocate_fast_access<GroupNode>();
 
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
-        m_groups = getFastAccess<GroupNode>();
     }
 
     std::set<BaseNode::SPtr> m_nodes;
@@ -341,7 +315,6 @@ private:
 
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
-    TFastAccessor<GroupNode>::SPtr m_groups;
 
     std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
 
@@ -362,11 +335,9 @@ private:
 
     bool doSaveXML(const std::string & fn);
 
-    void load_data(helper::TreeElement::SPtr e, size_t g);
+    void load_data(helper::TreeElement::SPtr e);
 
-    void load_task(helper::TreeElement::SPtr e, size_t g);
-
-    void load_group(helper::TreeElement::SPtr rootElement, size_t g);
+    void load_task(helper::TreeElement::SPtr e);
 
     void createNodesFromXML(helper::TreeElement::SPtr rootElement);
 

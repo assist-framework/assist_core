@@ -116,7 +116,7 @@ bool Context::doLoadXML(const std::string & filename) {
 }
 
 
-void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
+void Context::load_data(helper::TreeElement::SPtr e) {
     assist::core::BaseObjectDescription arg;
 
     e->getAttribute("classname",arg.className);
@@ -130,13 +130,12 @@ void Context::load_data(helper::TreeElement::SPtr e,size_t g) {
     }
 
     if (e->Attribute("id")) e->getAttribute("id",dataNode->m_id);
-    dataNode->m_group_id = g;
 
     addNode(dataNode);
     dataNode->load_object(e);
 }
 
-void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
+void Context::load_task(helper::TreeElement::SPtr e) {
     assist::core::BaseObjectDescription arg;
     arg.className = e->Value();
 
@@ -151,33 +150,19 @@ void Context::load_task(helper::TreeElement::SPtr e,size_t g) {
     }
 
     if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
-    obj->m_group_id = g;
 
     addNode(obj);
     obj->load_object(e);
 }
 
-void Context::load_group(helper::TreeElement::SPtr e, size_t g) {
-    GroupNode::SPtr obj(new GroupNode());
-    obj->setName("DefaultGroup");
-
-    if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
-    obj->m_group_id = g;
-
-    addNode(obj);
-    obj->load_object(e);
-}
-
-void Context::load_treeElement(helper::TreeElement::SPtr e, size_t g) {
+void Context::load_treeElement(helper::TreeElement::SPtr e) {
     if (std::string(e->Value()) == std::string("RequiredPlugin")) return;
 //    if (std::string(e->Value()) == std::string("Connection")) return;
 
     if(std::string(e->Value()) == std::string("DataNode")) {
-        load_data(e,g);
-    } else if(std::string(e->Value()) == std::string("Group")) { //If it is a DataNode
-        load_group(e,g);
+        load_data(e);
     } else { //It is a Task Node
-        load_task(e,g);
+        load_task(e);
     }
 }
 
@@ -379,7 +364,7 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
     //First pass (creation of every node)
     for (unsigned i=0;i<rootElement->childs().size();i++) {
         helper::TreeElement::SPtr e = rootElement->childs()[i];
-        load_treeElement(e,0);
+        load_treeElement(e);
     }
 
     ConnectionLoading::load_connections(connections);
@@ -436,7 +421,6 @@ bool Context::doSaveXML(const std::string & filename) {
     //recursive
 //    saveContextToXML(node);
     for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-        if ((*it)->getGroupId() != 0) continue;
         (*it)->save_object(node);
     }
 

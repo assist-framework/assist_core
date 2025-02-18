@@ -7,7 +7,6 @@
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/nodes/DataNode.h>
-#include <assist/core/model/nodes/GroupNode.h>
 
 namespace assist::core {
 
@@ -64,10 +63,10 @@ public:
 };
 
 template<class T>
-class TaskClassEntry : public ClassEntry {
+class NodeClassEntry : public ClassEntry {
 public:
 
-    TaskClassEntry(const char * d)
+    NodeClassEntry(const char * d)
     : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
                  core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
                  core::helper::NameDecoder::decodeTemplateName(typeid(T)),

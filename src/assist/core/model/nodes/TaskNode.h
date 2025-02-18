@@ -129,13 +129,6 @@ public:
 protected:
     std::vector<LocalTask::SPtr> m_tasks;
 
-private:
-    void setup() override {
-        m_className = core::helper::NameDecoder::decodeClassName(typeid(*this));
-        m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(*this));
-        m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(typeid(*this));
-        setName(m_className + std::to_string(getNbCreatedNodes()));
-    }
 };
 
 
