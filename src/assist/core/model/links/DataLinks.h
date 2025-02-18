@@ -288,7 +288,6 @@ public:
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_internalData(this)
-    , m_disconnectionState(false)
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
@@ -300,7 +299,6 @@ public:
     : BaseDataLinkInOut(init)
     , m_link(NULL)
     , m_internalData(this)
-    , m_disconnectionState(false)
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
@@ -411,7 +409,6 @@ public:
             m_link_valid = false;
 
             m_cast_offset = 0;
-            m_disconnectionState = true;
             m_link->delListner(this);
 
             m_link->signal_modification.listen_stop(&m_task_input);
@@ -420,7 +417,6 @@ public:
 
             if (m_owner) m_owner->notify_disconnection(this,m_link);
             m_link = NULL;
-            m_disconnectionState = false;
         }
     }
 
@@ -429,7 +425,7 @@ public:
     bool hasOutput() const override { return false; }
 
     bool hasInput() const override {
-        return (!m_disconnectionState) && m_link != NULL;
+        return m_link != NULL;
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }

@@ -12,30 +12,109 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : public BaseDataNode {
+class DataNode : public BaseDataNode, public DeleteListener {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
     DataNode()
-    : m_loaded(NULL)
+    : m_link(NULL)
+    , m_cast_offset(0)
+    , m_link_valid(false)
+    , m_loaded(NULL)
     , m_value(T())
     , m_modifications(0) {}
 
-    bool canAddInput(BaseConnectable * ) override { return false; }
+    void notify_deleted(ConnectableDeleteNotifier * l) override {
+        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
+            delInput(c);
+            delOutput(c);
+        }
+    }
+
+    bool canAddInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return false;
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
+    }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
-    void addInput(BaseConnectable * ) override {}
+    void addInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return;
+        if (!canAddInput(l)) return;
+        delInput(m_link);
+
+        m_link = l;
+
+        if (m_link) {
+            bool was_valid = isValid();
+
+            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+            if (! value) {
+                std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+                m_link = NULL;
+                return;
+            }
+
+            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
+            m_link_valid = true;
+            this->m_modifications = m_link->getNbModification();
+
+            m_link->addListner(this);
+
+            // m_link->signal_modification.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            //     m_link_valid = true;
+            //     this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+            // });
+
+            // m_link->signal_validation.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            //     m_link_valid = true;
+            //     this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
+            // });
+
+            // m_link->signal_invalidation.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            //     m_link_valid = true;
+            //     this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
+            // });
+
+            notify_connection(this,m_link);
+
+            if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
+            else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
+            this->signal_modification.notify_event(this);
+        }
+    }
 
     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * ) override {}
+    void delInput(BaseConnectable * ) override {
+        if (m_link) {
+            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid = false;
+
+            m_cast_offset = 0;
+            m_link->delListner(this);
+
+            // m_link->signal_modification.listen_stop(&m_task_input);
+            // m_link->signal_validation.listen_stop(&m_task_input);
+            // m_link->signal_invalidation.listen_stop(&m_task_input);
+
+            notify_disconnection(this,m_link);
+            m_link = NULL;
+        }
+    }
 
     void delOutput(BaseConnectable * ) override {}
 
-    void getInputs(std::vector<BaseConnectable *> & ) const override {}
+    void getInputs(std::vector<BaseConnectable *> & c) const override {
+        if (m_link) c.push_back(m_link);
+    }
 
     void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
@@ -171,9 +250,28 @@ public:
         data->endEdit();
     }
 
-    T & beginEdit() { return this->m_value; }
+    T & beginEdit() {
+        if (m_link && m_link_valid) {
+            //            std::cout << "BE BEFORE VAL " << this->m_value << std::endl;
+            //            std::cout << "BE BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
 
-    const T & getValue() const { return this->m_value; }
+            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+
+            //            std::cout << "BE AFTER " << this->m_value << std::endl;
+
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid=false;
+        }
+        return this->m_value;
+    }
+
+    const T & getValue() const {
+        if (m_link && m_link_valid) {
+            return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        }
+        return this->m_value;
+    }
 
     void endEdit() override {
         this->m_modifications++;
@@ -184,11 +282,36 @@ public:
         this->signal_modification.notify_event(this);
     }
 
-    long getNbModification() const override { return this->m_modifications; }
+    long getNbModification() const override {
+        if (m_link && m_link_valid) return m_link->getNbModification();
+        return this->m_modifications;
+    }
 
-    const void * getValueVoid() const override { return (const void*) &this->m_value; }
+    const void * getValueVoid() const override {
+        if (m_link && m_link_valid) {
+            return reinterpret_cast<const T*>(m_link->getValueVoid());
+        }
 
-    void * beginEditVoid() override  { return (void*) &this->m_value; }
+        return (const void*) &this->m_value;
+    }
+
+    void * beginEditVoid() override  {
+        //do not break link
+        if (m_link && m_link_valid) {
+            //            std::cout << "COPY BEFORE VAL " << this->m_value << std::endl;
+            //            std::cout << "COPY BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
+
+            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+
+            //            std::cout << "COPY AFTER " << this->m_value << std::endl;
+
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid=false;
+        }
+
+        return (void*) &this->m_value;
+    }
 
     inline void setValue(const T & v) {
         beginEdit() = v;
@@ -196,12 +319,21 @@ public:
     }
 
     virtual std::string getValueString() const override {
+        if (m_link && m_link_valid) return m_link->getValueString();
+
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
     }
 
     virtual void setValueString(const char * v) override {
+        //nothing to do the value will never be saved here
+        if (m_link && m_link_valid) {
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+        }
+
+        m_link_valid = false;
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();
@@ -217,6 +349,10 @@ public:
 
 
 private:
+    BaseDataContainer* m_link;
+    int m_cast_offset;
+    bool m_link_valid;
+
     helper::TreeElement::SPtr m_loaded;
     std::string m_help;
     T m_value;
