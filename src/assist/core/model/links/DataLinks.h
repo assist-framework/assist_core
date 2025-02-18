@@ -56,19 +56,16 @@ public:
 
     void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
-    void getDataInputs(std::vector<core::BaseDataContainer *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
-    void getDataOutputs(std::vector<core::BaseDataContainer *> & ) const override {}
-
-    bool canAddInput(BaseConnectable * l) override {
+    bool canAddInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
-    void addDataInput(BaseDataContainer * l) override {
+    void addInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
         delInput(m_link);
@@ -76,7 +73,7 @@ public:
         m_link = l;
 
         if (m_link) {
-            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>((void*) l->getValueVoid(),l->getTypeInfo());
+            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
             if (! value) {
                 std::cerr << "Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
                 m_link = NULL;
@@ -90,9 +87,9 @@ public:
         }
     }
 
-    void addDataOutput(BaseDataContainer * ) override {}
+    void addOutput(BaseConnectable * ) override {}
 
-    void delDataInput(BaseDataContainer * = NULL) override {
+    void delInput(BaseConnectable * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -103,7 +100,7 @@ public:
         }
     }
 
-    void delDataOutput(BaseDataContainer * = NULL) override {}
+    void delOutput(BaseConnectable * = NULL) override {}
 
     inline bool hasInput() const override {
         return (!m_disconnectionState) && (getLinked() != NULL);
@@ -177,22 +174,19 @@ public:
         if (m_link) c.push_back(m_link);
     }
 
-    void getDataInputs(std::vector<core::BaseDataContainer *> &) const override {}
-
-    void getDataOutputs(std::vector<core::BaseDataContainer *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
     bool canAddInput(BaseConnectable * ) override { return false; }
 
-    bool canAddOutput(BaseConnectable * l) override {
+    bool canAddOutput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void addDataInput(BaseDataContainer * ) override {}
+    void addInput(BaseConnectable * ) override {}
 
-    void addDataOutput(BaseDataContainer * l) override {
-        if (l==NULL) return;
+    void addOutput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return ;
         if (!canAddOutput(l)) return;
         delOutput(m_link);
 
@@ -212,9 +206,9 @@ public:
         }
     }
 
-    void delDataInput(BaseDataContainer * = NULL) override {}
+    void delInput(BaseConnectable * = NULL) override {}
 
-    void delDataOutput(BaseDataContainer * =  NULL) override {
+    void delOutput(BaseConnectable* =  NULL) override {
         if (m_link) {
             m_cast_offset = 0;
             m_disconnectionState = true;
@@ -310,7 +304,7 @@ public:
         if (m_owner)
             m_owner->unregisterInOutputLink(this);
 
-        delDataInput(m_link);
+        delInput(m_link);
     }
 
     const std::string & getName() const override {
@@ -340,24 +334,21 @@ public:
 
     void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
-    void getDataInputs(std::vector<core::BaseDataContainer *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
-    void getDataOutputs(std::vector<core::BaseDataContainer *> &) const override {}
-
-    bool canAddInput(BaseConnectable * l) override {
+    bool canAddInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
-    void addDataOutput(BaseDataContainer * ) override {}
+    void addOutput(BaseConnectable * ) override {}
 
-    void addDataInput(BaseDataContainer * l) override {
+    void addInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
-        delDataInput(m_link);
+        delInput(m_link);
 
         m_link = l;
 
@@ -401,7 +392,7 @@ public:
         }
     }
 
-    void delDataInput(BaseDataContainer * = NULL) override {
+    void delInput(BaseConnectable * l) override {
         if (m_link) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             this->m_modifications = m_link->getNbModification();
@@ -420,7 +411,7 @@ public:
         }
     }
 
-    void delDataOutput(BaseDataContainer * = NULL) override {}
+    void delOutput(BaseConnectable * = NULL) override {}
 
     bool hasOutput() const override { return false; }
 
@@ -605,7 +596,7 @@ public:
 
         std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
-            delDataInput(*it);
+            delInput(*it);
         }
     }
 
@@ -633,7 +624,8 @@ public:
 
     void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
-    void addDataInput(BaseDataContainer * l) override {
+    void addInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
         if(!canAddInput(l)) return;
         if (isConnected(l)) return;
@@ -652,10 +644,11 @@ public:
         if (m_owner) m_owner->notify_connection(this,l);
     }
 
-    void addDataOutput(BaseDataContainer * ) override {}
+    void addOutput(BaseConnectable * ) override {}
 
-    void delDataInput(BaseDataContainer * l) override {
-        if(!l) return;
+    void delInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return;
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) {
@@ -670,9 +663,11 @@ public:
         }
     }
 
-    void delDataOutput(BaseDataContainer * ) override {}
+    void delOutput(BaseConnectable * ) override {}
 
-    bool canAddInput(BaseConnectable * l) override {
+    bool canAddInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 

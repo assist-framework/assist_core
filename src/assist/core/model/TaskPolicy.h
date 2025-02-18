@@ -24,9 +24,9 @@ public:
 
     typedef std::shared_ptr<TaskRequirement_Connected> SPtr;
 
-    TaskRequirement_Connected(const std::list<BaseDataLink*> & l) {
+    TaskRequirement_Connected(const std::list<BaseConnectable*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
+            BaseConnectable * link = dynamic_cast<BaseConnectable*>(*it);
             if (! link) continue;
             m_links.insert(link); //list of links to track
 
@@ -35,10 +35,10 @@ public:
         }
     }
 
-    static inline SPtr create(const std::list<BaseDataLink *>& i) { return SPtr(new TaskRequirement_Connected(i)); }
+    static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskRequirement_Connected(i)); }
 
     void addLink(BaseLink* l) {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(l);
 
         auto it = m_links.find(link);
         if (it != m_links.cend()) return; // the link is already there
@@ -52,7 +52,7 @@ public:
     }
 
     bool connection(TaskEvent_Connection * ev) {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getSrc());
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
@@ -66,7 +66,7 @@ public:
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(ev->getSrc());
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
         if (!link) return false;
 
         auto it = m_links.find(link);
@@ -96,7 +96,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
-        BaseDataLink * link = dynamic_cast<BaseDataLink*>(l);
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(l);
         if (!link) return;
 
         auto it = m_links.find(link);
@@ -109,8 +109,8 @@ public:
     }
 
 private:
-    std::set<BaseDataLink*> m_links;
-    std::set<BaseDataLink*> m_to_connect;
+    std::set<BaseConnectable*> m_links;
+    std::set<BaseConnectable*> m_to_connect;
 };
 
 //This task policy will execute as soon as all required connection are
@@ -119,17 +119,17 @@ public:
 
     typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
 
-    TaskRequirement_DataValid(const std::list<BaseLink*> & l) {
+    TaskRequirement_DataValid(const std::list<BaseConnectable*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseDataLink * link = dynamic_cast<BaseDataLink*>(*it);
+            BaseConnectable * link = dynamic_cast<BaseConnectable*>(*it);
             if (link) m_links.insert(link);
         }
     }
 
-    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
+    static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
     bool connection(TaskEvent_Connection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getSrc()));
+        auto it = m_links.find(dynamic_cast<BaseConnectable *>(ev->getSrc()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
@@ -146,7 +146,7 @@ public:
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseDataLink *>(ev->getSrc()));
+        auto it = m_links.find(dynamic_cast<BaseDataContainer *>(ev->getSrc()));
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
         if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
@@ -187,36 +187,40 @@ public:
 
     bool canExecute() override {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            std::vector<BaseDataContainer*> c;
-            (*it)->getDataInputs(c);
-            (*it)->getDataOutputs(c);
+            std::vector<BaseConnectable*> c;
+            (*it)->getInputs(c);
+            (*it)->getOutputs(c);
 
             if (c.size() == 0) return false;//no connected
             for (unsigned i=0;i<c.size();i++) {
-                if (!c[i]->isValid()) return false;
+                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(c[i])) {
+                    if (!data->isValid()) return false;
 //                if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
 //                    if (!data->isValid()) return false;
 //                } else {
 //                    return false;
 //                }
+                }
             }
         }
         return true;
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
-        auto it = m_links.find(dynamic_cast<BaseDataLink*>(l));
+        auto it = m_links.find(dynamic_cast<BaseConnectable*>(l));
         if (it==m_links.cend()) return;
 
         uninstall();
 
-        std::vector<BaseDataContainer*> c;
-        (*it)->getDataInputs(c);
-        (*it)->getDataOutputs(c);
+        std::vector<BaseConnectable*> c;
+        (*it)->getInputs(c);
+        (*it)->getOutputs(c);
 
-        for (unsigned i=0;i<c.size();i++) {            
-            c[i]->signal_validation.listen_stop(this);
-            c[i]->signal_invalidation.listen_stop(this);
+        for (unsigned i=0;i<c.size();i++) {
+            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(c[i])) {
+                data->signal_validation.listen_stop(this);
+                data->signal_invalidation.listen_stop(this);
+            }
 
 //            if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
 //                data->signal_validation.listen_stop(this);
@@ -228,7 +232,7 @@ public:
     }
 
 private:
-    std::set<BaseDataLink*> m_links;
+    std::set<BaseConnectable*> m_links;
 };
 
 //////This task policy will execute as soon as all required connection are
@@ -513,7 +517,7 @@ public:
 
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
 
-    void addInput(BaseConnectableLink * in) {
+    void addInput(BaseConnectable * in) {
         m_inputs_link.insert(in);
     }
 
@@ -534,7 +538,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
-        auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
+        auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
         LocalTask::SPtr task = getTask();
@@ -564,7 +568,7 @@ public:
 
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
 
-    void addInput(BaseDataLink * in) {
+    void addInput(BaseConnectable * in) {
         m_inputs_link.insert(in);
     }
 
@@ -583,7 +587,7 @@ public:
     }
 
     void clearLinkFromTasks(BaseConnectable* l) override {
-        auto it = m_inputs_link.find(dynamic_cast<BaseDataLink*>(l));
+        auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
         LocalTask::SPtr task = getTask();

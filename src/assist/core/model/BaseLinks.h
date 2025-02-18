@@ -92,57 +92,13 @@ protected:
     }
 };
 
-//share interface betwwen datalinks / signal/ listlinks
-class BaseConnectableLink : public virtual ConnectableInputTask {
-public:
-
-    void addInput(BaseConnectable * ) override;
-
-    void addOutput(BaseConnectable * ) override;
-
-    void delInput(BaseConnectable * ) override;
-
-    void delOutput(BaseConnectable * ) override;
-
-protected:
-    virtual void addDataInput(BaseDataContainer * l) = 0;
-
-    virtual void addDataOutput(BaseDataContainer * l) = 0;
-
-    virtual void delDataInput(BaseDataContainer * l = NULL) = 0;
-
-    virtual void delDataOutput(BaseDataContainer * l = NULL) = 0;
-
-};
-
-
-
-/// Base class for links
-/// Note that a DataNodes do not have internal pointers to BaseDataLink
-/// Instead they know which link they have to notify to warn they have been modified
-class BaseDataLink : public BaseLink, public BaseConnectableLink, public DeleteListener {
-public:
-    typedef std::shared_ptr<BaseDataLink> SPtr;
-    typedef std::weak_ptr<BaseDataLink> WPtr;
-
-    BaseDataLink(const BaseInitLink & init)
-    : BaseLink(init) {}
-
-//    virtual bool isValid() const = 0;
-
-    virtual void getDataInputs(std::vector<core::BaseDataContainer *> &) const = 0;
-
-    virtual void getDataOutputs(std::vector<core::BaseDataContainer *> &) const = 0;
-
-};
-
-class BaseDataLinkIn : public BaseDataLink {
+class BaseDataLinkIn : public BaseLink, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLinkIn> SPtr;
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
 
     BaseDataLinkIn(const BaseInitLink & init)
-    : BaseDataLink(init) {
+    : BaseLink(init) {
         init.m_owner->registerInputLink(this);
     }
 
@@ -178,13 +134,13 @@ public:
     }
 };
 
-class BaseDataLinkOut : public BaseDataLink {
+class BaseDataLinkOut : public BaseLink, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLinkOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
 
     BaseDataLinkOut(const BaseInitLink & init)
-    : BaseDataLink(init) {
+    : BaseLink(init) {
         init.m_owner->registerOutputLink(this);
     }
 
@@ -220,7 +176,7 @@ public:
     }
 };
 
-class BaseDataLinkInOut : public BaseDataLink, public BaseDataContainer {
+class BaseDataLinkInOut : public BaseLink, public BaseDataContainer, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
@@ -238,7 +194,7 @@ public:
     };
 
     BaseDataLinkInOut(const BaseInitLink & init)
-    : BaseDataLink(init)
+    : BaseLink(init)
     , BaseDataContainer()
     , m_task_input(this)
     , m_link_valid(false)
@@ -274,7 +230,7 @@ protected:
     bool m_link_valid;
 };
 
-class BaseDataListInput : public BaseLink, public BaseConnectableLink, public DeleteListener {
+class BaseDataListInput : public BaseLink, public DeleteListener {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;

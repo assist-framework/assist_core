@@ -34,8 +34,15 @@ public:
     }
 
     bool canAddInput(BaseConnectable * c) override {
+        std::cout << "CAN ADD : " << c << std::endl;
         auto l = dynamic_cast<BaseDataContainer*>(c);
-        if (l==NULL) return false;
+        if (l==NULL) {
+            std::cout << "CAST NOT OK " << std::endl;
+            return false;
+        }
+
+        std::cout << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << std::endl;
+        std::cout << "CAST : " << core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T)) << std::endl;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 

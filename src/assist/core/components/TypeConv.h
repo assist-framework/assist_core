@@ -33,13 +33,21 @@ public:
 
 //        BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }
 
-        void addDataInput(BaseDataContainer * l) override { m_conv_owner->in_connect(l); }
+        void addInput(BaseConnectable * c) override {
+            auto l = dynamic_cast<BaseDataContainer*>(c);
+            if (l==NULL) return;
+            m_conv_owner->in_connect(l);
+        }
 
-        void addDataOutput(BaseDataContainer * ) override {}
+        void addOutput(BaseConnectable * ) override {}
 
-        void delDataInput(BaseDataContainer * l) override { m_conv_owner->in_disconnect(l); }
+        void delInput(BaseConnectable * c) override {
+            auto l = dynamic_cast<BaseDataContainer*>(c);
+            if (l==NULL) return;
+            m_conv_owner->in_disconnect(l);
+        }
 
-        void delDataOutput(BaseDataContainer * ) override {}
+        void delOutput(BaseConnectable * ) override {}
 
         bool hasInput() const override { return m_conv_owner->in_isConnected(); }
 
@@ -58,14 +66,11 @@ public:
 
         void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
-        void getDataInputs(std::vector<core::BaseDataContainer *> & c) const override {
-            if (m_conv_owner->in_getLinked())
-                c.push_back(m_conv_owner->in_getLinked());
+        bool canAddInput(BaseConnectable * c) override {
+            auto l = dynamic_cast<BaseDataContainer*>(c);
+            if (l==NULL) return false;
+            return m_conv_owner->in_canConnect(l);
         }
-
-        void getDataOutputs(std::vector<core::BaseDataContainer *> & ) const override {}
-
-        bool canAddInput(BaseConnectable * t) override { return m_conv_owner->in_canConnect(t); }
 
         bool canAddOutput(BaseConnectable * ) override { return false; }
 
@@ -100,13 +105,21 @@ public:
        }
 
 
-       void addDataInput(BaseDataContainer * ) override {}
+       void addInput(BaseConnectable * ) override {}
 
-       void addDataOutput(BaseDataContainer * l) override { m_conv_owner->out_connect(l); }
+       void addOutput(BaseConnectable * c) override {
+           auto l = dynamic_cast<BaseDataContainer*>(c);
+           if (l==NULL) return;
+           m_conv_owner->out_connect(l);
+       }
 
-       void delDataInput(BaseDataContainer * ) override {}
+       void delInput(BaseConnectable * ) override {}
 
-       void delDataOutput(BaseDataContainer * l) override { m_conv_owner->out_disconnect(l); }
+       void delOutput(BaseConnectable * c) override {
+           auto l = dynamic_cast<BaseDataContainer*>(c);
+           if (l==NULL) return;
+           m_conv_owner->out_disconnect(l);
+       }
 
        bool hasInput() const override { return false; }
 
@@ -121,13 +134,6 @@ public:
        void getInputs(std::vector<BaseConnectable *> & ) const override {}
 
        void getOutputs(std::vector<BaseConnectable *> & c) const override {
-           if (m_conv_owner->out_getLinked())
-                c.push_back(m_conv_owner->out_getLinked());
-       }
-
-       void getDataInputs(std::vector<core::BaseDataContainer *> & ) const override {}
-
-       void getDataOutputs(std::vector<core::BaseDataContainer *> & c) const override {
            if (m_conv_owner->out_getLinked())
                 c.push_back(m_conv_owner->out_getLinked());
        }

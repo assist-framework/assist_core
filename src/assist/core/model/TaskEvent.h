@@ -9,7 +9,6 @@ class BaseLink;
 class LocalTask;
 class TaskInputs;
 class BaseDataContainer;
-class BaseDataLink;
 class BaseConnectable;
 class Base;
 

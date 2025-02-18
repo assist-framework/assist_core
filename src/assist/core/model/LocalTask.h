@@ -30,7 +30,6 @@ class Base;
 class TaskNode;
 class LocalTask;
 class BaseLink;
-class BaseDataLink;
 class TaskInputs;
 class TaskRequirements;
 class SignalHandler;
