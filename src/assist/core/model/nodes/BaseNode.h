@@ -132,8 +132,6 @@ public:
 
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
-    static unsigned getNbCreatedNodes();
-
     virtual bool canCast(const std::type_info & dst) const {
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst);
     }
