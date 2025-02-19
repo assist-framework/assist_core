@@ -109,10 +109,6 @@ public:
 
     virtual FactoryIterator::SPtr iterator() const = 0;
 
-    virtual bool hasTask() const = 0;
-
-    virtual bool hasData() const = 0;
-
 private:
 
     virtual void register_entry(ClassEntry::SPtr arg) = 0;

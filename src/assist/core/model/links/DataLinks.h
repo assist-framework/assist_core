@@ -392,7 +392,7 @@ public:
         }
     }
 
-    void delInput(BaseConnectable * l) override {
+    void delInput(BaseConnectable * /*l*/) override {
         if (m_link) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             this->m_modifications = m_link->getNbModification();
