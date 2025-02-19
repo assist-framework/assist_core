@@ -28,6 +28,13 @@ namespace assist::core {
 
 class TaskNode : public BaseNode, public virtual TaskContainer {
     friend class LocalTask;
+protected:
+    std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
+    std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
+    std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
+    std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
+    std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
+    std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
 
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
@@ -92,32 +99,6 @@ public:
 
     void save_object(core::helper::TreeElement::SPtr node) override;
 
-
-    void unregisterInputLink(BaseDataLinkIn * l) {
-        clearLinkFromTasks(l);
-        BaseNode::unregisterInputLink(l);
-    }
-
-    void unregisterOutputLink(BaseDataLinkOut * l) {
-        clearLinkFromTasks(l);
-        BaseNode::unregisterOutputLink(l);
-    }
-
-    void unregisterInOutputLink(BaseDataLinkInOut * l) {
-        clearLinkFromTasks(l);
-        BaseNode::unregisterInOutputLink(l);
-    }
-
-    void unregisterInputSignal(BaseSignalIn * l) {
-        clearLinkFromTasks(l);
-        BaseNode::unregisterInputSignal(l);
-    }
-
-    void unregisterListInput(BaseDataListInput * l) {
-        clearLinkFromTasks(l);
-        BaseNode::unregisterListInput(l);
-    }
-
     inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
         return InitSignalIn(name,help,this);
     }
@@ -126,9 +107,77 @@ public:
         return InitSignalOut(name,help,this);
     }
 
+    const std::vector<std::shared_ptr<BaseParameter>> & getParams() const { return m_params; }
+
+    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
+
+    const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
+
+    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
+
+    virtual std::weak_ptr<BaseDataLinkIn> getInputLink(const std::string & name);
+
+    virtual std::weak_ptr<BaseDataLinkOut> getOutputLink(const std::string & name);
+
+    virtual std::weak_ptr<BaseDataLinkInOut> getInOutputLink(const std::string & name);
+
+    virtual std::weak_ptr<BaseSignalIn> getInputSignal(const std::string & name);
+
+    virtual std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name);
+
+    virtual void registerConnectable(BaseConnectable * l) override {
+        if (auto c = dynamic_cast<BaseParameter*>(l)) registerParameter(c);
+        else if (auto c = dynamic_cast<BaseDataOut*>(l)) registerDataOut(c);
+        else if (auto c = dynamic_cast<BaseDataLinkIn*>(l)) registerInputLink(c);
+        else if (auto c = dynamic_cast<BaseDataLinkOut*>(l)) registerOutputLink(c);
+        else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) registerInOutputLink(c);
+        else if (auto c = dynamic_cast<BaseSignalIn*>(l)) registerInputSignal(c);
+        else if (auto c = dynamic_cast<BaseDataListInput*>(l)) registerListInput(c);
+    }
+
+    virtual void unregisterConnectable(BaseConnectable * l) override {
+        clearLinkFromTasks(l);
+        if (auto c = dynamic_cast<BaseParameter*>(l)) unregisterParameter(c);
+        else if (auto c = dynamic_cast<BaseDataOut*>(l)) unregisterDataOut(c);
+        else if (auto c = dynamic_cast<BaseDataLinkIn*>(l)) unregisterInputLink(c);
+        else if (auto c = dynamic_cast<BaseDataLinkOut*>(l)) unregisterOutputLink(c);
+        else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) unregisterInOutputLink(c);
+        else if (auto c = dynamic_cast<BaseSignalIn*>(l)) unregisterInputSignal(c);
+        else if (auto c = dynamic_cast<BaseDataListInput*>(l)) unregisterListInput(c);
+    }
+
 protected:
     std::vector<LocalTask::SPtr> m_tasks;
 
+    void registerDataOut(BaseDataOut * l);
+
+    void registerInputLink(BaseDataLinkIn * l);
+
+    void registerOutputLink(BaseDataLinkOut * l);
+
+    void registerInOutputLink(BaseDataLinkInOut * l);
+
+    void registerInputSignal(BaseSignalIn * l);
+
+    void registerListInput(BaseDataListInput * l);
+
+    void unregisterDataOut(BaseDataOut * l);
+
+    void unregisterInputLink(BaseDataLinkIn * l);
+
+    void unregisterOutputLink(BaseDataLinkOut * l);
+
+    void unregisterInOutputLink(BaseDataLinkInOut * l);
+
+    void unregisterInputSignal(BaseSignalIn * l);
+
+    void unregisterListInput(BaseDataListInput * l);
 };
 
 

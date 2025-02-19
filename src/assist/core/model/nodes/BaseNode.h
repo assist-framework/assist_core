@@ -18,12 +18,6 @@ class BaseNode : public virtual InternalDataOwner, public BaseLinkContainer {
 
 protected:
     std::vector<std::shared_ptr<BaseParameter> > m_params;
-    std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
-    std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
-    std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
-    std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
-    std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
-    std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
 
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
@@ -159,14 +153,6 @@ public:
         return InitSignalIn(name,help,this);
     }
 
-    // inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-    //     return InitSignalOut(name,help,this);
-    // }
-
-    // inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
-    //     return BaseInitLink(name,help,this);
-    // }
-
     template<class T>
     inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -216,56 +202,6 @@ public:
 
     const std::vector<std::shared_ptr<BaseParameter>> & getParams() const { return m_params; }
 
-    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
-
-    const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
-
-    const std::vector<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
-
-    const std::vector<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
-
-    const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
-
-    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
-
-    virtual std::weak_ptr<BaseDataLinkIn> getInputLink(const std::string & name);
-
-    virtual std::weak_ptr<BaseDataLinkOut> getOutputLink(const std::string & name);
-
-    virtual std::weak_ptr<BaseDataLinkInOut> getInOutputLink(const std::string & name);
-
-    virtual std::weak_ptr<BaseSignalIn> getInputSignal(const std::string & name);
-
-    virtual std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name);
-
-    virtual void registerParameter(BaseParameter * l) override;
-
-    virtual void registerDataOut(BaseDataOut * l) override;
-
-    virtual void registerInputLink(BaseDataLinkIn * l) override;
-
-    virtual void registerOutputLink(BaseDataLinkOut * l) override;
-
-    virtual void registerInOutputLink(BaseDataLinkInOut * l) override;
-
-    virtual void registerInputSignal(BaseSignalIn * l) override;
-
-    virtual void registerListInput(BaseDataListInput * l) override;
-
-    virtual void unregisterParameter(BaseParameter * l) override;
-
-    virtual void unregisterDataOut(BaseDataOut * l) override;
-
-    virtual void unregisterInputLink(BaseDataLinkIn * l) override;
-
-    virtual void unregisterOutputLink(BaseDataLinkOut * l) override;
-
-    virtual void unregisterInOutputLink(BaseDataLinkInOut * l) override;
-
-    virtual void unregisterInputSignal(BaseSignalIn * l) override;
-
-    virtual void unregisterListInput(BaseDataListInput * l) override;
-
     virtual BaseParameter::WPtr getParam(const std::string & name) {
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             if ((*it)->getName() == name) return (*it);
@@ -284,6 +220,17 @@ public:
         }
     }
 
+    virtual void registerConnectable(BaseConnectable * l) override {
+        if (auto c = dynamic_cast<BaseParameter*>(l)) registerParameter(c);
+    }
+
+    virtual void unregisterConnectable(BaseConnectable * l) override {
+        if (auto c = dynamic_cast<BaseParameter*>(l)) unregisterParameter(c);
+    }
+
+    void notify_connection(BaseConnectable * ,BaseConnectable * ) override {}
+
+    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) override {}
 
 protected:
     std::string m_className;
@@ -300,9 +247,11 @@ protected:
         return typename std::weak_ptr<T>();
     }
 
-    void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
+    void registerParameter(BaseParameter * l);
 
-    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
+    void unregisterParameter(BaseParameter * l);
+
+
 
 private:
     size_t m_id;
@@ -313,7 +262,6 @@ private:
         m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(typeid(getTypeInfo()));
         setName(m_className + std::to_string(getNbCreatedNodes()));
     }
-
 
 };
 

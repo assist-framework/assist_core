@@ -99,10 +99,13 @@ public:
 
     BaseDataLinkIn(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerInputLink(this);
+        init.m_owner->registerConnectable(this);
     }
 
-    virtual ~BaseDataLinkIn() {}
+    virtual ~BaseDataLinkIn() {
+        if (m_owner)
+            m_owner->unregisterConnectable(this);
+    }
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
@@ -141,10 +144,13 @@ public:
 
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerOutputLink(this);
+        init.m_owner->registerConnectable(this);
     }
 
-    virtual ~BaseDataLinkOut() {}
+    virtual ~BaseDataLinkOut() {
+        if (m_owner)
+            m_owner->unregisterConnectable(this);
+    }
 
     void add_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
@@ -199,14 +205,17 @@ public:
     , m_task_input(this)
     , m_link_valid(false)
     {
-        init.m_owner->registerInOutputLink(this);
+        init.m_owner->registerConnectable(this);
     }
 
     const std::string & getHelp() const { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
-    virtual ~BaseDataLinkInOut() {}
+    virtual ~BaseDataLinkInOut() {
+        if (m_owner)
+            m_owner->unregisterConnectable(this);
+    }
 
     const std::string & getName() const { return m_name; }
 
@@ -237,10 +246,13 @@ public:
 
     BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerListInput(this);
+        init.m_owner->unregisterConnectable(this);
     }
 
-    virtual ~BaseDataListInput() {}
+    virtual ~BaseDataListInput() {
+        if (m_owner)
+            m_owner->unregisterConnectable(this);
+    }
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {

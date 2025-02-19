@@ -69,33 +69,9 @@ public:
 
     virtual size_t getId() const = 0;
 
-    virtual void registerParameter(BaseParameter* l) = 0;
+    virtual void registerConnectable(BaseConnectable* l) = 0;
 
-    virtual void registerDataOut(BaseDataOut * l) = 0;
-
-    virtual void registerInputLink(BaseDataLinkIn* l) = 0;
-
-    virtual void registerOutputLink(BaseDataLinkOut* l) = 0;
-
-    virtual void registerInOutputLink(BaseDataLinkInOut* l) = 0;
-
-    virtual void registerInputSignal(BaseSignalIn* l) = 0;
-
-    virtual void registerListInput(BaseDataListInput* l) = 0;
-
-    virtual void unregisterParameter(BaseParameter* l) = 0;
-
-    virtual void unregisterDataOut(BaseDataOut * l) = 0;
-
-    virtual void unregisterInputLink(BaseDataLinkIn* l) = 0;
-
-    virtual void unregisterOutputLink(BaseDataLinkOut* l) = 0;
-
-    virtual void unregisterInOutputLink(BaseDataLinkInOut* l) = 0;
-
-    virtual void unregisterInputSignal(BaseSignalIn * l) = 0;
-
-    virtual void unregisterListInput(BaseDataListInput* l) = 0;
+    virtual void unregisterConnectable(BaseConnectable * l) = 0;
 
     virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 

@@ -33,9 +33,6 @@ public:
     {}
 
     virtual ~DataLinkIn() {
-        if (m_owner)
-            m_owner->unregisterInputLink(this);
-
         delInput(m_link);
     }
 
@@ -160,9 +157,6 @@ public:
     }
 
     virtual ~DataLinkOut() {
-        if (m_owner)
-            m_owner->unregisterOutputLink(this);
-
         delOutput(m_link);
     }
 
@@ -285,9 +279,7 @@ public:
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {
-        init.m_owner->registerInOutputLink(this);
-    }
+    {}
 
     DataLinkInOut(const TInitLinkVal<T> & init)
     : BaseDataLinkInOut(init)
@@ -296,14 +288,9 @@ public:
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {
-        init.m_owner->registerInOutputLink(this);
-    }
+    {}
 
     virtual ~DataLinkInOut() {
-        if (m_owner)
-            m_owner->unregisterInOutputLink(this);
-
         delInput(m_link);
     }
 
@@ -591,9 +578,6 @@ public:
     {}
 
     virtual ~DataListInput() {
-        if (m_owner)
-            m_owner->unregisterListInput(this);
-
         std::vector<BaseDataContainer*> connected = m_connectedLinks;
         for (auto it=connected.cbegin();it!=connected.cend();it++) {
             delInput(*it);

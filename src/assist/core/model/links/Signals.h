@@ -197,12 +197,12 @@ public:
     SignalIn(const InitSignalIn & init)
     : BaseSignalIn(init)
     {
-        init.m_owner->registerInputSignal(this);
+        init.m_owner->registerConnectable(this);
     }
 
     virtual ~SignalIn() {
         if (m_owner)
-            m_owner->unregisterInputSignal(this);
+            m_owner->unregisterConnectable(this);
 
         std::vector<BaseConnectable*> connected = m_connectedLinks;
         for (auto it=connected.begin();it!=connected.end();it++) {

@@ -89,9 +89,6 @@ bool Context::doLoadXML(const std::string & filename) {
 
     initContext(this);
 
-
-
-
     std::string viewfile;
     if(core::helper::FileRepository::getParentDirectory(filename) == "") //if empty, no / at start
     {

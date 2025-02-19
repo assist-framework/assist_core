@@ -21,12 +21,12 @@ public:
         : BaseDataLinkIn(init)
         , m_internalData(this)
         , m_conv_owner(o) {
-            init.m_owner->registerInputLink(this);
+            init.m_owner->registerConnectable(this);
         }
 
         virtual ~TypeConvLinkIn() {
             if (m_owner)
-                m_owner->unregisterInputLink(this);
+                m_owner->unregisterConnectable(this);
 
             delInput(NULL);
         }
@@ -94,12 +94,12 @@ public:
        , m_internalData(this)
        , m_conv_owner(o)
        , nb_event(0) {
-           init.m_owner->registerOutputLink(this);
+           init.m_owner->registerConnectable(this);
        }
 
        virtual ~TypeConvLinkOut() {
            if (m_owner)
-               m_owner->unregisterOutputLink(this);
+               m_owner->unregisterConnectable(this);
 
            delInput(NULL);
        }

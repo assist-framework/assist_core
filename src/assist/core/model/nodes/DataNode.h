@@ -355,6 +355,10 @@ public:
     std::string getDefaultValueString() const override { return ""; }
 
 
+    void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
+
+    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
+
 private:
     BaseDataContainer* m_link;
     int m_cast_offset;

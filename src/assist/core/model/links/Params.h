@@ -67,12 +67,12 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(NULL){
-        init.m_owner->registerParameter(this);
+        init.m_owner->registerConnectable(this);
     }
 
     virtual ~BaseParameter() {
         if (m_owner)
-            m_owner->unregisterParameter(this);
+            m_owner->unregisterConnectable(this);
     }
 
     const std::string & getName() const { return m_name; }
