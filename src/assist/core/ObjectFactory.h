@@ -115,10 +115,7 @@ private:
 
 
 protected:
-    static inline BaseNode::SPtr setup(BaseNode::SPtr obj) {
-        if (obj != NULL) obj->setup();
-        return obj;
-    }
+    static BaseNode::SPtr setup(BaseNode::SPtr obj);
 };
 
 

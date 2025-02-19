@@ -5,6 +5,8 @@
 
 namespace assist::core {
 
+static unsigned s_nb_created_nodes = 0;
+
 template<class T>
 class GenericFactory : public ObjectFactory {
     friend class RegisterObject;
@@ -38,6 +40,18 @@ int node_factory = ObjectFactory::register_factory<core::BaseNode>(GenericFactor
 
 std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
+}
+
+BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj) {
+    if (obj != NULL) {
+        obj->m_className = core::helper::NameDecoder::decodeClassName(obj->getTypeInfo());
+        obj->m_templateName = core::helper::NameDecoder::decodeTemplateName(obj->getTypeInfo());
+        obj->m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(obj->getTypeInfo());
+        obj->setName(obj->m_className + std::to_string(s_nb_created_nodes));
+        s_nb_created_nodes++;
+    }
+
+    return obj;
 }
 
 }

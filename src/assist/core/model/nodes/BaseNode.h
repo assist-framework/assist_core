@@ -233,9 +233,6 @@ public:
     void notify_disconnection(BaseConnectable * ,BaseConnectable * ) override {}
 
 protected:
-    std::string m_className;
-    std::string m_templateName;
-    std::string m_namespaceName;
     std::stringstream stream;
     InternalDataContainer m_internalData;
 
@@ -254,14 +251,10 @@ protected:
 
 
 private:
+    std::string m_className;
+    std::string m_templateName;
+    std::string m_namespaceName;
     size_t m_id;
-
-    inline void setup() {
-        m_className = core::helper::NameDecoder::decodeClassName(typeid(getTypeInfo()));
-        m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(getTypeInfo()));
-        m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(typeid(getTypeInfo()));
-        setName(m_className + std::to_string(getNbCreatedNodes()));
-    }
 
 };
 

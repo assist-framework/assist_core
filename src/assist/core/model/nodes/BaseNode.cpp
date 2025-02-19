@@ -5,7 +5,7 @@
 
 namespace assist::core {
 
-static unsigned s_nb_created_nodes = 0;
+
 
 BaseNode::BaseNode()
 : InternalDataOwner()
@@ -16,9 +16,7 @@ BaseNode::BaseNode()
 , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
 , m_internalData(this)
 , m_id((size_t) this)
-{
-    s_nb_created_nodes++;
-}
+{}
 
 void BaseNode::registerParameter(BaseParameter * l) {
     for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
@@ -41,7 +39,5 @@ void BaseNode::unregisterParameter(BaseParameter * l) {
     }
 
 }
-
-unsigned BaseNode::getNbCreatedNodes() { return s_nb_created_nodes; }
 
 }
