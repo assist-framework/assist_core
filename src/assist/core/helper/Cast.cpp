@@ -60,9 +60,10 @@ bool AbiCast::can_dynamic_cast(const std::type_info& from, const std::type_info&
     // Vérifier si un upcast est possible
     void* buffer = nullptr;
     if (from.__do_upcast(abi_to, &buffer)) return true;
+    if (to.__do_upcast(abi_from, &buffer)) return true;
 
     // Vérifier si un downcast serait possible (simulation de __dynamic_cast)
-    return __cxxabiv1::__dynamic_cast(static_cast<void*>(nullptr), abi_from, abi_to, -1) != nullptr;
+    return false;//__cxxabiv1::__dynamic_cast(static_cast<void*>(nullptr), abi_from, abi_to, -1) != nullptr;
 }
 
 
