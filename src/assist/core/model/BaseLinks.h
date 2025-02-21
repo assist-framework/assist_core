@@ -187,22 +187,9 @@ public:
     typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
 
-    //small class installed on the input signal (to get event from connected pins)
-    class TaskInputsLinkOut : public TaskInputs {
-    public:
-        TaskInputsLinkOut(BaseDataLinkInOut*l) : m_inout_link(l) {}
-        std::string getClassName() { return std::string("Forward Event => ") + m_inout_link->getOwner()->getName() + ":" + m_inout_link->getName(); }
-        virtual void clearLinkFromTasks(BaseConnectable* ) {}
-        virtual void install() {}
-        virtual void uninstall() {}
-    protected:
-        BaseDataLinkInOut * m_inout_link;
-    };
-
     BaseDataLinkInOut(const BaseInitLink & init)
     : BaseLink(init)
     , BaseDataContainer()
-    , m_task_input(this)
     , m_link_valid(false)
     {
         init.m_owner->registerConnectable(this);
@@ -235,7 +222,7 @@ public:
     }
 
 protected:
-    TaskInputsLinkOut m_task_input;
+
     bool m_link_valid;
 };
 

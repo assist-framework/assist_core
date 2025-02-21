@@ -15,6 +15,7 @@
 
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
 
@@ -356,17 +357,17 @@ public:
 
             m_link->addListner(this);
 
-            m_link->signal_modification.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
                 m_link_valid = true;
                 this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
             });
 
-            m_link->signal_validation.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
                 m_link_valid = true;
                 this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
             });
 
-            m_link->signal_invalidation.listen_start(&m_task_input,[this](core::TaskEvent* ev){
+            m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
                 m_link_valid = true;
                 this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
             });
@@ -389,9 +390,9 @@ public:
             m_cast_offset = 0;
             m_link->delListner(this);
 
-            m_link->signal_modification.listen_stop(&m_task_input);
-            m_link->signal_validation.listen_stop(&m_task_input);
-            m_link->signal_invalidation.listen_stop(&m_task_input);
+            m_link->signal_modification.listen_stop(&m_task_forward);
+            m_link->signal_validation.listen_stop(&m_task_forward);
+            m_link->signal_invalidation.listen_stop(&m_task_forward);
 
             if (m_owner) m_owner->notify_disconnection(this,m_link);
             m_link = NULL;
@@ -549,6 +550,7 @@ private:
     int m_cast_offset;
     T m_value;
     long m_modifications;
+    TaskInputs_Forward m_task_forward;
 };
 
 template<>

@@ -13,8 +13,8 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/LocalTask.h>
+#include <assist/core/model/BaseLinks.h>
 
 namespace assist::core {
 
@@ -651,6 +651,16 @@ public:
     }
 
     void clearLinkFromTasks(BaseConnectable*) override {}
+};
+
+//small class installed on the input signal (to get event from connected pins)
+class TaskInputs_Forward: public TaskInputs {
+public:
+    TaskInputs_Forward() {}
+    std::string getClassName() { return std::string("Forward Event"); }
+    virtual void clearLinkFromTasks(BaseConnectable* ) {}
+    virtual void install() {}
+    virtual void uninstall() {}
 };
 
 typedef TaskInput_OnEvent<TaskEvent_Any> TaskInput_OnAnyEvent;

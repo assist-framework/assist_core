@@ -137,6 +137,7 @@ protected:
     std::weak_ptr<LocalTask> m_task;
 };
 
+
 //This requirements are tested for each new connection/deconnection
 //No task will be registered until all the requirements are met
 class TaskRequirements {
