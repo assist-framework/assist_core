@@ -179,18 +179,7 @@ protected:
 //    std::weak_ptr<LocalTask> m_task;
 //};
 
-class TaskContainer : public virtual Base, public virtual SignalHandler {
-public:
-    SignalOut<TaskEvent_Connection> signal_connection;
-    SignalOut<TaskEvent_Disconnection> signal_disconnection;
 
-
-    TaskContainer()
-    : signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
-    , signal_disconnection(initSignal(&signal_disconnection, "disconnection","Signal event called at connection"))
-    {}
-
-};
 
 class LocalTask : public BaseLocalTask, public SignalHandler {
 public:
@@ -228,6 +217,46 @@ public:
 
         //cast operator to get the task at the end of installation
         operator LocalTask::SPtr() const { return m_task; }
+    };
+
+    class TaskContainer : public virtual Base, public virtual SignalHandler {
+    public:
+        SignalOut<TaskEvent_Connection> signal_connection;
+        SignalOut<TaskEvent_Disconnection> signal_disconnection;
+
+
+        TaskContainer()
+        : signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
+        , signal_disconnection(initSignal(&signal_disconnection, "disconnection","Signal event called at connection"))
+        {}
+
+        LocalTask::TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent *)> f) {
+            LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
+            t->setExecId(m_tasks.size());
+            m_tasks.push_back(t);
+            return LocalTask::TaskConstructor(t);
+        }
+
+        void uninstallTask(LocalTask::SPtr t) {
+            for (int i=m_tasks.size()-1;i>=0;i--) {
+                if (m_tasks[i] == t) {
+                    m_tasks.erase(m_tasks.cbegin()+i);
+
+                    //rebuild exec id
+                    //removing tasks perserve sorting.
+                    //Therefore it's not necessary to resort tasks in links
+                    for (unsigned j=0;j<m_tasks.size();j++) {
+                        m_tasks[i]->setExecId(j);
+                    }
+
+                    //uninstall task from links
+                    t->invalidate();
+                }
+            }
+        }
+    protected:
+        std::vector<std::shared_ptr<LocalTask> > m_tasks;
+
     };
 
     SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
