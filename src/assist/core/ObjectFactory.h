@@ -10,28 +10,42 @@
 
 namespace assist::core {
 
+template<class CREATOR>
 class FactoryIterator {
 public:
     typedef std::shared_ptr<FactoryIterator> SPtr;
 
-    virtual ClassEntry::SPtr get() = 0;
+    virtual std::string getClassName() = 0;
+
+    virtual std::string getNamespace() = 0;
+
+    virtual std::string getTemplate() = 0;
+
+    virtual std::shared_ptr<CREATOR> getCreator() = 0;
 
     virtual void next() = 0;
 
     virtual bool end() = 0;
 };
 
+
 template<class CONTAINER>
-class DefaultFactoryIterator : public FactoryIterator {
+class DefaultFactoryIterator : public FactoryIterator<core::ClassEntry> {
 public:
-    typedef std::shared_ptr<FactoryIterator> SPtr;
+    typedef std::shared_ptr<FactoryIterator<core::ClassEntry>> SPtr;
 
     DefaultFactoryIterator(const CONTAINER & c) {
         m_iterator = c.cbegin();
         m_end = c.cend();
     }
 
-    ClassEntry::SPtr get() override { return *m_iterator; }
+    std::string getClassName() override { return (*m_iterator)->_className; }
+
+    std::string getNamespace() override { return (*m_iterator)->_namespaceName; }
+
+    std::string getTemplate() override { return (*m_iterator)->_namespaceName; }
+
+    core::ClassEntry::SPtr getCreator() override { return *m_iterator; }
 
     void next() override { m_iterator++; }
 
@@ -94,20 +108,18 @@ public:
         std::string namespaceName = arg->namespaceName;
 
         for (auto it=iterator();! it->end();it->next()) {
-            core::ClassEntry::SPtr entry = it->get();
+            if ((className == it->getClassName()) &&
+                (templateName.empty() || templateName==it->getTemplate()) &&
+                (namespaceName.empty() || namespaceName==it->getNamespace())) {
 
-            if ((className == entry->_className) &&
-                (templateName.empty() || templateName==entry->_templateName) &&
-                (namespaceName.empty() || namespaceName==entry->_namespaceName)) {
-
-                return entry;
+                return it->getCreator();
             }
         }
 
         return NULL;
     }
 
-    virtual FactoryIterator::SPtr iterator() const = 0;
+    virtual FactoryIterator<core::ClassEntry>::SPtr iterator() const = 0;
 
 private:
 
@@ -117,7 +129,6 @@ private:
 protected:
     static BaseNode::SPtr setup(BaseNode::SPtr obj);
 };
-
 
 class RegisterObject {
 public:

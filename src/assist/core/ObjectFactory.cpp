@@ -18,8 +18,8 @@ public:
 
     const std::string getName() const override { return m_name; }
 
-    FactoryIterator::SPtr iterator() const override {
-        return FactoryIterator::SPtr(new DefaultFactoryIterator(m_entries));
+    FactoryIterator<core::ClassEntry>::SPtr iterator() const override {
+        return FactoryIterator<core::ClassEntry>::SPtr(new DefaultFactoryIterator(m_entries));
     }
 
     static GenericFactory * create(const std::string & name) {
