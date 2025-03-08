@@ -11,10 +11,10 @@ public:
     typedef std::shared_ptr<InternalDataHelp> SPtr;
     typedef std::weak_ptr<InternalDataHelp> WPtr;
 
-    Data<std::string> d_help;
+    Params<std::string> d_help;
 
     InternalDataHelp()
-    : d_help(initData(&d_help,"help","Help of the owner ofject")) {}
+    : d_help(initParams(&d_help,"help","Help of the owner ofject")) {}
 };
 
 }

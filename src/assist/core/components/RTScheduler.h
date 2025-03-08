@@ -59,27 +59,14 @@ public:
         // Register this scheduler with the global scheduler helper
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute, this), d_ellapsed.getValue());
 
-        // Install a task for dynamically changing the elapsed time parameter
-        installTask("ChangeEllapsed", std::bind(&RTScheduler::changeEllapsed, this, std::placeholders::_1))
-        .addInputs(TaskInput_OnModification::create({&d_ellapsed}));
+        d_ellapsed.addCallback([this](){
+            helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
+        });
     }
 
     //! Destructor: Removes this scheduler from the global scheduler system.
     virtual ~RTScheduler() {
         helper::Scheduler::removeScheduler(this);
-    }
-
-    /*!
-     * \fn changeEllapsed
-     * \brief Updates the desired elapsed time for the scheduler.
-     *
-     * This function is triggered when the `d_ellapsed` parameter is modified.
-     * It updates the scheduler's desired elapsed time accordingly.
-     *
-     * \param evt Pointer to the task event triggering this change.
-     */
-    void changeEllapsed(core::TaskEvent */*evt*/) {
-        helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
     }
 
     /*!

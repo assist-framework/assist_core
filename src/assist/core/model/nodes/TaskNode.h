@@ -82,8 +82,6 @@ public:
         return InitSignalOut(name,help,this);
     }
 
-    const std::vector<std::shared_ptr<BaseParameter>> & getParams() const { return m_params; }
-
     const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
@@ -107,8 +105,7 @@ public:
     virtual std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name);
 
     virtual void registerConnectable(BaseConnectable * l) override {
-        if (auto c = dynamic_cast<BaseParameter*>(l)) registerParameter(c);
-        else if (auto c = dynamic_cast<BaseDataOut*>(l)) registerDataOut(c);
+        if (auto c = dynamic_cast<BaseDataOut*>(l)) registerDataOut(c);
         else if (auto c = dynamic_cast<BaseDataLinkIn*>(l)) registerInputLink(c);
         else if (auto c = dynamic_cast<BaseDataLinkOut*>(l)) registerOutputLink(c);
         else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) registerInOutputLink(c);
@@ -118,8 +115,7 @@ public:
 
     virtual void unregisterConnectable(BaseConnectable * l) override {
         clearLinkFromTasks(l);
-        if (auto c = dynamic_cast<BaseParameter*>(l)) unregisterParameter(c);
-        else if (auto c = dynamic_cast<BaseDataOut*>(l)) unregisterDataOut(c);
+        if (auto c = dynamic_cast<BaseDataOut*>(l)) unregisterDataOut(c);
         else if (auto c = dynamic_cast<BaseDataLinkIn*>(l)) unregisterInputLink(c);
         else if (auto c = dynamic_cast<BaseDataLinkOut*>(l)) unregisterOutputLink(c);
         else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) unregisterInOutputLink(c);

@@ -6,17 +6,17 @@ namespace assist::core {
 
 class InternalDataOwner;
 class DataContainer;
-class BaseData;
+class BaseParams;
 template<class T>
-class Data;
+class Params;
 
-class BaseInitData {
+class BaseInitParams {
 public:
     const std::string m_name;
     const std::string m_help;
     DataContainer * m_owner;
 
-    BaseInitData(const std::string & name, const std::string & help, DataContainer * o)
+    BaseInitParams(const std::string & name, const std::string & help, DataContainer * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}
@@ -24,23 +24,23 @@ public:
 
 
 template<class T>
-class InitDataValue : public BaseInitData {
+class InitParamsValue : public BaseInitParams {
 public:
     const T & m_value;
 
-    InitDataValue(const T & v, const std::string & name, const std::string & help, DataContainer * o)
-    : BaseInitData(name,help,o)
+    InitParamsValue(const T & v, const std::string & name, const std::string & help, DataContainer * o)
+    : BaseInitParams(name,help,o)
     , m_value(v)
     {}
 };
 
 template<class T>
-class InitData : public BaseInitData {
+class InitParams : public BaseInitParams {
 public:
     T m_value;
 
-    InitData(const std::string & name, const std::string & help, DataContainer * o)
-    : BaseInitData(name,help,o)
+    InitParams(const std::string & name, const std::string & help, DataContainer * o)
+    : BaseInitParams(name,help,o)
     {}
 };
 
@@ -50,34 +50,34 @@ public:
 class DataContainer {
     friend class BaseData;
 private:
-    std::vector<std::shared_ptr<BaseData>> m_setData;//must be declared first because it is used in the constructor of data
+    std::vector<std::shared_ptr<BaseParams>> m_setData;//must be declared first because it is used in the constructor of data
 
 public:
     virtual ~DataContainer() {}
 
     template<class T>
-    inline InitDataValue<T> initData(Data<T> * , const T & v, const char * name, const char * help) {
-        return InitDataValue<T>(v,name,help,this);
+    inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
+        return InitParamsValue<T>(v,name,help,this);
     }
 
     template<class T>
-    inline InitData<T> initData(Data<T> * , const char * name, const char * help) {
-        return InitData<T>(name,help,this);
+    inline InitParams<T> initParams(Params<T> * , const char * name, const char * help) {
+        return InitParams<T>(name,help,this);
     }
 
-    inline const std::vector<std::shared_ptr<BaseData> > & getData() const {
+    inline const std::vector<std::shared_ptr<BaseParams> > & getParams() const {
         return m_setData;
     }
 
-    inline void registerData(BaseData * p) {
+    inline void registerData(BaseParams * p) {
         for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
             if ((*it).get() == p) return;
         }
 
-        m_setData.push_back(std::shared_ptr<BaseData>(p,ReleaseDataDestroy));
+        m_setData.push_back(std::shared_ptr<BaseParams>(p,ReleaseDataDestroy));
     }
 
-    inline void unregisterData(BaseData * p) {
+    inline void unregisterData(BaseParams * p) {
         for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
             if ((*it).get() == p) {
                 m_setData.erase(it);
@@ -86,12 +86,12 @@ public:
         }
     }
 
-    std::weak_ptr<BaseData> getData(const std::string & name);
+    std::weak_ptr<BaseParams> getParams(const std::string & name);
 
     void setAttribute(const std::string & name, const std::string & value);
 
 private:
-    static void ReleaseDataDestroy(BaseData* ) {
+    static void ReleaseDataDestroy(BaseParams* ) {
         //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)
         //The destruction of the pointer is supposed to be handeled by the component who created it
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
@@ -102,12 +102,12 @@ private:
 
 };
 
-class BaseData : public virtual Base, public virtual InternalDataOwner {
+class BaseParams : public virtual Base, public virtual InternalDataOwner {
     friend class DataContainer;
 
 public:
-    typedef std::shared_ptr<BaseData> SPtr;
-    typedef std::weak_ptr<BaseData> WPtr;
+    typedef std::shared_ptr<BaseParams> SPtr;
+    typedef std::weak_ptr<BaseParams> WPtr;
 
     virtual const std::string & getName() const = 0;
 
@@ -127,9 +127,9 @@ public:
 
     virtual void endEdit() = 0;
 
-    virtual void copyVoidValueFromData(BaseData * data) = 0;
+    virtual void copyVoidValueFromData(BaseParams * data) = 0;
 
-    virtual void copyVoidValueToData(BaseData * data) const = 0;
+    virtual void copyVoidValueToData(BaseParams * data) const = 0;
 
     virtual void save(core::helper::TreeElement::SPtr component) const {
         if (getNbModification() == 0) return;

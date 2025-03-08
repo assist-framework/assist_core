@@ -33,7 +33,6 @@ class BaseDataContainer;
 class BaseDataListInput;
 class BaseConnectable;
 class BaseDataContainer;
-class BaseParameter;
 class LocalTask;
 class TaskEvent;
 class BaseSignalHandler;

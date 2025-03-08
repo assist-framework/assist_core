@@ -10,8 +10,7 @@ namespace assist::core {
 bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type) {
     core::BaseNode * node = NULL;
 
-    if (auto p = dynamic_cast<core::BaseParameter*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
-    else if (auto p = dynamic_cast<core::BaseDataNode*>(c)) node = p;
+    if (auto p = dynamic_cast<core::BaseDataNode*>(c)) node = p;
     else if (auto p = dynamic_cast<core::BaseDataLinkIn*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
     else if (auto p = dynamic_cast<core::BaseDataLinkOut*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());
     else if (auto p = dynamic_cast<core::BaseDataLinkInOut*>(c)) node = dynamic_cast<core::BaseNode *>(p->getOwner());

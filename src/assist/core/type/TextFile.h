@@ -12,7 +12,7 @@ namespace assist::core {
 class TextFile : public DataContainer {
 public:
 
-    Data<Filename> p_filename;
+    Params<Filename> p_filename;
 
     friend std::istream& operator >> ( std::istream& in, TextFile & d) {
         std::string filename;
@@ -29,7 +29,7 @@ public:
     }
 
     TextFile()
-    : p_filename(initData(&p_filename,"filename","file to load"))
+    : p_filename(initParams(&p_filename,"filename","file to load"))
     , m_modified(false)
     , m_loaded(false)
     {}

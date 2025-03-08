@@ -201,12 +201,12 @@ private:
 };
 
 template<class T>
-class Data : public BaseData {
+class Params : public BaseParams {
 public:
-    typedef std::shared_ptr<Data<T> > SPtr;
-    typedef std::weak_ptr<Data<T> > WPtr;
+    typedef std::shared_ptr<Params<T> > SPtr;
+    typedef std::weak_ptr<Params<T> > WPtr;
 
-    Data(const InitData<T> & init)
+    Params(const InitParams<T> & init)
     : m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
@@ -220,7 +220,7 @@ public:
         m_owner->registerData(this);
     }
 
-    Data(const InitDataValue<T> & init)
+    Params(const InitParamsValue<T> & init)
     : m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
@@ -235,7 +235,7 @@ public:
         m_owner->registerData(this);
     }
 
-    virtual ~Data() {
+    virtual ~Params() {
         if (m_owner)
             m_owner->unregisterData(this);
     }
@@ -266,7 +266,7 @@ public:
 
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
-    void copyVoidValueFromData(BaseData * l) override {
+    void copyVoidValueFromData(BaseParams * l) override {
         const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (src==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -277,7 +277,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseData * l) const override {
+    void copyVoidValueToData(BaseParams * l) const override {
         T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
         if (dst==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -328,6 +328,6 @@ private:
 namespace assist {
 
 template<class T>
-using Data=core::Data<T>;
+using Params=core::Params<T>;
 
 }

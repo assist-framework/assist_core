@@ -12,7 +12,7 @@ class BaseDataNode;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public virtual BaseData, public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
+class BaseDataContainer : public virtual BaseParams, public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
     friend class LocalTask;
 
 public:

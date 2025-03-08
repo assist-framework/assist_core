@@ -17,7 +17,7 @@ class BaseNode : public virtual InternalDataOwner, public BaseLinkContainer, pub
     friend class Context;
 
 protected:
-    std::vector<std::shared_ptr<BaseParameter> > m_params;
+    std::vector<std::shared_ptr<BaseParams> > m_params;
 
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
@@ -198,13 +198,13 @@ public:
     }
 
 
-    const std::vector<std::shared_ptr<BaseParameter>> & getParams() const { return m_params; }
+    const std::vector<std::shared_ptr<BaseParams>> & getParams() const { return m_params; }
 
-    virtual BaseParameter::WPtr getParam(const std::string & name) {
+    virtual BaseParams::WPtr getParam(const std::string & name) {
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
-        return BaseParameter::WPtr();
+        return BaseParams::WPtr();
     }
 
     virtual void setAttribute(const std::string & name, const std::string & value) {
@@ -218,13 +218,9 @@ public:
         }
     }
 
-    virtual void registerConnectable(BaseConnectable * l) override {
-        if (auto c = dynamic_cast<BaseParameter*>(l)) registerParameter(c);
-    }
+    virtual void registerConnectable(BaseConnectable * ) override {}
 
-    virtual void unregisterConnectable(BaseConnectable * l) override {
-        if (auto c = dynamic_cast<BaseParameter*>(l)) unregisterParameter(c);
-    }
+    virtual void unregisterConnectable(BaseConnectable * ) override {}
 
     void notify_connection(BaseConnectable * ,BaseConnectable * ) override {}
 
@@ -241,12 +237,6 @@ protected:
         }
         return typename std::weak_ptr<T>();
     }
-
-    void registerParameter(BaseParameter * l);
-
-    void unregisterParameter(BaseParameter * l);
-
-
 
 private:
     std::string m_className;

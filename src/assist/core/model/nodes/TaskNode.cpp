@@ -176,7 +176,7 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
 
     for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
         (*itd)->save(component);
-        (*itd)->save_connection(component);
+        // (*itd)->save_connection(component);
 //        component->setAttribute(d->getName(), d->getValueString());
     }
 
@@ -225,15 +225,12 @@ BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::
         if (auto l = getInOutputLink(name).lock()) return l.get();
         if (auto l = getInputSignal(name).lock()) return l.get();
         if (auto l = getDataListInput(name).lock()) return l.get();
-        if (auto l = getParam(name).lock()) return l.get();
     } else if (type == std::string("OUTPUT")) {
         if (auto l = getOutputLink(name).lock()) return l.get();
         if (auto l = getInOutputLink(name).lock()) return l.get();
         if (auto l = getOutputSignal(name).lock()) return l.get();
-        if (auto l = getParam(name).lock()) return l.get();
     }
 
-    if (auto l = getParam(name).lock()) return l.get();
     if (auto l = getInputLink(name).lock()) return l.get();
     if (auto l = getOutputLink(name).lock()) return l.get();
     if (auto l = getInOutputLink(name).lock()) return l.get();

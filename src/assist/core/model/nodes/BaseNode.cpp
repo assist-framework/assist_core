@@ -18,26 +18,4 @@ BaseNode::BaseNode()
 , m_id((size_t) this)
 {}
 
-void BaseNode::registerParameter(BaseParameter * l) {
-    for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-        if ((*it).get() == l) return;
-    }
-
-    if (l->getOwner()!=NULL)
-        l->getOwner()->unregisterConnectable(l);
-
-    m_params.push_back(l->createShared());
-    l->setOwner(this);
-}
-
-void BaseNode::unregisterParameter(BaseParameter * l) {
-    for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-        if ((*it).get() == l) {
-            m_params.erase(it);
-            return;
-        }
-    }
-
-}
-
 }

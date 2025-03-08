@@ -233,7 +233,7 @@ public:
 
     const std::string & getHelp() const override { return m_help; }
 
-    void copyVoidValueFromData(BaseData * data) override {
+    void copyVoidValueFromData(BaseParams * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
 
         if (src == NULL) {
@@ -245,7 +245,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseData * data) const override {
+    void copyVoidValueToData(BaseParams * data) const override {
         T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
 
         if (dst == NULL) {
@@ -347,8 +347,7 @@ public:
         endEdit();
     }
 
-    BaseConnectable * getConnectable(const std::string & name, const std::string & /*type*/) override {
-        if (auto l = getParam(name).lock()) return l.get();
+    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
         return this;
     }
 
