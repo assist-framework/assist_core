@@ -6,7 +6,7 @@ namespace assist::core {
 
 static std::set<InternalDataContainer*> s_registered_internal_data;
 
-std::weak_ptr<BaseParams> DataContainer::getParams(const std::string & name) {
+std::weak_ptr<BaseParams> DataContainer::getParam(const std::string & name) {
     for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }

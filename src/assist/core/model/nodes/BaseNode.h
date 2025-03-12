@@ -16,9 +16,6 @@ class BaseNode : public virtual InternalDataOwner, public BaseLinkContainer, pub
     friend class ObjectFactory;
     friend class Context;
 
-protected:
-    std::vector<std::shared_ptr<BaseParams> > m_params;
-
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
     typedef std::weak_ptr<BaseNode> WPtr;
@@ -195,27 +192,6 @@ public:
     template<class T>
     inline InitDataOut<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
         return InitDataOut<T>(name,help,this);
-    }
-
-
-    const std::vector<std::shared_ptr<BaseParams>> & getParams() const { return m_params; }
-
-    virtual BaseParams::WPtr getParam(const std::string & name) {
-        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return BaseParams::WPtr();
-    }
-
-    virtual void setAttribute(const std::string & name, const std::string & value) {
-        for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-            auto data = *it;
-
-            if (data->getName() == name) {
-                data->setValueString(value.c_str());
-                return;
-            }
-        }
     }
 
     virtual void registerConnectable(BaseConnectable * ) override {}

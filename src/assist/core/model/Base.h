@@ -50,6 +50,9 @@ public:
 
 class InternalDataOwner : public virtual Base {
 public:
+    typedef std::shared_ptr<InternalDataOwner> SPtr;
+    typedef std::weak_ptr<InternalDataOwner> WPtr;
+
 
     virtual InternalDataContainer & internalData() = 0;
 

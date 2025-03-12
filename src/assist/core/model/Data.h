@@ -86,7 +86,7 @@ public:
         }
     }
 
-    std::weak_ptr<BaseParams> getParams(const std::string & name);
+    std::weak_ptr<BaseParams> getParam(const std::string & name);
 
     void setAttribute(const std::string & name, const std::string & value);
 

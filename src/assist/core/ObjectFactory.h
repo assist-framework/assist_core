@@ -43,7 +43,7 @@ public:
 
     std::string getNamespace() override { return (*m_iterator)->_namespaceName; }
 
-    std::string getTemplate() override { return (*m_iterator)->_namespaceName; }
+    std::string getTemplate() override { return (*m_iterator)->_templateName; }
 
     core::ClassEntry::SPtr getCreator() override { return *m_iterator; }
 
