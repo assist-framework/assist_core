@@ -231,8 +231,8 @@ protected:
     InternalDataContainer m_internalData;
 
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & vec) const {
+        for (auto it=vec.cbegin();it!=vec.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
         return typename std::weak_ptr<T>();

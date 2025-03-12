@@ -25,7 +25,7 @@ public:
      * update of the frequency data. It acts as the input for the task node, activating
      * the `update_frequency` method when the signal is received.
      */
-    SignalIn<RTEvent> d_signal;
+    SignalIn<TaskEvent_Any> d_signal;
 
     /**
      * @brief A parameter that stores frequency data.
@@ -49,7 +49,9 @@ public:
 
         // Registers the task "update_frequency" to be called when a signal is received.
         installTask("update_frequency", std::bind(&FrequencySignal::update_frequency, this, std::placeholders::_1))
-            .addInputs(core::TaskInput_OnSignal::create({&d_signal}));
+        .addInputs(core::TaskInput_OnSignal::create({&d_signal}));
+
+        m_initialized = false;
     }
 
     /**
@@ -64,14 +66,24 @@ public:
      * @param ev The task event that triggers the update. It is expected to contain
      *           an `RTEvent` that provides the elapsed time since the last event.
      */
-    void update_frequency(core::TaskEvent* ev) {
-        // Begin editing the frequency data.
-        d_frequency.beginEdit().insert(ev->as<RTEvent>()->getEllapsed());
+    void update_frequency(core::TaskEvent* /*ev*/) {
+        auto now = std::chrono::high_resolution_clock::now();
 
-        // End editing the frequency data and commit the changes.
-        d_frequency.endEdit();
+        if (m_initialized) {
+            auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - m_time_point).count() / 1000.0;
+            // Begin editing the frequency data.
+            d_frequency.beginEdit().insert(diff);
+            // End editing the frequency data and commit the changes.
+            d_frequency.endEdit();
+        }
+
+        m_initialized = true;
+        m_time_point = now;
     }
 
+private:
+    std::chrono::high_resolution_clock::time_point m_time_point;
+    bool m_initialized;
 };
 
 }  // namespace assist::core
