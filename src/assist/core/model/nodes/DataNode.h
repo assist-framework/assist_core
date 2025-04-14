@@ -1,7 +1,6 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/nodes/BaseNode.h>

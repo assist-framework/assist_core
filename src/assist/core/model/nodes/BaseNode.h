@@ -3,7 +3,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
-#include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/DataLinks.h>
 

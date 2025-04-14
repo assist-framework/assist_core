@@ -2,7 +2,6 @@
 
 #include <assist/core/model/InternalData.h>
 #include <assist/core/type/FileName.h>
-#include <assist/core/model/links/Params.h>
 #include <string>
 #include <fstream>
 #include <streambuf>

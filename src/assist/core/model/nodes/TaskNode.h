@@ -14,7 +14,6 @@
 #include <memory>
 #include <unordered_set>
 
-#include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/Signals.h>

@@ -1,6 +1,5 @@
 #include <assist/core/model/InternalData.h>
 #include <assist/core/model/BaseData.h>
-#include <assist/core/model/links/Params.h>
 
 namespace assist::core {
 
