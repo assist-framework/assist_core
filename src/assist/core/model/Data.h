@@ -104,8 +104,16 @@ private:
 
 class BaseParams : public virtual Base, public virtual InternalDataOwner {
     friend class DataContainer;
-
 public:
+
+    BaseParams()
+    : m_flag(0) {}
+
+    typedef enum {
+        NO_SAVE = 1<<1,
+        SAVE_XML = 1<<2,
+    } FlagParams;
+
     typedef std::shared_ptr<BaseParams> SPtr;
     typedef std::weak_ptr<BaseParams> WPtr;
 
@@ -138,6 +146,16 @@ public:
 
         component->setAttribute(getName(), value);
     }
+
+
+    inline void addFlag(FlagParams f) { m_flag |= f; }
+
+    inline void delFlag(FlagParams f) { m_flag &= ~f; }
+
+    inline bool hasFlag(FlagParams f) const { return m_flag & f; }
+
+private:
+    int m_flag;
 
 };
 

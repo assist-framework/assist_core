@@ -144,6 +144,8 @@ public:
 
 };
 
+
+
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
 public:
@@ -151,13 +153,7 @@ public:
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
-    BaseConnectable()
-    : m_flag(0) {}
-
-    typedef enum {
-        NO_SAVE = 1<<1,
-        SAVE_XML = 1<<2,
-    } FlagConnectable;
+    BaseConnectable() {}
 
     virtual bool canAddInput(BaseConnectable * ) = 0;
 
@@ -185,17 +181,9 @@ public:
 
     virtual const std::string & getHelp() const = 0;
 
-    inline void addFlag(FlagConnectable f) { m_flag |= f; }
-
-    inline void delFlag(FlagConnectable f) { m_flag &= ~f; }
-
-    inline bool hasFlag(FlagConnectable f) const { return m_flag & f; }
-
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
 protected:
-    int m_flag;
-
     bool doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type);
 
 };

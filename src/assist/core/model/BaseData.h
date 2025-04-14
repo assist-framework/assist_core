@@ -8,14 +8,12 @@ namespace assist::core {
 class BaseNode;
 class BaseDataNode;
 
-
-
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataContainer : public virtual BaseParams, public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
     friend class LocalTask;
-
 public:
+
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
@@ -89,6 +87,7 @@ public:
 
 protected:
     bool m_valid;
+
 };
 
 class DataEvent_Validity {
