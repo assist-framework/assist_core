@@ -27,7 +27,7 @@ bool BaseConnectable::doSaveConnection(core::helper::TreeElement::SPtr connectio
         return false;
     }
 
-    connection->setAttribute(prefix + "_id", node->getId());
+//    connection->setAttribute(prefix + "_id", node->getId());
     connection->setAttribute(prefix + "_pin", c->getName());
     connection->setAttribute(prefix + "_type", type);
 

@@ -101,16 +101,19 @@ public:
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
-    Params<std::string> d_name;
+//    Params<std::string> d_name;
     Params<bool> d_printLog;
 
     BaseNode();
 
     virtual ~BaseNode() {}
 
-    virtual void setName(const std::string & name) { d_name.setValue(name); }
+    inline void setName(const std::string & name);
 
-    virtual const std::string & getName() const { return d_name.getValue(); }
+    inline const std::string & getName() const {
+        if (m_name.empty()) return m_factory_name;
+        return m_name;
+    }
 
     inline std::string getClassName() const { return m_className; }
 
@@ -123,8 +126,6 @@ public:
     virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
-
-    size_t getId() const { return m_id; }
 
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
 
@@ -217,8 +218,8 @@ private:
     std::string m_className;
     std::string m_templateName;
     std::string m_namespaceName;
-    size_t m_id;
-
+    std::string m_name;
+    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {
@@ -234,7 +235,7 @@ public:
 
     const std::string & getName() const override { return BaseNode::getName(); }
 
-    void setName(const std::string & name) override { BaseNode::setName(name); }
+//    void setName(const std::string & name) override { BaseNode::setName(name); }
 
 };
 

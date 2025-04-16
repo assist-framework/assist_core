@@ -167,8 +167,6 @@ public:
         if (! getNamespaceName().empty())
             component->setAttribute("namespace", getNamespaceName().c_str());
 
-        component->setAttribute("id",getId());
-
         for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
             (*itd)->save(component);
 //            auto d = (*itd);

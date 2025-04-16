@@ -5,7 +5,7 @@
 
 namespace assist::core {
 
-static unsigned s_nb_created_nodes = 0;
+
 
 template<class T>
 class GenericFactory : public ObjectFactory {
@@ -42,13 +42,18 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
 }
 
+
+static std::map<std::string, unsigned> s_factory_names;
+
 BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj) {
     if (obj != NULL) {
         obj->m_className = core::helper::NameDecoder::decodeClassName(obj->getTypeInfo());
         obj->m_templateName = core::helper::NameDecoder::decodeTemplateName(obj->getTypeInfo());
         obj->m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(obj->getTypeInfo());
-        obj->setName(obj->m_className + std::to_string(s_nb_created_nodes));
-        s_nb_created_nodes++;
+
+        unsigned id = s_factory_names[obj->m_className]++;
+        obj->m_factory_name=obj->m_className + std::to_string(id);
+        obj->m_name=obj->m_factory_name;
     }
 
     return obj;

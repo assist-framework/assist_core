@@ -69,8 +69,6 @@ class BaseLinkContainer : public virtual NamedObject {
 
 public:
 
-    virtual size_t getId() const = 0;
-
     virtual void registerConnectable(BaseConnectable* l) = 0;
 
     virtual void unregisterConnectable(BaseConnectable * l) = 0;

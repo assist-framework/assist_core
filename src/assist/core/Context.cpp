@@ -85,7 +85,7 @@ bool Context::doLoadXML(const std::string & filename) {
     createNodesFromXML(rootElement);
 
     //Last pass to initialize the datas
-    initializeDataFromXML(rootElement);
+//    initializeDataFromXML(rootElement);
 
     initContext(this);
 
@@ -126,8 +126,6 @@ void Context::load_data(helper::TreeElement::SPtr e) {
         return ;
     }
 
-    if (e->Attribute("id")) e->getAttribute("id",dataNode->m_id);
-
     addNode(dataNode);
     dataNode->load_object(e);
 }
@@ -145,8 +143,6 @@ void Context::load_task(helper::TreeElement::SPtr e) {
         std::cerr << "Error cannot create Task with type " << arg.className << std::endl;
         return;
     }
-
-    if (e->Attribute("id")) e->getAttribute("id",obj->m_id);
 
     addNode(obj);
     obj->load_object(e);
@@ -343,10 +339,10 @@ private:
     , m_loaded(false)
     {}
 
-    size_t m_src_id;
+    std::string m_src_id;
     std::string m_src_pin;
     std::string m_src_type;
-    size_t m_dst_id;
+    std::string m_dst_id;
     std::string m_dst_pin;
     std::string m_dst_type;
     bool m_loaded;
@@ -367,36 +363,36 @@ void Context::createNodesFromXML(helper::TreeElement::SPtr rootElement)
     ConnectionLoading::load_connections(connections);
 }
 
-void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement) {
-    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
-        helper::TreeElement::SPtr e = *it;
+//void Context::initializeDataFromXML(helper::TreeElement::SPtr rootElement) {
+//    for (auto it=rootElement->childs().cbegin();it!=rootElement->childs().cend();it++) {
+//        helper::TreeElement::SPtr e = *it;
 
-        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
-        if (std::string(e->Value()) == std::string("ContextNode"))
-        {
-            initializeDataFromXML(e); //Keep the root context to make global research
-        }
-        if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
-        {
-            BaseDataNode::SPtr dataNode = NULL;/*ctx->getGlobalTask(id);*/
-            if (e->Attribute("id"))
-            {
-                size_t id;
-                std::stringstream ss(e->Attribute("id"));
-                ss >> id;
-                dataNode = getData(id).lock();
-            }
-            else
-            {
-                dataNode = getData(std::string(e->Attribute("name"))).lock();
-            }
-            if (dataNode == NULL) continue;
+//        if (std::string(e->Value()) == std::string("RequiredPlugin")) continue;
+//        if (std::string(e->Value()) == std::string("ContextNode"))
+//        {
+//            initializeDataFromXML(e); //Keep the root context to make global research
+//        }
+//        if (std::string(e->Value()) == std::string("DataNode")) //If it is a DataNode
+//        {
+//            BaseDataNode::SPtr dataNode = NULL;/*ctx->getGlobalTask(id);*/
+////            if (e->Attribute("id"))
+////            {
+////                size_t id;
+////                std::stringstream ss(e->Attribute("id"));
+////                ss >> id;
+////                dataNode = getData(id).lock();
+////            }
+////            else
+////            {
+//                dataNode = getData(std::string(e->Attribute("name"))).lock();
+//            }
+//            if (dataNode == NULL) continue;
 
-            if(/*!(dataNode->hasWriter()) && e->Attribute("value") &&*/ e->Attribute("value"))
-                dataNode->setValueString(e->Attribute("value"));
-        }
-    }
-}
+//            if(/*!(dataNode->hasWriter()) && e->Attribute("value") &&*/ e->Attribute("value"))
+//                dataNode->setValueString(e->Attribute("value"));
+//        }
+//    }
+//}
 
 bool Context::doSaveXML(const std::string & filename) {
 

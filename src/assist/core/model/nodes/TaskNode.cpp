@@ -172,8 +172,6 @@ void TaskNode::save_object(core::helper::TreeElement::SPtr node) {
         component->setAttribute("namespace", getNamespaceName());
     }
 
-    component->setAttribute("id",getId());
-
     for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
         (*itd)->save(component);
         // (*itd)->save_connection(component);

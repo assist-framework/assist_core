@@ -41,11 +41,9 @@ public:
 
     virtual ~TaskNode() {}
 
-    void setName(const std::string & name) { BaseNode::setName(name); }
+//    void setName(const std::string & name) { BaseNode::setName(name); }
 
     const std::string & getName() const { return BaseNode::getName();}
-
-    size_t getId() const override { return BaseNode::getId();}
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
