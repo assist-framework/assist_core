@@ -64,6 +64,87 @@ public:
 
 };
 
+class ConnectableIterator {
+public:
+    typedef std::shared_ptr<ConnectableIterator> SPtr;
+
+    class BaseConectableContainer {
+    public:
+        typedef std::shared_ptr<BaseConectableContainer> SPtr;
+
+        virtual BaseConnectable * get(unsigned i) = 0;
+
+        virtual unsigned size() = 0;
+    };
+
+    template<class T>
+    class ConectableContainer : public BaseConectableContainer {
+    public:
+
+        ConectableContainer(std::vector<std::shared_ptr<T> > & vec)
+        : m_data(vec) {}
+
+        BaseConnectable * get(unsigned i) override { return m_data[i].get(); }
+
+        unsigned size() override { return m_data.size(); }
+
+    private:
+        std::vector<std::shared_ptr<T> > & m_data;
+    };
+
+    ConnectableIterator(std::vector<BaseConectableContainer::SPtr> c)
+    : m_containers(c) {
+        //Point to the first container not empty
+        m_container_id=0;
+        while(m_container_id<m_containers.size()) {
+            if (m_containers[m_container_id]->size())
+                break;
+            m_container_id++;
+        }
+        m_current_id_vec = 0;
+    }
+
+    template<class T>
+    static BaseConectableContainer::SPtr create_container(std::vector<std::shared_ptr<T> > & vec) {
+        return BaseConectableContainer::SPtr(new ConectableContainer<T>(vec));
+    }
+
+    BaseConnectable * get() {
+        return m_containers[m_container_id]->get(m_current_id_vec);
+    }
+
+    bool end() {
+        if (m_container_id>=m_containers.size()) return true;
+        if (m_container_id<m_containers.size()-1) return false;
+        const auto& current_container = m_containers[m_container_id];
+        return m_current_id_vec >= current_container->size();
+    }
+
+    void next() {
+        if (m_container_id>=m_containers.size()) return;
+
+        m_current_id_vec++;
+
+        const auto& current_container = m_containers[m_container_id];
+        if (m_current_id_vec >= current_container->size()) {
+            m_container_id++;
+            while(m_container_id<m_containers.size()) {
+                if (m_containers[m_container_id]->size())
+                    break;
+                m_container_id++;
+            }
+            m_current_id_vec=0;
+        }
+    }
+
+    const std::vector<BaseConectableContainer::SPtr> & getContainers() { return m_containers; }
+
+private:
+    std::vector<BaseConectableContainer::SPtr> m_containers;
+    unsigned m_container_id;
+    unsigned m_current_id_vec;
+};
+
 class BaseLinkContainer : public virtual NamedObject {
     friend class BaseDataContainer;
 
@@ -77,6 +158,7 @@ public:
 
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
+    virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
 };
 
 class InitSignalIn {

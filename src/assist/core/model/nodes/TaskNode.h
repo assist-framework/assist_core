@@ -120,6 +120,15 @@ public:
         else if (auto c = dynamic_cast<BaseDataListInput*>(l)) unregisterListInput(c);
     }
 
+    ConnectableIterator::SPtr getConnectableIterator() override {
+        return ConnectableIterator::SPtr(new ConnectableIterator({ConnectableIterator::create_container(m_data_out),
+                                                                  ConnectableIterator::create_container(m_links_input),
+                                                                  ConnectableIterator::create_container(m_links_output),
+                                                                  ConnectableIterator::create_container(m_links_inoutput),
+                                                                  ConnectableIterator::create_container(m_links_listinput),
+                                                                  ConnectableIterator::create_container(m_links_signal_in)}));
+    }
+
 protected:
     void registerDataOut(BaseDataOut * l);
 

@@ -355,6 +355,11 @@ public:
 
     void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
 
+
+    ConnectableIterator::SPtr getConnectableIterator() override {
+        return ConnectableIterator::SPtr(new ConnectableIterator({}));
+    }
+
 private:
     BaseDataContainer* m_link;
     int m_cast_offset;
