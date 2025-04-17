@@ -156,7 +156,6 @@ void TaskNode::load_object(core::helper::TreeElement::SPtr node) {
     for (auto it=node->attributes().cbegin();it!=node->attributes().cend();it++) {
         if (it->first == "classname") continue;
         else if (it->first == "template") continue;
-        else if (it->first == "id") continue;
         else setAttribute(it->first,it->second);
     }
 }

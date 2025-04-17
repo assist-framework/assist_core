@@ -11,7 +11,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public BaseLinkContainer, public DataContainer {
+class BaseNode : public virtual InternalDataOwner, public DataContainer {
     friend class ObjectFactory;
     friend class Context;
 
@@ -101,7 +101,7 @@ public:
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
-//    Params<std::string> d_name;
+    Params<std::string> d_name;
     Params<bool> d_printLog;
 
     BaseNode();
@@ -114,6 +114,8 @@ public:
         if (m_name.empty()) return m_factory_name;
         return m_name;
     }
+
+    virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
 
     inline std::string getClassName() const { return m_className; }
 
@@ -142,65 +144,6 @@ public:
     const InternalDataContainer & internalData() const { return m_internalData; }
 
     const std::stringstream& getInternalStream() const { return stream; }
-
-
-    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-        return InitSignalIn(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline TInitLinkVal<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
-        return TInitLinkVal<T>(name,v,help,this);
-    }
-
-    template<class T>
-    inline TInitLinkRef<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
-        return TInitLinkRef<T>(name,help,this);
-    }
-
-
-    template<class T>
-    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
-        return InitParamsValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitParams<T> initParams(Params<T> * , const char * name, const char * help) {
-        return InitParams<T>(name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
-        return InitDataOutValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOut<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
-        return InitDataOut<T>(name,help,this);
-    }
-
-    virtual void registerConnectable(BaseConnectable * ) override {}
-
-    virtual void unregisterConnectable(BaseConnectable * ) override {}
-
-    void notify_connection(BaseConnectable * ,BaseConnectable * ) override {}
-
-    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) override {}
 
 protected:
     std::stringstream stream;

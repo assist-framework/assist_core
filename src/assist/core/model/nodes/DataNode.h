@@ -149,7 +149,6 @@ public:
         for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
             if (it->first == "classname") continue;
             else if (it->first == "template") continue;
-            else if (it->first == "id") continue;
             else setAttribute(it->first,it->second);
         }
 
@@ -350,11 +349,9 @@ public:
 
     std::string getDefaultValueString() const override { return ""; }
 
+    virtual void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
 
-    void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
-
-    void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
-
+    virtual void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
 
     ConnectableIterator::SPtr getConnectableIterator() override {
         return ConnectableIterator::SPtr(new ConnectableIterator({}));

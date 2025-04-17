@@ -145,21 +145,29 @@ private:
     unsigned m_current_id_vec;
 };
 
-class BaseLinkContainer : public virtual NamedObject {
-    friend class BaseDataContainer;
+class BaseLinkContainer;
+class DataContainer;
 
-public:
+template<class T>
+class DataLinkIn;
 
-    virtual void registerConnectable(BaseConnectable* l) = 0;
+template<class T>
+class DataLinkOut;
 
-    virtual void unregisterConnectable(BaseConnectable * l) = 0;
+template<class T>
+class DataLinkInOut;
 
-    virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
+template<class T>
+class DataListInput;
 
-    virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
+template<class T>
+class Params;
 
-    virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
-};
+template<class T>
+class DataOut;
+
+
+
 
 class InitSignalIn {
 public:
@@ -183,7 +191,159 @@ public:
     , m_owner(o) {}
 };
 
+class BaseInitLink {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseLinkContainer * m_owner;
 
+    BaseInitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : m_name(name),  m_help(help), m_owner(o) {}
+};
+
+template<class T>
+class TInitLinkRef : public BaseInitLink {
+public:
+    T m_value;
+
+    TInitLinkRef(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : BaseInitLink(name,help,o)
+    {}
+};
+
+template<class T>
+class TInitLinkVal : public BaseInitLink {
+public:
+    const T & m_value;
+
+    TInitLinkVal(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+        : BaseInitLink(name,help,o)
+        , m_value(v)
+    {}
+};
+
+class BaseInitParams {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    DataContainer * m_owner;
+
+    BaseInitParams(const std::string & name, const std::string & help, DataContainer * o)
+    : m_name(name)
+    , m_help(help)
+    , m_owner(o) {}
+};
+
+
+template<class T>
+class InitParamsValue : public BaseInitParams {
+public:
+    const T & m_value;
+
+    InitParamsValue(const T & v, const std::string & name, const std::string & help, DataContainer * o)
+    : BaseInitParams(name,help,o)
+    , m_value(v)
+    {}
+};
+
+template<class T>
+class InitParams : public BaseInitParams {
+public:
+    T m_value;
+
+    InitParams(const std::string & name, const std::string & help, DataContainer * o)
+    : BaseInitParams(name,help,o)
+    {}
+};
+
+class BaseInitDataOut {
+public:
+    const std::string m_name;
+    const std::string m_help;
+    BaseLinkContainer * m_owner;
+
+    BaseInitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : m_name(name)
+    , m_help(help)
+    , m_owner(o) {}
+};
+
+template<class T>
+class InitDataOutValue : public BaseInitDataOut {
+public:
+    const T & m_value;
+
+    InitDataOutValue(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : BaseInitDataOut(name,help,o)
+    , m_value(v)
+    {}
+};
+
+template<class T>
+class InitDataOut : public BaseInitDataOut {
+public:
+    T m_value;
+
+    InitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    : BaseInitDataOut(name,help,o)
+    {}
+};
+
+class BaseLinkContainer : public virtual NamedObject {
+    friend class BaseDataContainer;
+
+public:
+
+    virtual void registerConnectable(BaseConnectable* l) = 0;
+
+    virtual void unregisterConnectable(BaseConnectable * l) = 0;
+
+    virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
+
+    virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
+
+
+    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+        return InitSignalIn(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline TInitLinkVal<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
+        return TInitLinkVal<T>(name,v,help,this);
+    }
+
+    template<class T>
+    inline TInitLinkRef<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
+        return TInitLinkRef<T>(name,help,this);
+    }
+
+
+    template<class T>
+    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
+        return InitDataOutValue<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline InitDataOut<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
+        return InitDataOut<T>(name,help,this);
+    }
+
+};
 
 ///This class is a common class between BaseDataLink and TParams
 ///It is mainly used to install tasks on connected data

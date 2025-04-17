@@ -17,39 +17,6 @@
 
 namespace assist::core {
 
-class BaseInitDataOut {
-public:
-    const std::string m_name;
-    const std::string m_help;
-    BaseLinkContainer * m_owner;
-
-    BaseInitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-template<class T>
-class InitDataOutValue : public BaseInitDataOut {
-public:
-    const T & m_value;
-
-    InitDataOutValue(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitDataOut : public BaseInitDataOut {
-public:
-    T m_value;
-
-    InitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    {}
-};
-
 class BaseDataOut : public BaseDataContainer {
     friend class BaseLinkContainer;
 public:

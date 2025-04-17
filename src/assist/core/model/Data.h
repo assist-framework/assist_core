@@ -10,40 +10,6 @@ class BaseParams;
 template<class T>
 class Params;
 
-class BaseInitParams {
-public:
-    const std::string m_name;
-    const std::string m_help;
-    DataContainer * m_owner;
-
-    BaseInitParams(const std::string & name, const std::string & help, DataContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-
-template<class T>
-class InitParamsValue : public BaseInitParams {
-public:
-    const T & m_value;
-
-    InitParamsValue(const T & v, const std::string & name, const std::string & help, DataContainer * o)
-    : BaseInitParams(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitParams : public BaseInitParams {
-public:
-    T m_value;
-
-    InitParams(const std::string & name, const std::string & help, DataContainer * o)
-    : BaseInitParams(name,help,o)
-    {}
-};
-
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///

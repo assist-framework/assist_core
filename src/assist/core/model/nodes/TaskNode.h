@@ -25,7 +25,7 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public virtual LocalTask::TaskContainer {
+class TaskNode : public BaseNode, public BaseLinkContainer, public virtual LocalTask::TaskContainer {
 
 protected:
     std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
