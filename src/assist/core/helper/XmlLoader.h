@@ -12,8 +12,6 @@
 namespace assist::core::helper {
 
 class TreeElement {
-    friend class CommentTreeElement;
-    friend class NewLineTreeElement;
 public:
     typedef std::shared_ptr<TreeElement> SPtr;
     typedef std::vector<SPtr> ChildElements;
@@ -92,8 +90,9 @@ public:
         m_value = v;
     }
 
+    void setThis(std::weak_ptr<TreeElement> t) { m_this = t; }
 
-private:
+protected:
     std::string m_value;
     std::map<std::string,std::string> m_attributes;
     ChildElements m_childs;
@@ -120,35 +119,5 @@ inline void TreeElement::setAttribute<std::string>(const std::string & key,const
     m_attributes[key] = v;
 }
 
-class CommentTreeElement : public TreeElement {
-public:
-    static inline TreeElement::SPtr create(const std::string & name) {
-        TreeElement::SPtr res(new CommentTreeElement(name));
-        res->m_this = res;
-        return res;
-    }
-private:
-    CommentTreeElement(const std::string & s) : TreeElement(s) {}
-};
-
-class NewLineTreeElement : public TreeElement {
-public:
-    static inline TreeElement::SPtr create() {
-        TreeElement::SPtr res(new NewLineTreeElement());
-        res->m_this = res;
-        return res;
-    }
-private:
-    NewLineTreeElement() : TreeElement("") {}
-};
-
-class XmlLoader {
-public:
-
-    static bool load_document(TreeElement::SPtr & root, const std::string filename);
-
-    static bool save_document(TreeElement::SPtr root, const std::string filename);
-
-};
 
 }

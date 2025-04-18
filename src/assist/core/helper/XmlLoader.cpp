@@ -9,86 +9,9 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/type/vector.h>
-#include <tinyxml.h>
+
 
 namespace assist::core::helper {
-
-static void recursive_load_from_xml(TreeElement::SPtr & root, TiXmlElement * rootElement) {
-    for (const TiXmlAttribute *attr = rootElement->FirstAttribute(); attr != 0; attr = attr->Next()) {
-        root->addAttribute(attr->Name(),attr->ValueStr());
-    }
-
-    for (TiXmlElement * e = rootElement->FirstChildElement(); e != NULL; e = e->NextSiblingElement()) {
-        TreeElement::SPtr child = TreeElement::create(e->Value());
-        recursive_load_from_xml(child,e);
-        root->insertEndChild(child);
-    }
-}
-
-bool XmlLoader::load_document(TreeElement::SPtr & root, const std::string filename) {
-    TiXmlDocument doc;
-    if (!doc.LoadFile(filename)) {
-        return false;
-    }
-
-    TiXmlElement * rootElement = doc.RootElement();
-    root = TreeElement::create(rootElement->Value());
-    recursive_load_from_xml(root,rootElement);
-    return true;
-}
-
-static void recursive_save_to_xml(TreeElement::SPtr & root, TiXmlElement * rootXml) {
-    for (auto it=root->attributes().cbegin();it!=root->attributes().cend();it++) {
-        rootXml->SetAttribute(it->first.c_str(),it->second.c_str());
-    }
-
-    for (auto it=root->childs().cbegin();it!=root->childs().cend();it++) {
-        TreeElement::SPtr e = *it;
-
-        if (std::dynamic_pointer_cast<CommentTreeElement>(e)) {
-            TiXmlComment t(e->Value().c_str());
-            rootXml->InsertEndChild(t);
-        } else if (std::dynamic_pointer_cast<NewLineTreeElement>(e)) {
-
-            class TiXmlNewLine : public TiXmlText {
-            public:
-                TiXmlNewLine() : TiXmlText("") {}
-
-                void Print( FILE* cfile, int ) const override {
-                    fprintf( cfile, "\n" );
-                }
-
-                TiXmlNode* Clone() const {
-                    TiXmlNewLine* clone = new TiXmlNewLine();
-                    return clone;
-                }
-
-            };
-
-
-            TiXmlNewLine t;
-            rootXml->InsertEndChild(t);
-        } else {
-            TiXmlElement child(e->Value());
-            recursive_save_to_xml(e,&child);
-            rootXml->InsertEndChild(child);
-        }
-    }
-}
-
-bool XmlLoader::save_document(TreeElement::SPtr root, const std::string filename) {
-    TiXmlDocument xmlDoc;
-
-    TiXmlDeclaration decl( "1.0", "", "" );
-    xmlDoc.InsertEndChild(decl);
-
-    TiXmlElement node(root->Value());
-    recursive_save_to_xml(root,&node);
-
-    xmlDoc.InsertEndChild(node);
-    return xmlDoc.SaveFile(filename);
-    return false;
-}
 
 
 

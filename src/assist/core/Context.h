@@ -79,35 +79,6 @@ public:
         return typeid(Context);
     }
 
-
-    /**
-     * @brief Loads an XML file from the specified file path.
-     *
-     * This function attempts to load an XML file located at the given
-     * file path. It returns a boolean indicating whether the file was
-     * successfully loaded.
-     *
-     * @param fn The file path to the XML file to be loaded.
-     * @return `true` if the XML file was successfully loaded; `false` otherwise.
-    */
-    inline bool loadXML(const std::string & fn) {
-        return doLoadXML(fn);
-    }
-    
-    /**
-     * @brief Saves data to an XML file at the specified file path.
-     *
-     * This function attempts to save data to an XML file at the given
-     * file path. It returns a boolean indicating whether the file was
-     * successfully saved.
-     *
-     * @param fn The file path where the XML file will be saved.
-     * @return `true` if the data was successfully saved to the XML file; `false` otherwise.
-    */
-    inline bool saveXML(const std::string & fn) {
-        return doSaveXML(fn);
-    }
-
     class FastAccessor {
     public:
         typedef std::shared_ptr<FastAccessor> SPtr;
@@ -198,46 +169,6 @@ public:
             (*it)->node_created(n);
     }
 
-
-//    void setId(BaseNode::SPtr tn, const std::string & id) {
-//        if (tn == NULL) {
-//            std::cerr << "Cannot set id of a NULL node" << std::endl;
-////            assist::core::helper::BackTrace::dump();
-//            return;
-//        }
-//        if (id.empty()) {
-//            std::cerr << "Cannot set id to 0 " << std::endl;
-////            assist::core::helper::BackTrace::dump();
-//            return;
-//        }
-//        if (id.find(".") != std::string::npos) {
-//            std::cerr << "Name (id) cannot contain '.' character" << std::endl;
-////            assist::core::helper::BackTrace::dump();
-//            return;
-//        }
-//        if (! isFreeId(id)) {
-//            std::cerr << "Error cannot move id of " << tn->getName() << " to id " << id << " since another component has already this id" << std::endl;
-////            assist::core::helper::BackTrace::dump();
-//            return;
-//        }
-
-////        size_t prev_id = tn->getId();
-
-//        m_nodes.insert(tn);
-//        tn->m_name = id;
-////        m_nodes_ids[id] = tn;
-////        tn->m_id = id;
-
-////        if (prev_id != 0) m_nodes_ids.erase(prev_id);
-
-////        for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
-////            (*it)->node_id_changed(tn,id,prev_id);
-//    }
-
-//    void setId(BaseNode * tn, const std::string & id) {
-//        setId(findNode(tn),id);
-//    }
-
     bool isFreeId(const std::string & id) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == id) return false;
@@ -245,7 +176,6 @@ public:
 
         return true;
     }
-
 
     void delNode(BaseNode::SPtr tn) {
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
@@ -266,14 +196,18 @@ public:
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
-    void load_treeElement(helper::TreeElement::SPtr e);
-
-   BaseNode::SPtr findNode(BaseNode * n) {
+    BaseNode::SPtr findNode(BaseNode * n) {
        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
            if ((*it).get()==n) return *it;
        }
        return NULL;
-   }
+    }
+
+    void initContext() {
+        for (auto it = getNodes().begin(); it != getNodes().end(); ++it) {
+            (*it)->init();
+        }
+    }
 
 private:
     Context()
@@ -294,6 +228,8 @@ private:
 
     std::set<ContextModificationCallback*> m_modification_call_back;
 
+    InternalDataContainer m_internalData;
+
     void addContextModificationCallback(ContextModificationCallback * l) {
         m_modification_call_back.insert(l);
     }
@@ -303,21 +239,6 @@ private:
     }
 
 
-
-private:
-    InternalDataContainer m_internalData;
-
-    bool doLoadXML(const std::string & fn);
-
-    bool doSaveXML(const std::string & fn);
-
-    void load_data(helper::TreeElement::SPtr e);
-
-    void load_task(helper::TreeElement::SPtr e);
-
-    void createNodesFromXML(helper::TreeElement::SPtr rootElement);
-
-//    void initializeDataFromXML(helper::TreeElement::SPtr rootElement);
 
 };
 
