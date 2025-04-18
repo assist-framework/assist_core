@@ -38,17 +38,6 @@ public:
 
     const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
-    BaseNode::SPtr createNode(BaseObjectDescription* arg) {
-        for(auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
-            core::ObjectFactory * factory = it->second;
-
-            BaseNode::SPtr obj = factory->create(arg);
-            if (obj != NULL) return obj;
-        }
-
-        return NULL;
-    }
-
     BaseNode::WPtr getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == name) {

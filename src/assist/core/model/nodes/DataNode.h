@@ -136,6 +136,8 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
+    const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
+
     bool saveValue() override {
         return ! hasFlag(core::BaseDataContainer::NO_SAVE);
     }

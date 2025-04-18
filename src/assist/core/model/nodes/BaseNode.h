@@ -117,6 +117,16 @@ public:
 
     virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
 
+    inline core::BaseConnectable * getConnectable(const std::string & name) {
+        auto it = getConnectableIterator();
+        while (!it->end()) {
+            core::BaseConnectable * pin = it->get();
+            if (pin->getName() == name) return pin;
+            it->next();
+        }
+        return NULL;
+    }
+
     inline std::string getClassName() const { return m_className; }
 
     inline std::string getTemplateName() const { return m_templateName; }
@@ -175,6 +185,8 @@ public:
     virtual bool saveValue() = 0;
 
     virtual void setSaveValue(bool) = 0;
+
+    virtual const std::type_info& getDataTypeInfo() const = 0;
 
     const std::string & getName() const override { return BaseNode::getName(); }
 
