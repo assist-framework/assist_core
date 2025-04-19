@@ -67,10 +67,6 @@ public:
 
     BaseConnectable * getConnectable(const std::string & name, const std::string & type) override;
 
-    void load_object(core::helper::TreeElement::SPtr node) override;
-
-    void save_object(core::helper::TreeElement::SPtr node) override;
-
     inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
         return InitSignalIn(name,help,this);
     }

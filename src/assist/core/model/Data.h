@@ -105,15 +105,6 @@ public:
 
     virtual void copyVoidValueToData(BaseParams * data) const = 0;
 
-    virtual void save(core::helper::TreeElement::SPtr component) const {
-        if (getNbModification() == 0) return;
-        std::string value = getValueString();
-        if (value == getDefaultValueString()) return;
-
-        component->setAttribute(getName(), value);
-    }
-
-
     inline void addFlag(FlagParams f) { m_flag |= f; }
 
     inline void delFlag(FlagParams f) { m_flag &= ~f; }

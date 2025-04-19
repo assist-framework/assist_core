@@ -133,10 +133,6 @@ public:
 
     inline std::string getNamespaceName() const { return m_namespaceName; }
 
-    virtual void load_object(core::helper::TreeElement::SPtr node) = 0;
-
-    virtual void save_object(core::helper::TreeElement::SPtr node) = 0;
-
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
     virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
@@ -189,6 +185,10 @@ public:
     virtual const std::type_info& getDataTypeInfo() const = 0;
 
     const std::string & getName() const override { return BaseNode::getName(); }
+
+    virtual const std::string & getLoadedStringValue() const = 0;
+
+    virtual void initValueString(const char * v) = 0;
 
 //    void setName(const std::string & name) override { BaseNode::setName(name); }
 

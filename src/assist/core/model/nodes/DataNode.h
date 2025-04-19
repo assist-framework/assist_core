@@ -21,7 +21,6 @@ public:
     : m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
-    , m_loaded(NULL)
     , m_value(T())
     , m_modifications(0) {}
 
@@ -145,84 +144,6 @@ public:
     void setSaveValue(bool b) override {
         if (b) delFlag(core::BaseDataContainer::NO_SAVE);
         else addFlag(core::BaseDataContainer::NO_SAVE);
-    }
-
-    void load_object(core::helper::TreeElement::SPtr e) override {
-        for (auto it=e->attributes().cbegin();it!=e->attributes().cend();it++) {
-            if (it->first == "classname") continue;
-            else if (it->first == "template") continue;
-            else setAttribute(it->first,it->second);
-        }
-
-        load_value(e);
-    }
-
-
-    void save_object(core::helper::TreeElement::SPtr node) override {
-        helper::TreeElement::SPtr component = helper::TreeElement::create("DataNode");
-        component->setAttribute("classname", getClassName().c_str());
-
-        if (! getTemplateName().empty())
-            component->setAttribute("template", getTemplateName().c_str());
-
-        if (! getNamespaceName().empty())
-            component->setAttribute("namespace", getNamespaceName().c_str());
-
-        for (auto itd=getParams().cbegin();itd!=getParams().cend();itd++) {
-            (*itd)->save(component);
-//            auto d = (*itd);
-
-//            component->setAttribute(d->getName(), d->getValueString());
-        }
-
-        save_value(component);
-
-        node->insertEndChild(component);
-    }
-
-    void load_value(helper::TreeElement::SPtr e) {
-        m_loaded = e;
-
-        if (e->Attribute("value")) {
-            std::stringstream ss(e->Attribute("value"));
-            ss >> this->beginEdit();
-            endEdit();
-        } if (e->childs().size() == 1) {
-            if (e->childs()[0]->Value() != "Value") {
-                std::cerr << "Error loading of DataNode can only have one child named Value " << std::endl;
-                return;
-            }
-            if (e->childs()[0]->Attribute("value") == NULL) {
-                std::cerr << "Error loading of Value of DataNode needs one attribute named value " << std::endl;
-                return;
-            }
-
-            std::stringstream ss(e->childs()[0]->Attribute("value"));
-            ss >> this->beginEdit();
-            endEdit();
-        }
-    }
-
-    void save_value(helper::TreeElement::SPtr node) {
-        if (saveValue()) {
-            std::ostringstream ss;
-            ss << this->m_value;
-            node->setAttribute("value",ss.str());
-        } else {
-            if (m_loaded==NULL) return;
-
-            if (hasFlag(SAVE_XML)) {
-                if (m_loaded->Attribute("value")) {
-                    node->setAttribute("value",m_loaded->Attribute("value"));
-                } else {
-                    if (m_loaded->childs().size() == 1 &&
-                        m_loaded->childs()[0]->Value() == "Value" &&
-                        m_loaded->childs()[0]->Attribute("value") != NULL) {
-                        node->setAttribute("value",m_loaded->childs()[0]->Attribute("value"));
-                    }
-                }
-            }
-        }
     }
 
     virtual void init() override {
@@ -359,12 +280,19 @@ public:
         return ConnectableIterator::SPtr(new ConnectableIterator({}));
     }
 
+    const std::string & getLoadedStringValue() const override { return m_loaded_value; }
+
+    void initValueString(const char * v) override {
+        setValueString(v);
+        m_loaded_value = v;
+    }
+
 private:
     BaseDataContainer* m_link;
     int m_cast_offset;
     bool m_link_valid;
 
-    helper::TreeElement::SPtr m_loaded;
+    std::string m_loaded_value;
     std::string m_help;
     T m_value;
     long m_modifications;
