@@ -15,6 +15,9 @@ class BaseNode : public virtual InternalDataOwner, public ParamsContainer {
     friend class ObjectFactory;
     friend class Context;
 
+    std::string m_name;
+    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
+
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
     typedef std::weak_ptr<BaseNode> WPtr;
@@ -101,7 +104,31 @@ public:
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
 
-    Params<std::string> d_name;
+    //small class to handle unique name of nodes
+    class NodeNameParam {
+    public:
+        NodeNameParam(BaseNode * n) : m_node(n) {}
+
+        void update (const std::string & name);
+
+        friend std::istream& operator >> (std::istream& in, NodeNameParam & d) {
+            std::string read;
+            std::getline(in,read);
+            d.update(read);
+            return in;
+        }
+
+        /// Write to an output stream
+        friend std::ostream& operator << ( std::ostream& out, const NodeNameParam & d) {
+            out << d.m_node->getName();
+            return out;
+        }
+
+    private:
+        BaseNode * m_node;
+    };
+
+    Params<NodeNameParam> d_name;
     Params<bool> d_printLog;
 
     BaseNode();
@@ -167,8 +194,6 @@ private:
     std::string m_className;
     std::string m_templateName;
     std::string m_namespaceName;
-    std::string m_name;
-    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {
