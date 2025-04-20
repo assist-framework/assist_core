@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/core/model/InternalData.h>
+#include <assist/core/model/BaseData.h>
 #include <assist/core/type/FileName.h>
 #include <string>
 #include <fstream>
@@ -8,7 +8,7 @@
 
 namespace assist::core {
 
-class TextFile : public DataContainer {
+class TextFile : public ParamsContainer {
 public:
 
     Params<Filename> p_filename;

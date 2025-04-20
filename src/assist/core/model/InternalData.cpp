@@ -5,27 +5,9 @@ namespace assist::core {
 
 static std::set<InternalDataContainer*> s_registered_internal_data;
 
-std::weak_ptr<BaseParams> DataContainer::getParam(const std::string & name) {
-    for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
-        if ((*it)->getName() == name) return (*it);
-    }
-    return typename std::weak_ptr<BaseParams>();
-}
-
-void DataContainer::setAttribute(const std::string & name, const std::string & value) {
-    for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-        auto data = *it;
-
-        if (data->getName() == name) {
-            data->setValueString(value.c_str());
-            return;
-        }
-    }
-}
-
 InternalDataContainer::InternalDataContainer(InternalDataOwner * o)
 : m_owner(o)
-, m_loadedXMLElements(helper::TreeElement::create("none")) {
+, m_loading(NULL) {
     s_registered_internal_data.insert(this);
 }
 
@@ -51,27 +33,6 @@ void InternalDataContainer::InternalData::saveToXml(helper::TreeElement::SPtr cu
         internalDataXml->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
 
     currXmlElem->insertEndChild(internalDataXml);
-}
-
-void InternalDataContainer::loadFromXml(helper::TreeElement::SPtr elem) {
-    setXmlElements(elem);
-//    for (auto it=elem->childs().cbegin();it!=elem->childs().cend();it++) {
-//        std::cout << "SET XML" << (*it)->Value() << std::endl;
-//        setXmlElements((*it));
-//    }
-}
-
-void InternalDataContainer::saveToXml(helper::TreeElement::SPtr currXmlElem) {
-    for (auto itd=m_internalData.cbegin();itd!=m_internalData.cend();itd++) {
-        core::InternalDataContainer::InternalData::SPtr d = (*itd).second;
-        d->saveToXml(currXmlElem);
-    }
-
-    //Save back all the unused XML elements
-    for (auto it=getXmlElements()->childs().cbegin();it!=getXmlElements()->childs().cend();it++) {
-        core::helper::TreeElement::SPtr e = *it;
-        currXmlElem->insertEndChild(e);
-    }
 }
 
 }

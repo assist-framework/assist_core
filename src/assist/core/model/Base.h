@@ -32,11 +32,31 @@ class BaseSignalOut;
 class BaseDataContainer;
 class BaseDataListInput;
 class BaseConnectable;
-class BaseDataContainer;
 class LocalTask;
 class TaskEvent;
 class BaseSignalHandler;
 class BaseDataOut;
+
+class BaseLinkContainer;
+class ParamsContainer;
+
+template<class T>
+class DataLinkIn;
+
+template<class T>
+class DataLinkOut;
+
+template<class T>
+class DataLinkInOut;
+
+template<class T>
+class DataListInput;
+
+template<class T>
+class Params;
+
+template<class T>
+class DataOut;
 
 class Base {
 public:
@@ -145,30 +165,6 @@ private:
     unsigned m_current_id_vec;
 };
 
-class BaseLinkContainer;
-class DataContainer;
-
-template<class T>
-class DataLinkIn;
-
-template<class T>
-class DataLinkOut;
-
-template<class T>
-class DataLinkInOut;
-
-template<class T>
-class DataListInput;
-
-template<class T>
-class Params;
-
-template<class T>
-class DataOut;
-
-
-
-
 class InitSignalIn {
 public:
     const std::string m_name;
@@ -226,9 +222,9 @@ class BaseInitParams {
 public:
     const std::string m_name;
     const std::string m_help;
-    DataContainer * m_owner;
+    ParamsContainer * m_owner;
 
-    BaseInitParams(const std::string & name, const std::string & help, DataContainer * o)
+    BaseInitParams(const std::string & name, const std::string & help, ParamsContainer * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}
@@ -240,7 +236,7 @@ class InitParamsValue : public BaseInitParams {
 public:
     const T & m_value;
 
-    InitParamsValue(const T & v, const std::string & name, const std::string & help, DataContainer * o)
+    InitParamsValue(const T & v, const std::string & name, const std::string & help, ParamsContainer * o)
     : BaseInitParams(name,help,o)
     , m_value(v)
     {}
@@ -251,7 +247,7 @@ class InitParams : public BaseInitParams {
 public:
     T m_value;
 
-    InitParams(const std::string & name, const std::string & help, DataContainer * o)
+    InitParams(const std::string & name, const std::string & help, ParamsContainer * o)
     : BaseInitParams(name,help,o)
     {}
 };

@@ -11,7 +11,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public DataContainer {
+class BaseNode : public virtual InternalDataOwner, public ParamsContainer {
     friend class ObjectFactory;
     friend class Context;
 

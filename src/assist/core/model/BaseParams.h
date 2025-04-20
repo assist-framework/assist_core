@@ -5,21 +5,22 @@
 namespace assist::core {
 
 class InternalDataOwner;
-class DataContainer;
+class ParamsContainer;
 class BaseParams;
+
 template<class T>
 class Params;
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class DataContainer {
+class ParamsContainer {
     friend class BaseData;
 private:
     std::vector<std::shared_ptr<BaseParams>> m_setData;//must be declared first because it is used in the constructor of data
 
 public:
-    virtual ~DataContainer() {}
+    virtual ~ParamsContainer() {}
 
     template<class T>
     inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
