@@ -411,17 +411,17 @@ public:
 
     virtual bool hasOutput() const = 0;
 
-    virtual void save_connection(core::helper::TreeElement::SPtr parent);
-
     virtual const std::string & getName() const = 0;
 
     virtual const std::string & getHelp() const = 0;
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
-protected:
-    bool doSaveConnection(core::helper::TreeElement::SPtr connection, BaseConnectable * c, const std::string & prefix, std::string type);
+    virtual const std::string & getOwnerPath() const = 0;
 
+    inline const std::string getPath() const {
+        return "@" + getOwnerPath() + "." + getName();
+    }
 };
 
 class ConnectableInputTask : public virtual BaseConnectable {

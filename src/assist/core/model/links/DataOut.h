@@ -49,6 +49,8 @@ public:
         m_owner = o;
     }
 
+    const std::string & getOwnerPath() const override { return m_owner->getName(); }
+
 protected:
     std::string m_name;
     const std::string m_help;

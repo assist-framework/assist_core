@@ -287,6 +287,8 @@ public:
         m_loaded_value = v;
     }
 
+    const std::string & getOwnerPath() const override { return getName(); }
+
 private:
     BaseDataContainer* m_link;
     int m_cast_offset;
