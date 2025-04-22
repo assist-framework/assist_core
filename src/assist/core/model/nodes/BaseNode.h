@@ -137,7 +137,7 @@ public:
 
     inline void setName(const std::string & name);
 
-    inline const std::string & getName() const {
+    virtual const std::string & getName() const {
         if (m_name.empty()) return m_factory_name;
         return m_name;
     }
