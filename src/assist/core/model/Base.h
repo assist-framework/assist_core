@@ -417,11 +417,7 @@ public:
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
-    virtual const std::string & getOwnerPath() const = 0;
-
-    inline const std::string getPath() const {
-        return "@" + getOwnerPath() + "." + getName();
-    }
+    virtual const std::string getPath() const = 0;
 };
 
 class ConnectableInputTask : public virtual BaseConnectable {

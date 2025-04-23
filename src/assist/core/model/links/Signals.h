@@ -75,7 +75,9 @@ public:
     //For print debug
     virtual std::set<TaskInputs*> getInputs() = 0;
 
-    const std::string & getOwnerPath() const override { return m_owner->getName(); }
+    const std::string getPath() const override {
+        return std::string("@") + m_owner->getName() + "." + getName();
+    }
 
     BaseSignalHandler * getOwner() { return m_owner; }
 
@@ -172,7 +174,9 @@ public:
         return std::shared_ptr<BaseSignalIn>(this,ReleaseLinkDestroy);
     }
 
-    const std::string & getOwnerPath() const override { return m_owner->getName(); }
+    const std::string getPath() const override {
+        return std::string("@") + m_owner->getName() + "." + getName();
+    }
 
 protected:
     std::string m_name;

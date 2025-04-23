@@ -287,7 +287,9 @@ public:
         m_loaded_value = v;
     }
 
-    const std::string & getOwnerPath() const override { return getName(); }
+    const std::string getPath() const override {
+        return std::string("@") + getName();
+    }
 
 private:
     BaseDataContainer* m_link;

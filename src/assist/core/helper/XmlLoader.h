@@ -51,6 +51,10 @@ public:
 
     inline void addAttribute(const std::string & n,const std::string & v) { m_attributes[n] = v; }
 
+    void delAttribute(const std::string & key) {
+        m_attributes.erase(key);
+    }
+
     template<class T>
     inline void setAttribute(const std::string & key,const T & v) {
         std::ostringstream ss;
@@ -89,6 +93,8 @@ public:
     void setValue(const std::string & v) {
         m_value = v;
     }
+
+
 
     void setThis(std::weak_ptr<TreeElement> t) { m_this = t; }
 

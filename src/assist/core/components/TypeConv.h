@@ -80,7 +80,9 @@ public:
 
         const char * getType() { return "in"; }
 
-        const std::string & getOwnerPath() const override { return m_conv_owner->getName(); }
+        const std::string getPath() const override {
+            return std::string("@") + m_conv_owner->getName() + "." + getName();
+        }
 
     private:
         InternalDataContainer m_internalData;
@@ -155,7 +157,9 @@ public:
 
         void endEdit() { nb_event++; }
 
-        const std::string & getOwnerPath() const override { return m_conv_owner->getName(); }
+        const std::string getPath() const override {
+            return std::string("@") + m_owner->getName() + "." + getName();
+        }
 
     private:
        InternalDataContainer m_internalData;
