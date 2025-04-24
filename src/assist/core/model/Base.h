@@ -302,6 +302,10 @@ public:
         return InitSignalIn(name,help,this);
     }
 
+    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
     template<class T>
     inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
