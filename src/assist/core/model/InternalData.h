@@ -1,6 +1,5 @@
 #pragma once
 
-#include <assist/core/helper/XmlLoader.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/BaseParams.h>
 
@@ -35,11 +34,6 @@ public:
         virtual ~InternalData(){}
 
         virtual const std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
-
-        virtual void loadFromXml(helper::TreeElement::SPtr loadedInternalData);
-
-        virtual void saveToXml(helper::TreeElement::SPtr currXmlElem);
-
     };
 
     InternalDataContainer(InternalDataOwner * o);

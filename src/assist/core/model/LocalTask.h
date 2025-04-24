@@ -21,8 +21,6 @@
 
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
-#include <assist/core/helper/XmlLoader.h>
-
 
 namespace assist::core {
 

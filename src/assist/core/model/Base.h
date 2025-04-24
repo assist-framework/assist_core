@@ -16,7 +16,6 @@
 
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
-#include <assist/core/helper/XmlLoader.h>
 
 namespace assist::core {
 

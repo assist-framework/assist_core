@@ -19,20 +19,4 @@ const std::set<InternalDataContainer*> & InternalDataContainer::getRegisteredInt
     return s_registered_internal_data;
 }
 
-
-void InternalDataContainer::InternalData::loadFromXml(helper::TreeElement::SPtr loadedInternalData) {
-    for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++) {
-        this->setAttribute(it->first, it->second);
-    }
-}
-
-void InternalDataContainer::InternalData::saveToXml(helper::TreeElement::SPtr currXmlElem) {
-    helper::TreeElement::SPtr internalDataXml = helper::TreeElement::create(this->getClassName());
-
-    for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
-        internalDataXml->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
-
-    currXmlElem->insertEndChild(internalDataXml);
-}
-
 }
