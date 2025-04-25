@@ -7,15 +7,15 @@ namespace assist::core {
 
 class InternalData;
 
-class InternalLoadingOwner {
+class CreationNotifyer {
 public:
 
-    InternalLoadingOwner()
-    : m_loading(NULL) {}
+    CreationNotifyer()
+    : m_notifyer(NULL) {}
 
-    class InternalDataLoading {
+    class InternalNotifyer {
     public:
-        typedef std::shared_ptr<InternalDataLoading> SPtr;
+        typedef std::shared_ptr<InternalNotifyer> SPtr;
 
         virtual bool has(const std::string & type) = 0;
 
@@ -24,25 +24,25 @@ public:
         virtual void componentCreated(void * obj,const std::type_info &) = 0;
     };
 
-    void setInternalDataLoading(InternalDataLoading::SPtr s) { m_loading = s; }
+    void setNotifyer(InternalNotifyer::SPtr s) { m_notifyer = s; }
 
-    inline const InternalDataLoading::SPtr getInternalDataLoading() const  { return m_loading; }
+    inline const InternalNotifyer::SPtr getNotifyer() const  { return m_notifyer; }
 
     inline bool has(const std::string & type) {
-        if (m_loading) return m_loading->has(type);
+        if (m_notifyer) return m_notifyer->has(type);
         return false;
     }
 
     inline void clear(const std::string & type) {
-        if (m_loading) return m_loading->clear(type);
+        if (m_notifyer) return m_notifyer->clear(type);
     }
 
     inline void componentCreated(void * obj,const std::type_info & t) {
-        if (m_loading) return m_loading->componentCreated(obj,t);
+        if (m_notifyer) return m_notifyer->componentCreated(obj,t);
     }
 
 private:
-    InternalDataLoading::SPtr m_loading;
+    InternalNotifyer::SPtr m_notifyer;
 };
 
 
@@ -63,7 +63,7 @@ public:
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
-class InternalDataContainer : public InternalLoadingOwner {
+class InternalDataContainer : public CreationNotifyer {
 public:
 
     InternalDataContainer(InternalDataOwner * o);
@@ -76,8 +76,8 @@ public:
         if (m_internalData.find(hash)!=m_internalData.cend()) return true;
 
         //search in XML
-        if (m_loading==NULL) return false;
-        return m_loading->has(helper::NameDecoder::decodeClassName(typeid(KEY)));
+        if (m_notifyer==NULL) return false;
+        return m_notifyer->has(helper::NameDecoder::decodeClassName(typeid(KEY)));
     }
 
 
@@ -119,7 +119,7 @@ public:
     inline void clear() {
         size_t hash = typeid (T).hash_code();
         m_internalData.erase(hash);
-        if (m_loading) m_loading->clear(helper::NameDecoder::decodeClassName(typeid(T)));
+        if (m_notifyer) m_notifyer->clear(helper::NameDecoder::decodeClassName(typeid(T)));
     }
 
     inline void clear() {
