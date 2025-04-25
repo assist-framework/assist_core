@@ -5,14 +5,13 @@
 
 namespace assist::core {
 
-/// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
-/// InternalData may be created by any other process (gui,visual,...) and stored in the object
-/// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
-/// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
-class InternalDataContainer {
+class InternalData;
+
+class InternalLoadingOwner {
 public:
 
-    class InternalData;
+    InternalLoadingOwner()
+    : m_loading(NULL) {}
 
     class InternalDataLoading {
     public:
@@ -22,21 +21,50 @@ public:
 
         virtual void clear(const std::string & type) = 0;
 
-        virtual void internalDataCreated(InternalData * i) = 0;
+        virtual void componentCreated(void * obj,const std::type_info &) = 0;
     };
 
-    class InternalData : public ParamsContainer {
-        friend class InternalDataContainer;
+    void setInternalDataLoading(InternalDataLoading::SPtr s) { m_loading = s; }
 
-    public:
-        typedef std::shared_ptr<InternalData> SPtr;
+    inline const InternalDataLoading::SPtr getInternalDataLoading() const  { return m_loading; }
 
-        virtual ~InternalData(){}
+    inline bool has(const std::string & type) {
+        if (m_loading) return m_loading->has(type);
+        return false;
+    }
 
-        virtual const std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
+    inline void clear(const std::string & type) {
+        if (m_loading) return m_loading->clear(type);
+    }
 
-        virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
-    };
+    inline void componentCreated(void * obj,const std::type_info & t) {
+        if (m_loading) return m_loading->componentCreated(obj,t);
+    }
+
+private:
+    InternalDataLoading::SPtr m_loading;
+};
+
+
+class InternalData : public ParamsContainer {
+    friend class InternalDataContainer;
+
+public:
+    typedef std::shared_ptr<InternalData> SPtr;
+
+    virtual ~InternalData(){}
+
+    virtual const std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
+
+    virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
+};
+
+/// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
+/// InternalData may be created by any other process (gui,visual,...) and stored in the object
+/// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
+/// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
+class InternalDataContainer : public InternalLoadingOwner {
+public:
 
     InternalDataContainer(InternalDataOwner * o);
 
@@ -76,10 +104,9 @@ public:
         del(hash);
     }
 
-
     inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
         m_internalData[hash] = ptr;
-        if (m_loading) m_loading->internalDataCreated(ptr.get());
+        componentCreated(ptr.get(),typeid(*ptr.get()));
     }
 
     template<class T>
@@ -107,7 +134,7 @@ public:
         if (it==m_internalData.cend()) {
             std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
             m_internalData[hash] = ptr;
-            if (m_loading) m_loading->internalDataCreated(ptr.get());
+            componentCreated(ptr.get(),typeid(*ptr.get()));
             return ptr;
         }
         return std::dynamic_pointer_cast<CLASS>(it->second);
@@ -123,13 +150,10 @@ public:
 
     InternalDataOwner * getOwner() { return m_owner; }
 
-    void setInternalDataLoading(InternalDataLoading::SPtr s) { m_loading = s; }
-
-    inline const InternalDataLoading::SPtr getInternalDataLoading() const  { return m_loading; }
 
 private:
     InternalDataOwner * m_owner;
-    InternalDataLoading::SPtr m_loading;
+
     std::map<size_t,InternalData::SPtr > m_internalData;
 
 };

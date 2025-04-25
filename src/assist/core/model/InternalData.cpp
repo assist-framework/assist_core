@@ -7,7 +7,7 @@ static std::set<InternalDataContainer*> s_registered_internal_data;
 
 InternalDataContainer::InternalDataContainer(InternalDataOwner * o)
 : m_owner(o)
-, m_loading(NULL) {
+{
     s_registered_internal_data.insert(this);
 }
 
