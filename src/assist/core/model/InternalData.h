@@ -7,44 +7,66 @@ namespace assist::core {
 
 class InternalData;
 
-class CreationNotifyer {
+class CreationCallback {
 public:
+    typedef std::shared_ptr<CreationCallback> SPtr;
 
-    CreationNotifyer()
-    : m_notifyer(NULL) {}
+    virtual bool has(const std::string & type) = 0;
 
-    class InternalNotifyer {
-    public:
-        typedef std::shared_ptr<InternalNotifyer> SPtr;
+    virtual void clear(const std::string & type) = 0;
 
-        virtual bool has(const std::string & type) = 0;
+    virtual bool empty() = 0;
 
-        virtual void clear(const std::string & type) = 0;
+    virtual void componentCreated(void * obj,const std::type_info &) = 0;
 
-        virtual void componentCreated(void * obj,const std::type_info &) = 0;
-    };
+};
 
-    void setNotifyer(InternalNotifyer::SPtr s) { m_notifyer = s; }
 
-    inline const InternalNotifyer::SPtr getNotifyer() const  { return m_notifyer; }
+class CreationCallbackNotifyer {
+public:
+    virtual void addNotifyer(CreationCallback::SPtr s) {
+        //Add the notifyer only if not empty after the inititialization
+        if (! s->empty())
+            m_notifyer.insert(s);
+    }
 
-    inline bool has(const std::string & type) {
-        if (m_notifyer) return m_notifyer->has(type);
+protected:
+
+    inline bool callback_has(const std::string & type) {
+        for (auto it=m_notifyer.cbegin();it!=m_notifyer.cend();it++)
+            if ((*it)->has(type))
+                return true;
+
         return false;
     }
 
-    inline void clear(const std::string & type) {
-        if (m_notifyer) return m_notifyer->clear(type);
+    inline void callback_clear(const std::string & type) {
+        std::set<CreationCallback::SPtr> toDelete;
+        for (auto it=m_notifyer.begin();it!=m_notifyer.end();it++) {
+            (*it)->clear(type);
+            if ((*it)->empty()) toDelete.insert(*it);
+        }
+        cleanup(toDelete);
     }
 
-    inline void componentCreated(void * obj,const std::type_info & t) {
-        if (m_notifyer) return m_notifyer->componentCreated(obj,t);
+    inline void callback_created(void * obj,const std::type_info & t) {
+        std::set<CreationCallback::SPtr> toDelete;
+        for (auto it=m_notifyer.begin();it!=m_notifyer.end();it++) {
+            (*it)->componentCreated(obj,t);
+            if ((*it)->empty()) toDelete.insert(*it);
+        }
+        cleanup(toDelete);
+    }
+
+    void cleanup(std::set<CreationCallback::SPtr> & toDelete) {
+        for (auto it=toDelete.cbegin();it!=toDelete.cend();it++) {
+            m_notifyer.erase(*it);
+        }
     }
 
 private:
-    InternalNotifyer::SPtr m_notifyer;
+    std::set<CreationCallback::SPtr> m_notifyer;
 };
-
 
 class InternalData : public ParamsContainer {
     friend class InternalDataContainer;
@@ -63,7 +85,7 @@ public:
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
-class InternalDataContainer : public CreationNotifyer {
+class InternalDataContainer : public CreationCallbackNotifyer {
 public:
 
     InternalDataContainer(InternalDataOwner * o);
@@ -75,9 +97,8 @@ public:
         size_t hash = typeid(KEY).hash_code();
         if (m_internalData.find(hash)!=m_internalData.cend()) return true;
 
-        //search in XML
-        if (m_notifyer==NULL) return false;
-        return m_notifyer->has(helper::NameDecoder::decodeClassName(typeid(KEY)));
+        //search loading data that are not yet created
+        return callback_has(helper::NameDecoder::decodeClassName(typeid(KEY)));
     }
 
 
@@ -94,32 +115,35 @@ public:
         return get<CLASS>(hash);
     }
 
-    inline void del(size_t hash) {
-        m_internalData.erase(hash);
-    }
+    // inline void del(size_t hash) {
+    //     m_internalData.erase(hash);
+    // }
 
-    template<class T>
-    inline void del() {
-        size_t hash = typeid (T).hash_code();
-        del(hash);
-    }
+    // template<class T>
+    // inline void del() {
+    //     size_t hash = typeid (T).hash_code();
+    //     // del(hash);
+    //     m_internalData.erase(hash);
+    //     clear_in_notifyer(helper::NameDecoder::decodeClassName(typeid(T)));
+    // }
 
-    inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
-        m_internalData[hash] = ptr;
-        componentCreated(ptr.get(),typeid(*ptr.get()));
-    }
+    // inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
+    //     m_internalData[hash] = ptr;
+    //     componentCreated(ptr.get(),typeid(*ptr.get()));
+    // }
 
     template<class T>
     inline void set(std::shared_ptr<InternalData> ptr) {
         size_t hash = typeid (T).hash_code();
-        set(ptr,hash);
+        m_internalData[hash] = ptr;
+        callback_created(ptr.get(),typeid(*ptr.get()));
     }
 
     template<class T>
     inline void clear() {
         size_t hash = typeid (T).hash_code();
         m_internalData.erase(hash);
-        if (m_notifyer) m_notifyer->clear(helper::NameDecoder::decodeClassName(typeid(T)));
+        callback_clear(helper::NameDecoder::decodeClassName(typeid(T)));
     }
 
     inline void clear() {
@@ -134,7 +158,7 @@ public:
         if (it==m_internalData.cend()) {
             std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
             m_internalData[hash] = ptr;
-            componentCreated(ptr.get(),typeid(*ptr.get()));
+            callback_created(ptr.get(),typeid(*ptr.get()));
             return ptr;
         }
         return std::dynamic_pointer_cast<CLASS>(it->second);
@@ -150,12 +174,9 @@ public:
 
     InternalDataOwner * getOwner() { return m_owner; }
 
-
 private:
     InternalDataOwner * m_owner;
-
     std::map<size_t,InternalData::SPtr > m_internalData;
-
 };
 
 }
