@@ -6,6 +6,13 @@
 
 namespace assist::core::helper {
 
+inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from, const __cxxabiv1::__class_type_info* to, void** ptr) {
+    struct FriendlyClass : public __cxxabiv1::__class_type_info {
+        using __cxxabiv1::__class_type_info::__do_upcast;
+    };
+    return static_cast<const FriendlyClass*>(from)->__do_upcast(to, ptr);
+}
+
 void * AbiCast::abi_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to) {
     //same type cast
     if (from == to) return basePtr;
@@ -14,14 +21,15 @@ void * AbiCast::abi_dynamic_cast(void* basePtr, const std::type_info& from, cons
     const __cxxabiv1::__class_type_info * abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
     if (! abi_to) return nullptr;
 
-    void * buffer = basePtr;
-    if (from.__do_upcast(abi_to,&buffer)) return buffer;
-
     const __cxxabiv1::__class_type_info * abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
     if (! abi_from) return nullptr;
 
     //downcast =+> dynamic_cast
-    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1)) return res;
+    void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1);
+    if (res) return res;
+
+    void * buffer = basePtr;
+    if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;
 
     return nullptr; // Cast impossible
 }
