@@ -162,8 +162,6 @@ public:
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
-    virtual BaseConnectable * getConnectable(const std::string & name, const std::string & type) = 0;
-
     virtual bool canCast(const std::type_info & dst) const {
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst);
     }

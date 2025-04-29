@@ -266,10 +266,6 @@ public:
         endEdit();
     }
 
-    BaseConnectable * getConnectable(const std::string & /*name*/, const std::string & /*type*/) override {
-        return this;
-    }
-
     std::string getDefaultValueString() const override { return ""; }
 
     virtual void notify_connection(BaseConnectable * ,BaseConnectable * ) {}

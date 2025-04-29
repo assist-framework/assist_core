@@ -152,26 +152,4 @@ void TaskNode::unregisterListInput(BaseDataListInput * l) {
     }
 }
 
-BaseConnectable * TaskNode::getConnectable(const std::string & name, const std::string & type) {
-    if (type == std::string("INPUT")) {
-        if (auto l = getInputLink(name).lock()) return l.get();
-        if (auto l = getInOutputLink(name).lock()) return l.get();
-        if (auto l = getInputSignal(name).lock()) return l.get();
-        if (auto l = getDataListInput(name).lock()) return l.get();
-    } else if (type == std::string("OUTPUT")) {
-        if (auto l = getOutputLink(name).lock()) return l.get();
-        if (auto l = getInOutputLink(name).lock()) return l.get();
-        if (auto l = getOutputSignal(name).lock()) return l.get();
-    }
-
-    if (auto l = getInputLink(name).lock()) return l.get();
-    if (auto l = getOutputLink(name).lock()) return l.get();
-    if (auto l = getInOutputLink(name).lock()) return l.get();
-    if (auto l = getInputSignal(name).lock()) return l.get();
-    if (auto l = getOutputSignal(name).lock()) return l.get();
-    if (auto l = getDataListInput(name).lock()) return l.get();
-
-    return NULL;
-}
-
 }
