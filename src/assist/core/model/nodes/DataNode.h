@@ -272,6 +272,12 @@ public:
 
     virtual void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
 
+    virtual core::BaseConnectable * getConnectable(const std::string & name) override {
+        if (name == "value") return this;
+        return NULL;
+    }
+
+
     ConnectableIterator::SPtr getConnectableIterator() override {
         return ConnectableIterator::SPtr(new ConnectableIterator({}));
     }

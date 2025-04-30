@@ -144,7 +144,7 @@ public:
 
     virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
 
-    inline core::BaseConnectable * getConnectable(const std::string & name) {
+    virtual core::BaseConnectable * getConnectable(const std::string & name) {
         auto it = getConnectableIterator();
         while (!it->end()) {
             core::BaseConnectable * pin = it->get();
