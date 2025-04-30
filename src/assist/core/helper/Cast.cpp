@@ -42,14 +42,15 @@ const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info
     const __cxxabiv1::__class_type_info * abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
     if (! abi_to) return nullptr;
 
-    void * buffer = (void*) basePtr;
-    if (from.__do_upcast(abi_to,&buffer)) return buffer;
-
     const __cxxabiv1::__class_type_info * abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
     if (! abi_from) return nullptr;
 
     //downcast =+> dynamic_cast
-    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1))  return res;
+    void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1);
+    if (res) return res;
+
+    void * buffer = (void*) basePtr;
+    if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;
 
     return nullptr; // Cast impossible
 }

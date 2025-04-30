@@ -106,9 +106,9 @@ public:
             m_cast_offset = 0;
             m_link->delListner(this);
 
-             m_link->signal_modification.listen_stop(&m_task_forward);
-             m_link->signal_validation.listen_stop(&m_task_forward);
-             m_link->signal_invalidation.listen_stop(&m_task_forward);
+            m_link->signal_modification.listen_stop(&m_task_forward);
+            m_link->signal_validation.listen_stop(&m_task_forward);
+            m_link->signal_invalidation.listen_stop(&m_task_forward);
 
             notify_disconnection(this,m_link);
             m_link = NULL;
