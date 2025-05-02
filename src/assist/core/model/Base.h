@@ -91,68 +91,93 @@ public:
     public:
         typedef std::shared_ptr<BaseConectableContainer> SPtr;
 
-        virtual BaseConnectable * get(unsigned i) = 0;
+        virtual BaseConnectable * get() = 0;
 
-        virtual unsigned size() = 0;
+        virtual bool end() = 0;
+
+        virtual void next() = 0;
     };
 
     template<class T>
-    class ConectableContainer : public BaseConectableContainer {
+    class ConectableContainerVec : public BaseConectableContainer {
     public:
 
-        ConectableContainer(std::vector<std::shared_ptr<T> > & vec)
-        : m_data(vec) {}
+        ConectableContainerVec(std::vector<std::shared_ptr<T> > & vec)
+        : m_data(vec)
+        , m_id(0) {}
 
-        BaseConnectable * get(unsigned i) override { return m_data[i].get(); }
+        BaseConnectable * get() override { return m_data[m_id].get(); }
 
-        unsigned size() override { return m_data.size(); }
+        bool end() override { return m_id>=m_data.size(); }
+
+        void next() { m_id++; }
 
     private:
         std::vector<std::shared_ptr<T> > & m_data;
+        unsigned m_id;
+    };
+
+    template<class T>
+    class ConectableContainerSet : public BaseConectableContainer {
+    public:
+
+        ConectableContainerSet(std::set<std::shared_ptr<T> > & vec)
+        : m_data(vec) {
+            m_it = m_data.cbegin();
+        }
+
+        BaseConnectable * get() override { return (*m_it).get(); }
+
+        bool end() override { return m_it == m_data.cend(); }
+
+        void next() override { m_it++; }
+
+    private:
+        typename std::set<std::shared_ptr<T> > & m_data;
+        typename std::set<std::shared_ptr<T> >::const_iterator m_it;
     };
 
     ConnectableIterator(std::vector<BaseConectableContainer::SPtr> c)
     : m_containers(c) {
         //Point to the first container not empty
         m_container_id=0;
-        while(m_container_id<m_containers.size()) {
-            if (m_containers[m_container_id]->size())
-                break;
+        while(m_container_id<m_containers.size() && m_containers[m_container_id]->end()) {
             m_container_id++;
         }
-        m_current_id_vec = 0;
+    }
+
+    template<class T>
+    static BaseConectableContainer::SPtr create_container(std::set<std::shared_ptr<T> > & vec) {
+        return BaseConectableContainer::SPtr(new ConectableContainerSet<T>(vec));
     }
 
     template<class T>
     static BaseConectableContainer::SPtr create_container(std::vector<std::shared_ptr<T> > & vec) {
-        return BaseConectableContainer::SPtr(new ConectableContainer<T>(vec));
+        return BaseConectableContainer::SPtr(new ConectableContainerVec<T>(vec));
     }
 
     BaseConnectable * get() {
-        return m_containers[m_container_id]->get(m_current_id_vec);
+        return m_containers[m_container_id]->get();
     }
 
     bool end() {
         if (m_container_id>=m_containers.size()) return true;
         if (m_container_id<m_containers.size()-1) return false;
         const auto& current_container = m_containers[m_container_id];
-        return m_current_id_vec >= current_container->size();
+        return current_container->end();
     }
 
     void next() {
         if (m_container_id>=m_containers.size()) return;
 
-        m_current_id_vec++;
-
         const auto& current_container = m_containers[m_container_id];
-        if (m_current_id_vec >= current_container->size()) {
+        current_container->next();
+
+        if (current_container->end()) {
             m_container_id++;
-            while(m_container_id<m_containers.size()) {
-                if (m_containers[m_container_id]->size())
-                    break;
+            while(m_container_id<m_containers.size() && m_containers[m_container_id]->end()) {
                 m_container_id++;
             }
-            m_current_id_vec=0;
         }
     }
 
@@ -161,7 +186,6 @@ public:
 private:
     std::vector<BaseConectableContainer::SPtr> m_containers;
     unsigned m_container_id;
-    unsigned m_current_id_vec;
 };
 
 class InitSignalIn {
