@@ -381,6 +381,9 @@ public:
 
     virtual void registerOutputSignal(BaseSignalOut * s) = 0;
 
+    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return InitSignalOut(name,help,this);
+    }
 };
 
 
