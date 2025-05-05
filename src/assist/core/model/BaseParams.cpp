@@ -12,7 +12,7 @@ std::weak_ptr<BaseParams> ParamsContainer::getParam(const std::string & name) {
     return typename std::weak_ptr<BaseParams>();
 }
 
-void ParamsContainer::setAttribute(const std::string & name, const std::string & value) {
+void ParamsContainer::setParam(const std::string & name, const std::string & value) {
     for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
         auto data = *it;
 

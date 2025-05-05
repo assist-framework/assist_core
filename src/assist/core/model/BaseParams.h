@@ -55,7 +55,7 @@ public:
 
     std::weak_ptr<BaseParams> getParam(const std::string & name);
 
-    void setAttribute(const std::string & name, const std::string & value);
+    void setParam(const std::string & name, const std::string & value);
 
 private:
     static void ReleaseDataDestroy(BaseParams* ) {
