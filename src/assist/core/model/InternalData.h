@@ -151,6 +151,21 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
+    inline std::shared_ptr<CLASS> create(ARGS... args) {
+        size_t hash = typeid (KEY).hash_code();
+
+        auto it = m_internalData.find(hash);
+        if (it!=m_internalData.cend()) {
+            std::cerr << "Error internal data " << core::helper::NameDecoder::decodeClassName(typeid(KEY)) << " already exists" << std::endl;
+        }
+
+        std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
+        m_internalData[hash] = ptr;
+        callback_created(ptr.get(),typeid(*ptr.get()));
+        return ptr;
+    }
+
+    template<class KEY,class CLASS = KEY, class... ARGS>
     inline std::shared_ptr<CLASS> get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
