@@ -2,10 +2,9 @@
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/Context.h>
 
 namespace assist::core {
-
-
 
 template<class T>
 class GenericFactory : public ObjectFactory {
@@ -52,8 +51,15 @@ BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj) {
         obj->m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(obj->getTypeInfo());
 
         unsigned id = s_factory_names[obj->m_className]++;
-        obj->m_factory_name=obj->m_className + std::to_string(id);
-        obj->m_name=obj->m_factory_name;
+        std::string factory_name = obj->m_className + std::to_string(id);
+
+        while (!assist::core::Context::getRootContext()->isFreeId(factory_name)) {
+            id = s_factory_names[obj->m_className]++;
+            factory_name = obj->m_className + std::to_string(id);
+        }
+
+        obj->d_name.beginEdit().update(factory_name);
+        obj->d_name.endEdit();
     }
 
     return obj;

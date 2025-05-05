@@ -15,8 +15,8 @@ class BaseNode : public virtual InternalDataOwner, public ParamsContainer {
     friend class ObjectFactory;
     friend class Context;
 
-    std::string m_name;
-    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
+//    std::string m_name;
+//    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
 
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
@@ -109,7 +109,7 @@ public:
     public:
         NodeNameParam(BaseNode * n) : m_node(n) {}
 
-        void update (const std::string & name);
+        bool update (const std::string & name);
 
         friend std::istream& operator >> (std::istream& in, NodeNameParam & d) {
             std::string read;
@@ -120,12 +120,15 @@ public:
 
         /// Write to an output stream
         friend std::ostream& operator << ( std::ostream& out, const NodeNameParam & d) {
-            out << d.m_node->getName();
+            out << d.m_name;
             return out;
         }
 
+        const std::string & getName() const { return m_name; }
+
     private:
         BaseNode * m_node;
+        std::string m_name;
     };
 
     Params<NodeNameParam> d_name;
@@ -135,11 +138,13 @@ public:
 
     virtual ~BaseNode() {}
 
-    inline void setName(const std::string & name);
+    inline void setName(const std::string & name) {
+        d_name.beginEdit().update(name);
+        d_name.endEdit();
+    }
 
     virtual const std::string & getName() const {
-        if (m_name.empty()) return m_factory_name;
-        return m_name;
+        return d_name.getValue().getName();
     }
 
     virtual ConnectableIterator::SPtr getConnectableIterator() = 0;

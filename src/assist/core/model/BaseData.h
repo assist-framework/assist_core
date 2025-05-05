@@ -125,6 +125,7 @@ inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
 template<class T>
 class Params : public BaseParams {
+    friend class ObjectFactory;
 public:
     typedef std::shared_ptr<Params<T> > SPtr;
     typedef std::weak_ptr<Params<T> > WPtr;
