@@ -133,7 +133,7 @@ public:
     // }
 
     template<class T>
-    inline void set(std::shared_ptr<InternalData> ptr) {
+    inline void set(std::shared_ptr<T> ptr) {
         size_t hash = typeid (T).hash_code();
         m_internalData[hash] = ptr;
         callback_created(ptr.get(),typeid(*ptr.get()));

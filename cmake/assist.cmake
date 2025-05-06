@@ -18,7 +18,7 @@ set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
 
 set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
-set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "ASSIST_WORK_DIRECTORY")
+set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
 
@@ -80,7 +80,6 @@ macro(add_search_path)
     set(SEARCH_PATH "${FULL_PATH};${ASSIST_WORK_DIRECTORY}")
     list(REMOVE_DUPLICATES SEARCH_PATH)    
     set(ASSIST_WORK_DIRECTORY "${SEARCH_PATH}" CACHE INTERNAL "")
-    
 endmacro(add_search_path)
 
 
