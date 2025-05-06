@@ -50,7 +50,7 @@ public:
     }
 
     const std::string getPath() const override {
-        return std::string("@") + m_owner->getName() + "." + getName();
+        return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
     }
 
 protected:

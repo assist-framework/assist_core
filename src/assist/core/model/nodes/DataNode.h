@@ -290,7 +290,7 @@ public:
     }
 
     const std::string getPath() const override {
-        return std::string("@") + getName();
+        return BaseConnectable::linkStr() + getName();
     }
 
 private:

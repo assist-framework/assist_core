@@ -448,6 +448,8 @@ public:
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
     virtual const std::string getPath() const = 0;
+
+    static inline std::string linkStr() { return "~"; }
 };
 
 class ConnectableInputTask : public virtual BaseConnectable {

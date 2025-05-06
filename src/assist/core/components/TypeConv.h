@@ -81,7 +81,7 @@ public:
         const char * getType() { return "in"; }
 
         const std::string getPath() const override {
-            return std::string("@") + m_conv_owner->getName() + "." + getName();
+            return BaseConnectable::linkStr() + m_conv_owner->getName() + "." + getName();
         }
 
     private:
@@ -158,7 +158,7 @@ public:
         void endEdit() { nb_event++; }
 
         const std::string getPath() const override {
-            return std::string("@") + m_owner->getName() + "." + getName();
+            return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
         }
 
     private:
