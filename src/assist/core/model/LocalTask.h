@@ -33,7 +33,7 @@ class TaskRequirements;
 class SignalHandler;
 
 class SignalHandler : public BaseSignalHandler {
-private:
+protected:
     std::set<std::shared_ptr<BaseSignalOut>> m_signals;
 
 
