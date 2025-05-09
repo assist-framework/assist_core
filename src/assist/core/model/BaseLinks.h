@@ -56,12 +56,15 @@ protected:
     std::string m_help;
     BaseLinkContainer * m_owner;
 
+    virtual void disconnect() = 0;
+
     static void ReleaseLinkDestroy(BaseLink* l) {
         //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
         //The destruction of the pointer is supposed to be handeled by the component who created it
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
         //until the link is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
+        l->disconnect();
         l->m_owner = NULL;
     }
 };
@@ -73,12 +76,12 @@ public:
 
     BaseDataLinkIn(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerInputLink(this);
     }
 
     virtual ~BaseDataLinkIn() {
         if (m_owner)
-            m_owner->unregisterConnectable(this);
+            m_owner->unregisterInputLink(this);
     }
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
@@ -118,12 +121,12 @@ public:
 
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerOutputLink(this);
     }
 
     virtual ~BaseDataLinkOut() {
         if (m_owner)
-            m_owner->unregisterConnectable(this);
+            m_owner->unregisterOutputLink(this);
     }
 
     void add_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
@@ -166,17 +169,18 @@ public:
     , BaseDataContainer()
     , m_link_valid(false)
     {
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerInOutputLink(this);
+    }
+
+    virtual ~BaseDataLinkInOut() {
+        if (m_owner)
+            m_owner->unregisterInOutputLink(this);
     }
 
     const std::string & getHelp() const { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
-    virtual ~BaseDataLinkInOut() {
-        if (m_owner)
-            m_owner->unregisterConnectable(this);
-    }
 
     const std::string & getName() const { return m_name; }
 
@@ -207,12 +211,12 @@ public:
 
     BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerListInput(this);
     }
 
     virtual ~BaseDataListInput() {
         if (m_owner)
-            m_owner->unregisterConnectable(this);
+            m_owner->unregisterListInput(this);
     }
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {

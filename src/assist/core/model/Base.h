@@ -308,19 +308,82 @@ public:
     {}
 };
 
-class BaseLinkContainer : public virtual NamedObject {
+class BaseSignalHandler {
+public:
+
+    virtual const std::string & getName() const = 0;
+
+    virtual void unregisterOutputSignal(BaseSignalOut * ) {}
+
+    virtual void registerOutputSignal(BaseSignalOut * ) {}
+
+    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return InitSignalOut(name,help,this);
+    }
+};
+
+class BaseLinkContainer : public virtual NamedObject, public virtual BaseSignalHandler {
     friend class BaseDataContainer;
+protected:
+    std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
+    std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
+    std::vector<std::shared_ptr<BaseDataLinkOut> > m_links_output;
+    std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
+    std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
+    std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
+    std::set<std::shared_ptr<BaseSignalOut>> m_signals;
 
 public:
 
-    virtual void registerConnectable(BaseConnectable* l) = 0;
-
-    virtual void unregisterConnectable(BaseConnectable * l) = 0;
+    virtual const std::string & getName() const = 0;
 
     virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
+    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkOut>> & getOutputLinks() const { return m_links_output; }
+
+    const std::vector<std::shared_ptr<BaseDataLinkInOut>> & getInOutputLinks() const { return m_links_inoutput; }
+
+    const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
+
+    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
+
+    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals; }
+
+    ConnectableIterator::SPtr getConnectableIterator();
+
+    void registerDataOut(BaseDataOut * l);
+
+    void registerInputLink(BaseDataLinkIn * l);
+
+    void registerOutputLink(BaseDataLinkOut * l);
+
+    void registerInOutputLink(BaseDataLinkInOut * l);
+
+    void registerInputSignal(BaseSignalIn * l);
+
+    void registerListInput(BaseDataListInput * l);
+
+    virtual void unregisterDataOut(BaseDataOut * l);
+
+    virtual void unregisterInputLink(BaseDataLinkIn * l);
+
+    virtual void unregisterOutputLink(BaseDataLinkOut * l);
+
+    virtual void unregisterInOutputLink(BaseDataLinkInOut * l);
+
+    virtual void unregisterInputSignal(BaseSignalIn * l);
+
+    virtual void unregisterListInput(BaseDataListInput * l);
+
+    virtual void unregisterOutputSignal(BaseSignalOut * s);
+
+    virtual void registerOutputSignal(BaseSignalOut * s);
 
     inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
         return InitSignalIn(name,help,this);
@@ -366,6 +429,14 @@ public:
         return InitDataOut<T>(name,help,this);
     }
 
+//    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+//        return InitSignalIn(name,help,this);
+//    }
+
+    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return InitSignalOut(name,help,this);
+    }
+
 };
 
 ///This class is a common class between BaseDataLink and TParams
@@ -396,19 +467,7 @@ public:
     virtual unsigned long getNbExec() const = 0;
 };
 
-class BaseSignalHandler {
-public:
 
-    virtual const std::string & getName() const = 0;
-
-    virtual void unregisterOutputSignal(BaseSignalOut * s) = 0;
-
-    virtual void registerOutputSignal(BaseSignalOut * s) = 0;
-
-    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return InitSignalOut(name,help,this);
-    }
-};
 
 
 

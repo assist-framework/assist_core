@@ -271,11 +271,6 @@ public:
         return NULL;
     }
 
-
-    ConnectableIterator::SPtr getConnectableIterator() override {
-        return ConnectableIterator::SPtr(new ConnectableIterator({}));
-    }
-
     const std::string & getLoadedStringValue() const override { return m_loaded_value; }
 
     void initValueString(const char * v) override {

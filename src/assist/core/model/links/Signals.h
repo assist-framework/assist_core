@@ -81,6 +81,8 @@ public:
 
     BaseSignalHandler * getOwner() { return m_owner; }
 
+    void setOwner(BaseSignalHandler * o) { m_owner = o; }
+
     const std::string & getHelp() const override { return m_help; }
 
     unsigned getNbEvent(BaseConnectable * c) const override {
@@ -96,12 +98,28 @@ public:
         return res;
     }
 
+    std::shared_ptr<BaseSignalOut> createShared() {
+        return std::shared_ptr<BaseSignalOut>(this,ReleaseSignalDestroy);
+    }
+
 protected:
     std::map<BaseConnectable*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     BaseSignalHandler * m_owner;
     std::string m_name;
     std::string m_help;
+
+    static void ReleaseSignalDestroy(BaseSignalOut* l) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+        l->disconnect();
+        l->m_owner = NULL;
+    }
+
+    virtual void disconnect() = 0;
 };
 
 class BaseSignalIn : public BaseConnectable, public DeleteListener
@@ -191,8 +209,11 @@ protected:
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
         //until the link is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
+        l->disconnect();
         l->m_owner = NULL;
     }
+
+    virtual void disconnect() = 0;
 };
 
 /// Base class for links
@@ -205,17 +226,14 @@ public:
     SignalIn(const InitSignalIn & init)
     : BaseSignalIn(init)
     {
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerInputSignal(this);
     }
 
     virtual ~SignalIn() {
         if (m_owner)
-            m_owner->unregisterConnectable(this);
+            m_owner->unregisterInputSignal(this);
 
-        std::vector<BaseConnectable*> connected = m_connectedLinks;
-        for (auto it=connected.begin();it!=connected.end();it++) {
-            delInput(*it);
-        }
+        disconnect();
     }
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
@@ -236,6 +254,13 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
+private:
+    void disconnect() override {
+        std::vector<BaseConnectable*> connected = m_connectedLinks;
+        for (auto it=connected.begin();it!=connected.end();it++) {
+            delInput(*it);
+        }
+    }
 };
 
 template<class T>
@@ -248,8 +273,10 @@ public:
     }
 
     virtual ~SignalOut() {
-        notify_delete_to_listeners();
-        m_owner->unregisterOutputSignal(this);
+        if (m_owner)
+            m_owner->unregisterOutputSignal(this);
+
+        disconnect();
     }
 
     const std::type_info& getTypeInfo() const override { return typeid(T); }
@@ -345,6 +372,10 @@ public:
 private:
     std::map<TaskRequirements*,std::function<bool(T *)>> m_signal_requirements;
     std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
+
+    void disconnect() override {
+        notify_delete_to_listeners();
+    }
 };
 
 }

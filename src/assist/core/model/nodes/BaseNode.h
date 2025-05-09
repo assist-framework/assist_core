@@ -134,7 +134,15 @@ public:
     Params<NodeNameParam> d_name;
     Params<bool> d_printLog;
 
-    BaseNode();
+    BaseNode()
+    : InternalDataOwner()
+    , sout(this)
+    , serr(this)
+    , sendl(this)
+    , d_name(initParams(&d_name, NodeNameParam(this), "name", "Name of the component"))
+    , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
+    , m_internalData(this)
+    {}
 
     virtual ~BaseNode() {}
 
@@ -147,17 +155,7 @@ public:
         return d_name.getValue().getName();
     }
 
-    virtual ConnectableIterator::SPtr getConnectableIterator() = 0;
-
-    virtual core::BaseConnectable * getConnectable(const std::string & name) {
-        auto it = getConnectableIterator();
-        while (!it->end()) {
-            core::BaseConnectable * pin = it->get();
-            if (pin->getName() == name) return pin;
-            it->next();
-        }
-        return NULL;
-    }
+    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
 
     inline std::string getClassName() const { return m_className; }
 

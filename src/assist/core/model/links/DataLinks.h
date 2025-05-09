@@ -34,7 +34,7 @@ public:
     {}
 
     virtual ~DataLinkIn() {
-        delInput(m_link);
+        disconnect();
     }
 
     bool isValid() const {
@@ -138,6 +138,10 @@ private:
     InternalDataContainer m_internalData;
     bool m_disconnectionState;
     int m_cast_offset;
+
+    void disconnect() override {
+        delInput(m_link);
+    }
 };
 
 template<class T>
@@ -153,12 +157,10 @@ public:
     , m_disconnectionState(false)
     , m_cast_offset(0)
     , m_nbevent(0)
-    {
-
-    }
+    {}
 
     virtual ~DataLinkOut() {
-        delOutput(m_link);
+        disconnect();
     }
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
@@ -264,6 +266,10 @@ private:
     bool m_disconnectionState;
     int m_cast_offset;
     unsigned m_nbevent;
+
+    void disconnect() override {
+        delOutput(m_link);
+    }
 };
 
 template<class T>
@@ -292,7 +298,7 @@ public:
     {}
 
     virtual ~DataLinkInOut() {
-        delInput(m_link);
+        disconnect();
     }
 
     const std::string & getName() const override {
@@ -551,6 +557,11 @@ private:
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;
+
+    void disconnect() override {
+        delInput(m_link);
+        notify_delete_to_listeners();
+    }
 };
 
 template<>
@@ -580,10 +591,7 @@ public:
     {}
 
     virtual ~DataListInput() {
-        std::vector<BaseDataContainer*> connected = m_connectedLinks;
-        for (auto it=connected.cbegin();it!=connected.cend();it++) {
-            delInput(*it);
-        }
+        disconnect();
     }
 
     bool hasInput() const override {
@@ -676,6 +684,13 @@ protected:
     std::vector<unsigned> m_castOffset;
 
     InternalDataContainer m_internalData;
+
+    void disconnect() override {
+        std::vector<BaseDataContainer*> connected = m_connectedLinks;
+        for (auto it=connected.cbegin();it!=connected.cend();it++) {
+            delInput(*it);
+        }
+    }
 };
 
 }

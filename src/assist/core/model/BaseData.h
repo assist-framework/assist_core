@@ -10,8 +10,11 @@ class BaseDataNode;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public virtual BaseParams, public ConnectableDeleteNotifier, public virtual SignalHandler, public virtual ConnectableInputTask {
+class BaseDataContainer : public virtual BaseParams, public virtual BaseSignalHandler, public ConnectableDeleteNotifier, public virtual ConnectableInputTask {
     friend class LocalTask;
+protected:
+    std::set<std::shared_ptr<BaseSignalOut>> m_signals;
+
 public:
 
     typedef std::shared_ptr<BaseDataContainer> SPtr;
@@ -27,6 +30,50 @@ public:
     , signal_invalidation(initSignal(&signal_invalidation, "invalidation","Signal event called at data invalidation"))
     , m_valid(false)
     {}
+
+    void unregisterOutputSignal(BaseSignalOut * s) override {
+        for (auto it=m_signals.begin();it!=m_signals.end();it++) {
+            if ((*it).get() == s) {
+                m_signals.erase(it);
+                return;
+            }
+        }
+//        m_signals.erase(&s->getTypeInfo());
+    }
+
+    void registerOutputSignal(BaseSignalOut * s) override {
+        for (auto it=m_signals.begin();it!=m_signals.end();it++) {
+            if ((*it).get() == s) {
+                return;
+            }
+        }
+
+//        auto it = m_signals.find(&s->getTypeInfo());
+//        if (it != m_signals.cend()) {
+//            std::cerr << "Warning(error) : signal " << core::helper::NameDecoder::decodeFullName(s->getTypeInfo()) << " already registered " << std::endl;
+//        }
+
+        if (s->getOwner()!=NULL)
+            s->getOwner()->unregisterOutputSignal(s);
+
+
+        m_signals.insert(s->createShared());
+        s->setOwner(this);
+    }
+
+    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals; }
+
+    inline InitSignalOut initSignal(BaseSignalOut * , const char * name, const char * help) {
+        return InitSignalOut(name,help, this);
+    }
+
+    virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return BaseSignalOut::WPtr();
+    }
+
 
     virtual ~BaseDataContainer() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks

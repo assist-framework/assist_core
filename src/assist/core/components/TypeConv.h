@@ -21,14 +21,13 @@ public:
         : BaseDataLinkIn(init)
         , m_internalData(this)
         , m_conv_owner(o) {
-            init.m_owner->registerConnectable(this);
+            init.m_owner->registerInputLink(this);
         }
 
         virtual ~TypeConvLinkIn() {
+            disconnect();
             if (m_owner)
-                m_owner->unregisterConnectable(this);
-
-            delInput(NULL);
+                m_owner->unregisterInputLink(this);
         }
 
 //        BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }
@@ -87,6 +86,10 @@ public:
     private:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
+
+        void disconnect() override {
+            delInput(NULL);
+        }
     };
 
     class TypeConvLinkOut : public BaseDataLinkOut {
@@ -96,14 +99,14 @@ public:
        , m_internalData(this)
        , m_conv_owner(o)
        , nb_event(0) {
-           init.m_owner->registerConnectable(this);
+           init.m_owner->registerOutputLink(this);
        }
 
        virtual ~TypeConvLinkOut() {
            if (m_owner)
-               m_owner->unregisterConnectable(this);
+               m_owner->unregisterOutputLink(this);
 
-           delInput(NULL);
+           disconnect();
        }
 
 
@@ -165,6 +168,10 @@ public:
        InternalDataContainer m_internalData;
        TypeConv * m_conv_owner;
        unsigned nb_event;
+
+       void disconnect() override {
+           delInput(NULL);
+       }
     };
 
 

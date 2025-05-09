@@ -27,12 +27,12 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(NULL){
-        init.m_owner->registerConnectable(this);
+        init.m_owner->registerDataOut(this);
     }
 
     virtual ~BaseDataOut() {
         if (m_owner)
-            m_owner->unregisterConnectable(this);
+            m_owner->unregisterDataOut(this);
     }
 
     const std::string & getName() const { return m_name; }
@@ -65,8 +65,12 @@ protected:
         //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
         //until the param is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
+        p->disconnect();
         p->m_owner = NULL;
+
     }
+
+    virtual void disconnect() = 0;
 };
 
 template<class T>
@@ -192,6 +196,10 @@ private:
     InternalDataContainer m_internalData;
     T m_value;
     long m_modifications;
+
+    void disconnect() {
+        notify_delete_to_listeners();
+    }
 };
 
 }
