@@ -68,45 +68,10 @@ public:
         return NULL;
     }
 
-    void unregisterDataOut(BaseDataOut * l) {
+    void unregisterConnectable(BaseConnectable * l) override {
         clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterDataOut(l);
     }
 
-    void unregisterInputLink(BaseDataLinkIn * l) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterInputLink(l);
-    }
-
-    void unregisterOutputLink(BaseDataLinkOut * l) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterOutputLink(l);
-    }
-
-    void unregisterInOutputLink(BaseDataLinkInOut * l) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterInOutputLink(l);
-    }
-
-    void unregisterInputSignal(BaseSignalIn * l) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterInputSignal(l);
-    }
-
-    void unregisterListInput(BaseDataListInput * l) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterListInput(l);
-    }
-
-    void unregisterOutputSignal(BaseSignalOut * s) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::unregisterOutputSignal(l);
-    }
-
-    void registerOutputSignal(BaseSignalOut * s) {
-        clearLinkFromTasks(l);
-        BaseLinkContainer::registerOutputSignal(l);
-    }
 
 };
 

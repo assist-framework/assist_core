@@ -109,6 +109,7 @@ void BaseLinkContainer::registerOutputSignal(BaseSignalOut * s) {
 void BaseLinkContainer::unregisterDataOut(BaseDataOut * l) {
     for (auto it=m_data_out.cbegin();it!=m_data_out.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_data_out.erase(it);
             return;
         }
@@ -119,6 +120,7 @@ void BaseLinkContainer::unregisterDataOut(BaseDataOut * l) {
 void BaseLinkContainer::unregisterInputLink(BaseDataLinkIn * l) {
     for (auto it=m_links_input.cbegin();it!=m_links_input.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_links_input.erase(it);
             return;
         }
@@ -129,6 +131,7 @@ void BaseLinkContainer::unregisterInputLink(BaseDataLinkIn * l) {
 void BaseLinkContainer::unregisterOutputLink(BaseDataLinkOut * l) {
     for (auto it=m_links_output.cbegin();it!=m_links_output.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_links_output.erase(it);
             return;
         }
@@ -138,6 +141,7 @@ void BaseLinkContainer::unregisterOutputLink(BaseDataLinkOut * l) {
 void BaseLinkContainer::unregisterInOutputLink(BaseDataLinkInOut * l) {
     for (auto it=m_links_inoutput.cbegin();it!=m_links_inoutput.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_links_inoutput.erase(it);
             return;
         }
@@ -147,6 +151,7 @@ void BaseLinkContainer::unregisterInOutputLink(BaseDataLinkInOut * l) {
 void BaseLinkContainer::unregisterInputSignal(BaseSignalIn * l) {
     for (auto it=m_links_signal_in.cbegin();it!=m_links_signal_in.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_links_signal_in.erase(it);
             return;
         }
@@ -156,6 +161,7 @@ void BaseLinkContainer::unregisterInputSignal(BaseSignalIn * l) {
 void BaseLinkContainer::unregisterListInput(BaseDataListInput * l) {
     for (auto it=m_links_listinput.cbegin();it!=m_links_listinput.cend();it++) {
         if ((*it).get() == l) {
+            unregisterConnectable(l);
             m_links_listinput.erase(it);
             return;
         }
@@ -166,6 +172,7 @@ void BaseLinkContainer::unregisterListInput(BaseDataListInput * l) {
 void BaseLinkContainer::unregisterOutputSignal(BaseSignalOut * s) {
     for (auto it=m_signals.begin();it!=m_signals.end();it++) {
         if ((*it).get() == s) {
+            unregisterConnectable(s);
             m_signals.erase(it);
             return;
         }

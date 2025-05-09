@@ -337,6 +337,8 @@ public:
 
     virtual const std::string & getName() const = 0;
 
+    virtual void unregisterConnectable(BaseConnectable * l)  = 0;
+
     virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
