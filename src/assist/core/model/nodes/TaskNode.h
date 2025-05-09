@@ -102,6 +102,7 @@ public:
         else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) registerInOutputLink(c);
         else if (auto c = dynamic_cast<BaseSignalIn*>(l)) registerInputSignal(c);
         else if (auto c = dynamic_cast<BaseDataListInput*>(l)) registerListInput(c);
+        else if (auto c = dynamic_cast<BaseSignalOut*>(l)) registerOutputSignal(c);
     }
 
     virtual void unregisterConnectable(BaseConnectable * l) override {
@@ -112,6 +113,7 @@ public:
         else if (auto c = dynamic_cast<BaseDataLinkInOut*>(l)) unregisterInOutputLink(c);
         else if (auto c = dynamic_cast<BaseSignalIn*>(l)) unregisterInputSignal(c);
         else if (auto c = dynamic_cast<BaseDataListInput*>(l)) unregisterListInput(c);
+        else if (auto c = dynamic_cast<BaseSignalOut*>(l)) unregisterOutputSignal(c);
     }
 
     ConnectableIterator::SPtr getConnectableIterator() override {

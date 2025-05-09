@@ -207,7 +207,7 @@ public:
 
     BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {
-        init.m_owner->unregisterConnectable(this);
+        init.m_owner->registerConnectable(this);
     }
 
     virtual ~BaseDataListInput() {

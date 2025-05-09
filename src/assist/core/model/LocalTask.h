@@ -268,6 +268,7 @@ public:
     , m_task_function(c)
     , m_numberOfExecution(0)
     , m_valid(false)
+    , m_executing(false)
     {}
 
     virtual ~LocalTask() {
@@ -319,9 +320,16 @@ public:
     }
 
     inline void execute(TaskEvent * ev) override {
+        if (m_executing) {
+            std::cerr << "The task " << m_sub_task_name.c_str() << " is already in execution. It seems that you have a cycle dependency. I will not execute the task since it will result in infinite loop ..." << std::endl;
+            return;
+        }
+
 //        if (isConditionMet()) {
             auto r = helper::AdvancedTimer::stepBegin(m_sub_task_name.c_str());
+            m_executing = true;
             m_task_function(ev);
+            m_executing = false;
             m_numberOfExecution++;
             helper::AdvancedTimer::stepEnd(r);
 //        }
@@ -365,6 +373,7 @@ private:
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
+    bool m_executing;
 
     inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
