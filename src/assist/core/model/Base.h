@@ -438,6 +438,9 @@ public:
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
     }
+protected:
+
+
 
 };
 

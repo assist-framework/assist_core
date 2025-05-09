@@ -72,6 +72,46 @@ public:
         clearLinkFromTasks(l);
     }
 
+    inline std::weak_ptr<BaseDataLinkIn> getInputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_input);
+    }
+
+    inline std::weak_ptr<BaseDataLinkOut> getOutputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_output);
+    }
+
+    inline std::weak_ptr<BaseDataLinkInOut> getInOutputLink(const std::string & name) {
+        return getObjectFromName(name,m_links_inoutput);
+    }
+
+    inline std::weak_ptr<BaseSignalIn> getInputSignal(const std::string & name) {
+        return getObjectFromName(name,m_links_signal_in);
+    }
+
+    inline std::weak_ptr<BaseSignalOut> getOutputSignal(const std::string & name) {
+        return getObjectFromName(name,m_signals);
+    }
+
+    inline std::weak_ptr<BaseDataListInput> getDataListInputs(const std::string & name) {
+        return getObjectFromName(name,m_links_listinput);
+    }
+
+    template<class T>
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return typename std::weak_ptr<T>();
+    }
+
+
+    template<class T>
+    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
+        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
+            if ((*it)->getName() == name) return (*it);
+        }
+        return typename std::weak_ptr<T>();
+    }
 
 };
 
