@@ -216,6 +216,8 @@ public:
 
     virtual void initValueString(const char * v) = 0;
 
+    virtual bool isLocalValid() = 0;
+
 //    void setName(const std::string & name) override { BaseNode::setName(name); }
 
 };

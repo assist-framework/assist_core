@@ -29,12 +29,14 @@ public:
     : BaseDataLinkIn(init)
     , m_link(NULL)
     , m_internalData(this)
-    , m_disconnectionState(false)
     , m_cast_offset(0)
-    {}
+    {
+        init.m_owner->registerInputLink(createShared());
+    }
 
     virtual ~DataLinkIn() {
-        disconnect();
+        if (m_owner)
+            m_owner->unregisterInputLink(this);
     }
 
     bool isValid() const {
@@ -90,18 +92,16 @@ public:
     void delInput(BaseConnectable * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
-            m_disconnectionState = true;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
             m_link = NULL;
-            m_disconnectionState = false;
         }
     }
 
     void delOutput(BaseConnectable * = NULL) override {}
 
     inline bool hasInput() const override {
-        return (!m_disconnectionState) && (getLinked() != NULL);
+        return (getLinked() != NULL);
     }
 
     inline bool hasOutput() const override { return false; }
@@ -133,15 +133,26 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
+    std::shared_ptr<BaseDataLinkIn> createShared() {
+        return std::shared_ptr<BaseDataLinkIn>(this,[](DataLinkIn* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+            l->notify_delete_to_listeners();
+
+            l->delInput(l->m_link);
+
+            l->m_owner = NULL;
+        });
+    }
+
 private:
     BaseDataContainer * m_link;
     InternalDataContainer m_internalData;
-    bool m_disconnectionState;
     int m_cast_offset;
 
-    void disconnect() override {
-        delInput(m_link);
-    }
 };
 
 template<class T>
@@ -154,13 +165,15 @@ public:
     : BaseDataLinkOut(init)
     , m_link(NULL)
     , m_internalData(this)
-    , m_disconnectionState(false)
     , m_cast_offset(0)
     , m_nbevent(0)
-    {}
+    {
+        init.m_owner->registerOutputLink(createShared());
+    }
 
     virtual ~DataLinkOut() {
-        disconnect();
+        if (m_owner)
+            m_owner->unregisterOutputLink(this);
     }
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
@@ -208,18 +221,16 @@ public:
     void delOutput(BaseConnectable* =  NULL) override {
         if (m_link) {
             m_cast_offset = 0;
-            m_disconnectionState = true;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
             m_link = NULL;
-            m_disconnectionState = false;
         }
     }
 
     bool hasInput() const override { return false; }
 
     bool hasOutput() const override {
-        return (!m_disconnectionState) && (getLinked() != NULL);
+        return getLinked() != NULL;
     }
 
     BaseDataContainer * getLinked() const override { return m_link; }
@@ -260,16 +271,26 @@ public:
         else return 0;
     }
 
+    std::shared_ptr<BaseDataLinkOut> createShared() {
+        return std::shared_ptr<BaseDataLinkOut>(this,[](DataLinkOut* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+            l->notify_delete_to_listeners();
+
+            l->delOutput(l->m_link);
+
+            l->m_owner = NULL;
+        });
+    }
+
 private:
     BaseDataContainer * m_link;
     InternalDataContainer m_internalData;
-    bool m_disconnectionState;
     int m_cast_offset;
     unsigned m_nbevent;
-
-    void disconnect() override {
-        delOutput(m_link);
-    }
 };
 
 template<class T>
@@ -286,7 +307,9 @@ public:
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {}
+    {
+        init.m_owner->registerInOutputLink(createShared());
+    }
 
     DataLinkInOut(const TInitLinkVal<T> & init)
     : BaseDataLinkInOut(init)
@@ -295,10 +318,13 @@ public:
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {}
+    {
+        init.m_owner->registerInOutputLink(createShared());
+    }
 
     virtual ~DataLinkInOut() {
-        disconnect();
+        if (m_owner)
+            m_owner->unregisterInOutputLink(this);
     }
 
     const std::string & getName() const override {
@@ -549,19 +575,29 @@ public:
 
     std::string getDefaultValueString() const { return ""; }
 
+    std::shared_ptr<BaseDataLinkInOut> createShared() {
+        return std::shared_ptr<BaseDataLinkInOut>(this,[](DataLinkInOut* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+            l->notify_delete_to_listeners();
+
+            l->delInput(l->m_link);
+
+            l->m_owner = NULL;
+        });
+    }
+
 private:
     BaseDataContainer* m_link;
     InternalDataContainer m_internalData;
-    bool m_disconnectionState;
     int m_cast_offset;
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;
 
-    void disconnect() override {
-        delInput(m_link);
-        notify_delete_to_listeners();
-    }
 };
 
 template<>
@@ -584,14 +620,16 @@ public:
     typedef std::shared_ptr<DataListInput<T> > SPtr;
     typedef std::weak_ptr<DataListInput<T> > WPtr;
 
-
     DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this)
-    {}
+    {
+        init.m_owner->registerListInput(createShared());
+    }
 
     virtual ~DataListInput() {
-        disconnect();
+        if (m_owner)
+            m_owner->unregisterListInput(this);
     }
 
     bool hasInput() const override {
@@ -679,18 +717,29 @@ public:
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
+    std::shared_ptr<BaseDataListInput> createShared() {
+        return std::shared_ptr<BaseDataListInput>(this,[](DataListInput* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+            l->notify_delete_to_listeners();
+
+            std::vector<BaseDataContainer*> connected = l->m_connectedLinks;
+            for (auto it=connected.cbegin();it!=connected.cend();it++) {
+                l->delInput(*it);
+            }
+
+            l->m_owner = NULL;
+        });
+    }
+
 protected:
     std::vector<BaseDataContainer*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
 
     InternalDataContainer m_internalData;
-
-    void disconnect() override {
-        std::vector<BaseDataContainer*> connected = m_connectedLinks;
-        for (auto it=connected.cbegin();it!=connected.cend();it++) {
-            delInput(*it);
-        }
-    }
 };
 
 }

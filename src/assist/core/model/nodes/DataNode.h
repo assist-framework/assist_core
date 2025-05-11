@@ -24,11 +24,9 @@ public:
     , m_value(T())
     , m_modifications(0) {}
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override {
-        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
-            delInput(c);
-            delOutput(c);
-        }
+    void notify_deleted(BaseConnectable * l) override {
+        delInput(l);
+        delOutput(l);
     }
 
     bool canAddInput(BaseConnectable * c) override {
@@ -116,7 +114,7 @@ public:
 
     void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
-    bool hasInput() const override { return false; }
+    bool hasInput() const override { return m_link!=NULL; }
 
     bool hasOutput() const override { return false; }
 
@@ -280,6 +278,10 @@ public:
 
     const std::string getPath() const override {
         return BaseConnectable::linkStr() + getName();
+    }
+
+    bool isLocalValid() {
+        return m_link == NULL || m_link_valid;
     }
 
 private:

@@ -22,7 +22,7 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public BaseConnectable, public ConnectableDeleteNotifier {
+class BaseSignalOut : public BaseConnectable {
     friend class SignalHandler;
 public:
 
@@ -98,28 +98,12 @@ public:
         return res;
     }
 
-    std::shared_ptr<BaseSignalOut> createShared() {
-        return std::shared_ptr<BaseSignalOut>(this,ReleaseSignalDestroy);
-    }
-
 protected:
     std::map<BaseConnectable*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     BaseSignalHandler * m_owner;
     std::string m_name;
     std::string m_help;
-
-    static void ReleaseSignalDestroy(BaseSignalOut* l) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-        l->disconnect();
-        l->m_owner = NULL;
-    }
-
-    virtual void disconnect() = 0;
 };
 
 class BaseSignalIn : public BaseConnectable, public DeleteListener
@@ -176,7 +160,7 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override;
+    void notify_deleted(BaseConnectable * l) override;
 
     const std::string & getName() const { return m_name; }
 
@@ -187,10 +171,6 @@ public:
     const std::string & getHelp() const override { return m_help; }
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
-
-    std::shared_ptr<BaseSignalIn> createShared() {
-        return std::shared_ptr<BaseSignalIn>(this,ReleaseLinkDestroy);
-    }
 
     const std::string getPath() const override {
         return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
@@ -203,17 +183,6 @@ protected:
     InternalDataContainer m_internalData;
     std::vector<BaseConnectable*> m_connectedLinks;
 
-    static void ReleaseLinkDestroy(BaseSignalIn* l) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-        l->disconnect();
-        l->m_owner = NULL;
-    }
-
-    virtual void disconnect() = 0;
 };
 
 /// Base class for links
@@ -226,14 +195,12 @@ public:
     SignalIn(const InitSignalIn & init)
     : BaseSignalIn(init)
     {
-        init.m_owner->registerInputSignal(this);
+        init.m_owner->registerInputSignal(createShared());
     }
 
     virtual ~SignalIn() {
         if (m_owner)
             m_owner->unregisterInputSignal(this);
-
-        disconnect();
     }
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
@@ -254,12 +221,23 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-private:
-    void disconnect() override {
-        std::vector<BaseConnectable*> connected = m_connectedLinks;
-        for (auto it=connected.begin();it!=connected.end();it++) {
-            delInput(*it);
-        }
+    std::shared_ptr<BaseSignalIn> createShared() {
+        return std::shared_ptr<BaseSignalIn>(this,[](SignalIn* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+
+            l->notify_delete_to_listeners();
+
+            std::vector<BaseConnectable*> connected = l->m_connectedLinks;
+            for (auto it=connected.begin();it!=connected.end();it++) {
+                l->delInput(*it);
+            }
+
+            l->m_owner = NULL;
+        });
     }
 };
 
@@ -269,14 +247,12 @@ public:
 
     SignalOut(const InitSignalOut & init)
     : BaseSignalOut(init) {
-        init.m_owner->registerOutputSignal(this);
+        m_owner->registerOutputSignal(createShared());
     }
 
     virtual ~SignalOut() {
         if (m_owner)
             m_owner->unregisterOutputSignal(this);
-
-        disconnect();
     }
 
     const std::type_info& getTypeInfo() const override { return typeid(T); }
@@ -369,13 +345,23 @@ public:
         return res;
     }
 
+    std::shared_ptr<BaseSignalOut> createShared() {
+        return std::shared_ptr<BaseSignalOut>(this,[](SignalOut* l) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handeled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supoosed to be valid
+            //most of the time the pointer is a class member of this component
+
+            l->notify_delete_to_listeners();
+            l->m_owner = NULL;
+        });
+    }
+
 private:
     std::map<TaskRequirements*,std::function<bool(T *)>> m_signal_requirements;
     std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
 
-    void disconnect() override {
-        notify_delete_to_listeners();
-    }
 };
 
 }

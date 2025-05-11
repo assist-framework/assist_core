@@ -35,14 +35,12 @@ class TaskRequirements;
 
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
-class TaskInputs {
+class TaskInputs : public DeleteListener {
     friend class TaskConstructor;
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
     virtual std::string getClassName();
-
-    virtual void clearLinkFromTasks(BaseConnectable* l) = 0;
 
     inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
 
@@ -57,14 +55,12 @@ protected:
 
 //This requirements are tested for each new connection/deconnection
 //No task will be registered until all the requirements are met
-class TaskRequirements {
+class TaskRequirements : public DeleteListener {
     friend class TaskConstructor;
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName();
-
-    virtual void clearLinkFromTasks(BaseConnectable* l) = 0;
 
     inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
 
@@ -77,24 +73,6 @@ public:
 protected:
     std::weak_ptr<LocalTask> m_task;
 };
-
-////Task condition are specific conditions will be tested each time before the execution of the task
-//class TaskCondition {
-//    friend class LocalTask;
-//public:
-//    typedef std::shared_ptr<TaskCondition> SPtr;
-
-//    virtual std::string getClassName();
-
-//    virtual bool canExecute() = 0;
-
-//    virtual void clearLinkFromTasks(BaseConnectable* l) = 0;
-
-//    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
-
-//protected:
-//    std::weak_ptr<LocalTask> m_task;
-//};
 
 class TaskContainer;
 
@@ -122,7 +100,6 @@ public:
         unintall_inputs_on_links();
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
             (*it)->uninstall();
-
     }
 
     TaskContainer * getOwner() { return m_owner;}
@@ -190,18 +167,6 @@ public:
             m_valid = false;
             notify_task_invalidate();
             unintall_inputs_on_links();
-        }
-    }
-
-    void clearLinkFromTasks(BaseConnectable* l) {
-        for (auto it=m_requirements.cbegin();it!=m_requirements.cend();it++) {
-            (*it)->clearLinkFromTasks(l);
-        }
-//        for (auto it=m_conditions.cbegin();it!=m_conditions.cend();it++) {
-//            (*it)->clearLinkFromTasks(l);
-//        }
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++) {
-            (*it)->clearLinkFromTasks(l);
         }
     }
 
@@ -303,6 +268,12 @@ public:
     , signal_disconnection(initSignal(&signal_disconnection, "disconnection","Signal event called at connection"))
     {}
 
+    virtual ~TaskContainer() {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            m_tasks[i]->invalidate();
+        }
+    }
+
     TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent *)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
         t->setExecId(m_tasks.size());
@@ -327,6 +298,7 @@ public:
             }
         }
     }
+
 protected:
     std::vector<std::shared_ptr<LocalTask> > m_tasks;
 

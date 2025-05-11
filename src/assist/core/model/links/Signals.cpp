@@ -69,7 +69,7 @@ void BaseSignalOut::del_task_on_event(const std::type_info & event_type, BaseCon
         m_tasks_exec.erase(it2);
 }
 
-void BaseSignalIn::notify_deleted(ConnectableDeleteNotifier * l) {
+void BaseSignalIn::notify_deleted(BaseConnectable *l) {
     if (auto c = dynamic_cast<BaseConnectable*>(l)) {
         delInput(c);
     }
@@ -148,8 +148,7 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
     }
 
     if (! toConnect.empty()) {
-        ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
-        if (data) data->addListner(this);
+        l->addListner(this);
 
         m_connectedLinks.push_back(l);
 
@@ -166,8 +165,7 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {
         if (m_connectedLinks[i] == l) {
-            ConnectableDeleteNotifier * data = dynamic_cast<ConnectableDeleteNotifier*>(l);
-            if (data) data->delListner(this);
+            l->delListner(this);
 
             if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);

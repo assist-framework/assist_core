@@ -29,8 +29,16 @@ public:
             BaseLink * link = *it;
             m_links.insert(link); //list of links to track
 
-            if (! link->hasInput() && ! link->hasOutput()) //check is the link is already connected
+            if (! link->hasInput() && ! link->hasOutput()) { //check is the link is already connected
                 m_to_connect.insert(link); //if not we wait for connection
+                link->addListner(this);
+            }
+        }
+    }
+
+    virtual ~TaskRequirement_Connected() {
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->delListner(this);
         }
     }
 
@@ -94,7 +102,7 @@ public:
         return m_to_connect.empty();
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
+    void notify_deleted(BaseConnectable* l) override {
         BaseLink * link = dynamic_cast<BaseLink*>(l);
         if (!link) return;
 
@@ -103,6 +111,7 @@ public:
 
         m_links.erase(it);
         m_to_connect.erase(*it);
+        l->delListner(this);
 
         uninstall();
     }
@@ -121,7 +130,16 @@ public:
     TaskRequirement_DataValid(const std::list<BaseConnectable*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
             BaseConnectable * link = dynamic_cast<BaseConnectable*>(*it);
-            if (link) m_links.insert(link);
+            if (link) {
+                link->addListner(this);
+                m_links.insert(link);
+            }
+        }
+    }
+
+    virtual ~TaskRequirement_DataValid() {
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->delListner(this);
         }
     }
 
@@ -205,8 +223,8 @@ public:
         return true;
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
-        auto it = m_links.find(dynamic_cast<BaseConnectable*>(l));
+    void notify_deleted(BaseConnectable* l) override {
+        auto it = m_links.find(l);
         if (it==m_links.cend()) return;
 
         uninstall();
@@ -228,81 +246,12 @@ public:
         }
 
         m_links.erase(it);
+        l->delListner(this);
     }
 
 private:
     std::set<BaseConnectable*> m_links;
 };
-
-//////This task policy will execute as soon as all required connection are
-//class TaskCondition_DataValid : public TaskCondition {
-//public:
-
-//    typedef std::shared_ptr<TaskCondition> SPtr;
-
-//    TaskCondition_DataValid(const std::list<BaseLink*> & l) {
-//        for (auto it=l.cbegin();it!=l.cend();it++) {
-//            if (BaseDataListInput* BDLI =  dynamic_cast<BaseDataListInput*>(*it)) {
-//                m_links_list.insert(BDLI);
-//            } else if(BaseDataLink* datalink = dynamic_cast<BaseDataLink*>(*it)) {
-//                m_links_data.insert(datalink);
-//            } else {
-//                std::cerr << "Cannot add requirement on " << core::helper::NameDecoder::decodeFullName((*it)->getTypeInfo()) << std::endl;
-//            }
-//        }
-//    }
-
-//    static inline SPtr create(const std::list<BaseLink *>& i) { return SPtr(new TaskCondition_DataValid(i)); }
-
-//    bool canExecute() override {
-//        for (auto it=m_links_list.cbegin();it!=m_links_list.cend();it++) {
-//            for (auto it2=(*it)->getLinked().cbegin();it2!=(*it)->getLinked().cend();it2++) {
-//                if (! (*it2)->isValid())
-//                    return false;
-//            }
-//        }
-
-//        for (auto it=m_links_data.cbegin();it!=m_links_data.cend();it++) {
-//            if ((*it)->isConnected()) {
-//                if (! (*it)->getLinked()->isValid())
-//                    return false;
-//            }
-//        }
-
-//        return true;
-//    }
-
-//    void clearLinkFromTasks(BaseConnectable* l) override {
-//        m_links_list.erase((BaseDataListInput*)l);
-//        m_links_data.erase((BaseDataLink*)l);
-//    }
-
-//private:
-//    std::set<BaseDataListInput*> m_links_list;
-//    std::set<BaseDataLink*> m_links_data;
-//};
-
-
-//////This task policy will execute as soon as all required connection are
-//class TaskCondition_Lambda : public TaskCondition {
-//public:
-
-//    typedef std::shared_ptr<TaskCondition_Lambda> SPtr;
-
-//    TaskCondition_Lambda(std::function<bool()> f)
-//    : m_function(f) {}
-
-//    static inline SPtr create(std::function<bool()> f) { return SPtr(new TaskCondition_Lambda(f)); }
-
-//    bool canExecute() override {
-//        return m_function();
-//    }
-
-//    void clearLinkFromTasks(BaseConnectable* ) override {}
-
-//private:
-//    std::function<bool()> m_function;
-//};
 
 //////This task policy will execute as soon as all required connection are
 template<class T>
@@ -314,7 +263,15 @@ public:
     TaskInput_OnEvent(const std::list<ConnectableInputTask *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_data_link.insert(*it);
+            (*it)->addListner(this);
         }
+    }
+
+    virtual ~TaskInput_OnEvent() {
+        for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            (*it)->delListner(this);
+        }
+        uninstall();
     }
 
     static inline SPtr create(const std::list<ConnectableInputTask *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
@@ -382,7 +339,7 @@ public:
         ev->getDst()->del_task_on_event(typeid(T), (*it),task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
+    void notify_deleted(BaseConnectable* l) override {
         BaseConnectable* acc = dynamic_cast<BaseConnectable*>(l);
         if (acc == NULL) return;
 
@@ -398,6 +355,7 @@ public:
         (*it)->del_task_on_event(typeid(T), (*it),task.get());
 
         m_inputs_data_link.erase(it);
+        l->delListner(this);
     }
 
 protected:
@@ -415,7 +373,15 @@ public:
     TaskInput_OnSignal(const std::list<BaseSignalIn *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_data_link.insert(*it);
+            (*it)->addListner(this);
         }
+    }
+
+    virtual ~TaskInput_OnSignal() {
+        for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            (*it)->delListner(this);
+        }
+        uninstall();
     }
 
     static inline SPtr create(const std::list<BaseSignalIn *>& i) { return SPtr(new TaskInput_OnSignal(i)); }
@@ -483,7 +449,7 @@ public:
         ev->getDst()->del_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
+    void notify_deleted(BaseConnectable* l) override {
         BaseSignalIn* acc = dynamic_cast<BaseSignalIn*>(l);
         if (acc == NULL) return;
 
@@ -496,6 +462,7 @@ public:
         (*it)->del_task_on_event((*it)->getTypeInfo(), (*it),task.get());
 
         m_inputs_data_link.erase(it);
+        l->delListner(this);
     }
 
 protected:
@@ -511,7 +478,16 @@ public:
     TaskInput_OnConnection(const std::list<BaseConnectable*>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
+            (*it)->addListner(this);
         }
+    }
+
+
+    virtual ~TaskInput_OnConnection() {
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->delListner(this);
+        }
+        uninstall();
     }
 
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnConnection(i)); }
@@ -536,7 +512,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
+    void notify_deleted(BaseConnectable* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -547,6 +523,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Connection),signal,task.get());
 
         m_inputs_link.erase(it);
+        l->delListner(this);
     }
 
 protected:
@@ -562,7 +539,15 @@ public:
     TaskInput_OnDisconnection(const std::list<BaseConnectable *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_link.insert(*it);
+            (*it)->addListner(this);
         }
+    }
+
+    virtual ~TaskInput_OnDisconnection() {
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->delListner(this);
+        }
+        uninstall();
     }
 
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskInput_OnDisconnection(i)); }
@@ -585,7 +570,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Disconnection), signal, task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable* l) override {
+    void notify_deleted(BaseConnectable* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -596,6 +581,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Disconnection),signal,task.get());
 
         m_inputs_link.erase(it);
+        l->delListner(this);
     }
 
 protected:
@@ -624,7 +610,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable*) override {}
+    void notify_deleted(BaseConnectable*) override {}
 };
 
 class TaskInput_OnTaskInvalidation : public TaskInputs {
@@ -650,7 +636,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
     }
 
-    void clearLinkFromTasks(BaseConnectable*) override {}
+    void notify_deleted(BaseConnectable*) override {}
 };
 
 //small class installed on the input signal (to get event from connected pins)
@@ -658,7 +644,7 @@ class TaskInputs_Forward: public TaskInputs {
 public:
     TaskInputs_Forward() {}
     std::string getClassName() { return std::string("Forward Event"); }
-    virtual void clearLinkFromTasks(BaseConnectable* ) {}
+    virtual void notify_deleted(BaseConnectable* ) {}
     virtual void install() {}
     virtual void uninstall() {}
 };

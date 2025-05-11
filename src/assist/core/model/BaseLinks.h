@@ -55,18 +55,6 @@ protected:
     std::string m_name;
     std::string m_help;
     BaseLinkContainer * m_owner;
-
-    virtual void disconnect() = 0;
-
-    static void ReleaseLinkDestroy(BaseLink* l) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-        l->disconnect();
-        l->m_owner = NULL;
-    }
 };
 
 class BaseDataLinkIn : public BaseLink, public DeleteListener {
@@ -75,14 +63,7 @@ public:
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
 
     BaseDataLinkIn(const BaseInitLink & init)
-    : BaseLink(init) {
-        init.m_owner->registerInputLink(this);
-    }
-
-    virtual ~BaseDataLinkIn() {
-        if (m_owner)
-            m_owner->unregisterInputLink(this);
-    }
+    : BaseLink(init) {}
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         std::vector<BaseConnectable*> connected;
@@ -102,16 +83,13 @@ public:
 
     virtual const char * getType() { return "in"; }
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override {
-        if (auto c = dynamic_cast<BaseConnectable*>(l))
-            delInput(c);
+    void notify_deleted(BaseConnectable * l) override {
+        delInput(l);
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    std::shared_ptr<BaseDataLinkIn> createShared() {
-        return std::shared_ptr<BaseDataLinkIn>(this,ReleaseLinkDestroy);
-    }
+    virtual std::shared_ptr<BaseDataLinkIn> createShared() = 0;
 };
 
 class BaseDataLinkOut : public BaseLink, public DeleteListener {
@@ -120,14 +98,7 @@ public:
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
 
     BaseDataLinkOut(const BaseInitLink & init)
-    : BaseLink(init) {
-        init.m_owner->registerOutputLink(this);
-    }
-
-    virtual ~BaseDataLinkOut() {
-        if (m_owner)
-            m_owner->unregisterOutputLink(this);
-    }
+    : BaseLink(init) {}
 
     void add_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
@@ -147,16 +118,13 @@ public:
 
     virtual const char * getType() { return "out"; }
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override {
-        if (auto c = dynamic_cast<BaseConnectable*>(l))
-            delOutput(c);
+    void notify_deleted(BaseConnectable * l) override {
+        delOutput(l);
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    std::shared_ptr<BaseDataLinkOut> createShared() {
-        return std::shared_ptr<BaseDataLinkOut>(this,ReleaseLinkDestroy);
-    }
+    virtual std::shared_ptr<BaseDataLinkOut> createShared() = 0;
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataContainer, public DeleteListener {
@@ -168,14 +136,7 @@ public:
     : BaseLink(init)
     , BaseDataContainer()
     , m_link_valid(false)
-    {
-        init.m_owner->registerInOutputLink(this);
-    }
-
-    virtual ~BaseDataLinkInOut() {
-        if (m_owner)
-            m_owner->unregisterInOutputLink(this);
-    }
+    {}
 
     const std::string & getHelp() const { return m_help; }
 
@@ -186,18 +147,12 @@ public:
 
     virtual const char * getType() { return "inout"; }
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override {
-        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
-            delInput(c);
-            delOutput(c);
-        }
+    void notify_deleted(BaseConnectable * l) override {
+        delInput(l);
+        delOutput(l);
     }
 
     virtual BaseDataContainer * getLinked() const = 0;
-
-    std::shared_ptr<BaseDataLinkInOut> createShared() {
-        return std::shared_ptr<BaseDataLinkInOut>(this,ReleaseLinkDestroy);
-    }
 
 protected:
 
@@ -210,14 +165,7 @@ public:
     typedef std::weak_ptr<BaseDataListInput> WPtr;
 
     BaseDataListInput(const BaseInitLink & init)
-    : BaseLink(init) {
-        init.m_owner->registerListInput(this);
-    }
-
-    virtual ~BaseDataListInput() {
-        if (m_owner)
-            m_owner->unregisterListInput(this);
-    }
+    : BaseLink(init) {}
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
@@ -233,19 +181,14 @@ public:
 
     virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
 
-    void notify_deleted(ConnectableDeleteNotifier * l) override {
-        if (auto c = dynamic_cast<BaseConnectable*>(l)) {
-            delInput(c);
-        }
+    void notify_deleted(BaseConnectable * l) override {
+        delInput(l);
     }
 
     virtual const char * getType() { return "list"; }
 
     virtual bool isConnected(BaseDataContainer * l) = 0;
 
-    std::shared_ptr<BaseDataListInput> createShared() {
-        return std::shared_ptr<BaseDataListInput>(this,ReleaseLinkDestroy);
-    }
 };
 
 

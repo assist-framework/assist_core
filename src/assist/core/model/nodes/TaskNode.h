@@ -52,11 +52,11 @@ public:
         signal_disconnection.notify_event(src,dst);
     }
 
-    inline void clearLinkFromTasks(BaseConnectable * l) {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->clearLinkFromTasks(l);
-        }
-    }
+    // inline void clearLinkFromTasks(BaseConnectable * l) {
+    //     for (unsigned i=0;i<m_tasks.size();i++) {
+    //         m_tasks[i]->clearLinkFromTasks(l);
+    //     }
+    // }
 
     core::BaseConnectable * getConnectable(const std::string & name) override {
         auto it = getConnectableIterator();
@@ -66,10 +66,6 @@ public:
             it->next();
         }
         return NULL;
-    }
-
-    void unregisterConnectable(BaseConnectable * l) override {
-        clearLinkFromTasks(l);
     }
 
     inline std::weak_ptr<BaseDataLinkIn> getInputLink(const std::string & name) {
@@ -89,7 +85,7 @@ public:
     }
 
     inline std::weak_ptr<BaseSignalOut> getOutputSignal(const std::string & name) {
-        return getObjectFromName(name,m_signals);
+        return getObjectFromName(name,m_signals_out);
     }
 
     inline std::weak_ptr<BaseDataListInput> getDataListInputs(const std::string & name) {

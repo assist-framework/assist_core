@@ -35,6 +35,7 @@ class LocalTask;
 class TaskEvent;
 class BaseSignalHandler;
 class BaseDataOut;
+class BaseConnectable;
 
 class BaseLinkContainer;
 class ParamsContainer;
@@ -309,13 +310,18 @@ public:
 };
 
 class BaseSignalHandler {
+protected:
+    std::set<std::shared_ptr<BaseSignalOut>> m_signals_out;
+
 public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual void unregisterOutputSignal(BaseSignalOut * ) {}
+    void unregisterOutputSignal(BaseSignalOut * );
 
-    virtual void registerOutputSignal(BaseSignalOut * ) {}
+    void registerOutputSignal(std::shared_ptr<BaseSignalOut> );
+
+    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals_out; }
 
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
@@ -331,13 +337,10 @@ protected:
     std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
     std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
     std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
-    std::set<std::shared_ptr<BaseSignalOut>> m_signals;
 
 public:
 
     virtual const std::string & getName() const = 0;
-
-    virtual void unregisterConnectable(BaseConnectable * l)  = 0;
 
     virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
@@ -355,21 +358,21 @@ public:
 
     const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
 
-    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals; }
-
     ConnectableIterator::SPtr getConnectableIterator();
 
-    void registerDataOut(BaseDataOut * l);
+    void registerDataOut(std::shared_ptr<BaseDataOut> l);
 
-    void registerInputLink(BaseDataLinkIn * l);
+    void registerInputLink(std::shared_ptr<BaseDataLinkIn> l);
 
-    void registerOutputLink(BaseDataLinkOut * l);
+    void registerOutputLink(std::shared_ptr<BaseDataLinkOut> l);
 
-    void registerInOutputLink(BaseDataLinkInOut * l);
+    void registerInOutputLink(std::shared_ptr<BaseDataLinkInOut> l);
 
-    void registerInputSignal(BaseSignalIn * l);
+    void registerInputSignal(std::shared_ptr<BaseSignalIn> l);
 
-    void registerListInput(BaseDataListInput * l);
+    void registerListInput(std::shared_ptr<BaseDataListInput> l);
+
+    void registerOutputSignal(std::shared_ptr<BaseSignalOut> s);
 
     virtual void unregisterDataOut(BaseDataOut * l);
 
@@ -384,8 +387,6 @@ public:
     virtual void unregisterListInput(BaseDataListInput * l);
 
     virtual void unregisterOutputSignal(BaseSignalOut * s);
-
-    virtual void registerOutputSignal(BaseSignalOut * s);
 
     inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
         return InitSignalIn(name,help,this);
@@ -431,16 +432,9 @@ public:
         return InitDataOut<T>(name,help,this);
     }
 
-//    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-//        return InitSignalIn(name,help,this);
-//    }
-
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
     }
-protected:
-
-
 
 };
 
@@ -472,9 +466,10 @@ public:
     virtual unsigned long getNbExec() const = 0;
 };
 
-
-
-
+class DeleteListener {
+public:
+    virtual void notify_deleted(BaseConnectable *) = 0;
+};
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
@@ -484,6 +479,10 @@ public:
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
     BaseConnectable() {}
+
+    virtual ~BaseConnectable() {
+        notify_delete_to_listeners();
+    }
 
     virtual bool canAddInput(BaseConnectable * ) = 0;
 
@@ -514,25 +513,6 @@ public:
     virtual const std::string getPath() const = 0;
 
     static inline std::string linkStr() { return "~"; }
-};
-
-class ConnectableInputTask : public virtual BaseConnectable {
-public:
-    virtual ~ConnectableInputTask() {}
-};
-
-class ConnectableDeleteNotifier;
-
-class DeleteListener {
-public:
-    virtual void notify_deleted(ConnectableDeleteNotifier *) = 0;
-};
-
-class ConnectableDeleteNotifier {
-public:
-    virtual ~ConnectableDeleteNotifier() {
-        notify_delete_to_listeners();
-    }
 
     inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
 
@@ -548,5 +528,12 @@ protected:
         m_listeners.clear();
     }
 };
+
+
+class ConnectableInputTask : public virtual BaseConnectable {
+public:
+    virtual ~ConnectableInputTask() {}
+};
+
 
 }

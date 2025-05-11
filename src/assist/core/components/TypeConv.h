@@ -21,13 +21,13 @@ public:
         : BaseDataLinkIn(init)
         , m_internalData(this)
         , m_conv_owner(o) {
-            init.m_owner->registerInputLink(this);
+            init.m_owner->registerInputLink(createShared());
         }
 
         virtual ~TypeConvLinkIn() {
-            disconnect();
-            if (m_owner)
+            if (m_owner) {
                 m_owner->unregisterInputLink(this);
+            }
         }
 
 //        BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }
@@ -83,13 +83,24 @@ public:
             return BaseConnectable::linkStr() + m_conv_owner->getName() + "." + getName();
         }
 
+        std::shared_ptr<BaseDataLinkIn> createShared() override {
+            return std::shared_ptr<BaseDataLinkIn>(this,[](TypeConvLinkIn* l) {
+                //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+                //The destruction of the pointer is supposed to be handeled by the component who created it
+                //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+                //until the link is registered to the component it is supoosed to be valid
+                //most of the time the pointer is a class member of this component
+                l->notify_delete_to_listeners();
+
+                l->delInput(NULL);
+
+                l->m_owner = NULL;
+            });
+        }
+
     private:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
-
-        void disconnect() override {
-            delInput(NULL);
-        }
     };
 
     class TypeConvLinkOut : public BaseDataLinkOut {
@@ -99,14 +110,12 @@ public:
        , m_internalData(this)
        , m_conv_owner(o)
        , nb_event(0) {
-           init.m_owner->registerOutputLink(this);
+           init.m_owner->registerOutputLink(createShared());
        }
 
        virtual ~TypeConvLinkOut() {
            if (m_owner)
                m_owner->unregisterOutputLink(this);
-
-           disconnect();
        }
 
 
@@ -164,14 +173,26 @@ public:
             return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
         }
 
+        std::shared_ptr<BaseDataLinkOut> createShared()  {
+            return std::shared_ptr<BaseDataLinkOut>(this,[](TypeConvLinkOut* l) {
+                //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+                //The destruction of the pointer is supposed to be handeled by the component who created it
+                //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+                //until the link is registered to the component it is supoosed to be valid
+                //most of the time the pointer is a class member of this component
+                l->notify_delete_to_listeners();
+
+                l->delOutput(NULL);
+
+                l->m_owner = NULL;
+            });
+        }
+
     private:
        InternalDataContainer m_internalData;
        TypeConv * m_conv_owner;
        unsigned nb_event;
 
-       void disconnect() override {
-           delInput(NULL);
-       }
     };
 
 
