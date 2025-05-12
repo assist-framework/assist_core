@@ -170,10 +170,11 @@ public:
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
             (*it)->node_delete(tn);
 
-        m_nodes.erase(tn);
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
             it->second->notify_del(tn);
         }
+
+        m_nodes.erase(tn);
     }
 
     void delNode(BaseNode * obj) {

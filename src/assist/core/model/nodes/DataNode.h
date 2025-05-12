@@ -24,9 +24,16 @@ public:
     , m_value(T())
     , m_modifications(0) {}
 
+    virtual ~DataNode() {
+        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
+        delInput(m_link);
+        notify_delete_to_listeners();
+    }
+
     void notify_deleted(BaseConnectable * l) override {
-        delInput(l);
-        delOutput(l);
+        if (l == m_link)
+            delInput(l);
     }
 
     bool canAddInput(BaseConnectable * c) override {
@@ -44,58 +51,65 @@ public:
         delInput(m_link);
 
         m_link = l;
+        bool was_valid = isValid();
 
-        if (m_link) {
-            bool was_valid = isValid();
-
-            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
-            if (! value) {
-                std::cerr << "[DataNode] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
-                m_link = NULL;
-                return;
-            }
-
-            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-
-            m_link_valid = true;
-            this->m_modifications = m_link->getNbModification();
-
-            m_link->addListner(this);
-
-             m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                 m_link_valid = true;
-                 this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
-             });
-
-             m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                 m_link_valid = true;
-                 this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
-             });
-
-             m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                 m_link_valid = true;
-                 this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
-             });
-
-            notify_connection(this,m_link);
-
-            if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
-            else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
-            this->signal_modification.notify_event(this);
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "[DataNode] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            m_link = NULL;
+            return;
         }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
+        m_link_valid = true;
+        this->m_modifications = m_link->getNbModification();
+
+        m_link->addListner(this);
+        addListner(&m_link->signal_modification);
+        addListner(&m_link->signal_validation);
+        addListner(&m_link->signal_invalidation);
+
+         m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+             m_link_valid = true;
+             this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+         });
+
+         m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+             m_link_valid = true;
+             this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
+         });
+
+         m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+             m_link_valid = true;
+             this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
+         });
+
+        notify_connection(this,m_link);
+
+        if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
+        else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
+        this->signal_modification.notify_event(this);
     }
 
     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * ) override {
-        if (m_link) {
+    void delInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return;
+
+        if (m_link == l) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid = false;
 
             m_cast_offset = 0;
+
             m_link->delListner(this);
+            delListner(&m_link->signal_modification);
+            delListner(&m_link->signal_validation);
+            delListner(&m_link->signal_invalidation);
 
             m_link->signal_modification.listen_stop(&m_task_forward);
             m_link->signal_validation.listen_stop(&m_task_forward);
@@ -117,12 +131,6 @@ public:
     bool hasInput() const override { return m_link!=NULL; }
 
     bool hasOutput() const override { return false; }
-
-    virtual ~DataNode() {
-        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
-        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
-        notify_delete_to_listeners();
-    }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
@@ -206,7 +214,8 @@ public:
 
     const void * getValueVoid() const override {
         if (m_link && m_link_valid) {
-            return reinterpret_cast<const T*>(m_link->getValueVoid());
+            // return reinterpret_cast<const T*>(m_link->getValueVoid());
+            return (const void *) ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
 
         return (const void*) &this->m_value;
@@ -219,8 +228,6 @@ public:
             //            std::cout << "COPY BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
 
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
-
-            //            std::cout << "COPY AFTER " << this->m_value << std::endl;
 
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
@@ -244,13 +251,6 @@ public:
     }
 
     virtual void setValueString(const char * v) override {
-        //nothing to do the value will never be saved here
-        if (m_link && m_link_valid) {
-            this->m_modifications = m_link->getNbModification();
-            this->m_valid = m_link->isValid();
-        }
-
-        m_link_valid = false;
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();
@@ -281,7 +281,7 @@ public:
     }
 
     bool isLocalValid() {
-        return m_link == NULL || m_link_valid;
+        return m_link == NULL || m_link_valid==false;
     }
 
 private:

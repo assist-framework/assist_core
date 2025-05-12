@@ -5,6 +5,11 @@
 
 namespace assist::core {
 
+void BaseSignalOut::notify_deleted(BaseConnectable * l) {
+    std::cout << "RECEIVE DELETE" << std::endl;
+    m_tasks_exec.erase(l);
+}
+
 void BaseSignalOut::add_task_on_event(const std::type_info & event_type, BaseConnectable * node,LocalTask* t) {
     if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {

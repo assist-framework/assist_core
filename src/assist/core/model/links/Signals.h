@@ -22,7 +22,7 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public BaseConnectable {
+class BaseSignalOut : public BaseConnectable, public DeleteListener {
     friend class SignalHandler;
 public:
 
@@ -33,6 +33,8 @@ public:
     , m_name(init.m_name)
     , m_help(init.m_help)
     {}
+
+    void notify_deleted(BaseConnectable * l) override;
 
     bool canAddInput(BaseConnectable *) override { return false; }
 

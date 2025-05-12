@@ -372,48 +372,49 @@ public:
 
         m_link = l;
 
-        if (m_link) {
-            bool was_valid = isValid();
+        bool was_valid = isValid();
 
-            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
-            if (! value) {
-                std::cerr << "[DataLinkInOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
-                m_link = NULL;
-                return;
-            }
-
-            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-
-            m_link_valid = true;
-            this->m_modifications = m_link->getNbModification();
-
-            m_link->addListner(this);
-
-            m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                m_link_valid = true;
-                this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
-            });
-
-            m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                m_link_valid = true;
-                this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
-            });
-
-            m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-                m_link_valid = true;
-                this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
-            });
-
-            if (m_owner) m_owner->notify_connection(this,m_link);
-
-            if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
-            else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
-            this->signal_modification.notify_event(this);
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "[DataLinkInOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            m_link = NULL;
+            return;
         }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
+        m_link_valid = true;
+        this->m_modifications = m_link->getNbModification();
+
+        m_link->addListner(this);
+
+        m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+            m_link_valid = true;
+            this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+        });
+
+        m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+            m_link_valid = true;
+            this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
+        });
+
+        m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+            m_link_valid = true;
+            this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
+        });
+
+        if (m_owner) m_owner->notify_connection(this,m_link);
+
+        if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
+        else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
+        this->signal_modification.notify_event(this);
     }
 
-    void delInput(BaseConnectable * /*l*/) override {
-        if (m_link) {
+    void delInput(BaseConnectable * c) override {
+        auto l = dynamic_cast<BaseDataContainer*>(c);
+        if (l==NULL) return;
+
+        if (m_link==l) {
             this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
