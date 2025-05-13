@@ -204,16 +204,19 @@ public:
     , d_conv_out(initLink(&d_conv_out,"out","pin conversion out"),this)
     , m_link_in(NULL)
     , m_link_out(NULL) {
-        installTask("Validation", std::bind(&TypeConv::validation,this,std::placeholders::_1))
-        .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
-        .addInputs(TaskInput_OnTaskValidation::create())
-        ;
+//        auto t = installTask("Validation", std::bind(&TypeConv::validation,this,std::placeholders::_1))
+//        .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
+//        .addInputs(TaskInput_OnTaskValidation::create())
+//        ;
 
-        installTask("Conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
+        auto t = installTask("Conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
 //        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
+        .addInputs(TaskInput_OnTaskValidation::create())
         ;
+
+        t.add_validation_callback(std::bind(&TypeConv::validation,this));
 
     }
 
@@ -225,7 +228,7 @@ public:
         return BaseInitLink(name,help,this);
     }
 
-    void validation(core::TaskEvent* ev) {
+    void validation() {
         if (m_link_in==NULL) return;
         if (m_link_out==NULL) return;
         TypeConvFactory::getEntries(m_conv_entries,
@@ -237,7 +240,7 @@ public:
                          core::helper::NameDecoder::decodeFullName(m_link_in->getTypeInfo()) <<
                          " and " <<
                          core::helper::NameDecoder::decodeFullName(m_link_out->getTypeInfo()) << std::endl;
-        } else conversion(ev);
+        } else conversion(NULL);
     }
 
     void conversion(core::TaskEvent* ) {

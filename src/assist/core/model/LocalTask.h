@@ -150,14 +150,12 @@ public:
             return;
         }
 
-//        if (isConditionMet()) {
-            auto r = helper::AdvancedTimer::stepBegin(m_sub_task_name.c_str());
-            m_executing = true;
-            m_task_function(ev);
-            m_executing = false;
-            m_numberOfExecution++;
-            helper::AdvancedTimer::stepEnd(r);
-//        }
+        auto r = helper::AdvancedTimer::stepBegin(m_sub_task_name.c_str());
+        m_executing = true;
+        m_task_function(ev);
+        m_executing = false;
+        m_numberOfExecution++;
+        helper::AdvancedTimer::stepEnd(r);
     }
 
     const std::string & getName() const override { return m_sub_task_name; }
@@ -176,13 +174,20 @@ public:
 
     bool isValid() { return m_valid; }
 
+    void add_validation_callback(std::function<void()> f) { m_validation_callback.push_back(f); }
+
+    void add_invalidation_callback(std::function<void()> f) { m_invalidation_callback.push_back(f); }
+
 private:
     TaskContainer * m_owner;
     std::string m_sub_task_name;
     std::function<void(TaskEvent *)>     m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;
-//    std::vector<TaskCondition::SPtr >    m_conditions;
     std::vector<TaskInputs::SPtr >       m_inputs;
+
+    std::vector<std::function<void()> >  m_validation_callback;
+    std::vector<std::function<void()> >  m_invalidation_callback;
+
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
@@ -214,12 +219,19 @@ private:
     }
 
     void notify_task_invalidate() {
+        for (unsigned i=0;i<m_invalidation_callback.size();i++) {
+            m_invalidation_callback[i]();
+        }
         signal_task_invalidation.notify_event(this);
     }
 
     void notify_task_validate() {
+        for (unsigned i=0;i<m_validation_callback.size();i++) {
+            m_validation_callback[i]();
+        }
         signal_task_validation.notify_event(this);
     }
+
 
 
 };
@@ -241,11 +253,9 @@ struct TaskConstructor {
         return *this;
     }
 
-//        TaskConstructor & addCondition(std::shared_ptr<TaskCondition> sptr){
-//            sptr->m_task = m_task;
-//            m_task->m_conditions.push_back(sptr);
-//            return *this;
-//        }
+    void add_validation_callback(std::function<void()> f) { m_task->add_validation_callback(f); }
+
+    void add_invalidation_callback(std::function<void()> f) { m_task->add_invalidation_callback(f); }
 
     TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
         sptr->m_task = m_task;

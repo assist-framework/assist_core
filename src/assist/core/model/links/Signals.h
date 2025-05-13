@@ -148,6 +148,8 @@ public:
 
     bool canAddInput(BaseConnectable * l) override;
 
+    bool canAddOutput(BaseConnectable * ) override { return false; }
+
     void addInput(BaseConnectable * l) override;
 
     void addOutput(BaseConnectable * ) override {}
@@ -214,8 +216,6 @@ public:
 
         return false;
     }
-
-    bool canAddOutput(BaseConnectable * ) override { return false; }
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 

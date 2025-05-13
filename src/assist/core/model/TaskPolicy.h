@@ -362,8 +362,6 @@ protected:
     std::set<ConnectableInputTask*> m_inputs_data_link;
 };
 
-
-
 //////This task policy will execute as soon as all required connection are
 class TaskInput_OnSignal : public TaskInputs {
 public:
