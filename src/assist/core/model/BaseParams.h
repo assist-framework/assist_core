@@ -55,6 +55,8 @@ public:
 
     std::weak_ptr<BaseParams> getParam(const std::string & name);
 
+    std::weak_ptr<BaseParams> getParam(const BaseParams * p);
+
     void setParam(const std::string & name, const std::string & value);
 
 private:
