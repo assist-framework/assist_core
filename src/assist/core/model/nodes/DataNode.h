@@ -280,9 +280,9 @@ public:
         return m_link == NULL || m_link_valid==false;
     }
 
-    const std::string getOwnerName() const override {
-        return getName();
-    }
+    const std::string getOwnerPath() const override { return getPath(); }
+
+    const std::string getPath() const override { return getName(); }
 
 private:
     BaseDataContainer* m_link;

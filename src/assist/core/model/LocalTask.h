@@ -284,6 +284,8 @@ public:
         }
     }
 
+    const std::string getPath() const override { return getName(); }
+
     TaskConstructor installTask(const std::string & sub_name, std::function<void(TaskEvent *)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, f)); //it is put in a shared point no delete
         t->setExecId(m_tasks.size());

@@ -96,8 +96,8 @@ public:
         return res;
     }
 
-    const std::string getOwnerName() const override {
-        return m_owner->getName();
+    const std::string getOwnerPath() const override {
+        return m_owner->getPath();
     }
 
 protected:
@@ -176,8 +176,8 @@ public:
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    const std::string getOwnerName() const override {
-        return m_owner->getName();
+    const std::string getOwnerPath() const override {
+        return m_owner->getPath();
     }
 
 protected:

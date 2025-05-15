@@ -317,6 +317,8 @@ public:
 
     virtual const std::string & getName() const = 0;
 
+    virtual const std::string getPath() const { return getName(); }
+
     void unregisterOutputSignal(BaseSignalOut * );
 
     void registerOutputSignal(std::shared_ptr<BaseSignalOut> );
@@ -341,6 +343,8 @@ protected:
 public:
 
     virtual const std::string & getName() const = 0;
+
+    virtual const std::string getPath() const = 0;
 
     virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
@@ -506,7 +510,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual const std::string getOwnerName() const = 0;
+    virtual const std::string getOwnerPath() const = 0;
 
     virtual const std::string & getHelp() const = 0;
 

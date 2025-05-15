@@ -38,6 +38,8 @@ public:
 
     const std::string & getName() const { return BaseNode::getName();}
 
+    const std::string getPath() const override { return getName(); }
+
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
