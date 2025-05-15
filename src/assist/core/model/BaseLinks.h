@@ -47,7 +47,11 @@ public:
         m_owner = o;
     }
 
-    const std::string & getOwnerName() const override {
+    const std::string getOwnerName() const override {
+        if (m_owner == NULL) {
+            std::cerr << getName() << " has no owner" << std::endl;
+            return "???";
+        }
         return m_owner->getName();
     }
 

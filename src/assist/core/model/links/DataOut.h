@@ -40,7 +40,7 @@ public:
         m_owner = o;
     }
 
-    const std::string & getOwnerName() const override {
+    const std::string getOwnerName() const override {
         return m_owner->getName();
     }
 

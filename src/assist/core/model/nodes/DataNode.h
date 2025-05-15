@@ -280,7 +280,7 @@ public:
         return m_link == NULL || m_link_valid==false;
     }
 
-    const std::string & getOwnerName() const override {
+    const std::string getOwnerName() const override {
         return getName();
     }
 

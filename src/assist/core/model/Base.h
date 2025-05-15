@@ -506,7 +506,7 @@ public:
 
     virtual const std::string & getName() const = 0;
 
-    virtual const std::string & getOwnerName() const = 0;
+    virtual const std::string getOwnerName() const = 0;
 
     virtual const std::string & getHelp() const = 0;
 
