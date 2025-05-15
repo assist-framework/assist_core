@@ -79,10 +79,6 @@ public:
 
         const char * getType() { return "in"; }
 
-        const std::string getPath() const override {
-            return BaseConnectable::linkStr() + m_conv_owner->getName() + "." + getName();
-        }
-
         std::shared_ptr<BaseDataLinkIn> createShared() override {
             return std::shared_ptr<BaseDataLinkIn>(this,[](TypeConvLinkIn* l) {
                 //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
@@ -168,10 +164,6 @@ public:
        }
 
         void endEdit() { nb_event++; }
-
-        const std::string getPath() const override {
-            return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
-        }
 
         std::shared_ptr<BaseDataLinkOut> createShared()  {
             return std::shared_ptr<BaseDataLinkOut>(this,[](TypeConvLinkOut* l) {

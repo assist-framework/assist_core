@@ -506,13 +506,11 @@ public:
 
     virtual const std::string & getName() const = 0;
 
+    virtual const std::string & getOwnerName() const = 0;
+
     virtual const std::string & getHelp() const = 0;
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
-
-    virtual const std::string getPath() const = 0;
-
-    static inline std::string linkStr() { return "~"; }
 
     inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
 

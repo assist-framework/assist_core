@@ -40,8 +40,8 @@ public:
         m_owner = o;
     }
 
-    const std::string getPath() const override {
-        return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
+    const std::string & getOwnerName() const override {
+        return m_owner->getName();
     }
 
 protected:

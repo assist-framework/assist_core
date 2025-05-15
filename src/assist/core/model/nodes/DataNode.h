@@ -276,12 +276,12 @@ public:
         m_loaded_value = v;
     }
 
-    const std::string getPath() const override {
-        return BaseConnectable::linkStr() + getName();
-    }
-
     bool isLocalValid() {
         return m_link == NULL || m_link_valid==false;
+    }
+
+    const std::string & getOwnerName() const override {
+        return getName();
     }
 
 private:

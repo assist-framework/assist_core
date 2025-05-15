@@ -77,10 +77,6 @@ public:
     //For print debug
     virtual std::set<TaskInputs*> getInputs() = 0;
 
-    const std::string getPath() const override {
-        return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
-    }
-
     BaseSignalHandler * getOwner() { return m_owner; }
 
     void setOwner(BaseSignalHandler * o) { m_owner = o; }
@@ -98,6 +94,10 @@ public:
         }
 
         return res;
+    }
+
+    const std::string & getOwnerName() const override {
+        return m_owner->getName();
     }
 
 protected:
@@ -176,8 +176,8 @@ public:
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    const std::string getPath() const override {
-        return BaseConnectable::linkStr() + m_owner->getName() + "." + getName();
+    const std::string & getOwnerName() const override {
+        return m_owner->getName();
     }
 
 protected:
