@@ -276,7 +276,7 @@ public:
     TaskContainer()
     : signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
     , signal_disconnection(initSignal(&signal_disconnection, "disconnection","Signal event called at connection"))
-    {}
+    {    }
 
     virtual ~TaskContainer() {
         for (unsigned i=0;i<m_tasks.size();i++) {
