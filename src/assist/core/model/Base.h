@@ -412,7 +412,7 @@ public:
 
     template<class T>
     inline TInitLinkVal<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
-        return TInitLinkVal<T>(name,v,help,this);
+        return TInitLinkVal<T>(v,name,help,this);
     }
 
     template<class T>
