@@ -108,7 +108,7 @@ public:
 
     const std::type_info & getTypeInfo() const { return typeid(T); }
 
-    void * getValueVoid() {
+    const void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
         return NULL;
     }
