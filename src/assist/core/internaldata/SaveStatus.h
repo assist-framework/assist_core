@@ -10,7 +10,7 @@ public:
 
     typedef std::shared_ptr<SaveStatus> SPtr;
 
-    virtual bool save(core::BaseParams * , std::ostringstream & ) = 0;
+    virtual bool save(core::BaseParams * , std::ostream & ) = 0;
 };
 
 }
