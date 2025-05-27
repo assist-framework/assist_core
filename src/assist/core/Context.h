@@ -32,11 +32,11 @@ public:
 
     bool empty() { return m_nodes.empty(); }
 
-    const std::set<BaseNode::SPtr> & getNodes() const { return m_nodes; }
+    const std::vector<BaseNode::SPtr> & getNodes() const { return m_nodes; }
 
-    const std::set<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
+    const std::vector<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
 
-    const std::set<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
+    const std::vector<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
     BaseNode::WPtr getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
@@ -86,13 +86,13 @@ public:
 
         void notify_add(core::BaseNode::SPtr n) override {
             if (auto c = std::dynamic_pointer_cast<T>(n)) {
-                m_objects.insert(c);
+                m_objects.push_back(c);
             }
         }
 
         void notify_del(core::BaseNode::SPtr n) override {
             if (auto c = std::dynamic_pointer_cast<T>(n)) {
-                m_objects.erase(c);
+                m_objects.erase(std::remove(m_objects.begin(), m_objects.end(), c), m_objects.end());
             }
         }
 
@@ -103,18 +103,18 @@ public:
             return std::weak_ptr<T>();
         }
 
-        const typename std::set<std::shared_ptr<T> >::const_iterator cbegin() const { return m_objects.cbegin(); }
+        const typename std::vector<std::shared_ptr<T> >::const_iterator cbegin() const { return m_objects.cbegin(); }
 
-        const typename std::set<std::shared_ptr<T> >::const_iterator cend() const { return m_objects.cend(); }
+        const typename std::vector<std::shared_ptr<T> >::const_iterator cend() const { return m_objects.cend(); }
 
-        typename std::set<std::shared_ptr<T> >::iterator begin() { return m_objects.begin(); }
+        typename std::vector<std::shared_ptr<T> >::iterator begin() { return m_objects.begin(); }
 
-        typename std::set<std::shared_ptr<T> >::iterator end() { return m_objects.end(); }
+        typename std::vector<std::shared_ptr<T> >::iterator end() { return m_objects.end(); }
 
-        const std::set<std::shared_ptr<T> > & get() const { return m_objects; }
+        const std::vector<std::shared_ptr<T> > & get() const { return m_objects; }
 
     private:
-        std::set<std::shared_ptr<T> > m_objects;
+        std::vector<std::shared_ptr<T> > m_objects;
     };
 
     template<class T>
@@ -148,7 +148,7 @@ public:
 //        if (! isFreeId(n->getName())) generateName(n);
 //        if (n->getName().find(".") != std::string::npos) generateName(n);
 
-        m_nodes.insert(n);
+        m_nodes.push_back(n);
 
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
             it->second->notify_add(n);
@@ -174,7 +174,8 @@ public:
             it->second->notify_del(tn);
         }
 
-        m_nodes.erase(tn);
+        m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
+//        m_nodes.erase(tn);
     }
 
     void delNode(BaseNode * obj) {
@@ -209,7 +210,7 @@ private:
         m_tasks = getFastAccess<TaskNode>();
     }
 
-    std::set<BaseNode::SPtr> m_nodes;
+    std::vector<BaseNode::SPtr> m_nodes;
 
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
