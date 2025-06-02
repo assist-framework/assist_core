@@ -13,10 +13,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
-set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
+# set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
 set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
 
-set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
+# set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
 
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
 
@@ -256,32 +256,45 @@ macro(add_library)
     if (TARGET ${ARGV0} AND
         NOT "IMPORTED" IN_LIST PARAMS)
 
-        set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
-        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
+        get_property(PREV_VAL GLOBAL PROPERTY ASSIST_EXPORT_TARGETS)
+        set_property(GLOBAL PROPERTY ASSIST_EXPORT_TARGETS "${PREV_VAL};${ARGV0}")
+
+        get_property(EXPORT_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+
+        set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
         set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
         set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
     endif()
 endmacro()
 
-#macro(add_executable)
-#    _add_executable(${ARGN})
+macro(add_executable)
+   _add_executable(${ARGN})
 
-#    # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
-#    set(PARAMS ${ARGN})
+   # store ARGN in VARIABLE PARAMS in order to use IN_LIST in cmake
+   set(PARAMS ${ARGN})
 
-#    # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
-#    # this is important since we need to wait taget_linked_library to know the dependencies of the target
-#    # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
-#    #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_EXPORT_TARGETS
-#    if (TARGET ${ARGV0} AND
-#        NOT "IMPORTED" IN_LIST PARAMS)
+   # Test if it's a built target, if yes we store all the needed information to call the callback ad the end of subdirectory
+   # this is important since we need to wait taget_linked_library to know the dependencies of the target
+   # however we cannot call the export in target_link_library since INTERFACE target do not call target_link_library
+   #therefore we simply wait for the end of subdirectory and export all the target stored in ASSIST_EXPORT_TARGETS
+   if (TARGET ${ARGV0} AND
+       NOT "IMPORTED" IN_LIST PARAMS)
 
-#        set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
-#        set(${ARGV0}_FUNC "${ASSIST_EXPORT_CALLBACK}" CACHE INTERNAL "")
-#        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-#        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
-#    endif()
-#endmacro()
+       get_property(PREV_VAL GLOBAL PROPERTY ASSIST_EXPORT_TARGETS)
+       set_property(GLOBAL PROPERTY ASSIST_EXPORT_TARGETS "${PREV_VAL};${ARGV0}")
+
+       get_property(EXPORT_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+
+       # set_property(GLOBAL PROPERTY ${ARGV0}_FUNC ${ASSIST_EXPORT_CALLBACK})
+       # set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+       # set_property(GLOBAL PROPERTY ${ARGV0}_PROJECT ${PROJECT_NAME})
+
+       # set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
+       set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
+       set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+       set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
+   endif()
+endmacro()
 
 ##redefine cmake project() command to set the MAIN_PROJECT_NAME
 macro(find_package)
@@ -359,14 +372,24 @@ macro(add_subdirectory)
 
             #message("SUB DIR : ${PLUGIN_PATH}")
 
-            set(PREV_CALLBACK ${ASSIST_EXPORT_CALLBACK})
-            if(DEFINED ${PLUGIN_VARIABLE}_CALLBACK)
-    #            message("RESET ASSIST_FUNC ${PLUGIN_PATH} : ${${PLUGIN_VARIABLE}_CALLBACK}")
-                set(ASSIST_EXPORT_CALLBACK ${${PLUGIN_VARIABLE}_CALLBACK} CACHE INTERNAL "")
+
+            get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+
+            # set(PREV_CALLBACK ${ASSIST_EXPORT_CALLBACK})
+
+            get_property(_PENDING GLOBAL PROPERTY ${PLUGIN_VARIABLE}_PENDING_CALLBACK SET)
+            if(_PENDING)
+                get_property(PENDING_CALLBACK GLOBAL PROPERTY ${PLUGIN_VARIABLE}_PENDING_CALLBACK)
+
+                set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PENDING_CALLBACK}")
+
+                # set(ASSIST_EXPORT_CALLBACK ${PENDING_CALLBACK} CACHE INTERNAL "")
             endif()
 
             _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-            set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
+            # set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
+            set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
+
 
             #we try to export all new plugins
             export_all_new_targets()
@@ -381,7 +404,10 @@ macro(add_subdirectory)
             #we define the {ABSOLUTE_PATH}_CALLBACK variable
             #where {ABSOLUTE_PATH} is the path of the plugin where '/' are replaced by '_' (this is necessary to define a cmake variable)
             set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
-            set(${PLUGIN_VARIABLE}_CALLBACK ${ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "")
+
+            get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+
+            set_property(GLOBAL PROPERTY ${PLUGIN_VARIABLE}_PENDING_CALLBACK ${PREV_CALLBACK})
 
 #            message("ADD PENDING : ${PLUGIN_PATH}")
         endif()
@@ -389,8 +415,10 @@ macro(add_subdirectory)
 endmacro(add_subdirectory)
 
 macro(export_all_new_targets)
+    get_property(EXPORT_TARGETS GLOBAL PROPERTY ASSIST_EXPORT_TARGETS)
+
     #first call the callback of targets to export it !
-    FOREACH(TARGET ${ASSIST_EXPORT_TARGETS})
+    FOREACH(TARGET ${EXPORT_TARGETS})
         if (TARGET ${TARGET})
             get_property(ALIAS TARGET ${TARGET} PROPERTY ALIASED_TARGET)
 
@@ -408,9 +436,8 @@ macro(export_all_new_targets)
         endif()
     ENDFOREACH()
 
-    ## All current targets have been exported no need to do it anymore
-    
-    set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
+    ## All current targets have been exported no need to do it anymore    
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_TARGETS "")
 
     #CHECK NEW PLUGINS AFTER THIS TARGET
     FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
@@ -419,17 +446,27 @@ macro(export_all_new_targets)
 endmacro(export_all_new_targets)
 
 macro(add_subdirectory_target)
-    set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
-    set(ASSIST_EXPORT_CALLBACK "assist_target_package" CACHE INTERNAL "") ##Function for exporting new package
+
+    get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "assist_target_package")
+    # set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
+    # set(ASSIST_EXPORT_CALLBACK "assist_target_package" CACHE INTERNAL "") ##Function for exporting new package
     add_subdirectory(${ARGN})
-    set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
+    # set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
+
 endmacro(add_subdirectory_target)
 
 macro(add_assist_plugin)
-    set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
-    set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
+    get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "assist_export_package")
+
+    # set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
+    # set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
     add_subdirectory(${ARGN})
-    set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
+    # set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
+
 endmacro(add_assist_plugin)
 
 macro(assist_create_config_file)
