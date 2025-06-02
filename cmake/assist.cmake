@@ -261,8 +261,11 @@ macro(add_library)
 
         get_property(EXPORT_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
 
-        set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
-        set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+        set_property(GLOBAL PROPERTY ${ARGV0}_FUNC "${EXPORT_CALLBACK}")
+        set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+
+        # set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
+        # set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
         set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
     endif()
 endmacro()
@@ -290,8 +293,11 @@ macro(add_executable)
        # set_property(GLOBAL PROPERTY ${ARGV0}_PROJECT ${PROJECT_NAME})
 
        # set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
-       set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
-       set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
+       # set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
+       set_property(GLOBAL PROPERTY ${ARGV0}_FUNC "${EXPORT_CALLBACK}")
+       set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+
+       # set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
    endif()
 endmacro()
@@ -423,13 +429,16 @@ macro(export_all_new_targets)
             get_property(ALIAS TARGET ${TARGET} PROPERTY ALIASED_TARGET)
 
             if("${ALIAS}" STREQUAL "") # check that it's not an alias
-                if (NOT "${${TARGET}_FUNC}" STREQUAL "")
+                get_property(_TARGET_FUNC GLOBAL PROPERTY ${TARGET}_FUNC)
+                get_property(_TARGET_SOURCE_DIR GLOBAL PROPERTY ${TARGET}_FUNC)
+
+                if (NOT "${_TARGET_FUNC}" STREQUAL "")
                     set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${TARGET}" CACHE INTERNAL "")
                     
-                    cmake_language(CALL ${${TARGET}_FUNC}
+                    cmake_language(CALL ${_TARGET_FUNC}
                         ${TARGET}  #First parameter is the name of the target
                         ${${TARGET}_PROJECT} #Second is the name of the project
-                        ${${TARGET}_SOURCE_DIR} #Third is the directory
+                        ${_TARGET_SOURCE_DIR} #Third is the directory
                     )
                 endif()
             endif()
