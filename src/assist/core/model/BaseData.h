@@ -22,7 +22,8 @@ public:
     SignalOut<TaskEvent_DataInvalidation> signal_invalidation;
 
     BaseDataContainer()
-    : signal_modification(initSignal(&signal_modification, "modification","Signal event called at data modification"))
+    : BaseSignalHandler()
+    , signal_modification(initSignal(&signal_modification, "modification","Signal event called at data modification"))
     , signal_validation(initSignal(&signal_validation, "validation","Signal event called at data validation"))
     , signal_invalidation(initSignal(&signal_invalidation, "invalidation","Signal event called at data invalidation"))
     , m_valid(false)
@@ -41,7 +42,7 @@ public:
         notify_delete_to_listeners();
     }
 
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
+    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         if (info == typeid(TaskEvent_Any)) {
             for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
                 (*it)->add_task_on_event(info,i,t);
@@ -55,7 +56,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
+    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         if (info == typeid(TaskEvent_Any)) {
             for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
                 (*it)->del_task_on_event(info,i,t);
@@ -178,7 +179,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+    virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     T & beginEdit() { return this->m_value; }
 

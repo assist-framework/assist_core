@@ -1,16 +1,12 @@
 #pragma once
 
-#include <set>
-#include <map>
 #include <string>
 #include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
 #include <iostream>
 #include <sstream>
 #include <vector>
-#include <functional>
 #include <memory>
 
 #include <assist/core/model/BaseData.h>
@@ -106,7 +102,7 @@ public:
 
     inline bool hasOutput() const override { return false; }
 
-    const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     const void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
@@ -235,7 +231,7 @@ public:
 
     BaseDataContainer * getLinked() const override { return m_link; }
 
-    const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     inline T & beginEdit() {
         return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
@@ -574,7 +570,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    std::string getDefaultValueString() const { return ""; }
+    std::string getDefaultValueString() const override { return ""; }
 
     std::shared_ptr<BaseDataLinkInOut> createShared() {
         return std::shared_ptr<BaseDataLinkInOut>(this,[](DataLinkInOut* l) {
@@ -710,7 +706,7 @@ public:
 
     inline InternalDataContainer & internalData() { return m_internalData; }
 
-    const std::type_info & getTypeInfo() const { return typeid(T); }
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     unsigned size() { return m_connectedLinks.size(); }
 
