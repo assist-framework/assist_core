@@ -138,12 +138,12 @@ public:
     , m_link_valid(false)
     {}
 
-    const std::string & getHelp() const { return m_help; }
+    const std::string & getHelp() const override { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
 
-    const std::string & getName() const { return m_name; }
+    const std::string & getName() const override { return m_name; }
 
     virtual const char * getType() { return "inout"; }
 

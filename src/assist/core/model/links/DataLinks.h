@@ -129,7 +129,7 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
-    std::shared_ptr<BaseDataLinkIn> createShared() {
+    std::shared_ptr<BaseDataLinkIn> createShared() override {
         return std::shared_ptr<BaseDataLinkIn>(this,[](DataLinkIn* l) {
             //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
             //The destruction of the pointer is supposed to be handeled by the component who created it
@@ -267,7 +267,7 @@ public:
         else return 0;
     }
 
-    std::shared_ptr<BaseDataLinkOut> createShared() {
+    std::shared_ptr<BaseDataLinkOut> createShared() override {
         return std::shared_ptr<BaseDataLinkOut>(this,[](DataLinkOut* l) {
             //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
             //The destruction of the pointer is supposed to be handeled by the component who created it
