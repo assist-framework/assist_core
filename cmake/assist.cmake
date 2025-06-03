@@ -150,11 +150,11 @@ macro(assist_create_autoload)
     set(AUTOLOAD_DEPENDENCIES ${ARGN})
     list(REMOVE_ITEM AUTOLOAD_DEPENDENCIES ${ARGV0}) # Remove the plugin itself
 
-    set(${ARGV0}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}" CACHE INTERNAL "")
+    set_property(GLOBAL PROPERTY ${ARGV0}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}")
 endmacro(assist_create_autoload)
 
 macro(assist_create_plugin)
-    set(${ARGV0}_AUTOLOAD "PLUGIN_LINK" CACHE INTERNAL "")
+    set_property(GLOBAL PROPERTY ${ARGV0}_AUTOLOAD "PLUGIN_LINK")
 endmacro(assist_create_plugin)
 
 #If the file dependencies.in we check that dependencies are satisfied before activating the plugin
@@ -198,7 +198,7 @@ macro(make_plugin_link)
 endmacro()
 
 macro(make_plugin_autoload)
-    set(AUTOLOAD "${${ARGV0}_AUTOLOAD}")
+    get_property(AUTOLOAD GLOBAL PROPERTY ${ARGV0}_AUTOLOAD)
 
     if ("${AUTOLOAD}" STREQUAL "")
         file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
@@ -219,7 +219,7 @@ macro(make_plugin_autoload)
         string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
 
 file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/autoload.cpp
-"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${${ARGV0}_AUTOLOAD}]\"; } ")
+"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD}]\"; } ")
 
 file(WRITE ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/CMakeLists.txt
 "_project(${ARGV0}_autoload)
@@ -478,7 +478,10 @@ macro(assist_target_package)
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 
     #make autoload for the current subdir
-    if (DEFINED ${ARGV0}_AUTOLOAD)
+
+    get_property(_AUTOLOAD GLOBAL PROPERTY ${ARGV0}_AUTOLOAD SET)
+
+    if (DEFINED _AUTOLOAD)
         make_plugin_autoload(${ARGV0})
     endif()
 endmacro(assist_target_package)
