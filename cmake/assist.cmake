@@ -10,14 +10,8 @@ set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
 set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
-set(ASSIST_ADDED_PLUGINS "" CACHE INTERNAL "")
+
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
-set(ASSIST_SUB_PROJECT_NAME "" CACHE INTERNAL "")
-# set(ASSIST_EXPORT_TARGETS "" CACHE INTERNAL "")
-set(ASSIST_ADDED_TARGETS "" CACHE INTERNAL "")
-
-# set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
-
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
@@ -143,7 +137,10 @@ function(check_export_dependencies)
             get_property(ALIAS TARGET ${FILE_DEP} PROPERTY ALIASED_TARGET)
             if("${ALIAS}" STREQUAL "") # check that it's not an alias
                 find_package(${FILE_DEP} QUIET)
-                if (DEFINED ${FILE_DEP}_PROJECT AND
+
+                get_property(_DEFINED GLOBAL PROPERTY ${FILE_DEP}_PROJECT SET)
+
+                if (_DEFINED AND
                     NOT ${FILE_DEP}_FOUND)
                     set(DO_EXPORT False PARENT_SCOPE)
                    message("EXPORT NOT FOUND ${ARGV0} :: ${FILE_DEP}")
@@ -263,10 +260,7 @@ macro(add_library)
 
         set_property(GLOBAL PROPERTY ${ARGV0}_FUNC "${EXPORT_CALLBACK}")
         set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-
-        # set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
-        # set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-        set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
+        set_property(GLOBAL PROPERTY ${ARGV0}_PROJECT "${PROJECT_NAME}")
     endif()
 endmacro()
 
@@ -288,17 +282,9 @@ macro(add_executable)
 
        get_property(EXPORT_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
 
-       # set_property(GLOBAL PROPERTY ${ARGV0}_FUNC ${ASSIST_EXPORT_CALLBACK})
-       # set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-       # set_property(GLOBAL PROPERTY ${ARGV0}_PROJECT ${PROJECT_NAME})
-
-       # set(ASSIST_EXPORT_TARGETS "${ASSIST_EXPORT_TARGETS};${ARGV0}" CACHE INTERNAL "")
-       # set(${ARGV0}_FUNC "${EXPORT_CALLBACK}" CACHE INTERNAL "")
        set_property(GLOBAL PROPERTY ${ARGV0}_FUNC "${EXPORT_CALLBACK}")
        set_property(GLOBAL PROPERTY ${ARGV0}_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-
-       # set(${ARGV0}_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
-       set(${ARGV0}_PROJECT ${PROJECT_NAME} CACHE INTERNAL "")
+       set_property(GLOBAL PROPERTY ${ARGV0}_PROJECT "${PROJECT_NAME}")
    endif()
 endmacro()
 
@@ -370,11 +356,12 @@ macro(add_subdirectory)
     set(DEPENDENCIES True)
     check_dependencies(${PLUGIN_PATH})
     if (${DEPENDENCIES})
-        if (NOT "${PLUGIN_PATH}" IN_LIST ASSIST_ADDED_PLUGINS)
+        get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
 
+        if (NOT "${PLUGIN_PATH}" IN_LIST _ASSIST_ADDED_PLUGINS)
             list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${PLUGIN_PATH}) # Remove the plugin itself
             set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
-            set(ASSIST_ADDED_PLUGINS "${ASSIST_ADDED_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
+            set_property(GLOBAL PROPERTY ASSIST_ADDED_PLUGINS "${_ASSIST_ADDED_PLUGINS};${PLUGIN_PATH}")
 
             #message("SUB DIR : ${PLUGIN_PATH}")
 
@@ -386,23 +373,19 @@ macro(add_subdirectory)
             get_property(_PENDING GLOBAL PROPERTY ${PLUGIN_VARIABLE}_PENDING_CALLBACK SET)
             if(_PENDING)
                 get_property(PENDING_CALLBACK GLOBAL PROPERTY ${PLUGIN_VARIABLE}_PENDING_CALLBACK)
-
                 set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PENDING_CALLBACK}")
-
-                # set(ASSIST_EXPORT_CALLBACK ${PENDING_CALLBACK} CACHE INTERNAL "")
             endif()
 
             _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-            # set(ASSIST_EXPORT_CALLBACK ${PREV_CALLBACK})
-            set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 
+            set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 
             #we try to export all new plugins
             export_all_new_targets()
         endif()
     else()
         if (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
-            NOT ${PLUGIN_PATH} IN_LIST ASSIST_ADDED_PLUGINS)
+            NOT ${PLUGIN_PATH} IN_LIST _ASSIST_ADDED_PLUGINS)
 
             #add a pending plugin since depencies are not (yet?) satisfied
             #we also store the associated current callback since we don't know when the plugin will be activated
@@ -430,14 +413,13 @@ macro(export_all_new_targets)
 
             if("${ALIAS}" STREQUAL "") # check that it's not an alias
                 get_property(_TARGET_FUNC GLOBAL PROPERTY ${TARGET}_FUNC)
-                get_property(_TARGET_SOURCE_DIR GLOBAL PROPERTY ${TARGET}_FUNC)
+                get_property(_TARGET_SOURCE_DIR GLOBAL PROPERTY ${TARGET}_SOURCE_DIR)
+                get_property(_TARGET_PROJECT GLOBAL PROPERTY ${TARGET}_PROJECT)
 
-                if (NOT "${_TARGET_FUNC}" STREQUAL "")
-                    set(ASSIST_ADDED_TARGETS "${ASSIST_ADDED_TARGETS};${TARGET}" CACHE INTERNAL "")
-                    
+                if (NOT "${_TARGET_FUNC}" STREQUAL "")                    
                     cmake_language(CALL ${_TARGET_FUNC}
                         ${TARGET}  #First parameter is the name of the target
-                        ${${TARGET}_PROJECT} #Second is the name of the project
+                        ${_TARGET_PROJECT} #Second is the name of the project
                         ${_TARGET_SOURCE_DIR} #Third is the directory
                     )
                 endif()
@@ -455,27 +437,21 @@ macro(export_all_new_targets)
 endmacro(export_all_new_targets)
 
 macro(add_subdirectory_target)
-
     get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
     set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "assist_target_package")
-    # set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
-    # set(ASSIST_EXPORT_CALLBACK "assist_target_package" CACHE INTERNAL "") ##Function for exporting new package
-    add_subdirectory(${ARGN})
-    # set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
-    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 
+    add_subdirectory(${ARGN})
+
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 endmacro(add_subdirectory_target)
 
 macro(add_assist_plugin)
     get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
     set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "assist_export_package")
 
-    # set(TMP_ASSIST_EXPORT_CALLBACK ${ASSIST_EXPORT_CALLBACK}) ##Function for exporting new package
-    # set(ASSIST_EXPORT_CALLBACK "assist_export_package" CACHE INTERNAL "") ##Function for exporting new package
     add_subdirectory(${ARGN})
-    # set(ASSIST_EXPORT_CALLBACK ${TMP_ASSIST_EXPORT_CALLBACK} CACHE INTERNAL "") ##Function for exporting new package
-    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 
+    set_property(GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK "${PREV_CALLBACK}")
 endmacro(add_assist_plugin)
 
 macro(assist_create_config_file)
@@ -540,7 +516,8 @@ endif()
 ## as if they would be at bottom of CMakelists.txt
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _my_hook_end_of_configure())
 function(_my_hook_end_of_configure)
-#    message("BUILD : ${ASSIST_ADDED_PLUGINS}")
+    # get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
+#    message("BUILD : ${_ASSIST_ADDED_PLUGINS}")
 
     if (NOT "${ASSIST_PENDING_PLUGINS}" STREQUAL "")
         message("=============================")
