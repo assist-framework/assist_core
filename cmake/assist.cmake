@@ -11,7 +11,6 @@ set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 
-set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
 
 list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
@@ -121,9 +120,6 @@ endfunction(target_get_linked_libraries)
 
 
 function(check_export_dependencies)
-    #    message("EXPORT SOFA_ ${ARGV0} ${ARGV1}")
-    #TODO do it in recursive !
-
     # get libraries
     get_target_property(target_type "${ARGV0}" TYPE)
     if (${target_type} STREQUAL "INTERFACE_LIBRARY")
@@ -355,12 +351,16 @@ macro(add_subdirectory)
 
     set(DEPENDENCIES True)
     check_dependencies(${PLUGIN_PATH})
+
+    get_property(_ASSIST_PENDING_PLUGINS GLOBAL PROPERTY ASSIST_PENDING_PLUGINS)
+
     if (${DEPENDENCIES})
         get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
 
         if (NOT "${PLUGIN_PATH}" IN_LIST _ASSIST_ADDED_PLUGINS)
-            list(REMOVE_ITEM ASSIST_PENDING_PLUGINS ${PLUGIN_PATH}) # Remove the plugin itself
-            set(ASSIST_PENDING_PLUGINS ${ASSIST_PENDING_PLUGINS} CACHE INTERNAL "")
+            list(REMOVE_ITEM _ASSIST_PENDING_PLUGINS ${PLUGIN_PATH}) # Remove the plugin itself
+
+            set_property(GLOBAL PROPERTY ASSIST_PENDING_PLUGINS "${_ASSIST_PENDING_PLUGINS}")
             set_property(GLOBAL PROPERTY ASSIST_ADDED_PLUGINS "${_ASSIST_ADDED_PLUGINS};${PLUGIN_PATH}")
 
             #message("SUB DIR : ${PLUGIN_PATH}")
@@ -384,7 +384,7 @@ macro(add_subdirectory)
             export_all_new_targets()
         endif()
     else()
-        if (NOT ${PLUGIN_PATH} IN_LIST ASSIST_PENDING_PLUGINS AND
+        if (NOT ${PLUGIN_PATH} IN_LIST _ASSIST_PENDING_PLUGINS AND
             NOT ${PLUGIN_PATH} IN_LIST _ASSIST_ADDED_PLUGINS)
 
             #add a pending plugin since depencies are not (yet?) satisfied
@@ -392,7 +392,8 @@ macro(add_subdirectory)
             #in between you may have change the callback (ie for instance for sofa or ros)
             #we define the {ABSOLUTE_PATH}_CALLBACK variable
             #where {ABSOLUTE_PATH} is the path of the plugin where '/' are replaced by '_' (this is necessary to define a cmake variable)
-            set(ASSIST_PENDING_PLUGINS "${ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}" CACHE INTERNAL "")
+            set_property(GLOBAL PROPERTY ASSIST_PENDING_PLUGINS "${_ASSIST_PENDING_PLUGINS};${PLUGIN_PATH}")
+
 
             get_property(PREV_CALLBACK GLOBAL PROPERTY ASSIST_EXPORT_CALLBACK)
 
@@ -430,8 +431,9 @@ macro(export_all_new_targets)
     ## All current targets have been exported no need to do it anymore    
     set_property(GLOBAL PROPERTY ASSIST_EXPORT_TARGETS "")
 
+    get_property(_ASSIST_PENDING_PLUGINS GLOBAL PROPERTY ASSIST_PENDING_PLUGINS)
     #CHECK NEW PLUGINS AFTER THIS TARGET
-    FOREACH(PLUGIN ${ASSIST_PENDING_PLUGINS})
+    FOREACH(PLUGIN ${_ASSIST_PENDING_PLUGINS})
         add_subdirectory(${PLUGIN} ${ASSIST_BINARY_DIR}/${PLUGIN})
     ENDFOREACH()
 endmacro(export_all_new_targets)
@@ -519,9 +521,11 @@ function(_my_hook_end_of_configure)
     # get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
 #    message("BUILD : ${_ASSIST_ADDED_PLUGINS}")
 
-    if (NOT "${ASSIST_PENDING_PLUGINS}" STREQUAL "")
+    get_property(_ASSIST_PENDING_PLUGINS GLOBAL PROPERTY ASSIST_PENDING_PLUGINS)
+
+    if (NOT "${_ASSIST_PENDING_PLUGINS}" STREQUAL "")
         message("=============================")
-        FOREACH(FILE_DEP ${ASSIST_PENDING_PLUGINS})
+        FOREACH(FILE_DEP ${_ASSIST_PENDING_PLUGINS})
             message("Warning : ${FILE_DEP} NOT ACTIVATED due to missing denpencies : ")
 
             if(EXISTS "${FILE_DEP}/dependencies.in")
