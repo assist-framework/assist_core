@@ -108,7 +108,7 @@ public:
 
     bool hasOutput() const override { return false; }
 
-    const std::string & getName() const { return BaseDataOut::getName(); }
+    const std::string & getName() const override { return BaseDataOut::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
