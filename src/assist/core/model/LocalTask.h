@@ -178,6 +178,10 @@ public:
 
     void add_invalidation_callback(std::function<void()> f) { m_invalidation_callback.push_back(f); }
 
+    void addRequirements(TaskRequirements::SPtr i) { m_requirements.push_back(i); }
+
+    void addInput(TaskInputs::SPtr i) { m_inputs.push_back(i); }
+
 private:
     TaskContainer * m_owner;
     std::string m_sub_task_name;
