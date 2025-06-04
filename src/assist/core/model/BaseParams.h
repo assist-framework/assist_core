@@ -114,9 +114,19 @@ public:
 
     inline bool hasFlag(FlagParams f) const { return m_flag & f; }
 
+    void addCallback(void * key, std::function<void()> f) {
+        m_callbacks[key] = f;;
+    }
+
+    void delCallback(void * key) {
+        m_callbacks.erase(key);
+    }
+
 private:
     int m_flag;
 
+protected:
+    std::unordered_map<void*,std::function<void()> > m_callbacks;
 };
 
 

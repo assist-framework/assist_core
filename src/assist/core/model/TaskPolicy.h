@@ -647,6 +647,65 @@ public:
     virtual void uninstall() {}
 };
 
+
+
+
+//////This task policy will execute as soon as all required connection are
+class TaskInput_OnParamModification : public TaskInputs {
+public:
+
+    class ParamModificationEvent : public core::TaskEvent {
+    public:
+
+        ParamModificationEvent(core::BaseParams * p) : m_params(p) {}
+
+        BaseParams * getParam() { return m_params; }
+
+    private:
+        BaseParams * m_params;
+    };
+
+    typedef std::shared_ptr<TaskInput_OnParamModification> SPtr;
+
+    TaskInput_OnParamModification(const std::list<BaseParams *>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            m_inputs_params.insert(*it);
+        }
+    }
+
+    virtual ~TaskInput_OnParamModification() {}
+
+    static inline SPtr create(const std::list<BaseParams *>& i) { return SPtr(new TaskInput_OnParamModification(i)); }
+
+    void install() override {
+        for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
+            core::BaseParams * p = *it;
+
+            p->addCallback(this,[this,p](){
+                LocalTask::SPtr task = getTask();
+                if (!task) return;
+
+                ParamModificationEvent ev(p);
+                task->execute(&ev);
+            });
+        }
+    }
+
+    void notify_deleted(BaseConnectable* ) override {}
+
+
+    void uninstall() override {
+        for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
+            (*it)->delCallback(this);
+        }
+    }
+
+protected:
+    std::set<BaseParams*> m_inputs_params;
+};
+
+
+
 typedef TaskInput_OnEvent<TaskEvent_Any> TaskInput_OnAnyEvent;
 typedef TaskInput_OnEvent<TaskEvent_Modification> TaskInput_OnModification;
 typedef TaskInput_OnEvent<TaskEvent_DataValidation> TaskInput_OnDataValidation;

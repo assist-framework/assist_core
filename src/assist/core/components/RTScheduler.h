@@ -59,7 +59,7 @@ public:
         // Register this scheduler with the global scheduler helper
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute, this), d_ellapsed.getValue());
 
-        d_ellapsed.addCallback([this](){
+        d_ellapsed.addCallback(this,[this](){
             helper::Scheduler::getSchedulingData(this)->m_desiredEllapsedTime = d_ellapsed.getValue();
         });
     }

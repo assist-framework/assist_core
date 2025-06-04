@@ -188,8 +188,8 @@ public:
     virtual void endEdit() override {
         this->m_modifications++;
 
-        for (unsigned i=0;i<m_callbacks.size();i++) {
-            m_callbacks[i]();
+        for (auto it = m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+            it->second();
         }
     }
 
@@ -239,17 +239,12 @@ public:
         endEdit();
     }
 
-    void addCallback(std::function<void()> f) {
-        m_callbacks.push_back(f);
-    }
-
     std::string getDefaultValueString() const override { return m_default_value; }
 
 private:
     ParamsContainer * m_owner;
     std::string m_name;
     const std::string m_help;
-    std::vector<std::function<void()> > m_callbacks;
     InternalDataContainer m_internalData;
     T m_value;
     long m_modifications;
