@@ -417,7 +417,8 @@ macro(export_all_new_targets)
                 get_property(_TARGET_SOURCE_DIR GLOBAL PROPERTY ${TARGET}_SOURCE_DIR)
                 get_property(_TARGET_PROJECT GLOBAL PROPERTY ${TARGET}_PROJECT)
 
-                if (NOT "${_TARGET_FUNC}" STREQUAL "")                    
+                if (NOT "${_TARGET_FUNC}" STREQUAL "")
+                    message("[Assist] Export target ${TARGET}")
                     cmake_language(CALL ${_TARGET_FUNC}
                         ${TARGET}  #First parameter is the name of the target
                         ${_TARGET_PROJECT} #Second is the name of the project
