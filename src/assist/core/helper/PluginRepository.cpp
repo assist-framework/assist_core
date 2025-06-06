@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <map>
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -211,6 +210,23 @@ void PluginRepository::load_plugin(const std::string &fileName) {
     void * handle = load_plugin_internal(plugin);
     if (handle) auto_load();
 }
+
+void PluginRepository::load_library(const std::string &fileName) {
+    std::string plugin = os_independent_plugin_name(fileName);
+    std::string absolute = os_real_lib_name(plugin);
+
+    if (! FileRepository::exists(absolute)) {
+        std::cerr << "Error the plugin " << absolute << " does not exists" << std::endl;
+        return;
+    }
+
+    void * handle = load_plugin_internal(plugin);
+    if (handle) {
+        std::cout << "[PLUGIN] " << plugin << " library loaded" << std::endl;
+        auto_load();
+    }
+}
+
 
 void PluginRepository::getLoadedPlugins(std::set<std::string> & plugins) {
     std::set<std::string> all_plugins = getAllLoadedPlugins_internal();

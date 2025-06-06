@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <vector>
 #include <set>
 
 namespace assist::core::helper {
@@ -12,6 +11,8 @@ class PluginRepository {
 public:
 
     static void load_plugin(const std::string & fileName);
+
+    static void load_library(const std::string & fileName);
 
     static void auto_load();
 
