@@ -1,7 +1,6 @@
 #pragma once
 
 #include <typeinfo>
-#include <memory>
 
 namespace assist::core::helper {
 
@@ -23,6 +22,8 @@ public:
     static const void * abi_dynamic_cast(const void* basePtr, const std::type_info& from, const std::type_info& to);
 
     static bool can_dynamic_cast(const std::type_info& from, const std::type_info& to);
+
+    static bool can_UpCast(const std::type_info & from, const std::type_info & to);
 
 };
 

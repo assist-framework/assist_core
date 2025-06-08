@@ -1,7 +1,5 @@
 #include <assist/core/helper/Cast.h>
 #include <cxxabi.h>
-#include <fstream>
-#include <iostream>
 #include <assist/core/helper/NameDecoder.h>
 
 namespace assist::core::helper {
@@ -76,5 +74,25 @@ bool AbiCast::can_dynamic_cast(const std::type_info& from, const std::type_info&
 }
 
 
+bool AbiCast::can_UpCast(const std::type_info & from, const std::type_info & to) {
+    if (from == to) return true; // Même type
+
+    // Vérifier si "to" est une classe polymorphe
+    const auto* abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
+    if (!abi_to) return false;
+
+    //        // Vérifier si "from" est aussi une classe polymorphe
+    //        const auto* abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
+    //        if (!abi_from) return false;
+
+    // Vérifier si un upcast est possible
+    void* buffer = nullptr;
+    if (from.__do_upcast(abi_to, &buffer)) return true;
+    //        if (to.__do_upcast(abi_from, &buffer)) return true;
+
+    // Vérifier si un downcast serait possible (simulation de __dynamic_cast)
+    //        return __cxxabiv1::__dynamic_cast(static_cast<void*>(nullptr), abi_from, abi_to, -1) != nullptr;
+    return false;
+}
 }
 
