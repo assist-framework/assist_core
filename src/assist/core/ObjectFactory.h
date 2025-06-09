@@ -69,6 +69,10 @@ public:
     }
 
     static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
+        return create(entry.get());
+    }
+
+    static inline BaseNode::SPtr create(ClassEntry *  entry) {
         return setup(entry->create());
     }
 
