@@ -115,7 +115,7 @@ public:
         std::string res;
         for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
             if (it!=m_links.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -258,7 +258,7 @@ public:
         std::string res;
         for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
             if (it!=m_links.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -377,7 +377,7 @@ public:
         std::string res;
         for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             if (it!=m_inputs_data_link.cbegin()) res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -492,7 +492,7 @@ public:
         std::string res;
         for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             if (it!=m_inputs_data_link.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -563,7 +563,7 @@ public:
         std::string res;
         for (auto it = m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
             if (it!=m_inputs_link.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -631,7 +631,7 @@ public:
         std::string res;
         for (auto it = m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
             if (it!=m_inputs_link.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
@@ -768,7 +768,7 @@ public:
         std::string res;
         for (auto it = m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
             if (it!=m_inputs_params.cbegin())  res+=", ";
-            res+="@";
+            // res+="@";
             res+=(*it)->getName();
         }
         return res;
