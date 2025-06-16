@@ -1,16 +1,9 @@
 #pragma once
 
-#include <set>
-#include <map>
 #include <string>
-#include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
-#include <iostream>
-#include <sstream>
 #include <vector>
-#include <functional>
 #include <memory>
 
 #include <assist/core/model/Base.h>
@@ -35,13 +28,11 @@ public:
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
-    const std::string & getName() const { return m_name; }
-
-    void setName(const char * n) { m_name = std::string(n); }
+    const char * getName() const override { return m_name; }
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     void setLinkOwner(BaseLinkContainer * o) {
         m_owner = o;
@@ -52,8 +43,8 @@ public:
     }
 
 protected:
-    std::string m_name;
-    std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseLinkContainer * m_owner;
 };
 
@@ -138,12 +129,12 @@ public:
     , m_link_valid(false)
     {}
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
 
 
-    const std::string & getName() const override { return m_name; }
+    const char * getName() const override { return m_name; }
 
     virtual const char * getType() { return "inout"; }
 

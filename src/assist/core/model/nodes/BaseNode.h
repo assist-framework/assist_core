@@ -153,8 +153,8 @@ public:
         d_name.endEdit();
     }
 
-    virtual const std::string & getName() const {
-        return d_name.getValue().getName();
+    virtual const char * getName() const {
+        return d_name.getValue().getName().c_str();
     }
 
     virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
@@ -215,7 +215,7 @@ public:
 
     virtual const std::type_info& getDataTypeInfo() const = 0;
 
-    const std::string & getName() const override { return BaseNode::getName(); }
+    const char * getName() const override { return BaseNode::getName(); }
 
     virtual const std::string & getLoadedStringValue() const = 0;
 

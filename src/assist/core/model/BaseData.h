@@ -173,9 +173,9 @@ public:
             m_owner->unregisterData(this);
     }
 
-    const std::string & getName() const override { return m_name; }
+    const char * getName() const override { return m_name; }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -243,8 +243,8 @@ public:
 
 private:
     ParamsContainer * m_owner;
-    std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     InternalDataContainer m_internalData;
     T m_value;
     long m_modifications;

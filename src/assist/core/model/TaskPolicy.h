@@ -1,17 +1,12 @@
 #pragma once
 
 #include <set>
-#include <map>
 #include <string>
-#include <iostream>
-#include <typeinfo>
-#include <limits>
 #include <cmath>
-#include <iostream>
-#include <sstream>
 #include <vector>
 #include <functional>
 #include <memory>
+#include <list>
 
 #include <assist/core/model/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
@@ -114,6 +109,16 @@ public:
         l->delListner(this);
 
         uninstall();
+    }
+
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
+            if (it!=m_links.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
     }
 
 private:
@@ -249,6 +254,16 @@ public:
         l->delListner(this);
     }
 
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
+            if (it!=m_links.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 private:
     std::set<BaseConnectable*> m_links;
 };
@@ -358,6 +373,16 @@ public:
         l->delListner(this);
     }
 
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            if (it!=m_inputs_data_link.cbegin()) res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 protected:
     std::set<ConnectableInputTask*> m_inputs_data_link;
 };
@@ -463,6 +488,16 @@ public:
         l->delListner(this);
     }
 
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            if (it!=m_inputs_data_link.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 protected:
     std::set<BaseSignalIn*> m_inputs_data_link;
 };
@@ -524,6 +559,16 @@ public:
         l->delListner(this);
     }
 
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            if (it!=m_inputs_link.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 protected:
     std::set<BaseConnectable*> m_inputs_link;
 };
@@ -582,6 +627,16 @@ public:
         l->delListner(this);
     }
 
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            if (it!=m_inputs_link.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 protected:
     std::set<BaseConnectable*> m_inputs_link;
 };
@@ -609,6 +664,10 @@ public:
     }
 
     void notify_deleted(BaseConnectable*) override {}
+
+    std::string toString() override {
+        return std::string();
+    }
 };
 
 class TaskInput_OnTaskInvalidation : public TaskInputs {
@@ -635,16 +694,21 @@ public:
     }
 
     void notify_deleted(BaseConnectable*) override {}
+
+    std::string toString() override {
+        return std::string();
+    }
 };
 
 //small class installed on the input signal (to get event from connected pins)
 class TaskInputs_Forward: public TaskInputs {
 public:
     TaskInputs_Forward() {}
-    std::string getClassName() { return std::string("Forward Event"); }
-    virtual void notify_deleted(BaseConnectable* ) {}
-    virtual void install() {}
-    virtual void uninstall() {}
+    std::string getClassName() override { return std::string("Forward Event"); }
+    virtual void notify_deleted(BaseConnectable* ) override {}
+    virtual void install() override {}
+    virtual void uninstall() override {}
+    std::string toString() override { return std::string(); }
 };
 
 
@@ -698,6 +762,16 @@ public:
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
             (*it)->delCallback(this);
         }
+    }
+
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
+            if (it!=m_inputs_params.cbegin())  res+=", ";
+            res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
     }
 
 protected:

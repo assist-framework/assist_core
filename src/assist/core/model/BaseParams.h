@@ -1,6 +1,8 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
+#include <unordered_map>
+#include <functional>
 
 namespace assist::core {
 
@@ -86,9 +88,9 @@ public:
     typedef std::shared_ptr<BaseParams> SPtr;
     typedef std::weak_ptr<BaseParams> WPtr;
 
-    virtual const std::string & getName() const = 0;
+    virtual const char * getName() const = 0;
 
-    virtual const std::string & getHelp() const = 0;
+    virtual const char * getHelp() const = 0;
 
     virtual std::string getValueString() const = 0;
 

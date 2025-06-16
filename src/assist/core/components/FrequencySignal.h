@@ -48,7 +48,7 @@ public:
         , d_frequency(initDataOut(&d_frequency, "frequency", "Stores the elapsed time between events for real-time analysis")) {
 
         // Registers the task "update_frequency" to be called when a signal is received.
-        installTask("update_frequency", std::bind(&FrequencySignal::update_frequency, this, std::placeholders::_1))
+        installTask("update_frequency", "Fill the data 'frequency' with the duration between a signal is received on 'signal'", std::bind(&FrequencySignal::update_frequency, this, std::placeholders::_1))
         .addInputs(core::TaskInput_OnSignal::create({&d_signal}));
 
         m_initialized = false;

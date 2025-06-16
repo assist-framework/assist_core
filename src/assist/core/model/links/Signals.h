@@ -3,12 +3,8 @@
 #include <set>
 #include <map>
 #include <string>
-#include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
-#include <iostream>
-#include <sstream>
 #include <vector>
 #include <functional>
 #include <memory>
@@ -67,7 +63,7 @@ public:
 
     const std::map<BaseConnectable*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
-    const std::string & getName() const override  { return m_name; }
+    const char * getName() const override  { return m_name; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -81,7 +77,7 @@ public:
 
     void setOwner(BaseSignalHandler * o) { m_owner = o; }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     unsigned getNbEvent(BaseConnectable * c) const override {
         unsigned res = 0;
@@ -104,8 +100,8 @@ protected:
     std::map<BaseConnectable*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
     BaseSignalHandler * m_owner;
-    std::string m_name;
-    std::string m_help;
+    const char * m_name;
+    const char * m_help;
 };
 
 class BaseSignalIn : public BaseConnectable, public DeleteListener
@@ -158,7 +154,7 @@ public:
 
     void delOutput(BaseConnectable * ) override {}
 
-    inline InternalDataContainer & internalData() { return m_internalData; }
+    inline InternalDataContainer & internalData() override { return m_internalData; }
 
     const char * getType() { return "signal"; }
 
@@ -166,13 +162,11 @@ public:
 
     void notify_deleted(BaseConnectable * l) override;
 
-    const std::string & getName() const { return m_name; }
-
-    void setName(const char * n) { m_name = std::string(n); }
+    const char * getName() const override { return m_name; }
 
     BaseLinkContainer * getOwner() { return m_owner; }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
@@ -181,8 +175,8 @@ public:
     }
 
 protected:
-    std::string m_name;
-    std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseLinkContainer * m_owner;
     InternalDataContainer m_internalData;
     std::vector<BaseConnectable*> m_connectedLinks;
@@ -217,7 +211,7 @@ public:
         return false;
     }
 
-    inline InternalDataContainer & internalData() { return m_internalData; }
+    inline InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info& getTypeInfo() const override { return typeid(T); }
 

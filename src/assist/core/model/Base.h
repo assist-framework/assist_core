@@ -1,17 +1,10 @@
 #pragma once
 
 #include <set>
-#include <map>
 #include <string>
-#include <list>
-#include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
-#include <iostream>
-#include <sstream>
 #include <vector>
-#include <functional>
 #include <memory>
 
 #include <assist/core/helper/NameDecoder.h>
@@ -80,7 +73,7 @@ public:
 
 class NamedObject {
 public:
-    virtual const std::string & getName() const = 0;
+    virtual const char * getName() const = 0;
 
 };
 
@@ -191,21 +184,21 @@ private:
 
 class InitSignalIn {
 public:
-    const std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseLinkContainer * m_owner;
 
-    InitSignalIn(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    InitSignalIn(const char * name, const char * help, BaseLinkContainer * o)
     : m_name(name),  m_help(help), m_owner(o) {}
 };
 
 class InitSignalOut {
 public:
-    const std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseSignalHandler * m_owner;
 
-    InitSignalOut(const std::string & name, const std::string & help, BaseSignalHandler * o)
+    InitSignalOut(const char * name, const char * help, BaseSignalHandler * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}
@@ -213,11 +206,11 @@ public:
 
 class BaseInitLink {
 public:
-    const std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseLinkContainer * m_owner;
 
-    BaseInitLink(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    BaseInitLink(const char * name, const char * help, BaseLinkContainer * o)
     : m_name(name),  m_help(help), m_owner(o) {}
 };
 
@@ -226,7 +219,7 @@ class TInitLinkRef : public BaseInitLink {
 public:
     T m_value;
 
-    TInitLinkRef(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    TInitLinkRef(const char * name, const char * help, BaseLinkContainer * o)
     : BaseInitLink(name,help,o)
     {}
 };
@@ -236,7 +229,7 @@ class TInitLinkVal : public BaseInitLink {
 public:
     const T & m_value;
 
-    TInitLinkVal(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+    TInitLinkVal(const T & v, const char * name, const char * help, BaseLinkContainer * o)
         : BaseInitLink(name,help,o)
         , m_value(v)
     {}
@@ -244,11 +237,11 @@ public:
 
 class BaseInitParams {
 public:
-    const std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     ParamsContainer * m_owner;
 
-    BaseInitParams(const std::string & name, const std::string & help, ParamsContainer * o)
+    BaseInitParams(const char * name, const char * help, ParamsContainer * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}
@@ -260,7 +253,7 @@ class InitParamsValue : public BaseInitParams {
 public:
     const T & m_value;
 
-    InitParamsValue(const T & v, const std::string & name, const std::string & help, ParamsContainer * o)
+    InitParamsValue(const T & v, const char * name, const char * help, ParamsContainer * o)
     : BaseInitParams(name,help,o)
     , m_value(v)
     {}
@@ -271,18 +264,18 @@ class InitParams : public BaseInitParams {
 public:
     T m_value;
 
-    InitParams(const std::string & name, const std::string & help, ParamsContainer * o)
+    InitParams(const char * name, const char * help, ParamsContainer * o)
     : BaseInitParams(name,help,o)
     {}
 };
 
 class BaseInitDataOut {
 public:
-    const std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     BaseLinkContainer * m_owner;
 
-    BaseInitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    BaseInitDataOut(const char * name, const char * help, BaseLinkContainer * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}
@@ -293,7 +286,7 @@ class InitDataOutValue : public BaseInitDataOut {
 public:
     const T & m_value;
 
-    InitDataOutValue(const T & v, const std::string & name, const std::string & help, BaseLinkContainer * o)
+    InitDataOutValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
     : BaseInitDataOut(name,help,o)
     , m_value(v)
     {}
@@ -304,7 +297,7 @@ class InitDataOut : public BaseInitDataOut {
 public:
     T m_value;
 
-    InitDataOut(const std::string & name, const std::string & help, BaseLinkContainer * o)
+    InitDataOut(const char * name, const char * help, BaseLinkContainer * o)
     : BaseInitDataOut(name,help,o)
     {}
 };
@@ -315,9 +308,9 @@ protected:
 
 public:
 
-    virtual const std::string & getName() const = 0;
+    virtual const char * getName() const = 0;
 
-    virtual const std::string getPath() const { return getName(); }
+    virtual const std::string getPath() const { return std::string(getName()); }
 
     void unregisterOutputSignal(BaseSignalOut * );
 
@@ -342,7 +335,7 @@ protected:
 
 public:
 
-    virtual const std::string & getName() const = 0;
+    virtual const char * getName() const = 0;
 
     virtual const std::string getPath() const = 0;
 
@@ -508,11 +501,11 @@ public:
 
     virtual bool hasOutput() const = 0;
 
-    virtual const std::string & getName() const = 0;
+    virtual const char * getName() const = 0;
 
     virtual const std::string getOwnerPath() const = 0;
 
-    virtual const std::string & getHelp() const = 0;
+    virtual const char * getHelp() const = 0;
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 

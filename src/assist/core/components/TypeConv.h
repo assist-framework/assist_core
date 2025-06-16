@@ -54,7 +54,7 @@ public:
 
         long getNbModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const { return m_conv_owner->m_link_in; }
+        BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_in; }
 
         bool isConnected() const { return getLinked()!=NULL; }
 
@@ -77,7 +77,7 @@ public:
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
-        const char * getType() { return "in"; }
+        const char * getType() override { return "in"; }
 
         std::shared_ptr<BaseDataLinkIn> createShared() override {
             return std::shared_ptr<BaseDataLinkIn>(this,[](TypeConvLinkIn* l) {
@@ -137,7 +137,7 @@ public:
 
        long getNbModification() const { return 0; }
 
-       BaseDataContainer * getLinked() const { return m_conv_owner->m_link_out; }
+       BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_out; }
 
        bool isConnected() const { return getLinked()!=NULL; }
 
@@ -156,7 +156,7 @@ public:
 
        InternalDataContainer & internalData() override { return m_internalData; }
 
-       const char * getType() { return "out"; }
+       const char * getType() override { return "out"; }
 
        unsigned getNbEvent(BaseConnectable * c) const override {
            if (c == getLinked()) return nb_event;
@@ -165,7 +165,7 @@ public:
 
         void endEdit() { nb_event++; }
 
-        std::shared_ptr<BaseDataLinkOut> createShared()  {
+        std::shared_ptr<BaseDataLinkOut> createShared() override  {
             return std::shared_ptr<BaseDataLinkOut>(this,[](TypeConvLinkOut* l) {
                 //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
                 //The destruction of the pointer is supposed to be handeled by the component who created it
@@ -201,7 +201,7 @@ public:
 //        .addInputs(TaskInput_OnTaskValidation::create())
 //        ;
 
-        auto t = installTask("Conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
+        auto t = installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
 //        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))

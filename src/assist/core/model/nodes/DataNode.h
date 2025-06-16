@@ -149,7 +149,7 @@ public:
         DataEvent_Init(this) << this->m_value;
     }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     void copyVoidValueFromData(BaseParams * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
@@ -276,7 +276,7 @@ public:
         m_loaded_value = v;
     }
 
-    bool isLocalValid() {
+    bool isLocalValid() override {
         return m_link == NULL || m_link_valid==false;
     }
 
@@ -290,7 +290,7 @@ private:
     bool m_link_valid;
 
     std::string m_loaded_value;
-    std::string m_help;
+    const char * m_help;
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;

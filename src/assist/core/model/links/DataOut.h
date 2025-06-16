@@ -1,16 +1,12 @@
 #pragma once
 
-#include <set>
-#include <map>
 #include <string>
 #include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
 #include <iostream>
 #include <sstream>
 #include <vector>
-#include <functional>
 #include <memory>
 
 #include <assist/core/model/BaseLinks.h>
@@ -28,9 +24,9 @@ public:
     , m_help(init.m_help)
     , m_owner(NULL){}
 
-    const std::string & getName() const { return m_name; }
+    const char * getName() const { return m_name; }
 
-    const std::string & getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_help; }
 
     inline BaseLinkContainer * getOwner() const { return m_owner; }
 
@@ -45,8 +41,8 @@ public:
     }
 
 protected:
-    std::string m_name;
-    const std::string m_help;
+    const char * m_name;
+    const char * m_help;
     std::string m_default_value;
     BaseLinkContainer * m_owner;
 };
@@ -108,11 +104,11 @@ public:
 
     bool hasOutput() const override { return false; }
 
-    const std::string & getName() const override { return BaseDataOut::getName(); }
+    const char * getName() const override { return BaseDataOut::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(T); }
+    virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     T & beginEdit() { return this->m_value; }
 

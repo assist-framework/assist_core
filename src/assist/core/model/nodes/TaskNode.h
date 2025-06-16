@@ -1,18 +1,11 @@
 #pragma once
 
 #include <set>
-#include <map>
 #include <string>
-#include <iostream>
 #include <typeinfo>
-#include <limits>
 #include <cmath>
-#include <iostream>
-#include <sstream>
 #include <vector>
-#include <functional>
 #include <memory>
-#include <unordered_set>
 
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
@@ -36,15 +29,13 @@ public:
 
 //    void setName(const std::string & name) { BaseNode::setName(name); }
 
-    const std::string & getName() const { return BaseNode::getName();}
+    const char * getName() const override { return BaseNode::getName();}
 
     const std::string getPath() const override { return getName(); }
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
-
-    const std::vector<LocalTask::SPtr> & getTasks() const { return m_tasks; }
 
     void notify_connection(BaseConnectable * src,BaseConnectable * dst) override {
         signal_connection.notify_event(src,dst);

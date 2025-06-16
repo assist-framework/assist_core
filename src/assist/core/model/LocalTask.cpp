@@ -13,21 +13,11 @@ namespace assist::core {
 //}
 
 std::string TaskInputs::getClassName() {
-    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
-
-    auto t = m_task.lock();
-    if (t) res += t->getName();
-    else res += "invalid !!!";
-    return res;
+    return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
 }
 
 std::string TaskRequirements::getClassName() {
-    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
-
-    auto t = m_task.lock();
-    if (t) res += t->getName();
-    else res += "invalid !!!";
-    return res;
+    return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
 }
 //std::string TaskCondition::getClassName() {
 //    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";

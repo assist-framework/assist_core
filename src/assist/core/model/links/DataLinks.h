@@ -323,11 +323,11 @@ public:
             m_owner->unregisterInOutputLink(this);
     }
 
-    const std::string & getName() const override {
+    const char * getName() const override {
         return this->m_name;
     }
 
-    const std::string & getHelp() const override {
+    const char * getHelp() const override {
         return this->m_help;
     }
 
