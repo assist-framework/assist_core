@@ -43,11 +43,12 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
 
 static std::map<std::string, unsigned> s_factory_names;
 
-BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj) {
+BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,const char * templatename,const char * namespacename,const char * description) {
     if (obj != NULL) {
-        obj->m_className = core::helper::NameDecoder::decodeClassName(obj->getTypeInfo());
-        obj->m_templateName = core::helper::NameDecoder::decodeTemplateName(obj->getTypeInfo());
-        obj->m_namespaceName = core::helper::NameDecoder::decodeNamespaceName(obj->getTypeInfo());
+        obj->m_className = classname;
+        obj->m_templateName = templatename;
+        obj->m_namespaceName = namespacename;
+        obj->m_description = description;
 
         unsigned id = s_factory_names[obj->m_className]++;
         std::string factory_name = obj->m_className + std::to_string(id);

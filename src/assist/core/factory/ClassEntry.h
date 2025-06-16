@@ -1,9 +1,6 @@
 #pragma once
 
 #include <string>
-#include <vector>
-#include <iostream>
-#include <set>
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/nodes/DataNode.h>
@@ -28,19 +25,17 @@ public:
     : _className(c)
     , _namespaceName(n)
     , _templateName(t)
-    , m_description(d) {}
+    , _description(d) {}
 
     const std::string _className;
     const std::string _namespaceName;
     const std::string _templateName;
+    const char * _description;
 
     virtual const std::type_info & getType() = 0;
 
-    const char *  getDescription() { return m_description; }
-
 private:
     virtual BaseNode::SPtr create() = 0;
-    const char * m_description;
 };
 
 template<class T>
@@ -78,24 +73,10 @@ public:
     }
 
     const std::type_info & getType() override { return typeid(T); }
-};
 
-template<class T>
-class GroupClassEntry : public ClassEntry {
-public:
-
-    GroupClassEntry(const char * d)
-    : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
-                 core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
-                 d) {}
-
-    BaseNode::SPtr create() override {
-        BaseNode::SPtr res(new T());
-        return res;
+    static inline NodeClassEntry create_node_entry(const char * description) {
+        return NodeClassEntry(description);
     }
-
-    const std::type_info & getType() override { return typeid(T); }
 };
 
 }

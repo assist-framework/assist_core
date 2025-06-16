@@ -134,6 +134,7 @@ public:
     Params<NodeNameParam> d_name;
     Params<bool> d_printLog;
 
+protected:
     BaseNode()
     : InternalDataOwner()
     , sout(this)
@@ -144,6 +145,7 @@ public:
     , m_internalData(this)
     {}
 
+public:
     virtual ~BaseNode() {}
 
     inline void setName(const std::string & name) {
@@ -157,11 +159,13 @@ public:
 
     virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
 
-    inline std::string getClassName() const { return m_className; }
+    inline const char * getClassName() const { return m_className; }
 
-    inline std::string getTemplateName() const { return m_templateName; }
+    inline const char * getTemplateName() const { return m_templateName; }
 
-    inline std::string getNamespaceName() const { return m_namespaceName; }
+    inline const char * getNamespaceName() const { return m_namespaceName; }
+
+    inline const char * getDescription() const { return m_description; }
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
@@ -192,9 +196,10 @@ protected:
     }
 
 private:
-    std::string m_className;
-    std::string m_templateName;
-    std::string m_namespaceName;
+    const char * m_className;
+    const char * m_templateName;
+    const char * m_namespaceName;
+    const char * m_description;
 };
 
 class BaseDataNode : public BaseNode, public BaseDataContainer {

@@ -73,13 +73,21 @@ public:
     }
 
     static inline BaseNode::SPtr create(ClassEntry *  entry) {
-        return setup(entry->create());
+        return setup(entry->create(),
+                     entry->_className.c_str(),
+                     entry->_templateName.c_str(),
+                     entry->_namespaceName.c_str(),
+                     entry->_description);
     }
 
-    template<class T>
-    static inline BaseNode::SPtr create() {
-        return setup(BaseNode::SPtr(new T()));
-    }
+    // template<class T>
+    // static inline BaseNode::SPtr create() {
+    //     return setup(BaseNode::SPtr(new T(),
+    //                                 entry->_className.c_str(),
+    //                                 entry->_templateName.c_str(),
+    //                                 entry->_namespaceName.c_str(),
+    //                                 entry->_description));
+    // }
 
     static std::map<size_t, ObjectFactory* > & getFactories();
 
@@ -131,7 +139,7 @@ private:
 
 
 protected:
-    static BaseNode::SPtr setup(BaseNode::SPtr obj);
+    static BaseNode::SPtr setup(BaseNode::SPtr node, const char * name,const char * templatename,const char * namespacename,const char * description);
 };
 
 class RegisterObject {
