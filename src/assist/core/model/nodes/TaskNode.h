@@ -81,8 +81,12 @@ public:
         return getObjectFromName(name,m_signals_out);
     }
 
-    inline std::weak_ptr<BaseDataListInput> getDataListInputs(const std::string & name) {
+    inline std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
+    }
+
+    inline std::weak_ptr<BaseDataOut> getDataOut(const std::string & name) {
+        return getObjectFromName(name,m_data_out);
     }
 
     template<class T>

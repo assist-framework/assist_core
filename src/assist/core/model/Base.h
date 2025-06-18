@@ -343,7 +343,7 @@ public:
 
     virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
-    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOut() const { return m_data_out; }
+    const std::vector<std::shared_ptr<BaseDataOut>> & getDataOuts() const { return m_data_out; }
 
     const std::vector<std::shared_ptr<BaseDataLinkIn>> & getInputLinks() const { return m_links_input; }
 
@@ -353,7 +353,7 @@ public:
 
     const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
 
-    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInput() const { return m_links_listinput; }
+    const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInputs() const { return m_links_listinput; }
 
     ConnectableIterator::SPtr getConnectableIterator();
 
