@@ -11,7 +11,7 @@ int RTSchedulerClass = RegisterObject()
 It ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.
 This makes it ideal for **time-critical applications** in areas like robotics and simulation.
 
-\image html rt.png "rt" width=100%
+\image html rt.png "RTScheduler" width=20%
 )");
 
 }
