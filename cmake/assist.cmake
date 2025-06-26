@@ -19,8 +19,6 @@ list(APPEND ASSIST_PATH "")
 list(APPEND ASSIST_MODULE "")
 list(APPEND ASSIST_SOURCES "")
 
-include(${CMAKE_CURRENT_LIST_DIR}/git.cmake)
-
 ######################
 # Wrapper macro to set boolean value to a variable
 macro(setAssistOption name value)
