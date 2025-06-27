@@ -90,6 +90,9 @@ public:
         if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
         else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
         this->signal_modification.notify_event(this);
+
+        doAddInput(m_link);
+        m_link->doAddOutput(this);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -116,17 +119,15 @@ public:
             m_link->signal_invalidation.listen_stop(&m_task_forward);
 
             notify_disconnection(this,m_link);
+
+            doDelInput(m_link);
+            m_link->doDelOutput(this);
+
             m_link = NULL;
         }
     }
 
     void delOutput(BaseConnectable * ) override {}
-
-    void getInputs(std::vector<BaseConnectable *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
-    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
     bool hasInput() const override { return m_link!=NULL; }
 

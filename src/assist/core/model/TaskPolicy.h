@@ -209,19 +209,18 @@ public:
 
     bool canExecute() override {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            std::vector<BaseConnectable*> c;
-            (*it)->getInputs(c);
-            (*it)->getOutputs(c);
+            auto & input = (*it)->getInputs();
+            auto & output = (*it)->getOutputs();
 
-            if (c.size() == 0) return false;//no connected
-            for (unsigned i=0;i<c.size();i++) {
-                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(c[i])) {
+            if (input.empty() && output.empty()) return false;//no connected
+            for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
+                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_in)) {
                     if (!data->isValid()) return false;
-//                if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
-//                    if (!data->isValid()) return false;
-//                } else {
-//                    return false;
-//                }
+                }
+            }
+            for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
+                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_out)) {
+                    if (!data->isValid()) return false;
                 }
             }
         }
@@ -234,20 +233,21 @@ public:
 
         uninstall();
 
-        std::vector<BaseConnectable*> c;
-        (*it)->getInputs(c);
-        (*it)->getOutputs(c);
+        auto & input = (*it)->getInputs();
+        auto & output = (*it)->getOutputs();
 
-        for (unsigned i=0;i<c.size();i++) {
-            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(c[i])) {
+        if (input.empty() && output.empty()) return;//no connected
+        for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
+            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_in)) {
                 data->signal_validation.listen_stop(this);
                 data->signal_invalidation.listen_stop(this);
             }
-
-//            if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(c[i])) {
-//                data->signal_validation.listen_stop(this);
-//                data->signal_invalidation.listen_stop(this);
-//            }
+        }
+        for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
+            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_out)) {
+                data->signal_validation.listen_stop(this);
+                data->signal_invalidation.listen_stop(this);
+            }
         }
 
         m_links.erase(it);

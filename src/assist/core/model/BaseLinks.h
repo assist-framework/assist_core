@@ -57,19 +57,17 @@ public:
     : BaseLink(init) {}
 
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        std::vector<BaseConnectable*> connected;
-        getInputs(connected);
+        auto & connected = getInputs();
 
-        for (unsigned c=0;c<connected.size();c++)
-            connected[c]->add_task_on_event(info,i,t);
+        for (auto it=connected.cbegin();it!=connected.cend();it++)
+            (*it)->add_task_on_event(info,i,t);
     }
 
     void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        std::vector<BaseConnectable*> connected;
-        getInputs(connected);
+        auto & connected = getInputs();
 
-        for (unsigned c=0;c<connected.size();c++)
-            connected[c]->del_task_on_event(info,i,t);
+        for (auto it=connected.cbegin();it!=connected.cend();it++)
+            (*it)->del_task_on_event(info,i,t);
     }
 
     virtual const char * getType() { return "in"; }

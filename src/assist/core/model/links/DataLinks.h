@@ -46,12 +46,6 @@ public:
 
     BaseDataContainer * getLinked() const override { return m_link; }
 
-    void getInputs(std::vector<BaseConnectable *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
-    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
-
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return false;
@@ -80,6 +74,9 @@ public:
 
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this,m_link);
+
+            doAddInput(m_link);
+            m_link->doAddOutput(this);
         }
     }
 
@@ -90,6 +87,10 @@ public:
             m_cast_offset = 0;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
+
+            doDelInput(m_link);
+            m_link->doDelOutput(this);
+
             m_link = NULL;
         }
     }
@@ -174,12 +175,6 @@ public:
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
-    void getInputs(std::vector<BaseConnectable *> & ) const override {}
-
-    void getOutputs(std::vector<BaseConnectable *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
     bool canAddInput(BaseConnectable * ) override { return false; }
 
     bool canAddOutput(BaseConnectable * c) override {
@@ -209,6 +204,9 @@ public:
 
             m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this,m_link);
+
+            doAddOutput(l);
+            l->doAddInput(this);
         }
     }
 
@@ -219,6 +217,10 @@ public:
             m_cast_offset = 0;
             m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
+
+            doDelOutput(m_link);
+            m_link->doDelInput(this);
+
             m_link = NULL;
         }
     }
@@ -344,12 +346,6 @@ public:
         return m_link;
     }
 
-    void getInputs(std::vector<BaseConnectable *> & c) const override {
-        if (m_link) c.push_back(m_link);
-    }
-
-    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
-
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return false;
@@ -404,6 +400,9 @@ public:
         if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
         else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
         this->signal_modification.notify_event(this);
+
+        doAddInput(m_link);
+        m_link->doAddOutput(this);
     }
 
     void delInput(BaseConnectable * c) override {
@@ -424,6 +423,10 @@ public:
             m_link->signal_invalidation.listen_stop(&m_task_forward);
 
             if (m_owner) m_owner->notify_disconnection(this,m_link);
+
+            doDelInput(m_link);
+            m_link->doDelOutput(this);
+
             m_link = NULL;
         }
     }
@@ -645,14 +648,6 @@ public:
 
     const std::vector<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
 
-    void getInputs(std::vector<BaseConnectable *> & c) const override {
-        for (unsigned i=0;i<m_connectedLinks.size();i++) {
-            c.push_back(m_connectedLinks[i]);
-        }
-    }
-
-    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
-
     void addInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
@@ -671,6 +666,9 @@ public:
         m_castOffset.push_back(cast_offset);
 
         if (m_owner) m_owner->notify_connection(this,l);
+
+        doAddInput(l);
+        l->doAddOutput(this);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -687,6 +685,10 @@ public:
                 m_castOffset.erase(m_castOffset.begin()+i);
 
                 if (m_owner) m_owner->notify_disconnection(this,l);
+
+                doDelInput(l);
+                l->doDelOutput(this);
+
                 break;
             }
         }

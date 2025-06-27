@@ -96,10 +96,6 @@ public:
 
     void delOutput(BaseConnectable * ) override {}
 
-    void getInputs(std::vector<BaseConnectable *> & ) const override {}
-
-    void getOutputs(std::vector<BaseConnectable *> & ) const override {}
-
     bool hasInput() const override { return false; }
 
     bool hasOutput() const override { return false; }

@@ -6,7 +6,6 @@
 namespace assist::core {
 
 void BaseSignalOut::notify_deleted(BaseConnectable * l) {
-    std::cout << "RECEIVE DELETE" << std::endl;
     m_tasks_exec.erase(l);
 }
 
@@ -163,6 +162,9 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
             }
         }
     }
+
+    doAddInput(l);
+    l->doAddOutput(this);
 }
 
 void BaseSignalIn::delInput(BaseConnectable * l) {
@@ -174,6 +176,9 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
 
             if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
+
+            doDelInput(l);
+            l->doDelOutput(this);
 
             return;
         }

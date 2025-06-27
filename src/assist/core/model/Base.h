@@ -493,9 +493,9 @@ public:
 
     virtual void delOutput(BaseConnectable * ) = 0;
 
-    virtual void getInputs(std::vector<BaseConnectable *> & c) const = 0;
+    virtual const std::set<BaseConnectable *> & getInputs() const final { return m_inputs; }
 
-    virtual void getOutputs(std::vector<BaseConnectable *> & c) const = 0;
+    virtual const std::set<BaseConnectable *> & getOutputs() const  { return m_outputs; }
 
     virtual bool hasInput() const = 0;
 
@@ -513,8 +513,15 @@ public:
 
     inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
 
+    void doAddInput(BaseConnectable*c) { m_inputs.insert(c); }
+    void doAddOutput(BaseConnectable*c) { m_outputs.insert(c); }
+    void doDelInput(BaseConnectable*c) { m_inputs.erase(c); }
+    void doDelOutput(BaseConnectable*c) { m_outputs.erase(c); }
+
 protected:
     std::set<DeleteListener*> m_listeners;
+    std::set<BaseConnectable*> m_inputs;
+    std::set<BaseConnectable*> m_outputs;
 
     inline void notify_delete_to_listeners() {
         std::set<DeleteListener*> listeners = m_listeners;
@@ -522,6 +529,8 @@ protected:
             (*it)->notify_deleted(this);
         m_listeners.clear();
     }
+
+
 };
 
 

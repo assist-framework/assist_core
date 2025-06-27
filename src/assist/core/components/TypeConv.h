@@ -36,6 +36,9 @@ public:
             auto l = dynamic_cast<BaseDataContainer*>(c);
             if (l==NULL) return;
             m_conv_owner->in_connect(l);
+
+            doAddInput(l);
+            l->doAddOutput(this);
         }
 
         void addOutput(BaseConnectable * ) override {}
@@ -43,6 +46,10 @@ public:
         void delInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
             if (l==NULL) return;
+
+            doDelInput(l);
+            l->doDelOutput(this);
+
             m_conv_owner->in_disconnect(l);
         }
 
@@ -57,13 +64,6 @@ public:
         BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_in; }
 
         bool isConnected() const { return getLinked()!=NULL; }
-
-        void getInputs(std::vector<BaseConnectable *> & c) const override {
-            if (m_conv_owner->in_getLinked())
-                c.push_back(m_conv_owner->in_getLinked());
-        }
-
-        void getOutputs(std::vector<BaseConnectable *> & ) const override {}
 
         bool canAddInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
@@ -120,6 +120,10 @@ public:
        void addOutput(BaseConnectable * c) override {
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
+
+           doAddOutput(l);
+           l->doAddInput(this);
+
            m_conv_owner->out_connect(l);
        }
 
@@ -128,6 +132,10 @@ public:
        void delOutput(BaseConnectable * c) override {
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
+
+           doDelOutput(l);
+           l->doDelInput(this);
+
            m_conv_owner->out_disconnect(l);
        }
 
@@ -141,16 +149,11 @@ public:
 
        bool isConnected() const { return getLinked()!=NULL; }
 
-       void getInputs(std::vector<BaseConnectable *> & ) const override {}
-
-       void getOutputs(std::vector<BaseConnectable *> & c) const override {
-           if (m_conv_owner->out_getLinked())
-                c.push_back(m_conv_owner->out_getLinked());
-       }
-
        bool canAddInput(BaseConnectable * ) override { return false; }
 
-       bool canAddOutput(BaseConnectable * t) override { return m_conv_owner->out_canConnect(t); }
+       bool canAddOutput(BaseConnectable * t) override {
+           return m_conv_owner->out_canConnect(t);
+       }
 
        const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
