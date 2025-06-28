@@ -260,7 +260,6 @@ public:
 
     void in_disconnect(BaseDataContainer * ) {
         if (m_link_in) {
-            m_link_in->delListner(&d_conv_in);
             notify_disconnection(&d_conv_in,m_link_in);
             m_link_in = NULL;
         }
@@ -285,7 +284,6 @@ public:
         m_link_in = l;
 
         if (m_link_in) {
-            m_link_in->addListner(&d_conv_in);
             notify_connection(&d_conv_in,m_link_in);
         }
     }
@@ -299,7 +297,6 @@ public:
 
     void out_disconnect(BaseDataContainer * ) {
         if (m_link_out) {
-            m_link_out->delListner(&d_conv_out);
             notify_disconnection(&d_conv_out,m_link_out);
             m_link_out = NULL;
         }
@@ -324,7 +321,6 @@ public:
         m_link_out = l;
 
         if (m_link_out) {
-            m_link_out->addListner(&d_conv_out);
             notify_connection(&d_conv_out,m_link_out);
         }
     }

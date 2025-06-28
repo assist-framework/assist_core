@@ -5,10 +5,6 @@
 
 namespace assist::core {
 
-void BaseSignalOut::notify_deleted(BaseConnectable * l) {
-    m_tasks_exec.erase(l);
-}
-
 void BaseSignalOut::add_task_on_event(const std::type_info & event_type, BaseConnectable * node,LocalTask* t) {
     if (event_type != typeid(TaskEvent_Any)) {
         if (! acceptEventType(event_type)) {
@@ -71,12 +67,6 @@ void BaseSignalOut::del_task_on_event(const std::type_info & event_type, BaseCon
 
     if (installed_tasks.empty())
         m_tasks_exec.erase(it2);
-}
-
-void BaseSignalIn::notify_deleted(BaseConnectable *l) {
-    if (auto c = dynamic_cast<BaseConnectable*>(l)) {
-        delInput(c);
-    }
 }
 
 void BaseSignalIn::add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) {
@@ -152,8 +142,6 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
     }
 
     if (! toConnect.empty()) {
-        l->addListner(this);
-
         m_connectedLinks.push_back(l);
 
         if (m_owner) {
@@ -172,8 +160,6 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {
         if (m_connectedLinks[i] == l) {
-            l->delListner(this);
-
             if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
 

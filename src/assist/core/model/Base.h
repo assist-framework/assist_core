@@ -524,6 +524,18 @@ protected:
     std::set<BaseConnectable*> m_outputs;
 
     inline void notify_delete_to_listeners() {
+        auto inputs = m_inputs;
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++)
+            (*it)->delOutput(this);
+
+        m_inputs.clear();
+
+        auto outputs = m_outputs;
+        for (auto it=outputs.cbegin();it!=outputs.cend();it++)
+            (*it)->delInput(this);
+
+        m_outputs.clear();
+
         std::set<DeleteListener*> listeners = m_listeners;
         for (auto it=listeners.cbegin();it!=listeners.cend();it++)
             (*it)->notify_deleted(this);

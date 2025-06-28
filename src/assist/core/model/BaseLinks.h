@@ -48,7 +48,7 @@ protected:
     BaseLinkContainer * m_owner;
 };
 
-class BaseDataLinkIn : public BaseLink, public DeleteListener {
+class BaseDataLinkIn : public BaseLink {
 public:
     typedef std::shared_ptr<BaseDataLinkIn> SPtr;
     typedef std::weak_ptr<BaseDataLinkIn> WPtr;
@@ -72,16 +72,12 @@ public:
 
     virtual const char * getType() { return "in"; }
 
-    void notify_deleted(BaseConnectable * l) override {
-        delInput(l);
-    }
-
     virtual BaseDataContainer * getLinked() const = 0;
 
     virtual std::shared_ptr<BaseDataLinkIn> createShared() = 0;
 };
 
-class BaseDataLinkOut : public BaseLink, public DeleteListener {
+class BaseDataLinkOut : public BaseLink {
 public:
     typedef std::shared_ptr<BaseDataLinkOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkOut> WPtr;
@@ -107,16 +103,12 @@ public:
 
     virtual const char * getType() { return "out"; }
 
-    void notify_deleted(BaseConnectable * l) override {
-        delOutput(l);
-    }
-
     virtual BaseDataContainer * getLinked() const = 0;
 
     virtual std::shared_ptr<BaseDataLinkOut> createShared() = 0;
 };
 
-class BaseDataLinkInOut : public BaseLink, public BaseDataContainer, public DeleteListener {
+class BaseDataLinkInOut : public BaseLink, public BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
@@ -136,11 +128,6 @@ public:
 
     virtual const char * getType() { return "inout"; }
 
-    void notify_deleted(BaseConnectable * l) override {
-        delInput(l);
-        delOutput(l);
-    }
-
     virtual BaseDataContainer * getLinked() const = 0;
 
 protected:
@@ -148,7 +135,7 @@ protected:
     bool m_link_valid;
 };
 
-class BaseDataListInput : public BaseLink, public DeleteListener {
+class BaseDataListInput : public BaseLink {
 public:
     typedef std::shared_ptr<BaseDataListInput> SPtr;
     typedef std::weak_ptr<BaseDataListInput> WPtr;
@@ -169,10 +156,6 @@ public:
     }
 
     virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
-
-    void notify_deleted(BaseConnectable * l) override {
-        delInput(l);
-    }
 
     virtual const char * getType() { return "list"; }
 

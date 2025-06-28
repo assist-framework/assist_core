@@ -72,7 +72,6 @@ public:
 
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this,m_link);
 
             doAddInput(m_link);
@@ -85,7 +84,6 @@ public:
     void delInput(BaseConnectable * = NULL) override {
         if (m_link) {
             m_cast_offset = 0;
-            m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
 
             doDelInput(m_link);
@@ -202,7 +200,6 @@ public:
             }
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            m_link->addListner(this);
             if (m_owner) m_owner->notify_connection(this,m_link);
 
             doAddOutput(l);
@@ -215,7 +212,6 @@ public:
     void delOutput(BaseConnectable* =  NULL) override {
         if (m_link) {
             m_cast_offset = 0;
-            m_link->delListner(this);
             if (m_owner) m_owner->notify_disconnection(this,m_link);
 
             doDelOutput(m_link);
@@ -378,8 +374,6 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_link->addListner(this);
-
         m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
             m_link_valid = true;
             this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
@@ -416,7 +410,6 @@ public:
             m_link_valid = false;
 
             m_cast_offset = 0;
-            m_link->delListner(this);
 
             m_link->signal_modification.listen_stop(&m_task_forward);
             m_link->signal_validation.listen_stop(&m_task_forward);
@@ -661,7 +654,6 @@ public:
         }
         unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
 
-        l->addListner(this);
         m_connectedLinks.push_back(l);
         m_castOffset.push_back(cast_offset);
 
@@ -679,8 +671,6 @@ public:
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) {
-                l->delListner(this);
-
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 m_castOffset.erase(m_castOffset.begin()+i);
 

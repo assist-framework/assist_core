@@ -11,7 +11,7 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : public BaseDataNode, public DeleteListener {
+class DataNode : public BaseDataNode {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
@@ -29,11 +29,6 @@ public:
         //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
         delInput(m_link);
         notify_delete_to_listeners();
-    }
-
-    void notify_deleted(BaseConnectable * l) override {
-        if (l == m_link)
-            delInput(l);
     }
 
     bool canAddInput(BaseConnectable * c) override {
@@ -64,11 +59,6 @@ public:
 
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
-
-        m_link->addListner(this);
-        addListner(&m_link->signal_modification);
-        addListner(&m_link->signal_validation);
-        addListner(&m_link->signal_invalidation);
 
          m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
              m_link_valid = true;
@@ -108,11 +98,6 @@ public:
             m_link_valid = false;
 
             m_cast_offset = 0;
-
-            m_link->delListner(this);
-            delListner(&m_link->signal_modification);
-            delListner(&m_link->signal_validation);
-            delListner(&m_link->signal_invalidation);
 
             m_link->signal_modification.listen_stop(&m_task_forward);
             m_link->signal_validation.listen_stop(&m_task_forward);

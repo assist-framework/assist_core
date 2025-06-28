@@ -18,7 +18,7 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public BaseConnectable, public DeleteListener {
+class BaseSignalOut : public BaseConnectable {
     friend class SignalHandler;
 public:
 
@@ -29,8 +29,6 @@ public:
     , m_name(init.m_name)
     , m_help(init.m_help)
     {}
-
-    void notify_deleted(BaseConnectable * l) override;
 
     bool canAddInput(BaseConnectable *) override { return false; }
 
@@ -67,7 +65,7 @@ public:
     virtual std::set<TaskRequirements*> getRequirements() = 0;
 
     //For print debug
-    virtual std::set<TaskInputs*> getInputs() = 0;
+    virtual std::set<TaskInputs*> getTaskInputs() = 0;
 
     BaseSignalHandler * getOwner() { return m_owner; }
 
@@ -100,8 +98,7 @@ protected:
     const char * m_help;
 };
 
-class BaseSignalIn : public BaseConnectable, public DeleteListener
-{
+class BaseSignalIn : public BaseConnectable {
 public:
 
     BaseSignalIn(const InitSignalIn & init)
@@ -148,8 +145,6 @@ public:
     const char * getType() { return "signal"; }
 
     unsigned size() { return m_connectedLinks.size(); }
-
-    void notify_deleted(BaseConnectable * l) override;
 
     const char * getName() const override { return m_name; }
 
@@ -322,7 +317,7 @@ public:
     }
 
     //For print debug
-    std::set<TaskInputs*> getInputs() override {
+    std::set<TaskInputs*> getTaskInputs() override {
         std::set<TaskInputs*> res;
         for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
             res.insert(it->first);
