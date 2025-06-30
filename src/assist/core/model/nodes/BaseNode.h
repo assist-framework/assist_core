@@ -202,7 +202,7 @@ private:
     const char * m_description;
 };
 
-class BaseDataNode : public BaseNode, public BaseDataContainer {
+class BaseDataNode : public virtual BaseNode, public virtual BaseDataContainer {
 public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;
@@ -216,6 +216,8 @@ public:
     virtual const std::type_info& getDataTypeInfo() const = 0;
 
     const char * getName() const override { return BaseNode::getName(); }
+
+    const char * getHelp() const override { return BaseNode::getDescription(); }
 
     virtual const std::string & getLoadedStringValue() const = 0;
 

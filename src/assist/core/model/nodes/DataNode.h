@@ -85,6 +85,8 @@ public:
         m_link->doAddOutput(this);
     }
 
+    const char * getHelp() const override { return BaseNode::getDescription(); }
+
     void addOutput(BaseConnectable * ) override {}
 
     void delInput(BaseConnectable * c) override {
@@ -134,8 +136,6 @@ public:
     virtual void init() override {
         DataEvent_Init(this) << this->m_value;
     }
-
-    const char * getHelp() const override { return m_help; }
 
     void copyVoidValueFromData(BaseParams * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
