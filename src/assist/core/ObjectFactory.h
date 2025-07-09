@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <vector>
 #include <iostream>
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/NameDecoder.h>
@@ -132,6 +131,8 @@ public:
     }
 
     virtual FactoryIterator<core::ClassEntry>::SPtr iterator() const = 0;
+
+    static std::string generateUniqueName(const std::string & className);
 
 private:
 

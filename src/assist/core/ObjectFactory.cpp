@@ -40,8 +40,19 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
 }
 
+std::string ObjectFactory::generateUniqueName(const std::string & className) {
+    static std::map<std::string, unsigned> s_factory_names;
 
-static std::map<std::string, unsigned> s_factory_names;
+    unsigned id = s_factory_names[className]++;
+    std::string factory_name = className + std::to_string(id);
+
+    while (!assist::core::Context::getRootContext()->isFreeId(factory_name)) {
+        id = s_factory_names[className]++;
+        factory_name = className + std::to_string(id);
+    }
+
+    return factory_name;
+}
 
 BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,const char * templatename,const char * namespacename,const char * description) {
     if (obj != NULL) {
@@ -50,15 +61,7 @@ BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,c
         obj->m_namespaceName = namespacename;
         obj->m_description = description;
 
-        unsigned id = s_factory_names[obj->m_className]++;
-        std::string factory_name = obj->m_className + std::to_string(id);
-
-        while (!assist::core::Context::getRootContext()->isFreeId(factory_name)) {
-            id = s_factory_names[obj->m_className]++;
-            factory_name = obj->m_className + std::to_string(id);
-        }
-
-        obj->d_name.beginEdit().update(factory_name);
+        obj->d_name.beginEdit().update(generateUniqueName(obj->m_className));
         obj->d_name.endEdit();
     }
 
