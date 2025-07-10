@@ -97,7 +97,7 @@ public:
         return m_to_connect.empty();
     }
 
-    void notify_deleted(BaseConnectable* l) override {
+    void notify_deleted(DeleteNotifyer* l) override {
         BaseLink * link = dynamic_cast<BaseLink*>(l);
         if (!link) return;
 
@@ -227,8 +227,11 @@ public:
         return true;
     }
 
-    void notify_deleted(BaseConnectable* l) override {
-        auto it = m_links.find(l);
+    void notify_deleted(DeleteNotifyer* l) override {
+        auto c = dynamic_cast<BaseConnectable*>(l);
+        if (c==NULL) return;
+
+        auto it = m_links.find(c);
         if (it==m_links.cend()) return;
 
         uninstall();
@@ -354,7 +357,7 @@ public:
         ev->getDst()->del_task_on_event(typeid(T), (*it),task.get());
     }
 
-    void notify_deleted(BaseConnectable* l) override {
+    void notify_deleted(DeleteNotifyer* l) override {
         BaseConnectable* acc = dynamic_cast<BaseConnectable*>(l);
         if (acc == NULL) return;
 
@@ -472,7 +475,7 @@ public:
         ev->getDst()->del_task_on_event(link->getTypeInfo(),(*it),task.get());
     }
 
-    void notify_deleted(BaseConnectable* l) override {
+    void notify_deleted(DeleteNotifyer* l) override {
         BaseSignalIn* acc = dynamic_cast<BaseSignalIn*>(l);
         if (acc == NULL) return;
 
@@ -545,7 +548,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
     }
 
-    void notify_deleted(BaseConnectable* l) override {
+    void notify_deleted(DeleteNotifyer* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -613,7 +616,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_Disconnection), signal, task.get());
     }
 
-    void notify_deleted(BaseConnectable* l) override {
+    void notify_deleted(DeleteNotifyer* l) override {
         auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
         if (it == m_inputs_link.cend()) return;
 
@@ -663,7 +666,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
     }
 
-    void notify_deleted(BaseConnectable*) override {}
+    void notify_deleted(DeleteNotifyer*) override {}
 
     std::string toString() override {
         return std::string();
@@ -693,7 +696,7 @@ public:
         signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
     }
 
-    void notify_deleted(BaseConnectable*) override {}
+    void notify_deleted(DeleteNotifyer*) override {}
 
     std::string toString() override {
         return std::string();
@@ -705,7 +708,7 @@ class TaskInputs_Forward: public TaskInputs {
 public:
     TaskInputs_Forward() {}
     std::string getClassName() override { return std::string("Forward Event"); }
-    virtual void notify_deleted(BaseConnectable* ) override {}
+    virtual void notify_deleted(DeleteNotifyer* ) override {}
     virtual void install() override {}
     virtual void uninstall() override {}
     std::string toString() override { return std::string(); }
@@ -755,8 +758,7 @@ public:
         }
     }
 
-    void notify_deleted(BaseConnectable* ) override {}
-
+    void notify_deleted(DeleteNotifyer* ) override {}
 
     void uninstall() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {

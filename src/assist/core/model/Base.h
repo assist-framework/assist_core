@@ -29,6 +29,7 @@ class TaskEvent;
 class BaseSignalHandler;
 class BaseDataOut;
 class BaseConnectable;
+class InternalDataOwner;
 
 class BaseLinkContainer;
 class ParamsContainer;
@@ -61,14 +62,41 @@ public:
     Base * toBase() { return this; }
 };
 
+class DeleteNotifyer;
+
+class DeleteListener {
+public:
+    virtual void notify_deleted(DeleteNotifyer *) = 0;
+};
+
+class DeleteNotifyer {
+public:
+    virtual ~DeleteNotifyer() {
+        notify_delete_to_listeners();
+    }
+
+    inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
+
+    inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
+
+private:
+    std::set<DeleteListener*> m_listeners;
+
+protected:
+    inline void notify_delete_to_listeners() {
+        std::set<DeleteListener*> listeners = m_listeners;
+        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
+            (*it)->notify_deleted(this);
+        m_listeners.clear();
+    }
+};
+
 class InternalDataOwner : public virtual Base {
 public:
     typedef std::shared_ptr<InternalDataOwner> SPtr;
     typedef std::weak_ptr<InternalDataOwner> WPtr;
 
-
     virtual InternalDataContainer & internalData() = 0;
-
 };
 
 class NamedObject {
@@ -463,22 +491,17 @@ public:
     virtual unsigned long getNbExec() const = 0;
 };
 
-class DeleteListener {
-public:
-    virtual void notify_deleted(BaseConnectable *) = 0;
-};
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
+class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner, public virtual DeleteNotifyer {
 public:
 
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
 
-    BaseConnectable() {}
-
     virtual ~BaseConnectable() {
         notify_delete_to_listeners();
+        clear_input_output();
     }
 
     virtual bool canAddInput(BaseConnectable * ) = 0;
@@ -509,21 +532,16 @@ public:
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
-    inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
-
-    inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
-
     void doAddInput(BaseConnectable*c) { m_inputs.insert(c); }
     void doAddOutput(BaseConnectable*c) { m_outputs.insert(c); }
     void doDelInput(BaseConnectable*c) { m_inputs.erase(c); }
     void doDelOutput(BaseConnectable*c) { m_outputs.erase(c); }
 
 protected:
-    std::set<DeleteListener*> m_listeners;
     std::set<BaseConnectable*> m_inputs;
     std::set<BaseConnectable*> m_outputs;
 
-    inline void notify_delete_to_listeners() {
+    void clear_input_output() {
         auto inputs = m_inputs;
         for (auto it=inputs.cbegin();it!=inputs.cend();it++)
             (*it)->delOutput(this);
@@ -535,14 +553,7 @@ protected:
             (*it)->delInput(this);
 
         m_outputs.clear();
-
-        std::set<DeleteListener*> listeners = m_listeners;
-        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
-            (*it)->notify_deleted(this);
-        m_listeners.clear();
     }
-
-
 };
 
 

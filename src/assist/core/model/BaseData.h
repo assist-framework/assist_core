@@ -39,6 +39,7 @@ public:
 
     virtual ~BaseDataContainer() {
         //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
+        clear_input_output();
         notify_delete_to_listeners();
     }
 

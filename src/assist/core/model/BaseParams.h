@@ -73,12 +73,16 @@ private:
 
 };
 
-class BaseParams : public virtual Base, public virtual InternalDataOwner {
+class BaseParams : public virtual Base, public virtual InternalDataOwner, public virtual DeleteNotifyer {
     friend class DataContainer;
 public:
 
     BaseParams()
     : m_flag(0) {}
+
+    virtual ~BaseParams() {
+        notify_delete_to_listeners();
+    }
 
     typedef enum {
         NO_SAVE = 1<<1,
