@@ -533,8 +533,9 @@ public:
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
     void doAddInput(BaseConnectable*c) { m_inputs.insert(c); }
-    void doAddOutput(BaseConnectable*c) { m_outputs.insert(c); }
     void doDelInput(BaseConnectable*c) { m_inputs.erase(c); }
+
+    void doAddOutput(BaseConnectable*c) { m_outputs.insert(c); }
     void doDelOutput(BaseConnectable*c) { m_outputs.erase(c); }
 
 protected:

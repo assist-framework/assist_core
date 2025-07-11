@@ -520,12 +520,12 @@ if (NOT "${CLEAN_PREV_BUILD}" STREQUAL "")
     file(REMOVE ${CLEAN_PREV_BUILD})
 endif()
 
-## Things to be done at the very end of configure phase
-## as if they would be at bottom of CMakelists.txt
-cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _my_hook_end_of_configure())
-function(_my_hook_end_of_configure)
-    # get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
-#    message("BUILD : ${_ASSIST_ADDED_PLUGINS}")
+function(_show_info_end)
+    get_property(_ASSIST_ADDED_PLUGINS GLOBAL PROPERTY ASSIST_ADDED_PLUGINS)
+    get_property(_ASSIST_PENDING_PLUGINS GLOBAL PROPERTY ASSIST_PENDING_PLUGINS)
+
+    message("ASSIST_ADDED : ${_ASSIST_ADDED_PLUGINS}")
+    message("ASSIST_PENDING : ${_ASSIST_PENDING_PLUGINS}")
 
     get_property(_ASSIST_PENDING_PLUGINS GLOBAL PROPERTY ASSIST_PENDING_PLUGINS)
 
@@ -550,7 +550,10 @@ function(_my_hook_end_of_configure)
             endif()
         ENDFOREACH()
     endif()
+endfunction(_show_info_end)
 
+
+function(_my_hook_end_of_configure)
     ##Cleanup autoload and plugins that are not build by the currenct cmake !
     #This is important since autoload files may automatically load a .so that is not complied anymore and outdated
     #This typically results in a segfault
@@ -581,5 +584,13 @@ function(_my_hook_end_of_configure)
             file(REMOVE ${FILE_DEP})
         endif()
     ENDFOREACH()
-
 endfunction(_my_hook_end_of_configure)
+
+
+
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _my_hook_end_of_configure())
+
+macro(show_info)
+
+    cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL _show_info_end())
+endmacro(show_info)

@@ -136,7 +136,7 @@ static bool do_auto_load(std::string file,const std::set<std::string> & all_plug
         }
     }
 
-    std::cout << "Autoloading " << file << std::endl;
+    std::cout << "[AUTOLOAD] " << file << std::endl;
     if (! load_plugin_internal(file)) {
         std::cerr << "ERROR autoloading " << file << std::endl;
         return false;
