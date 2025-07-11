@@ -67,7 +67,6 @@ public:
     //! Destructor: Removes this scheduler from the global scheduler system.
     virtual ~RTScheduler() {
         helper::Scheduler::removeScheduler(this);
-        std::cout << "POPO :: BYEBYE" << std::endl;
     }
 
     /*!
