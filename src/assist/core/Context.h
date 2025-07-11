@@ -38,22 +38,22 @@ public:
 
     const std::vector<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
 
-    BaseNode::WPtr getNode(std::string name) {
+    BaseNode::SPtr getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == name) {
                 return (*it);
             }
         }
-        return BaseNode::WPtr();
+        return NULL;
     }
 
-    BaseNode::WPtr getNode(const BaseNode * node) {
+    BaseNode::SPtr getNode(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it).get() == node) {
                 return (*it);
             }
         }
-        return BaseNode::WPtr();
+        return NULL;
     }
 
     BaseDataNode::WPtr getData(std::string name) {
@@ -179,20 +179,13 @@ public:
     }
 
     void delNode(BaseNode * obj) {
-        BaseNode::SPtr tn = findNode(obj);
+        BaseNode::SPtr tn = getNode(obj);
         if (tn) delNode(tn);
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const InternalDataContainer & internalData() const  { return m_internalData; }
-
-    BaseNode::SPtr findNode(BaseNode * n) {
-       for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-           if ((*it).get()==n) return *it;
-       }
-       return NULL;
-    }
 
     void initContext() {
         for (auto it = getNodes().begin(); it != getNodes().end(); ++it) {

@@ -79,7 +79,7 @@ static void * load_plugin_internal(std::string pluginName) {
 
 #endif
 
-std::string PluginRepository::getLibDirPath() {
+const std::string & PluginRepository::getLibDirPath() {
     return s_plugin_dir;
 }
 
