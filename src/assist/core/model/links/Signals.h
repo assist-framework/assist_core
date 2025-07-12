@@ -18,17 +18,15 @@ namespace assist::core {
 class TaskRequirements;
 class TaskInputs;
 
-class BaseSignalOut : public BaseConnectable {
+class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:
 
     BaseSignalOut(const InitSignalOut & init)
-    : Base()
-    , m_internalData(this)
+    : m_internalData(this)
     , m_owner(init.m_owner)
     , m_name(init.m_name)
-    , m_help(init.m_help)
-    {}
+    , m_help(init.m_help) {}
 
     bool canAddInput(BaseConnectable *) override { return false; }
 
@@ -69,8 +67,6 @@ public:
 
     BaseSignalHandler * getOwner() { return m_owner; }
 
-    void setOwner(BaseSignalHandler * o) { m_owner = o; }
-
     const char * getHelp() const override { return m_help; }
 
     unsigned getNbEvent(BaseConnectable * c) const override {
@@ -98,7 +94,7 @@ protected:
     const char * m_help;
 };
 
-class BaseSignalIn : public BaseConnectable {
+class BaseSignalIn : public virtual BaseConnectable {
 public:
 
     BaseSignalIn(const InitSignalIn & init)
@@ -167,6 +163,8 @@ protected:
 
 };
 
+
+
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
@@ -176,14 +174,7 @@ public:
 
     SignalIn(const InitSignalIn & init)
     : BaseSignalIn(init)
-    {
-        init.m_owner->registerInputSignal(createShared());
-    }
-
-    virtual ~SignalIn() {
-        if (m_owner)
-            m_owner->unregisterInputSignal(this);
-    }
+    , m_allocator(BaseAllocator::create_SignalIn(init.m_owner,this)) {}
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
@@ -201,24 +192,10 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-    std::shared_ptr<BaseSignalIn> createShared() {
-        return std::shared_ptr<BaseSignalIn>(this,[](SignalIn* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
+private:
+    BaseAllocator::UPtr m_allocator;
 
-            l->notify_delete_to_listeners();
-
-            std::vector<BaseConnectable*> connected = l->m_connectedLinks;
-            for (auto it=connected.begin();it!=connected.end();it++) {
-                l->delInput(*it);
-            }
-
-            l->m_owner = NULL;
-        });
-    }
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 template<class T>
@@ -226,14 +203,8 @@ class SignalOut : public BaseSignalOut {
 public:
 
     SignalOut(const InitSignalOut & init)
-    : BaseSignalOut(init) {
-        m_owner->registerOutputSignal(createShared());
-    }
-
-    virtual ~SignalOut() {
-        if (m_owner)
-            m_owner->unregisterOutputSignal(this);
-    }
+    : BaseSignalOut(init)
+    , m_allocator(BaseAllocator::create_SignalOut(init.m_owner,this)) {}
 
     const std::type_info& getTypeInfo() const override { return typeid(T); }
 
@@ -325,23 +296,12 @@ public:
         return res;
     }
 
-    std::shared_ptr<BaseSignalOut> createShared() {
-        return std::shared_ptr<BaseSignalOut>(this,[](SignalOut* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-
-            l->notify_delete_to_listeners();
-            l->m_owner = NULL;
-        });
-    }
-
 private:
+    BaseAllocator::UPtr m_allocator;
     std::map<TaskRequirements*,std::function<bool(T *)>> m_signal_requirements;
     std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
 
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 }

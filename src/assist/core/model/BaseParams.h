@@ -18,6 +18,8 @@ class Params;
 ///
 class ParamsContainer {
     friend class BaseData;
+    friend class BaseAllocator;
+
 private:
     std::vector<std::shared_ptr<BaseParams>> m_setData;//must be declared first because it is used in the constructor of data
 
@@ -38,39 +40,11 @@ public:
         return m_setData;
     }
 
-    inline void registerData(BaseParams * p) {
-        for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
-            if ((*it).get() == p) return;
-        }
-
-        m_setData.push_back(std::shared_ptr<BaseParams>(p,ReleaseDataDestroy));
-    }
-
-    inline void unregisterData(BaseParams * p) {
-        for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
-            if ((*it).get() == p) {
-                m_setData.erase(it);
-                return;
-            }
-        }
-    }
-
     std::weak_ptr<BaseParams> getParam(const std::string & name);
 
     std::weak_ptr<BaseParams> getParam(const BaseParams * p);
 
     void setParam(const std::string & name, const std::string & value);
-
-private:
-    static void ReleaseDataDestroy(BaseParams* ) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the param is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-    //    p->m_owner = NULL;
-    }
-
 };
 
 class BaseParams : public virtual Base, public virtual InternalDataOwner, public virtual DeleteNotifyer {

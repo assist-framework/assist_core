@@ -18,16 +18,10 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public TaskContainer, public BaseLinkContainer, public virtual DeleteNotifyer {
+class TaskNode : public BaseNode, public TaskContainer, public BaseLinkContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;
-
-    virtual ~TaskNode() {
-        notify_delete_to_listeners();
-    }
-
-//    void setName(const std::string & name) { BaseNode::setName(name); }
 
     const char * getName() const override { return BaseNode::getName();}
 

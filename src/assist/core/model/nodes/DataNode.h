@@ -280,7 +280,6 @@ private:
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;
-
 };
 
 template<>

@@ -1,56 +1,13 @@
 #pragma once
 
-#include <set>
-#include <string>
-#include <typeinfo>
 #include <cmath>
+#include <assist/core/helper/NameDecoder.h>
+#include <assist/core/helper/Cast.h>
+#include <assist/core/model/Allocator.h>
 #include <vector>
 #include <memory>
 
-#include <assist/core/helper/NameDecoder.h>
-#include <assist/core/helper/Cast.h>
-
 namespace assist::core {
-
-//Forward declarations
-
-class InternalDataContainer;
-class BaseLink;
-class BaseDataLinkIn;
-class BaseDataLinkOut;
-class BaseDataLinkInOut;
-class BaseSignalIn;
-class BaseSignalOut;
-class BaseDataContainer;
-class BaseDataListInput;
-class BaseConnectable;
-class LocalTask;
-class TaskEvent;
-class BaseSignalHandler;
-class BaseDataOut;
-class BaseConnectable;
-class InternalDataOwner;
-
-class BaseLinkContainer;
-class ParamsContainer;
-
-template<class T>
-class DataLinkIn;
-
-template<class T>
-class DataLinkOut;
-
-template<class T>
-class DataLinkInOut;
-
-template<class T>
-class DataListInput;
-
-template<class T>
-class Params;
-
-template<class T>
-class DataOut;
 
 class Base {
 public:
@@ -60,35 +17,6 @@ public:
     virtual const std::type_info& getTypeInfo() const = 0;
 
     Base * toBase() { return this; }
-};
-
-class DeleteNotifyer;
-
-class DeleteListener {
-public:
-    virtual void notify_deleted(DeleteNotifyer *) = 0;
-};
-
-class DeleteNotifyer {
-public:
-    virtual ~DeleteNotifyer() {
-        notify_delete_to_listeners();
-    }
-
-    inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
-
-    inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
-
-private:
-    std::set<DeleteListener*> m_listeners;
-
-protected:
-    inline void notify_delete_to_listeners() {
-        std::set<DeleteListener*> listeners = m_listeners;
-        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
-            (*it)->notify_deleted(this);
-        m_listeners.clear();
-    }
 };
 
 class InternalDataOwner : public virtual Base {
@@ -210,129 +138,11 @@ private:
     unsigned m_container_id;
 };
 
-class InitSignalIn {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    InitSignalIn(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name),  m_help(help), m_owner(o) {}
-};
-
-class InitSignalOut {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseSignalHandler * m_owner;
-
-    InitSignalOut(const char * name, const char * help, BaseSignalHandler * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-class BaseInitLink {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    BaseInitLink(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name),  m_help(help), m_owner(o) {}
-};
-
-template<class T>
-class TInitLinkRef : public BaseInitLink {
-public:
-    T m_value;
-
-    TInitLinkRef(const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitLink(name,help,o)
-    {}
-};
-
-template<class T>
-class TInitLinkVal : public BaseInitLink {
-public:
-    const T & m_value;
-
-    TInitLinkVal(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-        : BaseInitLink(name,help,o)
-        , m_value(v)
-    {}
-};
-
-class BaseInitParams {
-public:
-    const char * m_name;
-    const char * m_help;
-    ParamsContainer * m_owner;
-
-    BaseInitParams(const char * name, const char * help, ParamsContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-
-template<class T>
-class InitParamsValue : public BaseInitParams {
-public:
-    const T & m_value;
-
-    InitParamsValue(const T & v, const char * name, const char * help, ParamsContainer * o)
-    : BaseInitParams(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitParams : public BaseInitParams {
-public:
-    T m_value;
-
-    InitParams(const char * name, const char * help, ParamsContainer * o)
-    : BaseInitParams(name,help,o)
-    {}
-};
-
-class BaseInitDataOut {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    BaseInitDataOut(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
-template<class T>
-class InitDataOutValue : public BaseInitDataOut {
-public:
-    const T & m_value;
-
-    InitDataOutValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitDataOut : public BaseInitDataOut {
-public:
-    T m_value;
-
-    InitDataOut(const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    {}
-};
-
 class BaseSignalHandler {
+    friend class BaseAllocator;
+
 protected:
-    std::set<std::shared_ptr<BaseSignalOut>> m_signals_out;
+    std::vector<std::shared_ptr<BaseSignalOut>> m_signals_out;
 
 public:
 
@@ -340,11 +150,7 @@ public:
 
     virtual const std::string getPath() const { return std::string(getName()); }
 
-    void unregisterOutputSignal(BaseSignalOut * );
-
-    void registerOutputSignal(std::shared_ptr<BaseSignalOut> );
-
-    const std::set<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals_out; }
+    const std::vector<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals_out; }
 
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
@@ -353,6 +159,7 @@ public:
 
 class BaseLinkContainer : public virtual NamedObject, public virtual BaseSignalHandler {
     friend class BaseDataContainer;
+    friend class BaseAllocator;
 protected:
     std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
     std::vector<std::shared_ptr<BaseDataLinkIn> > m_links_input;
@@ -384,34 +191,6 @@ public:
     const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInputs() const { return m_links_listinput; }
 
     ConnectableIterator::SPtr getConnectableIterator();
-
-    void registerDataOut(std::shared_ptr<BaseDataOut> l);
-
-    void registerInputLink(std::shared_ptr<BaseDataLinkIn> l);
-
-    void registerOutputLink(std::shared_ptr<BaseDataLinkOut> l);
-
-    void registerInOutputLink(std::shared_ptr<BaseDataLinkInOut> l);
-
-    void registerInputSignal(std::shared_ptr<BaseSignalIn> l);
-
-    void registerListInput(std::shared_ptr<BaseDataListInput> l);
-
-    void registerOutputSignal(std::shared_ptr<BaseSignalOut> s);
-
-    virtual void unregisterDataOut(BaseDataOut * l);
-
-    virtual void unregisterInputLink(BaseDataLinkIn * l);
-
-    virtual void unregisterOutputLink(BaseDataLinkOut * l);
-
-    virtual void unregisterInOutputLink(BaseDataLinkInOut * l);
-
-    virtual void unregisterInputSignal(BaseSignalIn * l);
-
-    virtual void unregisterListInput(BaseDataListInput * l);
-
-    virtual void unregisterOutputSignal(BaseSignalOut * s);
 
     inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
         return InitSignalIn(name,help,this);
@@ -460,7 +239,6 @@ public:
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
     }
-
 };
 
 ///This class is a common class between BaseDataLink and TParams
@@ -494,15 +272,11 @@ public:
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner, public virtual DeleteNotifyer {
-public:
+    friend class BaseAllocator;
 
+public:
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
-
-    virtual ~BaseConnectable() {
-        notify_delete_to_listeners();
-        clear_input_output();
-    }
 
     virtual bool canAddInput(BaseConnectable * ) = 0;
 
@@ -560,8 +334,9 @@ protected:
 
 class ConnectableInputTask : public virtual BaseConnectable {
 public:
-    virtual ~ConnectableInputTask() {}
-};
 
+    virtual ~ConnectableInputTask() {}
+
+};
 
 }

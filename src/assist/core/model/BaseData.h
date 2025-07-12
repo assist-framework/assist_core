@@ -141,37 +141,30 @@ public:
     typedef std::weak_ptr<Params<T> > WPtr;
 
     Params(const InitParams<T> & init)
-        : m_owner(init.m_owner)
-        , m_name(init.m_name)
-        , m_help(init.m_help)
-        , m_internalData(this)
-        , m_modifications(0)
+    : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
+    , m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        m_owner->registerData(this);
     }
 
     Params(const InitParamsValue<T> & init)
-        : m_owner(init.m_owner)
-        , m_name(init.m_name)
-        , m_help(init.m_help)
-        , m_internalData(this)
-        , m_value(init.m_value)
-        , m_modifications(0)
+    : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
+    , m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    , m_value(init.m_value)
+    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        m_owner->registerData(this);
-    }
-
-    virtual ~Params() {
-        if (m_owner)
-            m_owner->unregisterData(this);
     }
 
     const char * getName() const override { return m_name; }
@@ -243,6 +236,7 @@ public:
     std::string getDefaultValueString() const override { return m_default_value; }
 
 private:
+    BaseAllocator::UPtr m_allocator;
     ParamsContainer * m_owner;
     const char * m_name;
     const char * m_help;
@@ -250,6 +244,8 @@ private:
     T m_value;
     long m_modifications;
     std::string m_default_value;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 

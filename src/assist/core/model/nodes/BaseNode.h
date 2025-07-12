@@ -11,7 +11,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public ParamsContainer {
+class BaseNode : public virtual InternalDataOwner, public ParamsContainer, public virtual DeleteNotifyer {
     friend class ObjectFactory;
     friend class Context;
 
@@ -99,7 +99,10 @@ public:
         BaseNode * m_object;
 
     };
+private:
+    BaseAllocator::UPtr m_allocator;
 
+public:
     mutable InternalStreamOut sout;
     mutable InternalStreamErr serr;
     mutable InternalStreamEndl sendl;
@@ -136,7 +139,8 @@ public:
 
 protected:
     BaseNode()
-    : InternalDataOwner()
+    : m_allocator(BaseAllocator::create([](){},//nothing to do on creation ==> we could create the sptr here and add it to the context
+                                        [this](){ notify_delete_to_listeners(); }))
     , sout(this)
     , serr(this)
     , sendl(this)
@@ -146,8 +150,6 @@ protected:
     {}
 
 public:
-    virtual ~BaseNode() {}
-
     inline void setName(const std::string & name) {
         d_name.beginEdit().update(name);
         d_name.endEdit();
@@ -200,6 +202,8 @@ private:
     const char * m_templateName;
     const char * m_namespaceName;
     const char * m_description;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 class BaseDataNode : public virtual BaseNode, public virtual BaseDataContainer {

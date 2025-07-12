@@ -23,17 +23,11 @@ public:
 
     DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
+    , m_allocator(BaseAllocator::create_InputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
-    {
-        init.m_owner->registerInputLink(createShared());
-    }
-
-    virtual ~DataLinkIn() {
-        if (m_owner)
-            m_owner->unregisterInputLink(this);
-    }
+    {}
 
     bool isValid() const {
         return m_link!=NULL && m_link->isValid();
@@ -128,26 +122,13 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
-    std::shared_ptr<BaseDataLinkIn> createShared() override {
-        return std::shared_ptr<BaseDataLinkIn>(this,[](DataLinkIn* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-            l->notify_delete_to_listeners();
-
-            l->delInput(l->m_link);
-
-            l->m_owner = NULL;
-        });
-    }
-
 private:
+    BaseAllocator::UPtr m_allocator;
     BaseDataContainer * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
 
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 template<class T>
@@ -158,18 +139,11 @@ public:
 
     DataLinkOut(const BaseInitLink & init)
     : BaseDataLinkOut(init)
+    , m_allocator(BaseAllocator::create_OutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
-    , m_nbevent(0)
-    {
-        init.m_owner->registerOutputLink(createShared());
-    }
-
-    virtual ~DataLinkOut() {
-        if (m_owner)
-            m_owner->unregisterOutputLink(this);
-    }
+    , m_nbevent(0) {}
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
@@ -265,26 +239,14 @@ public:
         else return 0;
     }
 
-    std::shared_ptr<BaseDataLinkOut> createShared() override {
-        return std::shared_ptr<BaseDataLinkOut>(this,[](DataLinkOut* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-            l->notify_delete_to_listeners();
-
-            l->delOutput(l->m_link);
-
-            l->m_owner = NULL;
-        });
-    }
-
 private:
+    BaseAllocator::UPtr m_allocator;
     BaseDataContainer * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     unsigned m_nbevent;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 template<class T>
@@ -296,30 +258,23 @@ public:
 
     DataLinkInOut(const TInitLinkRef<T> & init)
     : BaseDataLinkInOut(init)
+    , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {
-        init.m_owner->registerInOutputLink(createShared());
-    }
+    {}
 
     DataLinkInOut(const TInitLinkVal<T> & init)
     : BaseDataLinkInOut(init)
+    , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
     , m_modifications(0)
-    {
-        init.m_owner->registerInOutputLink(createShared());
-    }
-
-    virtual ~DataLinkInOut() {
-        if (m_owner)
-            m_owner->unregisterInOutputLink(this);
-    }
+    {}
 
     const char * getName() const override {
         return this->m_name;
@@ -568,28 +523,16 @@ public:
 
     std::string getDefaultValueString() const override { return ""; }
 
-    std::shared_ptr<BaseDataLinkInOut> createShared() {
-        return std::shared_ptr<BaseDataLinkInOut>(this,[](DataLinkInOut* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-            l->notify_delete_to_listeners();
-
-            l->delInput(l->m_link);
-
-            l->m_owner = NULL;
-        });
-    }
-
 private:
+    BaseAllocator::UPtr m_allocator;
     BaseDataContainer* m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 
 };
 
@@ -615,15 +558,9 @@ public:
 
     DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
+    , m_allocator(BaseAllocator::create_ListInput(init.m_owner,this))
     , m_internalData(this)
-    {
-        init.m_owner->registerListInput(createShared());
-    }
-
-    virtual ~DataListInput() {
-        if (m_owner)
-            m_owner->unregisterListInput(this);
-    }
+    {}
 
     bool hasInput() const override {
         return m_connectedLinks.size();
@@ -706,29 +643,13 @@ public:
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
-    std::shared_ptr<BaseDataListInput> createShared() {
-        return std::shared_ptr<BaseDataListInput>(this,[](DataListInput* l) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the link is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-            l->notify_delete_to_listeners();
-
-            std::vector<BaseDataContainer*> connected = l->m_connectedLinks;
-            for (auto it=connected.cbegin();it!=connected.cend();it++) {
-                l->delInput(*it);
-            }
-
-            l->m_owner = NULL;
-        });
-    }
-
 protected:
+    BaseAllocator::UPtr m_allocator;
     std::vector<BaseDataContainer*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
-
     InternalDataContainer m_internalData;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 }

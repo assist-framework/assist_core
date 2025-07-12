@@ -17,20 +17,12 @@ public:
 
     class TypeConvLinkIn : public BaseDataLinkIn {
     public:
+
         TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)
         : BaseDataLinkIn(init)
+        , m_allocator(BaseAllocator::create_InputLink(init.m_owner,this))
         , m_internalData(this)
-        , m_conv_owner(o) {
-            init.m_owner->registerInputLink(createShared());
-        }
-
-        virtual ~TypeConvLinkIn() {
-            if (m_owner) {
-                m_owner->unregisterInputLink(this);
-            }
-        }
-
-//        BaseDataContainer * getLinked() const override { return m_conv_owner->in_getLinked(); }
+        , m_conv_owner(o) {}
 
         void addInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
@@ -79,45 +71,26 @@ public:
 
         const char * getType() override { return "in"; }
 
-        std::shared_ptr<BaseDataLinkIn> createShared() override {
-            return std::shared_ptr<BaseDataLinkIn>(this,[](TypeConvLinkIn* l) {
-                //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-                //The destruction of the pointer is supposed to be handeled by the component who created it
-                //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-                //until the link is registered to the component it is supoosed to be valid
-                //most of the time the pointer is a class member of this component
-                l->notify_delete_to_listeners();
-
-                l->delInput(NULL);
-
-                l->m_owner = NULL;
-            });
-        }
-
     private:
+        BaseAllocator::UPtr m_allocator;
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
+
+        const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };
 
     class TypeConvLinkOut : public BaseDataLinkOut {
     public:
-       TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)
-       : BaseDataLinkOut(init)
-       , m_internalData(this)
-       , m_conv_owner(o)
-       , nb_event(0) {
-           init.m_owner->registerOutputLink(createShared());
-       }
+        TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)
+        : BaseDataLinkOut(init)
+        , m_allocator(BaseAllocator::create_OutputLink(init.m_owner,this))
+        , m_internalData(this)
+        , m_conv_owner(o)
+        , nb_event(0) {}
 
-       virtual ~TypeConvLinkOut() {
-           if (m_owner)
-               m_owner->unregisterOutputLink(this);
-       }
+        void addInput(BaseConnectable * ) override {}
 
-
-       void addInput(BaseConnectable * ) override {}
-
-       void addOutput(BaseConnectable * c) override {
+        void addOutput(BaseConnectable * c) override {
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
 
@@ -125,11 +98,11 @@ public:
            l->doAddInput(this);
 
            m_conv_owner->out_connect(l);
-       }
+        }
 
-       void delInput(BaseConnectable * ) override {}
+        void delInput(BaseConnectable * ) override {}
 
-       void delOutput(BaseConnectable * c) override {
+        void delOutput(BaseConnectable * c) override {
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
 
@@ -137,57 +110,44 @@ public:
            l->doDelInput(this);
 
            m_conv_owner->out_disconnect(l);
-       }
+        }
 
-       bool hasInput() const override { return false; }
+        bool hasInput() const override { return false; }
 
-       bool hasOutput() const override { return m_conv_owner->out_isConnected(); }
+        bool hasOutput() const override { return m_conv_owner->out_isConnected(); }
 
-       long getNbModification() const { return 0; }
+        long getNbModification() const { return 0; }
 
-       BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_out; }
+        BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_out; }
 
-       bool isConnected() const { return getLinked()!=NULL; }
+        bool isConnected() const { return getLinked()!=NULL; }
 
-       bool canAddInput(BaseConnectable * ) override { return false; }
+        bool canAddInput(BaseConnectable * ) override { return false; }
 
-       bool canAddOutput(BaseConnectable * t) override {
+        bool canAddOutput(BaseConnectable * t) override {
            return m_conv_owner->out_canConnect(t);
-       }
+        }
 
-       const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
+        const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
-       InternalDataContainer & internalData() override { return m_internalData; }
+        InternalDataContainer & internalData() override { return m_internalData; }
 
-       const char * getType() override { return "out"; }
+        const char * getType() override { return "out"; }
 
-       unsigned getNbEvent(BaseConnectable * c) const override {
+        unsigned getNbEvent(BaseConnectable * c) const override {
            if (c == getLinked()) return nb_event;
            return 0;
-       }
+        }
 
         void endEdit() { nb_event++; }
 
-        std::shared_ptr<BaseDataLinkOut> createShared() override  {
-            return std::shared_ptr<BaseDataLinkOut>(this,[](TypeConvLinkOut* l) {
-                //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-                //The destruction of the pointer is supposed to be handeled by the component who created it
-                //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-                //until the link is registered to the component it is supoosed to be valid
-                //most of the time the pointer is a class member of this component
-                l->notify_delete_to_listeners();
-
-                l->delOutput(NULL);
-
-                l->m_owner = NULL;
-            });
-        }
-
     private:
-       InternalDataContainer m_internalData;
-       TypeConv * m_conv_owner;
-       unsigned nb_event;
+        BaseAllocator::UPtr m_allocator;
+        InternalDataContainer m_internalData;
+        TypeConv * m_conv_owner;
+        unsigned nb_event;
 
+        const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };
 
 

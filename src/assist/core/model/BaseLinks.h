@@ -24,7 +24,8 @@ public:
     typedef std::weak_ptr<BaseLink> WPtr;
 
     BaseLink(const BaseInitLink & init)
-    : m_name(init.m_name)
+    : InternalDataOwner()    
+    , m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner) {}
 
@@ -73,8 +74,6 @@ public:
     virtual const char * getType() { return "in"; }
 
     virtual BaseDataContainer * getLinked() const = 0;
-
-    virtual std::shared_ptr<BaseDataLinkIn> createShared() = 0;
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -105,7 +104,6 @@ public:
 
     virtual BaseDataContainer * getLinked() const = 0;
 
-    virtual std::shared_ptr<BaseDataLinkOut> createShared() = 0;
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataContainer {
@@ -115,14 +113,12 @@ public:
 
     BaseDataLinkInOut(const BaseInitLink & init)
     : BaseLink(init)
-    , BaseDataContainer()
     , m_link_valid(false)
     {}
 
     const char * getHelp() const override { return m_help; }
 
     inline bool isLocalValid() { return hasInput() && m_link_valid; }
-
 
     const char * getName() const override { return m_name; }
 

@@ -6,7 +6,6 @@
 #include <cmath>
 #include <iostream>
 #include <sstream>
-#include <vector>
 #include <memory>
 
 #include <assist/core/model/BaseLinks.h>
@@ -22,19 +21,13 @@ public:
     BaseDataOut(const BaseInitDataOut & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(NULL){}
+    , m_owner(init.m_owner){}
 
-    const char * getName() const { return m_name; }
+    const char * getName() const override { return m_name; }
 
     const char * getHelp() const override { return m_help; }
 
     inline BaseLinkContainer * getOwner() const { return m_owner; }
-
-    virtual std::shared_ptr<BaseDataOut> createShared() = 0;
-
-    void setOwner(BaseLinkContainer * o) {
-        m_owner = o;
-    }
 
     const std::string getOwnerPath() const override {
         return m_owner->getPath();
@@ -55,6 +48,7 @@ public:
 
     DataOut(const InitDataOut<T> & init)
     : BaseDataOut(init)
+    , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
     , m_modifications(0)
@@ -62,12 +56,11 @@ public:
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        init.m_owner->registerDataOut(createShared());
     }
 
     DataOut(const InitDataOutValue<T> & init)
     : BaseDataOut(init)
+    , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
     , m_modifications(0)
@@ -75,13 +68,6 @@ public:
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        init.m_owner->registerDataOut(createShared());
-    }
-
-    virtual ~DataOut() {
-        if (m_owner)
-            m_owner->unregisterDataOut(this);
     }
 
     bool canAddInput(BaseConnectable * ) override { return false; }
@@ -167,24 +153,13 @@ public:
 
     std::string getDefaultValueString() const override { return m_default_value; }
 
-    std::shared_ptr<BaseDataOut> createShared() override {
-        return std::shared_ptr<BaseDataOut>(this,[](DataOut* p) {
-            //This function does nothing when the shared pointer is deleted (which may happen when the param is moved to another owner)
-            //The destruction of the pointer is supposed to be handeled by the component who created it
-            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-            //until the param is registered to the component it is supoosed to be valid
-            //most of the time the pointer is a class member of this component
-            p->notify_delete_to_listeners();
-
-            p->m_owner = NULL;
-        });
-    }
-
 private:
+    BaseAllocator::UPtr m_allocator;
     InternalDataContainer m_internalData;
     T m_value;
     long m_modifications;
 
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 }
