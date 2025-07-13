@@ -54,10 +54,6 @@ public:
     BaseParams()
     : m_flag(0) {}
 
-    virtual ~BaseParams() {
-        notify_delete_to_listeners();
-    }
-
     typedef enum {
         NO_SAVE = 1<<1,
         SAVE_XML = 1<<2,

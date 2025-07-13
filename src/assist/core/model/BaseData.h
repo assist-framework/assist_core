@@ -36,13 +36,6 @@ public:
         return BaseSignalOut::WPtr();
     }
 
-
-    virtual ~BaseDataContainer() {
-        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
-        clear_input_output();
-        notify_delete_to_listeners();
-    }
-
     void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
         if (info == typeid(TaskEvent_Any)) {
             for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {

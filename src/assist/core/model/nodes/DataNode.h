@@ -11,25 +11,20 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : public BaseDataNode {
+class DataNode : public BaseDataNode, public virtual DeleteNotifyer {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
     DataNode()
-    : m_link(NULL)
+    : m_allocator(BaseAllocator::create([](){},//nothing to do on creation ==> we could create the sptr here and add it to the context
+                                        [this](){ notify_delete_to_listeners(); clear_input_output(); }))
+    , m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
     , m_value(T())
     , m_modifications(0) {}
-
-    virtual ~DataNode() {
-        //It is important to notify listeners of delete AS SOON AS POSSIBLE since the data may be used in task callbacks
-        //Note that normall calling at BaseTDataContainer<T> is sufficient but for safety we call is here
-        delInput(m_link);
-        notify_delete_to_listeners();
-    }
 
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
@@ -271,6 +266,7 @@ public:
     const std::string getPath() const override { return getName(); }
 
 private:
+    BaseAllocator::UPtr m_allocator;
     BaseDataContainer* m_link;
     int m_cast_offset;
     bool m_link_valid;
@@ -280,6 +276,8 @@ private:
     T m_value;
     long m_modifications;
     TaskInputs_Forward m_task_forward;
+
+    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
 template<>
