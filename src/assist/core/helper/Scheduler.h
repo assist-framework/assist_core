@@ -64,6 +64,7 @@ public:
     static unsigned getFPS();
 
 private:
+
     static void main_loop();
 
     static bool loop_unpause();
