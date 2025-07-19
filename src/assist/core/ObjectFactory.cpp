@@ -63,6 +63,9 @@ BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,c
 
         obj->d_name.beginEdit().update(generateUniqueName(obj->m_className));
         obj->d_name.endEdit();
+
+        //no task before created
+        obj->created();
     }
 
     return obj;

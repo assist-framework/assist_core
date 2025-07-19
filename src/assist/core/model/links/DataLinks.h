@@ -568,7 +568,7 @@ public:
 
     bool hasOutput() const override { return false; }
 
-    bool isConnected(BaseDataContainer * l) {
+    bool isConnected(BaseDataContainer * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }
@@ -576,7 +576,7 @@ public:
         return false;
     }
 
-    const std::vector<BaseDataContainer*> & getLinked() const { return m_connectedLinks; }
+    const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
 
     void addInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
@@ -633,7 +633,7 @@ public:
         return false;
     }
 
-    inline InternalDataContainer & internalData() { return m_internalData; }
+    inline InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 

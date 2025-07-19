@@ -164,14 +164,12 @@ public:
 //        .addInputs(TaskInput_OnTaskValidation::create())
 //        ;
 
-        auto t = installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
+        installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
 //        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
         .addInputs(TaskInput_OnTaskValidation::create())
-        ;
-
-        t.add_validation_callback(std::bind(&TypeConv::validation,this));
+        .on_validation(std::bind(&TypeConv::validation,this));
 
     }
 

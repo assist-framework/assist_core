@@ -59,6 +59,9 @@ public :
         create();
     }
 
+    BaseAllocator(std::function<void()> destroy)
+    : m_destroy(destroy) {}
+
     virtual ~BaseAllocator() {
         m_destroy();
     }
@@ -80,6 +83,8 @@ public :
     static UPtr create_ListInput(BaseLinkContainer * owner,BaseDataListInput * s);
 
     static UPtr create_Params(ParamsContainer * owner,BaseParams * s);
+
+    inline UPtr duplicate() { return UPtr(new BaseAllocator(m_destroy)); }
 
 private:
     std::function<void()> m_destroy;
