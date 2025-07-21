@@ -94,7 +94,6 @@ public:
     , m_numberOfExecution(0)
     , m_valid(false)
     , m_executing(false)
-    , m_initialized(false)
     {}
 
     virtual ~LocalTask() {
@@ -146,7 +145,6 @@ public:
     }
 
     inline void execute(TaskEvent * ev) override {
-        if (!m_initialized) return;
         if (m_executing) {
             std::cerr << "The task " << m_sub_task_name << " is already in execution. It seems that you have a cycle dependency. I will not execute the task since it will result in infinite loop ..." << std::endl;
             return;
@@ -201,7 +199,6 @@ private:
     unsigned m_exec_id;
     bool m_valid;
     bool m_executing;
-    bool m_initialized;
 
     inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
@@ -229,7 +226,6 @@ private:
     }
 
     void notify_task_invalidate() {
-        if (!m_initialized) return;
         for (unsigned i=0;i<m_invalidation_callback.size();i++) {
             m_invalidation_callback[i]();
         }
@@ -237,7 +233,6 @@ private:
     }
 
     void notify_task_validate() {
-        if (!m_initialized) return;
         for (unsigned i=0;i<m_validation_callback.size();i++) {
             m_validation_callback[i]();
         }
@@ -339,12 +334,6 @@ public:
     }
 
     const std::vector<LocalTask::SPtr> & getTasks() const { return m_tasks; }
-
-    inline void initTasks() const {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->m_initialized = true;
-        }
-    }
 
 protected:
     std::vector<std::shared_ptr<LocalTask> > m_tasks;

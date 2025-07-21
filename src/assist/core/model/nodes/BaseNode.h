@@ -167,8 +167,6 @@ public:
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
-    virtual void created() {} //Called after the scene is completely loaded (before the view)
-
     virtual bool canCast(const std::type_info & dst) const {
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst);
     }

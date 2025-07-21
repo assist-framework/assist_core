@@ -100,10 +100,6 @@ public:
         return typename std::weak_ptr<T>();
     }
 
-    void created() override {
-        initTasks();
-    }
-
 };
 
 
