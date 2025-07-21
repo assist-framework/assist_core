@@ -151,8 +151,8 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
         }
     }
 
+    l->addOutput(this);
     doAddInput(l);
-    l->doAddOutput(this);
 }
 
 void BaseSignalIn::delInput(BaseConnectable * l) {
@@ -163,8 +163,8 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
             if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
 
+            l->delOutput(this);
             doDelInput(l);
-            l->doDelOutput(this);
 
             return;
         }

@@ -22,15 +22,52 @@ public:
         : BaseDataLinkIn(init)
         , m_allocator(BaseAllocator::create_InputLink(init.m_owner,this))
         , m_internalData(this)
-        , m_conv_owner(o) {}
+        , m_conv_owner(o)
+        , m_link_in(NULL) {}
+
+        BaseDataContainer * in_getLinked() const {
+            return m_link_in;
+        }
+
+        void in_disconnect(BaseDataContainer * l) {
+            if (m_link_in == l) {
+                m_conv_owner->notify_disconnection(this,m_link_in);
+                m_link_in = NULL;
+                l->delOutput(this);
+                doDelInput(l);
+            }
+        }
+
+        bool in_isConnected() const {
+            return in_getLinked() != NULL;
+        }
+
+        bool in_canConnect(BaseConnectable * t) {
+            if (m_conv_owner->d_conv_out.out_isConnected())
+                return TypeConvFactory::hasInputOutput(t->getTypeInfo(),m_conv_owner->d_conv_out.getLinked()->getTypeInfo());
+            else
+                return TypeConvFactory::hasInput(t->getTypeInfo());
+        }
+
+        void in_connect(BaseDataContainer * l) {
+            if (l==NULL) return;
+            if (!in_canConnect(l)) return;
+            in_disconnect(l);
+
+            m_link_in = l;
+
+            if (m_link_in) {
+                l->addOutput(this);
+                doAddInput(l);
+
+                m_conv_owner->notify_connection(this,m_link_in);
+            }
+        }
 
         void addInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
             if (l==NULL) return;
-            m_conv_owner->in_connect(l);
-
-            doAddInput(l);
-            l->doAddOutput(this);
+            in_connect(l);
         }
 
         void addOutput(BaseConnectable * ) override {}
@@ -38,29 +75,25 @@ public:
         void delInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
             if (l==NULL) return;
-
-            doDelInput(l);
-            l->doDelOutput(this);
-
-            m_conv_owner->in_disconnect(l);
+            in_disconnect(l);
         }
 
         void delOutput(BaseConnectable * ) override {}
 
-        bool hasInput() const override { return m_conv_owner->in_isConnected(); }
+        bool hasInput() const override { return in_isConnected(); }
 
         bool hasOutput() const override { return false; }
 
         long getNbModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_in; }
+        BaseDataContainer * getLinked() const override { return m_link_in; }
 
         bool isConnected() const { return getLinked()!=NULL; }
 
         bool canAddInput(BaseConnectable * c) override {
             auto l = dynamic_cast<BaseDataContainer*>(c);
             if (l==NULL) return false;
-            return m_conv_owner->in_canConnect(l);
+            return in_canConnect(l);
         }
 
         bool canAddOutput(BaseConnectable * ) override { return false; }
@@ -75,6 +108,7 @@ public:
         BaseAllocator::UPtr m_allocator;
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
+        BaseDataContainer * m_link_in;
 
         const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };
@@ -86,7 +120,8 @@ public:
         , m_allocator(BaseAllocator::create_OutputLink(init.m_owner,this))
         , m_internalData(this)
         , m_conv_owner(o)
-        , nb_event(0) {}
+        , nb_event(0)
+        , m_link_out(NULL) {}
 
         void addInput(BaseConnectable * ) override {}
 
@@ -94,10 +129,10 @@ public:
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
 
+           l->addInput(this);
            doAddOutput(l);
-           l->doAddInput(this);
 
-           m_conv_owner->out_connect(l);
+           out_connect(l);
         }
 
         void delInput(BaseConnectable * ) override {}
@@ -106,26 +141,61 @@ public:
            auto l = dynamic_cast<BaseDataContainer*>(c);
            if (l==NULL) return;
 
-           doDelOutput(l);
-           l->doDelInput(this);
-
-           m_conv_owner->out_disconnect(l);
+           out_disconnect(l);
         }
+
+        BaseDataContainer * out_getLinked() const {
+            return m_link_out;
+        }
+
+        void out_disconnect(BaseDataContainer * l) {
+            if (m_link_out == l) {
+                m_conv_owner->notify_disconnection(this,m_link_out);
+                m_link_out = NULL;
+                l->delInput(this);
+                doDelOutput(l);
+            }
+        }
+
+        bool out_isConnected() const {
+            return out_getLinked() != NULL;
+        }
+
+        bool out_canConnect(BaseConnectable * t) {
+            if (m_conv_owner->d_conv_in.in_isConnected())
+                return TypeConvFactory::hasInputOutput(m_conv_owner->d_conv_in.in_getLinked()->getTypeInfo(),t->getTypeInfo());
+            else
+                return TypeConvFactory::hasOutput(t->getTypeInfo());
+        }
+
+        void out_connect(BaseDataContainer * l) {
+            if (l==NULL) return;
+            if (!out_canConnect(l)) return;
+            out_disconnect(m_link_out);
+
+            m_link_out = l;
+
+            if (m_link_out) {
+                m_conv_owner->notify_connection(this,m_link_out);
+            }
+        }
+
+
 
         bool hasInput() const override { return false; }
 
-        bool hasOutput() const override { return m_conv_owner->out_isConnected(); }
+        bool hasOutput() const override { return out_isConnected(); }
 
         long getNbModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const override { return m_conv_owner->m_link_out; }
+        BaseDataContainer * getLinked() const override { return m_link_out; }
 
         bool isConnected() const { return getLinked()!=NULL; }
 
         bool canAddInput(BaseConnectable * ) override { return false; }
 
         bool canAddOutput(BaseConnectable * t) override {
-           return m_conv_owner->out_canConnect(t);
+           return out_canConnect(t);
         }
 
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
@@ -146,6 +216,7 @@ public:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         unsigned nb_event;
+        BaseDataContainer * m_link_out;
 
         const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };
@@ -157,16 +228,10 @@ public:
     TypeConv()
     : d_conv_in(initLink(&d_conv_in,"in","pin conversion in"),this)
     , d_conv_out(initLink(&d_conv_out,"out","pin conversion out"),this)
-    , m_link_in(NULL)
-    , m_link_out(NULL) {
-//        auto t = installTask("Validation", std::bind(&TypeConv::validation,this,std::placeholders::_1))
-//        .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
-//        .addInputs(TaskInput_OnTaskValidation::create())
-//        ;
+    {
 
         installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
-//        .addCondition(TaskCondition_Lambda::create([this](){ return m_conv_entry!=NULL; }))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
         .addInputs(TaskInput_OnTaskValidation::create())
         .on_validation(std::bind(&TypeConv::validation,this));
@@ -182,110 +247,44 @@ public:
     }
 
     void validation() {
-        if (m_link_in==NULL) return;
-        if (m_link_out==NULL) return;
+        if (d_conv_in.getLinked()==NULL) return;
+        if (d_conv_out.getLinked()==NULL) return;
         TypeConvFactory::getEntries(m_conv_entries,
-                                    m_link_in->getTypeInfo(),
-                                    m_link_out->getTypeInfo());
+                                    d_conv_in.getLinked()->getTypeInfo(),
+                                    d_conv_out.getLinked()->getTypeInfo());
 
         if (m_conv_entries.empty()) {
             std::cerr << "Cannot find conversion for " <<
-                         core::helper::NameDecoder::decodeFullName(m_link_in->getTypeInfo()) <<
+                         core::helper::NameDecoder::decodeFullName(d_conv_in.getLinked()->getTypeInfo()) <<
                          " and " <<
-                         core::helper::NameDecoder::decodeFullName(m_link_out->getTypeInfo()) << std::endl;
+                         core::helper::NameDecoder::decodeFullName(d_conv_out.getLinked()->getTypeInfo()) << std::endl;
         } else conversion(NULL);
     }
 
     void conversion(core::TaskEvent* ) {
         if (m_conv_entries.empty()) return;
 
-        const void * in = m_link_in->getValueVoid();
-        void * out = m_link_out->beginEditVoid();
+        const void * in = d_conv_in.getLinked()->getValueVoid();
+        void * out = d_conv_out.getLinked()->beginEditVoid();
 
-        m_conv_entries[0]->conv(m_link_in->getTypeInfo(),in,
-                                m_link_out->getTypeInfo(),out);
+        m_conv_entries[0]->conv(d_conv_in.getLinked()->getTypeInfo(),in,
+                                d_conv_out.getLinked()->getTypeInfo(),out);
 
-        d_conv_out.endEdit();
-        m_link_out->endEdit();
+        d_conv_out.getLinked()->endEdit();
+        // d_conv_out.endEdit();
     }
 
     //////////////////////////////////////////////
     //////////////////// IN  /////////////////////
     //////////////////////////////////////////////
-    BaseDataContainer * in_getLinked() const {
-        return m_link_in;
-    }
 
-    void in_disconnect(BaseDataContainer * ) {
-        if (m_link_in) {
-            notify_disconnection(&d_conv_in,m_link_in);
-            m_link_in = NULL;
-        }
-    }
-
-    bool in_isConnected() const {
-        return in_getLinked() != NULL;
-    }
-
-    bool in_canConnect(BaseConnectable * t) {
-        if (out_isConnected())
-            return TypeConvFactory::hasInputOutput(t->getTypeInfo(),out_getLinked()->getTypeInfo());
-        else
-            return TypeConvFactory::hasInput(t->getTypeInfo());
-    }
-
-    void in_connect(BaseDataContainer * l) {
-        if (l==NULL) return;
-        if (!in_canConnect(l)) return;
-        in_disconnect(l);
-
-        m_link_in = l;
-
-        if (m_link_in) {
-            notify_connection(&d_conv_in,m_link_in);
-        }
-    }
 
     //////////////////////////////////////////////
     //////////////////// OUT /////////////////////
     //////////////////////////////////////////////
-    BaseDataContainer * out_getLinked() const {
-        return m_link_out;
-    }
 
-    void out_disconnect(BaseDataContainer * ) {
-        if (m_link_out) {
-            notify_disconnection(&d_conv_out,m_link_out);
-            m_link_out = NULL;
-        }
-    }
-
-    bool out_isConnected() const {
-        return out_getLinked() != NULL;
-    }
-
-    bool out_canConnect(BaseConnectable * t) {
-        if (in_isConnected())
-            return TypeConvFactory::hasInputOutput(in_getLinked()->getTypeInfo(),t->getTypeInfo());
-        else
-            return TypeConvFactory::hasOutput(t->getTypeInfo());
-    }
-
-    void out_connect(BaseDataContainer * l) {
-        if (l==NULL) return;
-        if (!out_canConnect(l)) return;
-        out_disconnect(m_link_out);
-
-        m_link_out = l;
-
-        if (m_link_out) {
-            notify_connection(&d_conv_out,m_link_out);
-        }
-    }
 
 private:
-    BaseDataContainer * m_link_in;
-    BaseDataContainer * m_link_out;
     std::vector<TypeConvFactory::TypeConvEntry::SPtr> m_conv_entries;
 };
 

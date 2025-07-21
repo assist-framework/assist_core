@@ -306,29 +306,52 @@ public:
 
     virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
 
-    void doAddInput(BaseConnectable*c) { m_inputs.insert(c); }
-    void doDelInput(BaseConnectable*c) { m_inputs.erase(c); }
 
-    void doAddOutput(BaseConnectable*c) { m_outputs.insert(c); }
-    void doDelOutput(BaseConnectable*c) { m_outputs.erase(c); }
 
 protected:
-    std::set<BaseConnectable*> m_inputs;
-    std::set<BaseConnectable*> m_outputs;
 
     void clear_input_output() {
         auto inputs = m_inputs;
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++)
-            (*it)->delOutput(this);
-
         m_inputs.clear();
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            delInput(*it);
+            (*it)->delOutput(this);
+            // (*it)->doDelOutput(this);
+        }
 
         auto outputs = m_outputs;
-        for (auto it=outputs.cbegin();it!=outputs.cend();it++)
-            (*it)->delInput(this);
-
         m_outputs.clear();
+
+        for (auto it=outputs.cbegin();it!=outputs.cend();it++) {
+            delOutput(*it);
+            (*it)->delInput(this);
+            // (*it)->doDelInput(this);
+        }
     }
+
+    void doAddInput(BaseConnectable*c) {
+        m_inputs.insert(c);
+        c->m_outputs.insert(this);
+    }
+
+    void doAddOutput(BaseConnectable*c) {
+        m_outputs.insert(c);
+        c->m_inputs.insert(this);
+    }
+
+    void doDelInput(BaseConnectable*c) {
+        m_inputs.erase(c);
+        c->m_outputs.erase(this);
+    }
+
+    void doDelOutput(BaseConnectable*c) {
+        m_outputs.erase(c);
+        c->m_inputs.erase(this);
+    }
+
+private:
+    std::set<BaseConnectable*> m_inputs;
+    std::set<BaseConnectable*> m_outputs;
 };
 
 

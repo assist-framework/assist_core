@@ -90,8 +90,10 @@ public:
 
     inline bool hasFlag(FlagParams f) const { return m_flag & f; }
 
-    void addCallback(void * key, std::function<void()> f) {
-        m_callbacks[key] = f;;
+    inline void * addCallback(std::function<void()> f) {
+        void * key = &f;
+        m_callbacks[key] = f;
+        return key;
     }
 
     void delCallback(void * key) {

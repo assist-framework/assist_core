@@ -52,7 +52,7 @@ public:
         auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
-        delInput(m_link);
+        if (m_link) delInput(m_link);
 
         m_link = l;
 
@@ -68,22 +68,23 @@ public:
 
             if (m_owner) m_owner->notify_connection(this,m_link);
 
+            m_link->addOutput(this);
             doAddInput(m_link);
-            m_link->doAddOutput(this);
         }
     }
 
     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * = NULL) override {
-        if (m_link) {
+    void delInput(BaseConnectable * c) override {
+        if (c == NULL) return;
+
+        if (m_link == c) {
             m_cast_offset = 0;
             if (m_owner) m_owner->notify_disconnection(this,m_link);
 
-            doDelInput(m_link);
-            m_link->doDelOutput(this);
-
             m_link = NULL;
+            c->delOutput(this);
+            doDelInput(c);
         }
     }
 
@@ -176,22 +177,22 @@ public:
 
             if (m_owner) m_owner->notify_connection(this,m_link);
 
+            l->addInput(this);
             doAddOutput(l);
-            l->doAddInput(this);
         }
     }
 
     void delInput(BaseConnectable * = NULL) override {}
 
-    void delOutput(BaseConnectable* =  NULL) override {
-        if (m_link) {
+    void delOutput(BaseConnectable* l) override {
+        if (l==NULL) return;
+        if (m_link == l) {
             m_cast_offset = 0;
             if (m_owner) m_owner->notify_disconnection(this,m_link);
 
-            doDelOutput(m_link);
-            m_link->doDelInput(this);
-
             m_link = NULL;
+            l->delInput(this);
+            doDelOutput(l);
         }
     }
 
@@ -311,7 +312,7 @@ public:
         auto l = dynamic_cast<BaseDataContainer*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
-        delInput(m_link);
+        if (m_link) delInput(m_link);
 
         m_link = l;
 
@@ -350,8 +351,8 @@ public:
         else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
         this->signal_modification.notify_event(this);
 
+        m_link->addOutput(this);
         doAddInput(m_link);
-        m_link->doAddOutput(this);
     }
 
     void delInput(BaseConnectable * c) override {
@@ -372,10 +373,9 @@ public:
 
             if (m_owner) m_owner->notify_disconnection(this,m_link);
 
-            doDelInput(m_link);
-            m_link->doDelOutput(this);
-
             m_link = NULL;
+            c->delOutput(this);
+            doDelInput(c);
         }
     }
 
@@ -596,8 +596,8 @@ public:
 
         if (m_owner) m_owner->notify_connection(this,l);
 
+        l->addOutput(this);
         doAddInput(l);
-        l->doAddOutput(this);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -613,10 +613,10 @@ public:
 
                 if (m_owner) m_owner->notify_disconnection(this,l);
 
+                l->delOutput(this);
                 doDelInput(l);
-                l->doDelOutput(this);
 
-                break;
+                return;
             }
         }
     }

@@ -77,7 +77,6 @@ public:
         this->signal_modification.notify_event(this);
 
         doAddInput(m_link);
-        m_link->doAddOutput(this);
     }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
@@ -102,10 +101,9 @@ public:
 
             notify_disconnection(this,m_link);
 
-            doDelInput(m_link);
-            m_link->doDelOutput(this);
-
             m_link = NULL;
+            c->delOutput(this);
+            doDelInput(c);
         }
     }
 

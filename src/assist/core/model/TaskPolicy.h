@@ -748,7 +748,7 @@ public:
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
             core::BaseParams * p = *it;
 
-            p->addCallback(this,[this,p](){
+            p->addCallback([this,p](){
                 LocalTask::SPtr task = getTask();
                 if (!task) return;
 
