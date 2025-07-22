@@ -30,6 +30,8 @@ public:
         }
 
         void in_disconnect(BaseDataContainer * l) {
+            if (m_link_in==NULL) return;
+
             if (m_link_in == l) {
                 m_conv_owner->notify_disconnection(this,m_link_in);
                 m_link_in = NULL;
@@ -52,7 +54,7 @@ public:
         void in_connect(BaseDataContainer * l) {
             if (l==NULL) return;
             if (!in_canConnect(l)) return;
-            in_disconnect(l);
+            if (m_link_in) in_disconnect(m_link_in);
 
             m_link_in = l;
 
@@ -149,6 +151,8 @@ public:
         }
 
         void out_disconnect(BaseDataContainer * l) {
+            if (m_link_out==NULL) return;
+
             if (m_link_out == l) {
                 m_conv_owner->notify_disconnection(this,m_link_out);
                 m_link_out = NULL;
@@ -171,7 +175,7 @@ public:
         void out_connect(BaseDataContainer * l) {
             if (l==NULL) return;
             if (!out_canConnect(l)) return;
-            out_disconnect(m_link_out);
+            if (m_link_out) out_disconnect(m_link_out);
 
             m_link_out = l;
 
