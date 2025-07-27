@@ -143,6 +143,8 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
 
     if (! toConnect.empty()) {
         m_connectedLinks.push_back(l);
+        l->addOutput(this);
+        doAddInput(l);
 
         if (m_owner) {
             for (auto it = toConnect.cbegin();it!=toConnect.cend();it++) {
@@ -151,8 +153,6 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
         }
     }
 
-    l->addOutput(this);
-    doAddInput(l);
 }
 
 void BaseSignalIn::delInput(BaseConnectable * l) {
@@ -160,12 +160,12 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
 
     for (unsigned i=0;i<m_connectedLinks.size();i++) {
         if (m_connectedLinks[i] == l) {
-            if (m_owner) m_owner->notify_disconnection(this,l);
             m_connectedLinks.erase(m_connectedLinks.begin()+i);
 
             l->delOutput(this);
             doDelInput(l);
 
+            if (m_owner) m_owner->notify_disconnection(this,l);
             return;
         }
     }

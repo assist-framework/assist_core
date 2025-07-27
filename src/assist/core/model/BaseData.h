@@ -64,20 +64,16 @@ public:
         }
     }
 
-    virtual bool isValid() const { return m_valid; }
+    inline bool isValid() const { return m_valid; }
 
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
 
-    void invalidate() {
+    void update_validity() {
         bool last_valid = m_valid;
-        m_valid = false;
-        if (last_valid) signal_invalidation.notify_event(this);
-    }
+        m_valid = updateDataValid();
 
-    void validate() {
-        bool last_valid = m_valid;
-        m_valid = true;
-        if(!last_valid) signal_validation.notify_event(this);
+        if(!last_valid && m_valid) signal_validation.notify_event(this);
+        else if (last_valid && !m_valid) signal_invalidation.notify_event(this);
     }
 
     unsigned getNbEvent(BaseConnectable * c) const override {
@@ -90,6 +86,8 @@ public:
 
 protected:
     bool m_valid;
+
+    virtual bool updateDataValid() = 0;
 
 };
 
@@ -112,7 +110,6 @@ public:
 private:
     const BaseDataContainer * m_owner;
 };
-
 
 //default function for validity test
 template<class T>

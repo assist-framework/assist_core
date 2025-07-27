@@ -220,7 +220,6 @@ public:
         return TInitLinkRef<T>(name,help,this);
     }
 
-
     template<class T>
     inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -239,6 +238,7 @@ public:
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
     }
+
 };
 
 ///This class is a common class between BaseDataLink and TParams

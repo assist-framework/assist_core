@@ -33,10 +33,11 @@ public:
             if (m_link_in==NULL) return;
 
             if (m_link_in == l) {
-                m_conv_owner->notify_disconnection(this,m_link_in);
                 m_link_in = NULL;
                 l->delOutput(this);
                 doDelInput(l);
+
+                m_conv_owner->notify_disconnection(this,m_link_in);
             }
         }
 
@@ -154,10 +155,11 @@ public:
             if (m_link_out==NULL) return;
 
             if (m_link_out == l) {
-                m_conv_owner->notify_disconnection(this,m_link_out);
                 m_link_out = NULL;
                 l->delInput(this);
                 doDelOutput(l);
+
+                m_conv_owner->notify_disconnection(this,m_link_out);
             }
         }
 

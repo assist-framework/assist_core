@@ -98,10 +98,7 @@ public:
 
     void endEdit() override {
         this->m_modifications++;
-
-        if (DataEvent_Validity(this) << this->m_value) this->validate();
-        else this->invalidate();
-
+        update_validity();
         this->signal_modification.notify_event(this);
     }
 
@@ -152,6 +149,8 @@ public:
     }
 
     std::string getDefaultValueString() const override { return m_default_value; }
+
+    bool updateDataValid() override { return DataEvent_Validity(this) << m_value; }
 
 private:
     BaseAllocator::UPtr m_allocator;

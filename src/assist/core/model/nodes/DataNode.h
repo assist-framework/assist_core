@@ -77,6 +77,7 @@ public:
         this->signal_modification.notify_event(this);
 
         doAddInput(m_link);
+        update_validity();
     }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
@@ -99,11 +100,13 @@ public:
             m_link->signal_validation.listen_stop(&m_task_forward);
             m_link->signal_invalidation.listen_stop(&m_task_forward);
 
-            notify_disconnection(this,m_link);
 
             m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
+            update_validity();
+
+            notify_disconnection(this,c);
         }
     }
 
@@ -179,10 +182,7 @@ public:
 
     void endEdit() override {
         this->m_modifications++;
-
-        if (DataEvent_Validity(this) << this->m_value) this->validate();
-        else this->invalidate();
-
+        update_validity();
         this->signal_modification.notify_event(this);
     }
 
@@ -262,6 +262,8 @@ public:
     const std::string getOwnerPath() const override { return getPath(); }
 
     const std::string getPath() const override { return getName(); }
+
+    bool updateDataValid() override { return DataEvent_Validity(this) << m_value; }
 
 private:
     BaseAllocator::UPtr m_allocator;

@@ -66,10 +66,10 @@ public:
 
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            if (m_owner) m_owner->notify_connection(this,m_link);
-
             m_link->addOutput(this);
             doAddInput(m_link);
+
+            if (m_owner) m_owner->notify_connection(this,m_link);
         }
     }
 
@@ -80,11 +80,12 @@ public:
 
         if (m_link == c) {
             m_cast_offset = 0;
-            if (m_owner) m_owner->notify_disconnection(this,m_link);
 
             m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
+
+            if (m_owner) m_owner->notify_disconnection(this,c);
         }
     }
 
@@ -175,10 +176,10 @@ public:
             }
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            if (m_owner) m_owner->notify_connection(this,m_link);
-
             l->addInput(this);
             doAddOutput(l);
+
+            if (m_owner) m_owner->notify_connection(this,m_link);
         }
     }
 
@@ -188,11 +189,12 @@ public:
         if (l==NULL) return;
         if (m_link == l) {
             m_cast_offset = 0;
-            if (m_owner) m_owner->notify_disconnection(this,m_link);
 
             m_link = NULL;
             l->delInput(this);
             doDelOutput(l);
+
+            if (m_owner) m_owner->notify_disconnection(this,l);
         }
     }
 
@@ -316,8 +318,6 @@ public:
 
         m_link = l;
 
-        bool was_valid = isValid();
-
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {
             std::cerr << "[DataLinkInOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
@@ -345,14 +345,14 @@ public:
             this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
         });
 
-        if (m_owner) m_owner->notify_connection(this,m_link);
+        update_validity();
 
-        if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
-        else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
         this->signal_modification.notify_event(this);
 
         m_link->addOutput(this);
         doAddInput(m_link);
+
+        if (m_owner) m_owner->notify_connection(this,m_link);
     }
 
     void delInput(BaseConnectable * c) override {
@@ -371,11 +371,14 @@ public:
             m_link->signal_validation.listen_stop(&m_task_forward);
             m_link->signal_invalidation.listen_stop(&m_task_forward);
 
-            if (m_owner) m_owner->notify_disconnection(this,m_link);
 
             m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
+
+            update_validity();
+
+            if (m_owner) m_owner->notify_disconnection(this,c);
         }
     }
 
@@ -395,11 +398,6 @@ public:
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
-    }
-
-    bool isValid() const override {
-        if (m_link && m_link_valid) return m_link->isValid();
-        return this->m_valid;
     }
 
     void setValueString(const char * v) override {
@@ -485,10 +483,7 @@ public:
 
     void endEdit() override {
         this->m_modifications++;
-
-        if (DataEvent_Validity(this) << this->m_value) this->validate();
-        else this->invalidate();
-
+        update_validity();
         this->signal_modification.notify_event(this);
     }
 
@@ -522,6 +517,12 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     std::string getDefaultValueString() const override { return ""; }
+
+    bool updateDataValid() override {
+        if (m_link && m_link_valid) return m_link->isValid();
+        return DataEvent_Validity(this) << m_value;
+    }
+
 
 private:
     BaseAllocator::UPtr m_allocator;
@@ -594,10 +595,10 @@ public:
         m_connectedLinks.push_back(l);
         m_castOffset.push_back(cast_offset);
 
-        if (m_owner) m_owner->notify_connection(this,l);
-
         l->addOutput(this);
         doAddInput(l);
+
+        if (m_owner) m_owner->notify_connection(this,l);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -611,11 +612,10 @@ public:
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 m_castOffset.erase(m_castOffset.begin()+i);
 
-                if (m_owner) m_owner->notify_disconnection(this,l);
-
                 l->delOutput(this);
                 doDelInput(l);
 
+                if (m_owner) m_owner->notify_disconnection(this,l);
                 return;
             }
         }
