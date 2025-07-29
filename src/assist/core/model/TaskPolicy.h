@@ -80,16 +80,20 @@ public:
     }
 
     void install() override {
-        getTask()->getOwner()->signal_connection.listen_start(this,
-                                            std::bind(&TaskRequirement_Connected::connection,this,std::placeholders::_1));
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.listen_start(this,
+                                                  std::bind(&TaskRequirement_Connected::connection,this,std::placeholders::_1));
 
-        getTask()->getOwner()->signal_disconnection.listen_start(this,
-                                              std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
+            (*it)->signal_disconnection.listen_start(this,
+                                                  std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
+        }
     }
 
     void uninstall() override {
-        getTask()->getOwner()->signal_connection.listen_stop(this);
-        getTask()->getOwner()->signal_disconnection.listen_stop(this);
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.listen_stop(this);
+            (*it)->signal_disconnection.listen_stop(this);
+        }
     }
 
 
@@ -195,16 +199,20 @@ public:
     }
 
     void install() override {
-        getTask()->getOwner()->signal_connection.listen_start(this,
-                                            std::bind(&TaskRequirement_DataValid::connection,this,std::placeholders::_1));
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.listen_start(this,
+                                                  std::bind(&TaskRequirement_DataValid::connection,this,std::placeholders::_1));
 
-        getTask()->getOwner()->signal_disconnection.listen_start(this,
-                                              std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
+            (*it)->signal_disconnection.listen_start(this,
+                                                     std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
+        }
     }
 
     void uninstall() override {
-        getTask()->getOwner()->signal_connection.listen_stop(this);
-        getTask()->getOwner()->signal_disconnection.listen_stop(this);
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.listen_stop(this);
+            (*it)->signal_disconnection.listen_stop(this);
+        }
     }
 
     bool canExecute() override {
@@ -301,7 +309,7 @@ public:
         if (!task) return;
 
         if (task->isRequirementMet()) {
-            in->add_task_on_event(typeid(T), in, task.get());
+            in->add_task_on_event(typeid(T), task.get());
         }
     }
 
@@ -310,14 +318,14 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->add_task_on_event<T>(*it,task.get());
+            (*it)->add_task_on_event<T>(task.get());
+
+            (*it)->signal_connection.listen_start(this,
+                                                  std::bind(&TaskInput_OnEvent::notify_connection,this,std::placeholders::_1));
+
+            (*it)->signal_disconnection.listen_start(this,
+                                                     std::bind(&TaskInput_OnEvent::notify_disconnection,this,std::placeholders::_1));
         }
-
-        getTask()->getOwner()->signal_connection.listen_start(this,
-                                            std::bind(&TaskInput_OnEvent::notify_connection,this,std::placeholders::_1));
-
-        getTask()->getOwner()->signal_disconnection.listen_start(this,
-                                            std::bind(&TaskInput_OnEvent::notify_disconnection,this,std::placeholders::_1));
     }
 
     void uninstall() override {
@@ -325,7 +333,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->del_task_on_event<T>((*it),task.get());
+            (*it)->del_task_on_event<T>(task.get());
         }
     }
 
@@ -340,7 +348,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->add_task_on_event(typeid(T),(*it),task.get());
+        ev->getDst()->add_task_on_event(typeid(T),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
@@ -354,7 +362,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->del_task_on_event(typeid(T), (*it),task.get());
+        ev->getDst()->del_task_on_event(typeid(T), task.get());
     }
 
     void notify_deleted(DeleteNotifyer* l) override {
@@ -370,7 +378,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event(typeid(T), (*it),task.get());
+        (*it)->del_task_on_event(typeid(T), task.get());
 
         m_inputs_data_link.erase(it);
         l->delListner(this);
@@ -419,7 +427,7 @@ public:
         if (!task) return;
 
         if (task->isRequirementMet()) {
-            in->add_task_on_event(in->getTypeInfo(), in,task.get());
+            in->add_task_on_event(in->getTypeInfo(), task.get());
         }
     }
 
@@ -428,14 +436,15 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->add_task_on_event((*it)->getTypeInfo(), (*it),task.get());
+            (*it)->add_task_on_event((*it)->getTypeInfo(), task.get());
+
+            (*it)->signal_connection.listen_start(this,
+                                                  std::bind(&TaskInput_OnSignal::notify_connection,this,std::placeholders::_1));
+
+            (*it)->signal_disconnection.listen_start(this,
+                                                     std::bind(&TaskInput_OnSignal::notify_disconnection,this,std::placeholders::_1));
+
         }
-
-        getTask()->getOwner()->signal_connection.listen_start(this,
-                                            std::bind(&TaskInput_OnSignal::notify_connection,this,std::placeholders::_1));
-
-        getTask()->getOwner()->signal_disconnection.listen_start(this,
-                                            std::bind(&TaskInput_OnSignal::notify_disconnection,this,std::placeholders::_1));
     }
 
     void uninstall() override {
@@ -443,7 +452,7 @@ public:
         if (!task) return;
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->del_task_on_event((*it)->getTypeInfo(), (*it),task.get());
+            (*it)->del_task_on_event((*it)->getTypeInfo(), task.get());
         }
     }
 
@@ -458,7 +467,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->add_task_on_event(link->getTypeInfo(),(*it),task.get());
+        ev->getDst()->add_task_on_event(link->getTypeInfo(),task.get());
     }
 
     void notify_disconnection(TaskEvent_Disconnection * ev) {
@@ -472,7 +481,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->del_task_on_event(link->getTypeInfo(),(*it),task.get());
+        ev->getDst()->del_task_on_event(link->getTypeInfo(),task.get());
     }
 
     void notify_deleted(DeleteNotifyer* l) override {
@@ -485,7 +494,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        (*it)->del_task_on_event((*it)->getTypeInfo(), (*it),task.get());
+        (*it)->del_task_on_event((*it)->getTypeInfo(), task.get());
 
         m_inputs_data_link.erase(it);
         l->delListner(this);
@@ -535,17 +544,17 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->getOwner()->signal_connection;
-
-        signal->add_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->signal_connection.add_task_on_event(task.get());
+        }
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->getOwner()->signal_connection;
-
-        signal->del_task_on_event(typeid(TaskEvent_Connection), signal, task.get());
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->signal_connection.del_task_on_event(task.get());
+        }
     }
 
     void notify_deleted(DeleteNotifyer* l) override {
@@ -554,9 +563,8 @@ public:
 
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->getOwner()->signal_connection;
 
-        signal->del_task_on_event(typeid(TaskEvent_Connection),signal,task.get());
+        (*it)->signal_connection.del_task_on_event(task.get());
 
         m_inputs_link.erase(it);
         l->delListner(this);
@@ -605,15 +613,17 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->getOwner()->signal_disconnection;
-        signal->add_task_on_event(typeid(TaskEvent_Disconnection), signal,task.get());
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->signal_disconnection.add_task_on_event(task.get());
+        }
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->getOwner()->signal_disconnection;
-        signal->del_task_on_event(typeid(TaskEvent_Disconnection), signal, task.get());
+        for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
+            (*it)->signal_disconnection.del_task_on_event(task.get());
+        }
     }
 
     void notify_deleted(DeleteNotifyer* l) override {
@@ -623,8 +633,7 @@ public:
         LocalTask::SPtr task = getTask();
         if (!task) return;
 
-        auto * signal = &task->getOwner()->signal_disconnection;
-        signal->del_task_on_event(typeid(TaskEvent_Disconnection),signal,task.get());
+        (*it)->signal_disconnection.del_task_on_event(task.get());
 
         m_inputs_link.erase(it);
         l->delListner(this);
@@ -654,16 +663,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->signal_task_validation;
-
-        signal->add_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
+        task->signal_task_validation.add_task_on_event(task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->signal_task_validation;
-        signal->del_task_on_event(typeid(TaskEvent_TaskValidation),signal, task.get());
+        task->signal_task_validation.del_task_on_event(task.get());
     }
 
     void notify_deleted(DeleteNotifyer*) override {}
@@ -683,17 +689,13 @@ public:
     void install() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->signal_task_invalidation;
-
-        signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
+        task->signal_task_invalidation.del_task_on_event(task.get());
     }
 
     void uninstall() override {
         LocalTask::SPtr task = getTask();
         if (!task) return;
-        auto * signal = &task->signal_task_invalidation;
-
-        signal->del_task_on_event(typeid(TaskEvent_TaskInvalidation),signal, task.get());
+        task->signal_task_invalidation.del_task_on_event(task.get());
     }
 
     void notify_deleted(DeleteNotifyer*) override {}
@@ -748,12 +750,10 @@ public:
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
             core::BaseParams * p = *it;
 
-            p->addCallback([this,p](){
+            p->signal_modification.listen_start(this,[this](core::TaskEvent * ev){
                 LocalTask::SPtr task = getTask();
                 if (!task) return;
-
-                ParamModificationEvent ev(p);
-                task->execute(&ev);
+                task->execute(ev);
             });
         }
     }
@@ -762,7 +762,7 @@ public:
 
     void uninstall() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            (*it)->delCallback(this);
+            (*it)->signal_modification.listen_stop(this);
         }
     }
 

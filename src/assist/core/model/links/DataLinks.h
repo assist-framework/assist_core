@@ -69,7 +69,7 @@ public:
             m_link->addOutput(this);
             doAddInput(m_link);
 
-            if (m_owner) m_owner->notify_connection(this,m_link);
+            signal_connection.notify(this,m_link);
         }
     }
 
@@ -85,7 +85,7 @@ public:
             c->delOutput(this);
             doDelInput(c);
 
-            if (m_owner) m_owner->notify_disconnection(this,c);
+            signal_disconnection.notify(this,c);
         }
     }
 
@@ -179,7 +179,7 @@ public:
             l->addInput(this);
             doAddOutput(l);
 
-            if (m_owner) m_owner->notify_connection(this,m_link);
+            signal_connection.notify(this,m_link);
         }
     }
 
@@ -194,7 +194,7 @@ public:
             l->delInput(this);
             doDelOutput(l);
 
-            if (m_owner) m_owner->notify_disconnection(this,l);
+            signal_disconnection.notify(this,l);
         }
     }
 
@@ -237,9 +237,8 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
-    unsigned getNbEvent(BaseConnectable * c) const override {
-        if (c == getLinked()) return m_nbevent;
-        else return 0;
+    unsigned getNbEvent() const override {
+        return m_nbevent;
     }
 
 private:
@@ -266,7 +265,6 @@ public:
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    , m_modifications(0)
     {}
 
     DataLinkInOut(const TInitLinkVal<T> & init)
@@ -276,7 +274,6 @@ public:
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    , m_modifications(0)
     {}
 
     const char * getName() const override {
@@ -347,12 +344,12 @@ public:
 
         update_validity();
 
-        this->signal_modification.notify_event(this);
+        this->signal_modification.notify(this);
 
         m_link->addOutput(this);
         doAddInput(m_link);
 
-        if (m_owner) m_owner->notify_connection(this,m_link);
+        signal_connection.notify(this,m_link);
     }
 
     void delInput(BaseConnectable * c) override {
@@ -378,7 +375,7 @@ public:
 
             update_validity();
 
-            if (m_owner) m_owner->notify_disconnection(this,c);
+            signal_disconnection.notify(this,c);
         }
     }
 
@@ -467,24 +464,14 @@ public:
         return this->m_value;
     }
 
-    unsigned getNbEvent(BaseConnectable * c) const override {
-        for (auto sig=getOutputSignals().cbegin();sig!=getOutputSignals().cend();sig++) {
-            auto it = (*sig)->getExecMap().find(c);
-            if (it == (*sig)->getExecMap().cend()) return 0;
-            unsigned res = 0;
-            for (unsigned i=0;i<it->second.size();i++) {
-                res += it->second[i]->getNbExec();
-            }
-            return res;
-        }
-
-        return 0;
-    }
-
-    void endEdit() override {
-        this->m_modifications++;
-        update_validity();
-        this->signal_modification.notify_event(this);
+    unsigned getNbEvent() const override {
+        unsigned res = 0;
+        res+=signal_modification.getNbEvent();
+        res+=signal_validation.getNbEvent();
+        res+=signal_invalidation.getNbEvent();
+        res+=signal_connection.getNbEvent();
+        res+=signal_disconnection.getNbEvent();
+        return res;
     }
 
     inline void setValue(const T & v) {
@@ -530,7 +517,6 @@ private:
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
-    long m_modifications;
     TaskInputs_Forward m_task_forward;
 
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
@@ -598,7 +584,7 @@ public:
         l->addOutput(this);
         doAddInput(l);
 
-        if (m_owner) m_owner->notify_connection(this,l);
+        signal_connection.notify(this,l);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -615,7 +601,7 @@ public:
                 l->delOutput(this);
                 doDelInput(l);
 
-                if (m_owner) m_owner->notify_disconnection(this,l);
+                signal_disconnection.notify(this,l);
                 return;
             }
         }

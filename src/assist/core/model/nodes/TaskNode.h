@@ -31,20 +31,6 @@ public:
         return typeid(*this);
     }
 
-    void notify_connection(BaseConnectable * src,BaseConnectable * dst) override {
-        signal_connection.notify_event(src,dst);
-    }
-
-    void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) override {
-        signal_disconnection.notify_event(src,dst);
-    }
-
-    // inline void clearLinkFromTasks(BaseConnectable * l) {
-    //     for (unsigned i=0;i<m_tasks.size();i++) {
-    //         m_tasks[i]->clearLinkFromTasks(l);
-    //     }
-    // }
-
     core::BaseConnectable * getConnectable(const std::string & name) override {
         auto it = getConnectableIterator();
         while (!it->end()) {

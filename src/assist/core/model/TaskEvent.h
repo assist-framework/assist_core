@@ -11,6 +11,7 @@ class TaskInputs;
 class BaseDataContainer;
 class BaseConnectable;
 class Base;
+class BaseParams;
 
 class TaskEvent {
 public:
@@ -74,13 +75,13 @@ class TaskEvent_Modification : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Modification> SPtr;
 
-    TaskEvent_Modification(BaseDataContainer * d = NULL)
+    TaskEvent_Modification(BaseParams * d = NULL)
     : m_data(d) {}
 
-    BaseDataContainer * getData() { return m_data;}
+    BaseParams * getData() { return m_data;}
 
 private:
-    BaseDataContainer * m_data;
+    BaseParams * m_data;
 };
 
 class TaskEvent_TaskInvalidation : public TaskEvent {
@@ -113,26 +114,26 @@ class TaskEvent_DataValidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_DataValidation> SPtr;
 
-    TaskEvent_DataValidation(BaseDataContainer * d)
+    TaskEvent_DataValidation(BaseParams * d)
     : m_data(d) {}
 
-    BaseDataContainer * getData() { return m_data;}
+    BaseParams * getData() { return m_data;}
 
 private:
-    BaseDataContainer * m_data;
+    BaseParams * m_data;
 };
 
 class TaskEvent_DataInvalidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_DataInvalidation> SPtr;
 
-    TaskEvent_DataInvalidation(BaseDataContainer * d)
+    TaskEvent_DataInvalidation(BaseParams * d)
     : m_data(d) {}
 
-    BaseDataContainer * getData() { return m_data;}
+    BaseParams * getData() { return m_data;}
 
 private:
-    BaseDataContainer * m_data;
+    BaseParams * m_data;
 };
 
 }

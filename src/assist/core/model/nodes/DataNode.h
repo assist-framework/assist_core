@@ -24,7 +24,7 @@ public:
     , m_cast_offset(0)
     , m_link_valid(false)
     , m_value(T())
-    , m_modifications(0) {}
+    {}
 
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataContainer*>(c);
@@ -41,7 +41,6 @@ public:
         delInput(m_link);
 
         m_link = l;
-        bool was_valid = isValid();
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {
@@ -55,29 +54,26 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-         m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-             m_link_valid = true;
-             this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
-         });
+        m_fwd_modification = m_link->signal_modification.add_callback([this](core::TaskEvent* ev){
+            m_link_valid = true;
+            this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+        });
 
-         m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+        m_fwd_validation = m_link->signal_validation.add_callback([this](core::TaskEvent* ev){
              m_link_valid = true;
              this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
-         });
+        });
 
-         m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](core::TaskEvent* ev){
              m_link_valid = true;
              this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
-         });
+        });
 
         notify_connection(this,m_link);
 
-        if (!was_valid && m_link->isValid()) this->signal_validation.notify_event(this);
-        else if (was_valid && !m_link->isValid()) this->signal_invalidation.notify_event(this);
-        this->signal_modification.notify_event(this);
-
         doAddInput(m_link);
-        update_validity();
+
+        endEdit();
     }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
@@ -96,17 +92,18 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.listen_stop(&m_task_forward);
-            m_link->signal_validation.listen_stop(&m_task_forward);
-            m_link->signal_invalidation.listen_stop(&m_task_forward);
-
+            m_link->signal_modification.del_callback(m_fwd_modification);
+            m_link->signal_validation.del_callback(m_fwd_validation);
+            m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
             m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
-            update_validity();
+
+            endEdit();
 
             notify_disconnection(this,c);
+
         }
     }
 
@@ -180,11 +177,7 @@ public:
         return this->m_value;
     }
 
-    void endEdit() override {
-        this->m_modifications++;
-        update_validity();
-        this->signal_modification.notify_event(this);
-    }
+
 
     long getNbModification() const override {
         if (m_link && m_link_valid) return m_link->getNbModification();
@@ -259,11 +252,12 @@ public:
         return m_link == NULL || m_link_valid==false;
     }
 
-    const std::string getOwnerPath() const override { return getPath(); }
+    const std::string getOwnerPath() const override { return getName(); }
 
-    const std::string getPath() const override { return getName(); }
-
-    bool updateDataValid() override { return DataEvent_Validity(this) << m_value; }
+    bool updateDataValid() override {
+        if (m_link) return m_link->isValid();
+        return DataEvent_Validity(this) << m_value;
+    }
 
 private:
     BaseAllocator::UPtr m_allocator;
@@ -274,8 +268,8 @@ private:
     std::string m_loaded_value;
     const char * m_help;
     T m_value;
-    long m_modifications;
-    TaskInputs_Forward m_task_forward;
+
+    size_t m_fwd_modification,m_fwd_validation,m_fwd_invalidation;
 
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };

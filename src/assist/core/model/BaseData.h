@@ -10,95 +10,59 @@ class BaseDataNode;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public BaseParams, public virtual BaseSignalHandler, public virtual ConnectableInputTask {
+class BaseDataContainer : public BaseParams, public virtual ConnectableInputTask {
     friend class LocalTask;
 public:
 
     typedef std::shared_ptr<BaseDataContainer> SPtr;
     typedef std::weak_ptr<BaseDataContainer> WPtr;
 
-    SignalOut<TaskEvent_Modification> signal_modification;
-    SignalOut<TaskEvent_DataValidation> signal_validation;
-    SignalOut<TaskEvent_DataInvalidation> signal_invalidation;
-
     BaseDataContainer()
-    : BaseSignalHandler()
-    , signal_modification(initSignal(&signal_modification, "modification","Signal event called at data modification"))
-    , signal_validation(initSignal(&signal_validation, "validation","Signal event called at data validation"))
-    , signal_invalidation(initSignal(&signal_invalidation, "invalidation","Signal event called at data invalidation"))
-    , m_valid(false)
     {}
 
-    virtual BaseSignalOut::WPtr getOutputSignal(const std::string & name) {
-        for (auto it=m_signals_out.cbegin();it!=m_signals_out.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return BaseSignalOut::WPtr();
-    }
-
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        if (info == typeid(TaskEvent_Any)) {
-            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
-                (*it)->add_task_on_event(info,i,t);
-            }
-        } else {
-            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
-                if ((*it)->getTypeInfo() == info) {
-                    (*it)->add_task_on_event(info,i,t);
-                }
-            }
+    void add_task_on_event(const std::type_info & info, LocalTask* t) override {
+        if (info == typeid(TaskEvent_Modification)) signal_modification.add_task_on_event(t);
+        else if (info == typeid(TaskEvent_DataValidation)) signal_validation.add_task_on_event(t);
+        else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.add_task_on_event(t);
+        else if (info == typeid(TaskEvent_Any)) {
+            signal_modification.add_task_on_event(t);
+            signal_validation.add_task_on_event(t);
+            signal_invalidation.add_task_on_event(t);
         }
     }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
-        if (info == typeid(TaskEvent_Any)) {
-            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
-                (*it)->del_task_on_event(info,i,t);
-            }
-        } else {
-            for (auto it=getOutputSignals().cbegin();it!=getOutputSignals().cend();it++) {
-                if ((*it)->getTypeInfo() == info) {
-                    (*it)->del_task_on_event(info,i,t);
-                }
-            }
+    void del_task_on_event(const std::type_info & info, LocalTask* t) override {
+        if (info == typeid(TaskEvent_Modification)) signal_modification.del_task_on_event(t);
+        else if (info == typeid(TaskEvent_DataValidation)) signal_validation.del_task_on_event(t);
+        else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.del_task_on_event(t);
+        else if (info == typeid(TaskEvent_Any)) {
+            signal_modification.del_task_on_event(t);
+            signal_validation.del_task_on_event(t);
+            signal_invalidation.del_task_on_event(t);
         }
     }
 
-    inline bool isValid() const { return m_valid; }
 
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
 
-    void update_validity() {
-        bool last_valid = m_valid;
-        m_valid = updateDataValid();
-
-        if(!last_valid && m_valid) signal_validation.notify_event(this);
-        else if (last_valid && !m_valid) signal_invalidation.notify_event(this);
-    }
-
-    unsigned getNbEvent(BaseConnectable * c) const override {
+    unsigned getNbEvent() const override {
         unsigned res = 0;
-        for (auto sig=getOutputSignals().cbegin();sig!=getOutputSignals().cend();sig++) {
-            res += (*sig)->getNbEvent(c);
-        }
+        res += signal_modification.getNbEvent();
+        res += signal_validation.getNbEvent();
+        res += signal_invalidation.getNbEvent();
         return res;
     }
-
-protected:
-    bool m_valid;
-
-    virtual bool updateDataValid() = 0;
 
 };
 
 class DataEvent_Validity {
 public:
-    DataEvent_Validity(const BaseDataContainer * owner) : m_owner(owner) {}
+    DataEvent_Validity(const BaseParams * owner) : m_owner(owner) {}
 
-    inline const BaseDataContainer * getOwner() const { return m_owner; }
+    inline const BaseParams * getOwner() const { return m_owner; }
 
 private:
-    const BaseDataContainer * m_owner;
+    const BaseParams * m_owner;
 };
 
 class DataEvent_Init {
@@ -136,7 +100,6 @@ public:
     , m_name(init.m_name)
     , m_help(init.m_help)
     , m_internalData(this)
-    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
@@ -150,7 +113,6 @@ public:
     , m_help(init.m_help)
     , m_internalData(this)
     , m_value(init.m_value)
-    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
@@ -168,14 +130,6 @@ public:
     T & beginEdit() { return this->m_value; }
 
     const T & getValue() const { return this->m_value; }
-
-    virtual void endEdit() override {
-        this->m_modifications++;
-
-        for (auto it = m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-            it->second();
-        }
-    }
 
     long getNbModification() const override { return this->m_modifications; }
 
@@ -225,6 +179,10 @@ public:
 
     std::string getDefaultValueString() const override { return m_default_value; }
 
+    bool updateDataValid() override {
+        return DataEvent_Validity(this) << m_value;
+    }
+
 private:
     BaseAllocator::UPtr m_allocator;
     ParamsContainer * m_owner;
@@ -232,7 +190,6 @@ private:
     const char * m_help;
     InternalDataContainer m_internalData;
     T m_value;
-    long m_modifications;
     std::string m_default_value;
 
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }

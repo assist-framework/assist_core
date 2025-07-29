@@ -41,7 +41,7 @@ BaseAllocator::UPtr BaseAllocator::create_SignalIn(BaseLinkContainer * owner,Bas
 }
 
 
-BaseAllocator::UPtr BaseAllocator::create_SignalOut(BaseSignalHandler * owner, BaseSignalOut * s) {
+BaseAllocator::UPtr BaseAllocator::create_SignalOut(BaseLinkContainer * owner, BaseSignalOut * s) {
     auto create = [owner, s]() {
         std::shared_ptr<BaseSignalOut> sptr(s, [](BaseSignalOut* s) {
             //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)

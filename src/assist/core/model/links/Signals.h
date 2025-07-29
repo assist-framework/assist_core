@@ -1,12 +1,9 @@
 #pragma once
 
-#include <set>
-#include <map>
 #include <string>
 #include <typeinfo>
 #include <cmath>
 #include <vector>
-#include <functional>
 #include <memory>
 
 #include <assist/core/model/Base.h>
@@ -21,6 +18,9 @@ class TaskInputs;
 class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:
+
+    typedef std::shared_ptr<BaseSignalOut> SPtr;
+    typedef std::weak_ptr<BaseSignalOut> WPtr;
 
     BaseSignalOut(const InitSignalOut & init)
     : m_internalData(this)
@@ -44,52 +44,25 @@ public:
 
     bool hasOutput() const override { return false; }
 
-    typedef std::shared_ptr<BaseSignalOut> SPtr;
-    typedef std::weak_ptr<BaseSignalOut> WPtr;
-
-    void add_task_on_event(const std::type_info & event_type, BaseConnectable * node,LocalTask* t) override;
-
-    void del_task_on_event(const std::type_info & event_type, BaseConnectable * i,LocalTask* t) override;
-
     virtual bool acceptEventType(const std::type_info & event_type) = 0;
-
-    const std::map<BaseConnectable*, std::vector<BaseLocalTask*> > & getExecMap() { return m_tasks_exec; }
 
     const char * getName() const override  { return m_name; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    //For print debug
-    virtual std::set<TaskRequirements*> getRequirements() = 0;
-
-    //For print debug
-    virtual std::set<TaskInputs*> getTaskInputs() = 0;
-
-    BaseSignalHandler * getOwner() { return m_owner; }
+    BaseLinkContainer * getOwner() { return m_owner; }
 
     const char * getHelp() const override { return m_help; }
-
-    unsigned getNbEvent(BaseConnectable * c) const override {
-        unsigned res = 0;
-
-        auto it = m_tasks_exec.find(c);
-        if (it != m_tasks_exec.cend()) {
-            for (unsigned i=0;i<it->second.size();i++) {
-                res += it->second[i]->getNbExec();
-            }
-        }
-
-        return res;
-    }
 
     const std::string getOwnerPath() const override {
         return m_owner->getPath();
     }
 
+    virtual BaseSignal * getSignal() = 0;
+
 protected:
-    std::map<BaseConnectable*, std::vector<BaseLocalTask*> > m_tasks_exec;
     InternalDataContainer m_internalData;
-    BaseSignalHandler * m_owner;
+    BaseLinkContainer * m_owner;
     const char * m_name;
     const char * m_help;
 };
@@ -116,9 +89,17 @@ public:
         return false;
     }
 
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override;
+    void add_task_on_event(const std::type_info & info, LocalTask* t) override {
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->add_task_on_event(info,t);
+        }
+    }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override;
+    void del_task_on_event(const std::type_info &info, LocalTask* t) override {
+        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+            (*it)->del_task_on_event(info,t);
+        }
+    }
 
     bool hasInput() const override { return m_connectedLinks.size(); }
 
@@ -163,8 +144,6 @@ protected:
 
 };
 
-
-
 /// Base class for links
 /// Note that a DataNodes do not have internal pointers to BaseDataLink
 /// Instead they know which link they have to notify to warn they have been modified
@@ -198,109 +177,65 @@ private:
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 
-template<class T>
+template<class EV>
 class SignalOut : public BaseSignalOut {
 public:
+
+    Signal<EV> signal_event;
 
     SignalOut(const InitSignalOut & init)
     : BaseSignalOut(init)
     , m_allocator(BaseAllocator::create_SignalOut(init.m_owner,this)) {}
 
-    const std::type_info& getTypeInfo() const override { return typeid(T); }
+    const std::type_info& getTypeInfo() const override { return typeid(EV); }
 
-    void listen_start(TaskRequirements * req, std::function<bool(T*)> f) {
-        m_signal_requirements[req] = f;
-    }
-
-    void listen_stop(TaskRequirements * req) {
-        m_signal_requirements.erase(req);
-    }
-
-    void listen_start(TaskInputs * req, std::function<void(T*)> f) {
-        m_signal_inputs[req] = f;
-    }
-
-    void listen_stop(TaskInputs * req) {
-        m_signal_inputs.erase(req);
-    }
-
-    inline void notify_event() const {
-        T ev;
-        do_notify_event(&ev);
-    }
+    BaseSignal * getSignal() override { return &signal_event; }
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
-        T ev(args...);
-        do_notify_event(&ev);
+        signal_event.notify(args...);
     }
 
-    inline void do_notify_event(T * ev) const {
-        //execute requirements update
-        if (m_signal_requirements.size()) {
-            std::set<BaseLocalTask*> tasks;
-            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-                if (it->second(ev) == true) { //if requirement need update validity
-                    tasks.insert(it->first->getTask().get());
-                }
-            }
-
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
-        }
-
-        //now we notify inputs
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            it->second(ev);
-        }
-
-        //new we execute tasks
-        if (m_tasks_exec.size()) {//TASKS
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=m_tasks_exec.cbegin();
-            while(it1 != m_tasks_exec.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current).second;
-
-                for (unsigned tid=0;tid<task_to_execute.size();tid++) {
-                    BaseLocalTask* task = task_to_execute[tid];
-//                    if (task->acceptEvent(&ev))
-                        task->execute(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-                }
-            }
-        }
+    inline void do_notify_event(EV * ev) const {
+        signal_event.do_notify_event(ev);
     }
 
     bool acceptEventType(const std::type_info & event_type) override {
-        return event_type == typeid(T);
+        return event_type == typeid(EV);
     }
 
-    //For print debug
-    std::set<TaskRequirements*> getRequirements() override {
-        std::set<TaskRequirements*> res;
-        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-            res.insert(it->first);
-        }
+    unsigned getNbEvent() const override {
+        unsigned res = 0;
+        res += signal_connection.getNbEvent();
+        res += signal_disconnection.getNbEvent();
+        res += signal_event.getNbEvent();
         return res;
     }
 
-    //For print debug
-    std::set<TaskInputs*> getTaskInputs() override {
-        std::set<TaskInputs*> res;
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            res.insert(it->first);
+    void add_task_on_event(const std::type_info & event_type, LocalTask* t) override {
+        if (event_type != typeid(TaskEvent_Any)) {
+            if (! acceptEventType(event_type)) {
+                std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
+                    core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
+                return;
+            }
         }
-        return res;
+        signal_event.add_task_on_event(t);
+    }
+
+    void del_task_on_event(const std::type_info & event_type, LocalTask* t) override {
+        if (event_type != typeid(TaskEvent_Any)) {
+            if (! acceptEventType(event_type)) {
+                std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
+                    core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
+                return;
+            }
+        }
+        signal_event.del_task_on_event(t);
     }
 
 private:
     BaseAllocator::UPtr m_allocator;
-    std::map<TaskRequirements*,std::function<bool(T *)>> m_signal_requirements;
-    std::map<TaskInputs*,std::function<void(T *)>> m_signal_inputs;
-
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };
 

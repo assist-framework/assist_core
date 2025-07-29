@@ -37,7 +37,7 @@ public:
                 l->delOutput(this);
                 doDelInput(l);
 
-                m_conv_owner->notify_disconnection(this,m_link_in);
+                signal_disconnection.notify(this,m_link_in);
             }
         }
 
@@ -63,7 +63,7 @@ public:
                 l->addOutput(this);
                 doAddInput(l);
 
-                m_conv_owner->notify_connection(this,m_link_in);
+                signal_connection.notify(this,m_link_in);
             }
         }
 
@@ -106,6 +106,13 @@ public:
         InternalDataContainer & internalData() override { return m_internalData; }
 
         const char * getType() override { return "in"; }
+
+        unsigned getNbEvent() const override {
+            unsigned res = 0;
+            res += signal_connection.getNbEvent();
+            res += signal_disconnection.getNbEvent();
+            return res;
+        }
 
     private:
         BaseAllocator::UPtr m_allocator;
@@ -159,7 +166,7 @@ public:
                 l->delInput(this);
                 doDelOutput(l);
 
-                m_conv_owner->notify_disconnection(this,m_link_out);
+                signal_disconnection.notify(this,m_link_out);
             }
         }
 
@@ -182,7 +189,7 @@ public:
             m_link_out = l;
 
             if (m_link_out) {
-                m_conv_owner->notify_connection(this,m_link_out);
+                signal_connection.notify(this,m_link_out);
             }
         }
 
@@ -210,9 +217,12 @@ public:
 
         const char * getType() override { return "out"; }
 
-        unsigned getNbEvent(BaseConnectable * c) const override {
-           if (c == getLinked()) return nb_event;
-           return 0;
+        unsigned getNbEvent() const override {
+            unsigned res = 0;
+            res += signal_connection.getNbEvent();
+            res += signal_disconnection.getNbEvent();
+            res += nb_event;
+            return res;
         }
 
         void endEdit() { nb_event++; }
@@ -236,12 +246,13 @@ public:
     , d_conv_out(initLink(&d_conv_out,"out","pin conversion out"),this)
     {
 
-        installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
+        LocalTask::SPtr t = installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
         .addInputs(TaskInput_OnTaskValidation::create())
-        .on_validation(std::bind(&TypeConv::validation,this));
+        ;
 
+        t->signal_task_validation.add_callback(std::bind(&TypeConv::validation,this,std::placeholders::_1));
     }
 
     inline BaseInitLink initLink(TypeConvLinkIn * /*l*/, const char * name, const char * help) {
@@ -252,7 +263,7 @@ public:
         return BaseInitLink(name,help,this);
     }
 
-    void validation() {
+    void validation(core::TaskEvent_TaskValidation *) {
         if (d_conv_in.getLinked()==NULL) return;
         if (d_conv_out.getLinked()==NULL) return;
         TypeConvFactory::getEntries(m_conv_entries,

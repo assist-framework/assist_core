@@ -57,18 +57,18 @@ public:
     BaseDataLinkIn(const BaseInitLink & init)
     : BaseLink(init) {}
 
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info,LocalTask* t) override {
         auto & connected = getInputs();
 
         for (auto it=connected.cbegin();it!=connected.cend();it++)
-            (*it)->add_task_on_event(info,i,t);
+            (*it)->add_task_on_event(info,t);
     }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, LocalTask* t) override {
         auto & connected = getInputs();
 
         for (auto it=connected.cbegin();it!=connected.cend();it++)
-            (*it)->del_task_on_event(info,i,t);
+            (*it)->del_task_on_event(info,t);
     }
 
     virtual const char * getType() { return "in"; }
@@ -84,7 +84,7 @@ public:
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {}
 
-    void add_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
+    void add_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
 //        getOutputs(connected);
 
@@ -92,7 +92,7 @@ public:
 //            connected[c]->add_task_on_event(info,i,t);
     }
 
-    void del_task_on_event(const std::type_info & /*info*/, BaseConnectable * /*i*/,LocalTask* /*t*/) override {
+    void del_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
 //        getOutputs(connected);
 
@@ -139,15 +139,15 @@ public:
     BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {}
 
-    void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->add_task_on_event(info,i,t);
+            (*it)->add_task_on_event(info,t);
         }
     }
 
-    void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->del_task_on_event(info,i,t);
+            (*it)->del_task_on_event(info,t);
         }
     }
 

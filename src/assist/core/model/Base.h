@@ -4,6 +4,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
 #include <assist/core/model/Allocator.h>
+#include <assist/core/model/TaskEvent.h>
 #include <vector>
 #include <memory>
 
@@ -138,26 +139,7 @@ private:
     unsigned m_container_id;
 };
 
-class BaseSignalHandler {
-    friend class BaseAllocator;
-
-protected:
-    std::vector<std::shared_ptr<BaseSignalOut>> m_signals_out;
-
-public:
-
-    virtual const char * getName() const = 0;
-
-    virtual const std::string getPath() const { return std::string(getName()); }
-
-    const std::vector<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals_out; }
-
-    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return InitSignalOut(name,help,this);
-    }
-};
-
-class BaseLinkContainer : public virtual NamedObject, public virtual BaseSignalHandler {
+class BaseLinkContainer : public virtual NamedObject {
     friend class BaseDataContainer;
     friend class BaseAllocator;
 protected:
@@ -167,16 +149,13 @@ protected:
     std::vector<std::shared_ptr<BaseDataLinkInOut> > m_links_inoutput;
     std::vector<std::shared_ptr<BaseDataListInput> > m_links_listinput;
     std::vector<std::shared_ptr<BaseSignalIn> > m_links_signal_in;
+    std::vector<std::shared_ptr<BaseSignalOut>> m_signals_out;
 
 public:
 
     virtual const char * getName() const = 0;
 
     virtual const std::string getPath() const = 0;
-
-    virtual void notify_connection(BaseConnectable * src,BaseConnectable * dst) = 0;
-
-    virtual void notify_disconnection(BaseConnectable * src,BaseConnectable * dst) = 0;
 
     const std::vector<std::shared_ptr<BaseDataOut>> & getDataOuts() const { return m_data_out; }
 
@@ -189,6 +168,8 @@ public:
     const std::vector<std::shared_ptr<BaseSignalIn>> & getInputSignals() const { return m_links_signal_in; }
 
     const std::vector<std::shared_ptr<BaseDataListInput>> & getDataListInputs() const { return m_links_listinput; }
+
+    const std::vector<std::shared_ptr<BaseSignalOut>> & getOutputSignals() const { return m_signals_out; }
 
     ConnectableIterator::SPtr getConnectableIterator();
 
@@ -238,7 +219,6 @@ public:
     inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return InitSignalOut(name,help,this);
     }
-
 };
 
 ///This class is a common class between BaseDataLink and TParams
@@ -247,14 +227,14 @@ class DataTaskInstaller {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(BaseConnectable * i,LocalTask* t) { add_task_on_event(typeid(EVENT),i,t); }
+    inline void add_task_on_event(LocalTask* t) { add_task_on_event(typeid(EVENT),t); }
 
     template<class EVENT>
-    inline void del_task_on_event(BaseConnectable * i,LocalTask* t) { del_task_on_event(typeid(EVENT),i,t); }
+    inline void del_task_on_event(LocalTask* t) { del_task_on_event(typeid(EVENT),t); }
 
-    virtual void add_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) = 0;
+    virtual void add_task_on_event(const std::type_info & info, LocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & info, BaseConnectable * i,LocalTask* t) = 0;
+    virtual void del_task_on_event(const std::type_info & info, LocalTask* t) = 0;
 
 };
 
@@ -269,14 +249,205 @@ public:
     virtual unsigned long getNbExec() const = 0;
 };
 
+class BaseSignal {
+public:
+    //For print debug
+    virtual std::set<TaskRequirements*> getRequirements() = 0;
+
+    //For print debug
+    virtual std::set<TaskInputs*> getTaskInputs() = 0;
+
+    virtual unsigned getNbEvent() const = 0;
+
+    virtual const std::type_info & getType() const = 0;
+
+    virtual const std::vector<BaseLocalTask*> & getExecMap() const = 0;
+};
+
+template<class EV>
+class Signal : public BaseSignal {
+public:
+
+    inline void listen_start(TaskRequirements * req, std::function<bool(EV *)> f) {
+        m_signal_requirements[req] = f;
+    }
+
+    inline void listen_stop(TaskRequirements * req) {
+        m_signal_requirements.erase(req);
+    }
+
+    inline void listen_start(TaskInputs * req, std::function<void(EV *)> f) {
+        m_signal_inputs[req] = f;
+    }
+
+    inline void listen_stop(TaskInputs * req) {
+        m_signal_inputs.erase(req);
+    }
+
+    template<class... ARGS>
+    inline void notify(ARGS... args) const {
+        EV ev(args...);
+        do_notify_event(&ev);
+    }
+
+    inline void do_notify_event(EV * ev) const {
+        //execute requirements update
+        if (m_signal_requirements.size()) {
+            std::set<BaseLocalTask*> tasks;
+            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+                if (it->second(ev) == true) { //if requirement need update validity
+                    tasks.insert(it->first->getTask().get());
+                }
+            }
+
+            //now we test the validity of tasks whth a requirement changed
+            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
+                (*it)->updateValidity();
+            }
+        }
+
+        //now we notify inputs
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            it->second(ev);
+        }
+
+        //new we execute tasks
+        if (m_tasks_exec.size()) {//TASKS
+            //Warning !!! during execution of tasks
+            //the following tasks may be uninstalled !
+            auto it1=m_tasks_exec.cbegin();
+            while(it1 != m_tasks_exec.cend()) {
+                auto current = it1++;
+                auto & task_to_execute = (*current);
+                task_to_execute->execute(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            }
+        }
+
+        //Finally we run callbacks
+        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+            it->second(ev);
+        }
+    }
+
+    //For print debug
+    inline std::set<TaskRequirements*> getRequirements() override {
+        std::set<TaskRequirements*> res;
+        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
+
+    //For print debug
+    inline std::set<TaskInputs*> getTaskInputs() override {
+        std::set<TaskInputs*> res;
+        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
+            res.insert(it->first);
+        }
+        return res;
+    }
+
+    inline unsigned getNbEvent() const override {
+        unsigned res = 0;
+
+        for (unsigned i=0;i<m_tasks_exec.size();i++) {
+            res += m_tasks_exec[i]->getNbExec();
+        }
+
+        return res;
+    }
+
+    const std::type_info & getType() const override { return typeid(EV); }
+
+    inline const std::vector<BaseLocalTask*> & getExecMap() const override { return m_tasks_exec; }
+
+    inline void add_task_on_event(BaseLocalTask* t) {
+        // if (event_type != typeid(TaskEvent_Any)) {
+        //     if (! acceptEventType(event_type)) {
+        //         std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
+        //             (std::string(getOwner()->getName()) + ":" + this->getName() + ":"+ core::helper::NameDecoder::decodeFullName(getTypeInfo())) <<
+        //             " for task " << t->getName() << std::endl;
+        //         return;
+        //     }
+        // }
+
+        auto & installed_tasks = m_tasks_exec;
+
+        //test if the tasks already exist
+        for (unsigned i=0;i<installed_tasks.size();i++) {
+            if (installed_tasks[i]==t) return;
+        }
+
+        //add the task in the correct order
+        unsigned pos_id = 0;
+        //search for the if where to put the task
+        while (pos_id<installed_tasks.size()) {
+            if (installed_tasks[pos_id]->getExecId() > t->getExecId())
+                break;
+            pos_id++;
+        }
+
+        //reserve space for task
+        installed_tasks.push_back(NULL);
+
+        //shift all tasks right in the vector
+        //note that this loop is not executed if the task is the last one
+        for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
+            installed_tasks[i]=installed_tasks[i-1];
+        }
+
+        //add the task at the correct location
+        installed_tasks[pos_id] = t;
+    }
+
+    inline void del_task_on_event(BaseLocalTask* t) {
+        // if (event_type != typeid(TaskEvent_Any)) {
+        //     if (! acceptEventType(event_type)) {
+        //         std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
+        //             core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
+        //         return;
+        //     }
+        // }
+
+        std::vector<BaseLocalTask*> & installed_tasks = m_tasks_exec;
+
+        //remove the task sptr
+        for (int i=installed_tasks.size()-1;i>=0;i--) {
+            if (installed_tasks[i] == t) {
+                installed_tasks.erase(installed_tasks.cbegin()+i);
+            }
+        }
+    }
+
+    inline size_t add_callback(std::function<void(EV*)> f) {
+        size_t key = m_callbacks.size();
+        while (m_callbacks.find(key) != m_callbacks.end()) key++;
+        m_callbacks[key] = f;
+        return key;
+    }
+
+    inline void del_callback(size_t key) {
+        m_callbacks.erase(key);
+    }
+
+private:
+    std::map<TaskRequirements*,std::function<bool(EV*)>> m_signal_requirements;
+    std::map<TaskInputs*,std::function<void(EV*)>> m_signal_inputs;
+    std::vector<BaseLocalTask*> m_tasks_exec;
+    std::map<size_t,std::function<void(EV*)> > m_callbacks;
+};
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner, public virtual DeleteNotifyer {
     friend class BaseAllocator;
 
 public:
+
     typedef std::shared_ptr<BaseConnectable> SPtr;
     typedef std::weak_ptr<BaseConnectable> WPtr;
+
+    Signal<TaskEvent_Connection> signal_connection;
+    Signal<TaskEvent_Disconnection> signal_disconnection;
 
     virtual bool canAddInput(BaseConnectable * ) = 0;
 
@@ -304,9 +475,7 @@ public:
 
     virtual const std::set<BaseConnectable *> & getOutputs() const { return m_outputs; }
 
-    virtual unsigned getNbEvent(BaseConnectable *) const { return 0; }
-
-
+    virtual unsigned getNbEvent() const { return 0; }
 
 protected:
 
@@ -361,5 +530,9 @@ public:
     virtual ~ConnectableInputTask() {}
 
 };
+
+
+
+
 
 }

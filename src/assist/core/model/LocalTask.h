@@ -24,8 +24,6 @@ class BaseLink;
 class TaskInputs;
 class TaskRequirements;
 
-
-
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs : public DeleteListener {
@@ -73,21 +71,18 @@ protected:
 
 class TaskContainer;
 
-class LocalTask : public BaseLocalTask, public BaseSignalHandler {
+class LocalTask : public BaseLocalTask {
     friend class TaskConstructor;
     friend class TaskContainer;
 public:
 
     typedef std::shared_ptr<LocalTask> SPtr;
 
-    SignalOut<TaskEvent_TaskInvalidation> signal_task_invalidation;
-    SignalOut<TaskEvent_TaskValidation> signal_task_validation;
+    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
+    Signal<TaskEvent_TaskValidation> signal_task_validation;
 
     LocalTask(TaskContainer * tn, const char * name, const char * desc, std::function<void(TaskEvent *)> c)
-    : BaseSignalHandler()
-    , signal_task_invalidation(initSignal(&signal_task_invalidation,  "task_invalidation", "Signal event called at task invalidation"))
-    , signal_task_validation(initSignal(&signal_task_validation, "task_validation","Signal event called at task validation"))
-    , m_owner(tn)
+    : m_owner(tn)
     , m_sub_task_name(name)
     , m_sub_task_desc(desc)
     , m_task_function(c)
@@ -174,10 +169,6 @@ public:
 
     bool isValid() { return m_valid; }
 
-    void add_validation_callback(std::function<void()> f) { m_validation_callback.push_back(f); }
-
-    void add_invalidation_callback(std::function<void()> f) { m_invalidation_callback.push_back(f); }
-
     void addRequirements(TaskRequirements::SPtr i) { m_requirements.push_back(i); }
 
     void addInput(TaskInputs::SPtr i) { m_inputs.push_back(i); }
@@ -191,9 +182,6 @@ private:
     std::function<void(TaskEvent *)>     m_task_function;
     std::vector<TaskRequirements::SPtr > m_requirements;
     std::vector<TaskInputs::SPtr >       m_inputs;
-
-    std::vector<std::function<void()> >  m_validation_callback;
-    std::vector<std::function<void()> >  m_invalidation_callback;
 
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
@@ -226,20 +214,12 @@ private:
     }
 
     void notify_task_invalidate() {
-        for (unsigned i=0;i<m_invalidation_callback.size();i++) {
-            m_invalidation_callback[i]();
-        }
-        signal_task_invalidation.notify_event(this);
+        signal_task_invalidation.notify(this);
     }
 
     void notify_task_validate() {
-        for (unsigned i=0;i<m_validation_callback.size();i++) {
-            m_validation_callback[i]();
-        }
-        signal_task_validation.notify_event(this);
+        signal_task_validation.notify(this);
     }
-
-
 
 };
 
@@ -267,41 +247,20 @@ public:
         return *this;
     }
 
-    TaskConstructor & on_validation(std::function<void()> f) {
-        m_task->add_validation_callback(f);
-        return *this;
-    }
-
-    TaskConstructor & on_invalidation(std::function<void()> f) {
-        m_task->add_invalidation_callback(f);
-        return *this;
-    }
-
     //cast operator to get the task at the end of installation
     operator LocalTask::SPtr() const { return m_task; }
 };
 
 
-class TaskContainer : public virtual Base, public virtual BaseSignalHandler {
+class TaskContainer : public virtual Base {
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
-
-    SignalOut<TaskEvent_Connection> signal_connection;
-    SignalOut<TaskEvent_Disconnection> signal_disconnection;
-
-    TaskContainer()
-    : BaseSignalHandler()
-    , signal_connection(initSignal(&signal_connection,"connection","Signal event called at connection"))
-    , signal_disconnection(initSignal(&signal_disconnection, "disconnection","Signal event called at connection"))
-    {}
 
     virtual ~TaskContainer() {
         for (unsigned i=0;i<m_tasks.size();i++) {
             m_tasks[i]->invalidate();
         }
     }
-
-    const std::string getPath() const override { return getName(); }
 
     TaskConstructor installTask(const char * sub_name, const char * desc, std::function<void(TaskEvent *)> f) {
         LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, desc, f)); //it is put in a shared point no delete

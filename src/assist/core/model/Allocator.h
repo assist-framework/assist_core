@@ -9,6 +9,9 @@ namespace assist::core {
 
 // Forward declarations
 
+class TaskRequirements;
+class TaskInputs;
+
 class InternalDataContainer;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
@@ -18,7 +21,6 @@ class BaseDataListInput;
 class BaseConnectable;
 class LocalTask;
 class TaskEvent;
-class BaseSignalHandler;
 class BaseDataOut;
 class InternalDataOwner;
 
@@ -30,6 +32,8 @@ class BaseParams;
 class BaseLink;
 class BaseSignalIn;
 class BaseSignalOut;
+
+class BaseLocalTask;
 
 template<class T>
 class DataLinkIn;
@@ -70,7 +74,7 @@ public :
 
     static UPtr create_SignalIn(BaseLinkContainer * owner,BaseSignalIn * s);
 
-    static UPtr create_SignalOut(BaseSignalHandler * owner,BaseSignalOut * s);
+    static UPtr create_SignalOut(BaseLinkContainer * owner,BaseSignalOut * s);
 
     static UPtr create_DataOut(BaseLinkContainer * owner,BaseDataOut * s);
 
@@ -136,9 +140,9 @@ class InitSignalOut {
 public:
     const char * m_name;
     const char * m_help;
-    BaseSignalHandler * m_owner;
+    BaseLinkContainer * m_owner;
 
-    InitSignalOut(const char * name, const char * help, BaseSignalHandler * o)
+    InitSignalOut(const char * name, const char * help, BaseLinkContainer * o)
     : m_name(name)
     , m_help(help)
     , m_owner(o) {}

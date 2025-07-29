@@ -51,7 +51,6 @@ public:
     , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
-    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
@@ -63,7 +62,6 @@ public:
     , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
-    , m_modifications(0)
     {
         std::ostringstream ss;
         ss << this->getValue();
@@ -95,12 +93,6 @@ public:
     T & beginEdit() { return this->m_value; }
 
     const T & getValue() const { return this->m_value; }
-
-    void endEdit() override {
-        this->m_modifications++;
-        update_validity();
-        this->signal_modification.notify_event(this);
-    }
 
     long getNbModification() const override { return this->m_modifications; }
 
@@ -156,7 +148,6 @@ private:
     BaseAllocator::UPtr m_allocator;
     InternalDataContainer m_internalData;
     T m_value;
-    long m_modifications;
 
     const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
 };

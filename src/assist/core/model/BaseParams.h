@@ -51,8 +51,14 @@ class BaseParams : public virtual Base, public virtual InternalDataOwner, public
     friend class DataContainer;
 public:
 
+    Signal<TaskEvent_Modification> signal_modification;
+    Signal<TaskEvent_DataValidation> signal_validation;
+    Signal<TaskEvent_DataInvalidation> signal_invalidation;
+
     BaseParams()
-    : m_flag(0) {}
+    : m_flag(0)
+    , m_valid(false)
+    , m_modifications(0){}
 
     typedef enum {
         NO_SAVE = 1<<1,
@@ -78,7 +84,11 @@ public:
 
     virtual long getNbModification() const = 0;
 
-    virtual void endEdit() = 0;
+    virtual void endEdit() {
+        this->m_modifications++;
+        update_validity();
+        this->signal_modification.notify(this);
+    }
 
     virtual void copyVoidValueFromData(BaseParams * data) = 0;
 
@@ -90,21 +100,24 @@ public:
 
     inline bool hasFlag(FlagParams f) const { return m_flag & f; }
 
-    inline void * addCallback(std::function<void()> f) {
-        void * key = &f;
-        m_callbacks[key] = f;
-        return key;
+    void update_validity() {
+        bool last_valid = m_valid;
+        m_valid = updateDataValid();
+
+        if(!last_valid && m_valid) signal_validation.notify(this);
+        else if (last_valid && !m_valid) signal_invalidation.notify(this);
     }
 
-    void delCallback(void * key) {
-        m_callbacks.erase(key);
-    }
+    inline bool isValid() const { return m_valid; }
 
 private:
     int m_flag;
 
 protected:
-    std::unordered_map<void*,std::function<void()> > m_callbacks;
+    bool m_valid;
+    long m_modifications;
+
+    virtual bool updateDataValid() = 0;
 };
 
 
