@@ -35,6 +35,8 @@ class BaseSignalOut;
 
 class BaseLocalTask;
 
+class TaskContainer;
+
 template<class T>
 class DataLinkIn;
 
@@ -88,7 +90,9 @@ public :
 
     static UPtr create_Params(ParamsContainer * owner,BaseParams * s);
 
-    inline UPtr duplicate() { return UPtr(new BaseAllocator(m_destroy)); }
+    static UPtr create_Task(TaskContainer * owner,LocalTask * s);
+
+    // inline UPtr duplicate() { return UPtr(new BaseAllocator(m_destroy)); }
 
 private:
     std::function<void()> m_destroy;
@@ -126,28 +130,6 @@ protected:
     }
 };
 
-class InitSignalIn {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    InitSignalIn(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name),  m_help(help), m_owner(o) {}
-};
-
-class InitSignalOut {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    InitSignalOut(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
-};
-
 class BaseInitLink {
 public:
     const char * m_name;
@@ -158,26 +140,6 @@ public:
     : m_name(name),  m_help(help), m_owner(o) {}
 };
 
-template<class T>
-class TInitLinkRef : public BaseInitLink {
-public:
-    T m_value;
-
-    TInitLinkRef(const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitLink(name,help,o)
-    {}
-};
-
-template<class T>
-class TInitLinkVal : public BaseInitLink {
-public:
-    const T & m_value;
-
-    TInitLinkVal(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-        : BaseInitLink(name,help,o)
-        , m_value(v)
-    {}
-};
 
 class BaseInitParams {
 public:
@@ -191,28 +153,6 @@ public:
     , m_owner(o) {}
 };
 
-
-template<class T>
-class InitParamsValue : public BaseInitParams {
-public:
-    const T & m_value;
-
-    InitParamsValue(const T & v, const char * name, const char * help, ParamsContainer * o)
-    : BaseInitParams(name,help,o)
-    , m_value(v)
-    {}
-};
-
-template<class T>
-class InitParams : public BaseInitParams {
-public:
-    T m_value;
-
-    InitParams(const char * name, const char * help, ParamsContainer * o)
-    : BaseInitParams(name,help,o)
-    {}
-};
-
 class BaseInitDataOut {
 public:
     const char * m_name;
@@ -220,9 +160,67 @@ public:
     BaseLinkContainer * m_owner;
 
     BaseInitDataOut(const char * name, const char * help, BaseLinkContainer * o)
-    : m_name(name)
-    , m_help(help)
-    , m_owner(o) {}
+        : m_name(name)
+        , m_help(help)
+        , m_owner(o) {}
+};
+
+
+
+template<class T>
+class InitLinkDefault : public BaseInitLink {
+public:
+    T m_value;
+
+    InitLinkDefault(const char * name, const char * help, BaseLinkContainer * o)
+        : BaseInitLink(name,help,o)
+    {}
+};
+
+
+template<class T>
+class InitParamsDefault : public BaseInitParams {
+public:
+    T m_value;
+
+    InitParamsDefault(const char * name, const char * help, ParamsContainer * o)
+    : BaseInitParams(name,help,o)
+    {}
+};
+
+template<class T>
+class InitDataOutDefault : public BaseInitDataOut {
+public:
+    T m_value;
+
+    InitDataOutDefault(const char * name, const char * help, BaseLinkContainer * o)
+    : BaseInitDataOut(name,help,o)
+    {}
+};
+
+
+
+template<class T>
+class InitLinkValue : public BaseInitLink {
+public:
+    const T & m_value;
+
+    InitLinkValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
+        : BaseInitLink(name,help,o)
+        , m_value(v)
+    {}
+};
+
+
+template<class T>
+class InitParamsValue : public BaseInitParams {
+public:
+    const T & m_value;
+
+    InitParamsValue(const T & v, const char * name, const char * help, ParamsContainer * o)
+        : BaseInitParams(name,help,o)
+        , m_value(v)
+    {}
 };
 
 template<class T>
@@ -231,23 +229,25 @@ public:
     const T & m_value;
 
     InitDataOutValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    , m_value(v)
+        : BaseInitDataOut(name,help,o)
+        , m_value(v)
     {}
 };
 
-template<class T>
-class InitDataOut : public BaseInitDataOut {
+class BaseInitTask {
 public:
-    T m_value;
 
-    InitDataOut(const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    {}
+    const char * m_name;
+    const char * m_help;
+    TaskContainer * m_owner;
+    std::function<void(TaskEvent *)> function;
+
+    BaseInitTask(const char * name, const char * help, std::function<void(TaskEvent *)> c, TaskContainer * o)
+        : m_name(name)
+        , m_help(help)
+        , m_owner(o)
+        , function(c) {}
 };
-
-
-
 
 
 }

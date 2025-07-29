@@ -258,7 +258,7 @@ public:
     typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
     typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
 
-    DataLinkInOut(const TInitLinkRef<T> & init)
+    DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseDataLinkInOut(init)
     , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)
@@ -267,7 +267,7 @@ public:
     , m_value(init.m_value)
     {}
 
-    DataLinkInOut(const TInitLinkVal<T> & init)
+    DataLinkInOut(const InitLinkValue<T> & init)
     : BaseDataLinkInOut(init)
     , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)

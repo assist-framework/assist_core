@@ -18,6 +18,77 @@ public:
     virtual const std::type_info& getTypeInfo() const = 0;
 
     Base * toBase() { return this; }
+
+};
+
+class Initializer {
+public:
+
+    struct InitFromNodeDefault {
+        Initializer * owner;
+        const char* name;
+        const char* help;
+
+        template<class T>
+        inline operator InitParamsDefault<T>() const {
+            return InitParamsDefault<T>(name,help,(ParamsContainer*) owner);
+        }
+
+        inline operator BaseInitLink() const {
+            return BaseInitLink(name,help,(BaseLinkContainer*) owner);
+        }
+
+        template<class T>
+        inline operator InitDataOutDefault<T>() const {
+            return InitDataOutDefault<T>(name,help,(BaseLinkContainer*) owner);
+        }
+    };
+
+    template<class T>
+    struct InitFromNodeValue {
+        const T & value;
+        Initializer * owner;
+        const char* name;
+        const char* help;
+
+        inline operator InitParamsValue<T>() const {
+            return InitParamsValue<T>(value,name,help,(ParamsContainer*) owner);
+        }
+
+        inline operator InitDataOutValue<T>() const {
+            return InitDataOutValue<T>(value,name,help,(BaseLinkContainer*) owner);
+        }
+
+        inline operator InitLinkValue<T>() const {
+            return InitLinkValue<T>(value,name,help,(BaseLinkContainer*) owner);
+        }
+    };
+
+    template<typename OWNER>
+    struct InitTaskFromNode {
+        Initializer * owner;
+        void (OWNER::*method)(core::TaskEvent *);
+        const char* name;
+        const char* help;
+
+        operator BaseInitTask() const {
+            return BaseInitTask(name, help, std::bind(method, (OWNER*) owner, std::placeholders::_1), (OWNER*) owner);
+        }
+    };
+
+    inline InitFromNodeDefault _init(const char* name, const char* help) {
+        return InitFromNodeDefault{this, name, help};
+    }
+
+    template<class T>
+    inline InitFromNodeValue<T> _init(const T & v,const char* name, const char* help) {
+        return InitFromNodeValue<T>{v, this, name, help};
+    }
+
+    template<typename OWNER>
+    inline InitTaskFromNode<OWNER> _init(void (OWNER::*method)(core::TaskEvent* ), const char* name, const char* help) {
+        return InitTaskFromNode<OWNER>{this, method, name, help};
+    }
 };
 
 class InternalDataOwner : public virtual Base {
@@ -173,8 +244,8 @@ public:
 
     ConnectableIterator::SPtr getConnectableIterator();
 
-    inline InitSignalIn initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-        return InitSignalIn(name,help,this);
+    inline BaseInitLink initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
     }
 
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
@@ -192,13 +263,13 @@ public:
     }
 
     template<class T>
-    inline TInitLinkVal<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
-        return TInitLinkVal<T>(v,name,help,this);
+    inline InitLinkValue<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
+        return InitLinkValue<T>(v,name,help,this);
     }
 
     template<class T>
-    inline TInitLinkRef<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
-        return TInitLinkRef<T>(name,help,this);
+    inline InitLinkDefault<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
+        return InitLinkDefault<T>(name,help,this);
     }
 
     template<class T>
@@ -212,13 +283,14 @@ public:
     }
 
     template<class T>
-    inline InitDataOut<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
-        return InitDataOut<T>(name,help,this);
+    inline InitDataOutDefault<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
+        return InitDataOutDefault<T>(name,help,this);
     }
 
-    inline InitSignalOut initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return InitSignalOut(name,help,this);
+    inline BaseInitLink initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
     }
+
 };
 
 ///This class is a common class between BaseDataLink and TParams
@@ -296,7 +368,7 @@ public:
             std::set<BaseLocalTask*> tasks;
             for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
                 if (it->second(ev) == true) { //if requirement need update validity
-                    tasks.insert(it->first->getTask().get());
+                    tasks.insert(it->first->getTask());
                 }
             }
 

@@ -46,7 +46,7 @@ public:
     typedef std::shared_ptr<DataOut<T> > SPtr;
     typedef std::weak_ptr<DataOut<T> > WPtr;
 
-    DataOut(const InitDataOut<T> & init)
+    DataOut(const InitDataOutDefault<T> & init)
     : BaseDataOut(init)
     , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)

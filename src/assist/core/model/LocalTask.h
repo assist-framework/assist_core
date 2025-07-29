@@ -27,13 +27,13 @@ class TaskRequirements;
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
 class TaskInputs : public DeleteListener {
-    friend class TaskConstructor;
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
 
     virtual std::string getClassName();
 
-    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+    inline LocalTask*  getTask() { return m_task; }
 
     virtual void install() = 0;
 
@@ -42,20 +42,20 @@ public:
     virtual std::string toString() = 0;
 
 protected:
-    std::weak_ptr<LocalTask> m_task;
+    LocalTask * m_task;
 };
 
 
 //This requirements are tested for each new connection/deconnection
 //No task will be registered until all the requirements are met
 class TaskRequirements : public DeleteListener {
-    friend class TaskConstructor;
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName();
 
-    inline std::shared_ptr<LocalTask> getTask() { return m_task.lock(); }
+    inline LocalTask * getTask() { return m_task; }
 
     virtual void install() = 0;
 
@@ -66,7 +66,7 @@ public:
     virtual std::string toString() = 0;
 
 protected:
-    std::weak_ptr<LocalTask> m_task;
+    LocalTask * m_task;
 };
 
 class TaskContainer;
@@ -74,21 +74,47 @@ class TaskContainer;
 class LocalTask : public BaseLocalTask {
     friend class TaskConstructor;
     friend class TaskContainer;
+    friend class BaseAllocator;
 public:
 
     typedef std::shared_ptr<LocalTask> SPtr;
 
+    class TaskConstructor {
+    public:
+        TaskConstructor(LocalTask * t)
+        : m_task(t) {}
+
+        //At the end of construction we need to install task that have no requirements
+        virtual ~TaskConstructor() {
+            m_task->updateValidity();
+        }
+
+        const TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr) const {
+            m_task->doAddRequirements(sptr);
+            return *this;
+        }
+
+        const TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr) const {
+            m_task->doAddInputs(sptr);
+            return *this;
+        }
+
+    private:
+        LocalTask * m_task;
+    };
+
     Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
     Signal<TaskEvent_TaskValidation> signal_task_validation;
 
-    LocalTask(TaskContainer * tn, const char * name, const char * desc, std::function<void(TaskEvent *)> c)
-    : m_owner(tn)
-    , m_sub_task_name(name)
-    , m_sub_task_desc(desc)
-    , m_task_function(c)
+    LocalTask(const BaseInitTask & init)
+    : m_owner(init.m_owner)
+    , m_sub_task_name(init.m_name)
+    , m_sub_task_desc(init.m_help)
+    , m_task_function(init.function)
     , m_numberOfExecution(0)
     , m_valid(false)
     , m_executing(false)
+    , m_allocator(BaseAllocator::create_Task(init.m_owner,this))
     {}
 
     virtual ~LocalTask() {
@@ -169,11 +195,17 @@ public:
 
     bool isValid() { return m_valid; }
 
-    void addRequirements(TaskRequirements::SPtr i) { m_requirements.push_back(i); }
-
-    void addInput(TaskInputs::SPtr i) { m_inputs.push_back(i); }
-
     const char * getDescription() { return m_sub_task_desc; }
+
+    inline const TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr) {
+        doAddRequirements(sptr);
+        return TaskConstructor(this);
+    }
+
+    inline const TaskConstructor addInputs(std::shared_ptr<TaskInputs> sptr){
+        doAddInputs(sptr);
+        return TaskConstructor(this);
+    }
 
 private:
     TaskContainer * m_owner;
@@ -188,6 +220,8 @@ private:
     bool m_valid;
     bool m_executing;
 
+    BaseAllocator::UPtr m_allocator;
+
     inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
             if (! m_requirements[i]->canExecute()) {
@@ -200,6 +234,16 @@ private:
         return;
     }
 
+    void doAddRequirements(std::shared_ptr<TaskRequirements> sptr){
+        sptr->m_task = this;
+        sptr->install();
+        m_requirements.push_back(sptr);
+    }
+
+    void doAddInputs(std::shared_ptr<TaskInputs> sptr){
+        sptr->m_task = this;
+        m_inputs.push_back(sptr);
+    }
 
     inline void intall_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {
@@ -223,36 +267,11 @@ private:
 
 };
 
-class TaskConstructor {
-public:
-    LocalTask::SPtr m_task;
 
-    TaskConstructor(LocalTask::SPtr t) : m_task(t) {}
-
-    //At the end of construction we need to install task that have no requirements
-    virtual ~TaskConstructor() {
-        m_task->updateValidity();
-    }
-
-    TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr){
-        sptr->m_task = m_task;
-        sptr->install();
-        m_task->m_requirements.push_back(sptr);
-        return *this;
-    }
-
-    TaskConstructor & addInputs(std::shared_ptr<TaskInputs> sptr){
-        sptr->m_task = m_task;
-        m_task->m_inputs.push_back(sptr);
-        return *this;
-    }
-
-    //cast operator to get the task at the end of installation
-    operator LocalTask::SPtr() const { return m_task; }
-};
 
 
 class TaskContainer : public virtual Base {
+    friend class BaseAllocator;
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
 
@@ -262,15 +281,22 @@ public:
         }
     }
 
-    TaskConstructor installTask(const char * sub_name, const char * desc, std::function<void(TaskEvent *)> f) {
-        LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(this, sub_name, desc, f)); //it is put in a shared point no delete
-        t->setExecId(m_tasks.size());
-        m_tasks.push_back(t);
-        return TaskConstructor(t);
+    //Deprecated !!!
+    LocalTask::TaskConstructor installTask(const char * sub_name, const char * desc, std::function<void(TaskEvent *)> f) {
+        LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(BaseInitTask{sub_name, desc, f, this})); //it is put in a shared point no delete
+
+        //erase the task created by the allocator
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            if (m_tasks[i].get() == t.get()) {
+                m_tasks[i] = t;
+            }
+        }
+
+        return LocalTask::TaskConstructor(t.get());
     }
 
     //Deprecated !!!
-    TaskConstructor installTask(const char * sub_name, std::function<void(TaskEvent *)> f) {
+    LocalTask::TaskConstructor installTask(const char * sub_name, std::function<void(TaskEvent *)> f) {
         return installTask(sub_name,"TODO description",f);
     }
 
@@ -298,6 +324,13 @@ protected:
     std::vector<std::shared_ptr<LocalTask> > m_tasks;
 
 };
+
+}
+
+
+namespace assist {
+
+using LocalTask=core::LocalTask;
 
 }
 

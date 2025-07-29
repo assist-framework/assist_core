@@ -32,8 +32,8 @@ public:
     }
 
     template<class T>
-    inline InitParams<T> initParams(Params<T> * , const char * name, const char * help) {
-        return InitParams<T>(name,help,this);
+    inline InitParamsDefault<T> initParams(Params<T> * , const char * name, const char * help) {
+        return InitParamsDefault<T>(name,help,this);
     }
 
     inline const std::vector<std::shared_ptr<BaseParams> > & getParams() const {

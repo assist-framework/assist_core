@@ -22,7 +22,7 @@ public:
     typedef std::shared_ptr<BaseSignalOut> SPtr;
     typedef std::weak_ptr<BaseSignalOut> WPtr;
 
-    BaseSignalOut(const InitSignalOut & init)
+    BaseSignalOut(const BaseInitLink & init)
     : m_internalData(this)
     , m_owner(init.m_owner)
     , m_name(init.m_name)
@@ -70,7 +70,7 @@ protected:
 class BaseSignalIn : public virtual BaseConnectable {
 public:
 
-    BaseSignalIn(const InitSignalIn & init)
+    BaseSignalIn(const BaseInitLink & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner)
@@ -151,7 +151,7 @@ template<class T>
 class SignalIn : public BaseSignalIn {
 public:
 
-    SignalIn(const InitSignalIn & init)
+    SignalIn(const BaseInitLink & init)
     : BaseSignalIn(init)
     , m_allocator(BaseAllocator::create_SignalIn(init.m_owner,this)) {}
 
@@ -183,7 +183,7 @@ public:
 
     Signal<EV> signal_event;
 
-    SignalOut(const InitSignalOut & init)
+    SignalOut(const BaseInitLink & init)
     : BaseSignalOut(init)
     , m_allocator(BaseAllocator::create_SignalOut(init.m_owner,this)) {}
 

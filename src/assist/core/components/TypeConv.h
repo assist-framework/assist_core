@@ -241,18 +241,20 @@ public:
     TypeConvLinkIn d_conv_in;
     TypeConvLinkOut d_conv_out;
 
-    TypeConv()
-    : d_conv_in(initLink(&d_conv_in,"in","pin conversion in"),this)
-    , d_conv_out(initLink(&d_conv_out,"out","pin conversion out"),this)
-    {
+    LocalTask task_conversion;
 
-        LocalTask::SPtr t = installTask("Conversion", "Task conversion", std::bind(&TypeConv::conversion,this,std::placeholders::_1))
+    TypeConv()
+    : d_conv_in(_init("in","pin conversion in"),this)
+    , d_conv_out(_init("out","pin conversion out"),this)
+    , task_conversion(_init(&TypeConv::conversion,"Conversion", "Task conversion"))
+    {
+        task_conversion
         .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
         .addInputs(TaskInput_OnModification::create({&d_conv_in}))
         .addInputs(TaskInput_OnTaskValidation::create())
         ;
 
-        t->signal_task_validation.add_callback(std::bind(&TypeConv::validation,this,std::placeholders::_1));
+        task_conversion.signal_task_validation.add_callback(std::bind(&TypeConv::validation,this,std::placeholders::_1));
     }
 
     inline BaseInitLink initLink(TypeConvLinkIn * /*l*/, const char * name, const char * help) {

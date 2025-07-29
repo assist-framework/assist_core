@@ -240,5 +240,33 @@ BaseAllocator::UPtr BaseAllocator::create_Params(ParamsContainer* owner, BasePar
     return BaseAllocator::create(create, destroy);
 }
 
+BaseAllocator::UPtr BaseAllocator::create_Task(TaskContainer * owner,LocalTask * s) {
+    auto create = [owner, s]() {
+        std::shared_ptr<LocalTask> sptr(s, [owner](LocalTask* t) {
+            //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+            //The destruction of the pointer is supposed to be handled by the component who created it
+            //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+            //until the link is registered to the component it is supposed to be valid
+            //most of the time the pointer is a class member of this component
+            // l->notify_delete_to_listeners();
+
+            t->setExecId(owner->m_tasks.size());
+        });
+
+        owner->m_tasks.push_back(sptr);
+    };
+
+    auto destroy = [owner, s]() {
+        // std::cout << "delete_Params_callback" << std::endl;
+        for (auto it = owner->m_tasks.cbegin(); it != owner->m_tasks.cend(); ++it) {
+            if (it->get() == s) {
+                owner->m_tasks.erase(it);
+                return;
+            }
+        }
+    };
+
+    return BaseAllocator::create(create, destroy);
+}
 
 }

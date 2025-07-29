@@ -94,7 +94,7 @@ public:
     typedef std::shared_ptr<Params<T> > SPtr;
     typedef std::weak_ptr<Params<T> > WPtr;
 
-    Params(const InitParams<T> & init)
+    Params(const InitParamsDefault<T> & init)
     : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
     , m_owner(init.m_owner)
     , m_name(init.m_name)

@@ -36,6 +36,8 @@ public:
      */
     DataOut<VectorGraph<double>> d_frequency;
 
+    LocalTask m_task_update_frequency;
+
     /**
      * @brief Constructor for the FrequencySignal class.
      *
@@ -44,11 +46,12 @@ public:
      * It also installs the `update_frequency` task, which will be triggered when the signal is received.
      */
     FrequencySignal()
-        : d_signal(initSignal(&d_signal, "signal", "link to scheduling data"))
-        , d_frequency(initDataOut(&d_frequency, "frequency", "Stores the elapsed time between events for real-time analysis")) {
+    : d_signal(_init("signal", "link to scheduling data"))
+    , d_frequency(_init("frequency", "Stores the elapsed time between events for real-time analysis"))
+    , m_task_update_frequency(_init(&FrequencySignal::update_frequency,"update_frequency", "Fill the data 'frequency' with the duration between a signal is received on 'signal'")) {
 
         // Registers the task "update_frequency" to be called when a signal is received.
-        installTask("update_frequency", "Fill the data 'frequency' with the duration between a signal is received on 'signal'", std::bind(&FrequencySignal::update_frequency, this, std::placeholders::_1))
+        m_task_update_frequency
         .addInputs(core::TaskInput_OnSignal::create({&d_signal}));
 
         m_initialized = false;
