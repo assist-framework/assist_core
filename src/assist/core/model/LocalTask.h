@@ -112,7 +112,7 @@ public:
     , m_sub_task_desc(init.m_help)
     , m_task_function(init.function)
     , m_numberOfExecution(0)
-    , m_valid(false)
+    , m_valid(true)
     , m_executing(false)
     , m_allocator(BaseAllocator::create_Task(init.m_owner,this))
     {}
