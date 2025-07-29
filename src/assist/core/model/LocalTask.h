@@ -270,7 +270,7 @@ private:
 
 
 
-class TaskContainer : public virtual Base {
+class TaskContainer : public virtual Base, public virtual Initializer {
     friend class BaseAllocator;
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;

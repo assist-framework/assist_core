@@ -250,4 +250,87 @@ public:
 };
 
 
+class Initializer {
+public:
+
+    virtual ~Initializer() {}
+
+    struct InitFromNodeDefault {
+        Initializer * owner;
+        const char* name;
+        const char* help;
+
+        template<class T>
+        inline operator InitParamsDefault<T>() const {
+            return InitParamsDefault<T>(name,help,owner->as_params_container());
+        }
+
+        inline operator BaseInitLink() const {
+            return BaseInitLink(name,help,owner->as_link_container());
+        }
+
+        template<class T>
+        inline operator InitDataOutDefault<T>() const {
+            return InitDataOutDefault<T>(name,help,owner->as_link_container());
+        }
+    };
+
+    template<class T>
+    struct InitFromNodeValue {
+        const T & value;
+        Initializer * owner;
+        const char* name;
+        const char* help;
+
+        inline operator InitParamsValue<T>() const {
+            return InitParamsValue<T>(value,name,help,owner->as_params_container());
+        }
+
+        inline operator InitDataOutValue<T>() const {
+            return InitDataOutValue<T>(value,name,help,owner->as_link_container());
+        }
+
+        inline operator InitLinkValue<T>() const {
+            return InitLinkValue<T>(value,name,help,owner->as_link_container());
+        }
+    };
+
+    struct InitTaskFromNode {
+        std::function<void(core::TaskEvent*)> function;
+        Initializer * owner;
+        const char* name;
+        const char* help;
+
+        inline operator BaseInitTask() const {
+            return BaseInitTask(name, help, function, owner->as_task_container());
+        }
+    };
+
+    inline InitFromNodeDefault _init(const char* name, const char* help) {
+        return InitFromNodeDefault{this, name, help};
+    }
+
+    template<class T>
+    inline InitFromNodeValue<T> _init(const T & v,const char* name, const char* help) {
+        return InitFromNodeValue<T>{v, this, name, help};
+    }
+
+    template<typename OWNER>
+    inline InitTaskFromNode _init(void (OWNER::*method)(core::TaskEvent* ), const char* name, const char* help) {
+        auto fct = std::bind(method,dynamic_cast<OWNER*>(this),std::placeholders::_1);
+        return InitTaskFromNode{fct, this, name, help};
+    }
+
+    inline InitTaskFromNode _init(std::function<void(core::TaskEvent*)> fct, const char* name, const char* help) {
+        return InitTaskFromNode{fct, this, name, help};
+    }
+
+private:
+    ParamsContainer* as_params_container();
+
+    BaseLinkContainer * as_link_container();
+
+    TaskContainer * as_task_container();
+};
+
 }

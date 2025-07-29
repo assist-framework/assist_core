@@ -726,12 +726,7 @@ public:
 
     void install() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            core::BaseParams * p = *it;
-
-            p->signal_modification.listen_start(this,[this](core::TaskEvent * ev){
-                LocalTask * task = getTask();
-                task->execute(ev);
-            });
+            (*it)->signal_modification.add_task_on_event(getTask());
         }
     }
 
@@ -739,7 +734,7 @@ public:
 
     void uninstall() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            (*it)->signal_modification.listen_stop(this);
+            (*it)->signal_modification.del_task_on_event(getTask());
         }
     }
 

@@ -16,7 +16,7 @@ class Params;
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class ParamsContainer {
+class ParamsContainer : public virtual Initializer {
     friend class BaseData;
     friend class BaseAllocator;
 

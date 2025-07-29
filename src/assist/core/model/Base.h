@@ -21,75 +21,7 @@ public:
 
 };
 
-class Initializer {
-public:
 
-    struct InitFromNodeDefault {
-        Initializer * owner;
-        const char* name;
-        const char* help;
-
-        template<class T>
-        inline operator InitParamsDefault<T>() const {
-            return InitParamsDefault<T>(name,help,(ParamsContainer*) owner);
-        }
-
-        inline operator BaseInitLink() const {
-            return BaseInitLink(name,help,(BaseLinkContainer*) owner);
-        }
-
-        template<class T>
-        inline operator InitDataOutDefault<T>() const {
-            return InitDataOutDefault<T>(name,help,(BaseLinkContainer*) owner);
-        }
-    };
-
-    template<class T>
-    struct InitFromNodeValue {
-        const T & value;
-        Initializer * owner;
-        const char* name;
-        const char* help;
-
-        inline operator InitParamsValue<T>() const {
-            return InitParamsValue<T>(value,name,help,(ParamsContainer*) owner);
-        }
-
-        inline operator InitDataOutValue<T>() const {
-            return InitDataOutValue<T>(value,name,help,(BaseLinkContainer*) owner);
-        }
-
-        inline operator InitLinkValue<T>() const {
-            return InitLinkValue<T>(value,name,help,(BaseLinkContainer*) owner);
-        }
-    };
-
-    template<typename OWNER>
-    struct InitTaskFromNode {
-        Initializer * owner;
-        void (OWNER::*method)(core::TaskEvent *);
-        const char* name;
-        const char* help;
-
-        operator BaseInitTask() const {
-            return BaseInitTask(name, help, std::bind(method, (OWNER*) owner, std::placeholders::_1), (OWNER*) owner);
-        }
-    };
-
-    inline InitFromNodeDefault _init(const char* name, const char* help) {
-        return InitFromNodeDefault{this, name, help};
-    }
-
-    template<class T>
-    inline InitFromNodeValue<T> _init(const T & v,const char* name, const char* help) {
-        return InitFromNodeValue<T>{v, this, name, help};
-    }
-
-    template<typename OWNER>
-    inline InitTaskFromNode<OWNER> _init(void (OWNER::*method)(core::TaskEvent* ), const char* name, const char* help) {
-        return InitTaskFromNode<OWNER>{this, method, name, help};
-    }
-};
 
 class InternalDataOwner : public virtual Base {
 public:
@@ -210,7 +142,7 @@ private:
     unsigned m_container_id;
 };
 
-class BaseLinkContainer : public virtual NamedObject {
+class BaseLinkContainer : public virtual NamedObject, public virtual Initializer {
     friend class BaseDataContainer;
     friend class BaseAllocator;
 protected:
