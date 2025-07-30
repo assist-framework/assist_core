@@ -83,7 +83,7 @@ public:
     public:
         TaskConstructor(LocalTask * t)
         : m_task(t) {
-            t->m_valid = false; //will check at the end !
+            t->invalidate();
         }
 
         //At the end of construction we need to install task that have no requirements
@@ -183,14 +183,6 @@ public:
 
     const char * getName() const override { return m_sub_task_name; }
 
-    inline void invalidate() {
-        if (isValid()) {
-            m_valid = false;
-            notify_task_invalidate();
-            unintall_inputs_on_links();
-        }
-    }
-
     unsigned getExecId() const override { return m_exec_id; }
 
     unsigned long getNbExec() const override { return m_numberOfExecution; }
@@ -207,6 +199,12 @@ public:
     inline const TaskConstructor addInputs(std::shared_ptr<TaskInputs> sptr){
         doAddInputs(sptr);
         return TaskConstructor(this);
+    }
+
+    inline void invalidate() {
+        if (isValid()) notify_task_invalidate();
+        m_valid = false;
+        unintall_inputs_on_links();
     }
 
 private:
@@ -236,15 +234,15 @@ private:
         return;
     }
 
-    void doAddRequirements(std::shared_ptr<TaskRequirements> sptr){
-        sptr->m_task = this;
-        sptr->install();
-        m_requirements.push_back(sptr);
+    void doAddRequirements(std::shared_ptr<TaskRequirements> r){
+        r->m_task = this;
+        r->install();
+        m_requirements.push_back(r);
     }
 
-    void doAddInputs(std::shared_ptr<TaskInputs> sptr){
-        sptr->m_task = this;
-        m_inputs.push_back(sptr);
+    void doAddInputs(std::shared_ptr<TaskInputs> i){
+        i->m_task = this;
+        m_inputs.push_back(i);
     }
 
     inline void intall_inputs_on_links() {
