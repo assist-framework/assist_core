@@ -331,6 +331,11 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             (*it)->del_task_on_event<T>(task);
+
+            (*it)->signal_connection.listen_stop(this);
+
+            (*it)->signal_disconnection.listen_stop(this);
+
         }
     }
 
@@ -444,6 +449,11 @@ public:
 
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
             (*it)->del_task_on_event((*it)->getTypeInfo(), task);
+
+            (*it)->signal_connection.listen_stop(this);
+
+            (*it)->signal_disconnection.listen_stop(this);
+
         }
     }
 
