@@ -82,7 +82,9 @@ public:
     class TaskConstructor {
     public:
         TaskConstructor(LocalTask * t)
-        : m_task(t) {}
+        : m_task(t) {
+            t->m_valid = false; //will check at the end !
+        }
 
         //At the end of construction we need to install task that have no requirements
         virtual ~TaskConstructor() {
@@ -112,7 +114,7 @@ public:
     , m_sub_task_desc(init.m_help)
     , m_task_function(init.function)
     , m_numberOfExecution(0)
-    , m_valid(true)
+    , m_valid(false)
     , m_executing(false)
     , m_allocator(BaseAllocator::create_Task(init.m_owner,this))
     {}
