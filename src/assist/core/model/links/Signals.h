@@ -196,7 +196,7 @@ public:
         signal_event.notify(args...);
     }
 
-    inline void do_notify_event(EV * ev) const {
+    inline void notify(EV * ev) const {
         signal_event.do_notify_event(ev);
     }
 

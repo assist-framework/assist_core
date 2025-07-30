@@ -260,13 +260,18 @@ public:
         const char* name;
         const char* help;
 
+        inline operator BaseInitLink() const {
+            return BaseInitLink(name,help,owner->as_link_container());
+        }
+
         template<class T>
         inline operator InitParamsDefault<T>() const {
             return InitParamsDefault<T>(name,help,owner->as_params_container());
         }
 
-        inline operator BaseInitLink() const {
-            return BaseInitLink(name,help,owner->as_link_container());
+        template<class T>
+        inline operator InitLinkDefault<T>() const {
+            return InitDataOutDefault<T>(name,help,owner->as_link_container());
         }
 
         template<class T>
