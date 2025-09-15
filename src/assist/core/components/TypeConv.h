@@ -25,11 +25,11 @@ public:
         , m_conv_owner(o)
         , m_link_in(NULL) {}
 
-        BaseDataContainer * in_getLinked() const {
+        BaseDataSignal * in_getLinked() const {
             return m_link_in;
         }
 
-        void in_disconnect(BaseDataContainer * l) {
+        void in_disconnect(BaseDataSignal * l) {
             if (m_link_in==NULL) return;
 
             if (m_link_in == l) {
@@ -52,7 +52,7 @@ public:
                 return TypeConvFactory::hasInput(t->getTypeInfo());
         }
 
-        void in_connect(BaseDataContainer * l) {
+        void in_connect(BaseDataSignal * l) {
             if (l==NULL) return;
             if (!in_canConnect(l)) return;
             if (m_link_in) in_disconnect(m_link_in);
@@ -68,7 +68,7 @@ public:
         }
 
         void addInput(BaseConnectable * c) override {
-            auto l = dynamic_cast<BaseDataContainer*>(c);
+            auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return;
             in_connect(l);
         }
@@ -76,7 +76,7 @@ public:
         void addOutput(BaseConnectable * ) override {}
 
         void delInput(BaseConnectable * c) override {
-            auto l = dynamic_cast<BaseDataContainer*>(c);
+            auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return;
             in_disconnect(l);
         }
@@ -89,12 +89,12 @@ public:
 
         long getNbModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const override { return m_link_in; }
+        BaseDataSignal * getLinked() const override { return m_link_in; }
 
         bool isConnected() const { return getLinked()!=NULL; }
 
         bool canAddInput(BaseConnectable * c) override {
-            auto l = dynamic_cast<BaseDataContainer*>(c);
+            auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return false;
             return in_canConnect(l);
         }
@@ -118,7 +118,7 @@ public:
         BaseAllocator::UPtr m_allocator;
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
-        BaseDataContainer * m_link_in;
+        BaseDataSignal * m_link_in;
 
         const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };
@@ -136,7 +136,7 @@ public:
         void addInput(BaseConnectable * ) override {}
 
         void addOutput(BaseConnectable * c) override {
-           auto l = dynamic_cast<BaseDataContainer*>(c);
+           auto l = dynamic_cast<BaseDataSignal*>(c);
            if (l==NULL) return;
 
            l->addInput(this);
@@ -148,17 +148,17 @@ public:
         void delInput(BaseConnectable * ) override {}
 
         void delOutput(BaseConnectable * c) override {
-           auto l = dynamic_cast<BaseDataContainer*>(c);
+           auto l = dynamic_cast<BaseDataSignal*>(c);
            if (l==NULL) return;
 
            out_disconnect(l);
         }
 
-        BaseDataContainer * out_getLinked() const {
+        BaseDataSignal * out_getLinked() const {
             return m_link_out;
         }
 
-        void out_disconnect(BaseDataContainer * l) {
+        void out_disconnect(BaseDataSignal * l) {
             if (m_link_out==NULL) return;
 
             if (m_link_out == l) {
@@ -181,7 +181,7 @@ public:
                 return TypeConvFactory::hasOutput(t->getTypeInfo());
         }
 
-        void out_connect(BaseDataContainer * l) {
+        void out_connect(BaseDataSignal * l) {
             if (l==NULL) return;
             if (!out_canConnect(l)) return;
             if (m_link_out) out_disconnect(m_link_out);
@@ -201,7 +201,7 @@ public:
 
         long getNbModification() const { return 0; }
 
-        BaseDataContainer * getLinked() const override { return m_link_out; }
+        BaseDataSignal * getLinked() const override { return m_link_out; }
 
         bool isConnected() const { return getLinked()!=NULL; }
 
@@ -232,7 +232,7 @@ public:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         unsigned nb_event;
-        BaseDataContainer * m_link_out;
+        BaseDataSignal * m_link_out;
 
         const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
     };

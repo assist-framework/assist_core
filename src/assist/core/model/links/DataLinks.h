@@ -38,10 +38,10 @@ public:
         return 0;
     }
 
-    BaseDataContainer * getLinked() const override { return m_link; }
+    BaseDataSignal * getLinked() const override { return m_link; }
 
     bool canAddInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
@@ -49,7 +49,7 @@ public:
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
     void addInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
         if (m_link) delInput(m_link);
@@ -126,7 +126,7 @@ public:
 
 private:
     BaseAllocator::UPtr m_allocator;
-    BaseDataContainer * m_link;
+    BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
 
@@ -152,7 +152,7 @@ public:
     bool canAddInput(BaseConnectable * ) override { return false; }
 
     bool canAddOutput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
@@ -160,7 +160,7 @@ public:
     void addInput(BaseConnectable * ) override {}
 
     void addOutput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return ;
         if (!canAddOutput(l)) return;
         delOutput(m_link);
@@ -204,7 +204,7 @@ public:
         return getLinked() != NULL;
     }
 
-    BaseDataContainer * getLinked() const override { return m_link; }
+    BaseDataSignal * getLinked() const override { return m_link; }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
@@ -243,7 +243,7 @@ public:
 
 private:
     BaseAllocator::UPtr m_allocator;
-    BaseDataContainer * m_link;
+    BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     unsigned m_nbevent;
@@ -293,12 +293,12 @@ public:
         return m_link != NULL;
     }
 
-    BaseDataContainer* getLinked() const override {
+    BaseDataSignal* getLinked() const override {
         return m_link;
     }
 
     bool canAddInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
@@ -308,7 +308,7 @@ public:
     void addOutput(BaseConnectable * ) override {}
 
     void addInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
         if (m_link) delInput(m_link);
@@ -353,7 +353,7 @@ public:
     }
 
     void delInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
         if (m_link==l) {
@@ -479,7 +479,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueFromData(BaseParams * l) override {
+    void copyVoidValueFromData(BaseData * l) override {
         const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (src==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -490,7 +490,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseParams * l) const override {
+    void copyVoidValueToData(BaseData * l) const override {
         T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
         if (dst==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -513,7 +513,7 @@ public:
 
 private:
     BaseAllocator::UPtr m_allocator;
-    BaseDataContainer* m_link;
+    BaseDataSignal* m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
@@ -555,7 +555,7 @@ public:
 
     bool hasOutput() const override { return false; }
 
-    bool isConnected(BaseDataContainer * l) override {
+    bool isConnected(BaseDataSignal * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }
@@ -563,10 +563,10 @@ public:
         return false;
     }
 
-    const std::vector<BaseDataContainer*> & getLinked() const override { return m_connectedLinks; }
+    const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
 
     void addInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if(!canAddInput(l)) return;
         if (isConnected(l)) return;
@@ -590,7 +590,7 @@ public:
     void addOutput(BaseConnectable * ) override {}
 
     void delInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -610,7 +610,7 @@ public:
     void delOutput(BaseConnectable * ) override {}
 
     bool canAddInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
@@ -631,7 +631,7 @@ public:
 
 protected:
     BaseAllocator::UPtr m_allocator;
-    std::vector<BaseDataContainer*> m_connectedLinks;
+    std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
     InternalDataContainer m_internalData;
 

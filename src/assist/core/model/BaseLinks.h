@@ -73,7 +73,7 @@ public:
 
     virtual const char * getType() { return "in"; }
 
-    virtual BaseDataContainer * getLinked() const = 0;
+    virtual BaseDataSignal * getLinked() const = 0;
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -102,11 +102,11 @@ public:
 
     virtual const char * getType() { return "out"; }
 
-    virtual BaseDataContainer * getLinked() const = 0;
+    virtual BaseDataSignal * getLinked() const = 0;
 
 };
 
-class BaseDataLinkInOut : public BaseLink, public BaseDataContainer {
+class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
 public:
     typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
     typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
@@ -124,7 +124,7 @@ public:
 
     virtual const char * getType() { return "inout"; }
 
-    virtual BaseDataContainer * getLinked() const = 0;
+    virtual BaseDataSignal * getLinked() const = 0;
 
 protected:
 
@@ -151,11 +151,11 @@ public:
         }
     }
 
-    virtual const std::vector<BaseDataContainer*> & getLinked() const = 0;
+    virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
 
     virtual const char * getType() { return "list"; }
 
-    virtual bool isConnected(BaseDataContainer * l) = 0;
+    virtual bool isConnected(BaseDataSignal * l) = 0;
 
 };
 

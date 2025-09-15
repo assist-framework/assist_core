@@ -17,7 +17,7 @@ public:
 
     typedef std::shared_ptr<SaveStatus> SPtr;
 
-    virtual bool save(core::BaseParams * , std::ostream & ) = 0;
+    virtual bool save(core::BaseData * , std::ostream & ) = 0;
 
     virtual void change_mode() = 0;
 
@@ -39,7 +39,7 @@ public:
         else m_mode = MODE_NORMAL;
     }
 
-    bool save(core::BaseParams * c, std::ostream & os) override {
+    bool save(core::BaseData * c, std::ostream & os) override {
         if (m_mode == MODE_FORCE_NOSAVE) return false;
 
         if (m_mode == MODE_FORCE_SAVE) {
@@ -75,7 +75,7 @@ public:
         else m_mode = MODE_NORMAL;
     }
 
-    bool save(core::BaseParams * c, std::ostream & os) override {
+    bool save(core::BaseData * c, std::ostream & os) override {
         if (m_mode == MODE_FORCE_NOSAVE) return false;
 
         if (m_mode == MODE_FORCE_SAVE) {

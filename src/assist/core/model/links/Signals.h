@@ -220,7 +220,7 @@ public:
                 return;
             }
         }
-        signal_event.add_task_on_event(t);
+        signal_event.do_add_task_on_event(t);
     }
 
     void del_task_on_event(const std::type_info & event_type, LocalTask* t) override {
@@ -231,7 +231,7 @@ public:
                 return;
             }
         }
-        signal_event.del_task_on_event(t);
+        signal_event.do_del_task_on_event(t);
     }
 
 private:

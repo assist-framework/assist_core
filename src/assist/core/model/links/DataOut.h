@@ -12,7 +12,7 @@
 
 namespace assist::core {
 
-class BaseDataOut : public BaseDataContainer {
+class BaseDataOut : public BaseDataSignal {
     friend class BaseLinkContainer;
 public:
     typedef std::shared_ptr<BaseDataOut> SPtr;
@@ -100,7 +100,7 @@ public:
 
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
-    void copyVoidValueFromData(BaseParams * l) override {
+    void copyVoidValueFromData(BaseData * l) override {
         const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (src==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
@@ -111,7 +111,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseParams * l) const override {
+    void copyVoidValueToData(BaseData * l) const override {
         T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
         if (dst==NULL) {
             std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;

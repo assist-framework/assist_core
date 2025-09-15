@@ -27,7 +27,7 @@ public:
     {}
 
     bool canAddInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
@@ -35,7 +35,7 @@ public:
     bool canAddOutput(BaseConnectable * ) override { return false; }
 
     void addInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
         delInput(m_link);
@@ -81,7 +81,7 @@ public:
     void addOutput(BaseConnectable * ) override {}
 
     void delInput(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataContainer*>(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
         if (m_link == l) {
@@ -118,19 +118,19 @@ public:
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
 
     bool saveValue() override {
-        return ! hasFlag(core::BaseDataContainer::NO_SAVE);
+        return ! hasFlag(core::BaseDataSignal::NO_SAVE);
     }
 
     void setSaveValue(bool b) override {
-        if (b) delFlag(core::BaseDataContainer::NO_SAVE);
-        else addFlag(core::BaseDataContainer::NO_SAVE);
+        if (b) delFlag(core::BaseDataSignal::NO_SAVE);
+        else addFlag(core::BaseDataSignal::NO_SAVE);
     }
 
     virtual void init() override {
         DataEvent_Init(this) << this->m_value;
     }
 
-    void copyVoidValueFromData(BaseParams * data) override {
+    void copyVoidValueFromData(BaseData * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
 
         if (src == NULL) {
@@ -142,7 +142,7 @@ public:
         endEdit();
     }
 
-    void copyVoidValueToData(BaseParams * data) const override {
+    void copyVoidValueToData(BaseData * data) const override {
         T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
 
         if (dst == NULL) {
@@ -261,7 +261,7 @@ public:
 
 private:
     BaseAllocator::UPtr m_allocator;
-    BaseDataContainer* m_link;
+    BaseDataSignal* m_link;
     int m_cast_offset;
     bool m_link_valid;
 

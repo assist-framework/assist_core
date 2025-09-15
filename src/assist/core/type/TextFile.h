@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/core/model/BaseData.h>
+#include <assist/core/model/links/Params.h>
 #include <assist/core/type/FileName.h>
 #include <string>
 #include <fstream>

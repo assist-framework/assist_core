@@ -5,6 +5,7 @@
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/Params.h>
 
 namespace assist::core {
 
@@ -200,7 +201,7 @@ private:
     const char * m_description;
 };
 
-class BaseDataNode : public virtual BaseNode, public virtual BaseDataContainer {
+class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {
 public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;

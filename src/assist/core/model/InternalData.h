@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/model/BaseParams.h>
+#include <assist/core/model/Allocator.h>
 
 namespace assist::core {
 

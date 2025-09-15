@@ -8,10 +8,10 @@ namespace assist::core {
 class BaseLink;
 class LocalTask;
 class TaskInputs;
-class BaseDataContainer;
+class BaseDataSignal;
 class BaseConnectable;
 class Base;
-class BaseParams;
+class BaseData;
 
 class TaskEvent {
 public:
@@ -75,13 +75,13 @@ class TaskEvent_Modification : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_Modification> SPtr;
 
-    TaskEvent_Modification(BaseParams * d = NULL)
+    TaskEvent_Modification(BaseData * d = NULL)
     : m_data(d) {}
 
-    BaseParams * getData() { return m_data;}
+    BaseData * getData() { return m_data;}
 
 private:
-    BaseParams * m_data;
+    BaseData * m_data;
 };
 
 class TaskEvent_TaskInvalidation : public TaskEvent {
@@ -114,26 +114,26 @@ class TaskEvent_DataValidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_DataValidation> SPtr;
 
-    TaskEvent_DataValidation(BaseParams * d)
+    TaskEvent_DataValidation(BaseData * d)
     : m_data(d) {}
 
-    BaseParams * getData() { return m_data;}
+    BaseData * getData() { return m_data;}
 
 private:
-    BaseParams * m_data;
+    BaseData * m_data;
 };
 
 class TaskEvent_DataInvalidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_DataInvalidation> SPtr;
 
-    TaskEvent_DataInvalidation(BaseParams * d)
+    TaskEvent_DataInvalidation(BaseData * d)
     : m_data(d) {}
 
-    BaseParams * getData() { return m_data;}
+    BaseData * getData() { return m_data;}
 
 private:
-    BaseParams * m_data;
+    BaseData * m_data;
 };
 
 }

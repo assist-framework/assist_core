@@ -5,40 +5,174 @@
 
 namespace assist::core {
 
-class BaseNode;
-class BaseDataNode;
+/// This is a generic class from which inherits all classes that own data (params, datanode,...)
+/// This is essentially to get a common parent type in order to create component from the factory
+class BaseData : public virtual Base, public virtual InternalDataOwner, public virtual DeleteNotifyer {
+    friend class DataContainer;
+public:
+
+    BaseData()
+        : m_flag(0)
+        , m_valid(false)
+        , m_modifications(0){}
+
+    typedef enum {
+        NO_SAVE = 1<<1,
+        SAVE_XML = 1<<2,
+    } FlagParams;
+
+    typedef std::shared_ptr<BaseData> SPtr;
+    typedef std::weak_ptr<BaseData> WPtr;
+
+    virtual const char * getName() const = 0;
+
+    virtual const char * getHelp() const = 0;
+
+    virtual std::string getValueString() const = 0;
+
+    virtual std::string getDefaultValueString() const = 0;
+
+    virtual void setValueString(const char * str) = 0;
+
+    virtual const void * getValueVoid() const = 0;
+
+    virtual void * beginEditVoid() = 0;
+
+    virtual long getNbModification() const = 0;
+
+    virtual void endEdit() {
+        this->m_modifications++;
+        update_validity();
+
+        //Finally we run callbacks
+        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+            it->second();
+        }
+    }
+
+    virtual void copyVoidValueFromData(BaseData * data) = 0;
+
+    virtual void copyVoidValueToData(BaseData * data) const = 0;
+
+    inline void addFlag(FlagParams f) { m_flag |= f; }
+
+    inline void delFlag(FlagParams f) { m_flag &= ~f; }
+
+    inline bool hasFlag(FlagParams f) const { return m_flag & f; }
+
+    virtual void update_validity() = 0;
+
+    inline bool isValid() const { return m_valid; }
+
+    inline size_t add_callback(std::function<void()> f) {
+        size_t key = m_callbacks.size();
+        while (m_callbacks.find(key) != m_callbacks.end()) key++;
+        m_callbacks[key] = f;
+        return key;
+    }
+
+    inline void del_callback(size_t key) {
+        m_callbacks.erase(key);
+    }
+
+private:
+    int m_flag;
+
+protected:
+    bool m_valid;
+    long m_modifications;
+    std::map<size_t,std::function<void()> > m_callbacks;
+
+    virtual bool updateDataValid() = 0;
+};
+
+template<bool>
+class CopyData;
+
+template<>
+class CopyData<true> {
+public:
+    template<class T1>
+    static inline void doCopy(T1 & dst, const T1 & src) { dst = src; }
+
+};
+
+template<>
+class CopyData<false> {
+public:
+    template<class T1>
+    static inline void doCopy(T1 & , const T1 & ) {
+        std::cerr << "Error copy operator is not defined for " << helper::NameDecoder::decodeFullClassName(typeid(T1)) << std::endl;
+    }
+
+};
+
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataContainer : public BaseParams, public virtual ConnectableInputTask {
+class BaseDataSignal : public BaseData, public virtual ConnectableInputTask {
     friend class LocalTask;
 public:
 
-    typedef std::shared_ptr<BaseDataContainer> SPtr;
-    typedef std::weak_ptr<BaseDataContainer> WPtr;
+    typedef std::shared_ptr<BaseDataSignal> SPtr;
+    typedef std::weak_ptr<BaseDataSignal> WPtr;
 
-    BaseDataContainer()
-    {}
+    Signal<TaskEvent_Modification> signal_modification;
+    Signal<TaskEvent_DataValidation> signal_validation;
+    Signal<TaskEvent_DataInvalidation> signal_invalidation;
+
+    BaseDataSignal() {
+        addSignal(&signal_modification);
+        addSignal(&signal_validation);
+        addSignal(&signal_invalidation);
+    }
+
+    virtual const char * getName() const override = 0;
 
     void add_task_on_event(const std::type_info & info, LocalTask* t) override {
-        if (info == typeid(TaskEvent_Modification)) signal_modification.add_task_on_event(t);
-        else if (info == typeid(TaskEvent_DataValidation)) signal_validation.add_task_on_event(t);
-        else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.add_task_on_event(t);
-        else if (info == typeid(TaskEvent_Any)) {
-            signal_modification.add_task_on_event(t);
-            signal_validation.add_task_on_event(t);
-            signal_invalidation.add_task_on_event(t);
+        // if (info == typeid(TaskEvent_Modification)) signal_modification.do_add_task_on_event(t);
+        // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_add_task_on_event(t);
+        // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_add_task_on_event(t);
+        // else if (info == typeid(TaskEvent_Any)) {
+        //     signal_modification.do_add_task_on_event(t);
+        //     signal_validation.do_add_task_on_event(t);
+        //     signal_invalidation.do_add_task_on_event(t);
+        // }
+
+        if (info == typeid(TaskEvent_Any)) {
+            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+                (*it)->do_add_task_on_event(t);
+            }
+        } else {
+            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+                if (info == (*it)->getType()) {
+                    (*it)->do_add_task_on_event(t);
+                }
+            }
         }
     }
 
     void del_task_on_event(const std::type_info & info, LocalTask* t) override {
-        if (info == typeid(TaskEvent_Modification)) signal_modification.del_task_on_event(t);
-        else if (info == typeid(TaskEvent_DataValidation)) signal_validation.del_task_on_event(t);
-        else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.del_task_on_event(t);
-        else if (info == typeid(TaskEvent_Any)) {
-            signal_modification.del_task_on_event(t);
-            signal_validation.del_task_on_event(t);
-            signal_invalidation.del_task_on_event(t);
+        // if (info == typeid(TaskEvent_Modification)) signal_modification.do_del_task_on_event(t);
+        // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_del_task_on_event(t);
+        // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_del_task_on_event(t);
+        // else if (info == typeid(TaskEvent_Any)) {
+        //     signal_modification.do_del_task_on_event(t);
+        //     signal_validation.do_del_task_on_event(t);
+        //     signal_invalidation.do_del_task_on_event(t);
+        // }
+
+
+        if (info == typeid(TaskEvent_Any)) {
+            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+                (*it)->do_del_task_on_event(t);
+            }
+        } else {
+            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+                if (info == (*it)->getType()) {
+                    (*it)->do_del_task_on_event(t);
+                }
+            }
         }
     }
 
@@ -53,26 +187,46 @@ public:
         return res;
     }
 
+    void update_validity() override {
+        bool last_valid = m_valid;
+        m_valid = updateDataValid();
+
+        if(!last_valid && m_valid) signal_validation.notify(this);
+        else if (last_valid && !m_valid) signal_invalidation.notify(this);
+
+        this->signal_modification.notify(this);
+    }
+
+    void addSignal(BaseSignal * s) {
+        m_signals.insert(s);
+    }
+
+    const std::set<BaseSignal *> & getSignals() {
+        return m_signals;
+    }
+
+protected:
+    std::set<BaseSignal *> m_signals;
 };
 
 class DataEvent_Validity {
 public:
-    DataEvent_Validity(const BaseParams * owner) : m_owner(owner) {}
+    DataEvent_Validity(const BaseData * owner) : m_owner(owner) {}
 
-    inline const BaseParams * getOwner() const { return m_owner; }
+    inline const BaseData * getOwner() const { return m_owner; }
 
 private:
-    const BaseParams * m_owner;
+    const BaseData * m_owner;
 };
 
 class DataEvent_Init {
 public:
-    DataEvent_Init(const BaseDataContainer * owner) : m_owner(owner) {}
+    DataEvent_Init(const BaseDataSignal * owner) : m_owner(owner) {}
 
-    inline const BaseDataContainer * getOwner() const { return m_owner; }
+    inline const BaseDataSignal * getOwner() const { return m_owner; }
 
 private:
-    const BaseDataContainer * m_owner;
+    const BaseDataSignal * m_owner;
 };
 
 //default function for validity test
@@ -84,124 +238,5 @@ inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
 //default function for init function i.e. after creation connections
 template<class T>
 inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
-
-
-
-template<class T>
-class Params : public BaseParams {
-    friend class ObjectFactory;
-public:
-    typedef std::shared_ptr<Params<T> > SPtr;
-    typedef std::weak_ptr<Params<T> > WPtr;
-
-    Params(const InitParamsDefault<T> & init)
-    : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
-    , m_owner(init.m_owner)
-    , m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_internalData(this)
-    {
-        std::ostringstream ss;
-        ss << this->getValue();
-        m_default_value = ss.str();
-    }
-
-    Params(const InitParamsValue<T> & init)
-    : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
-    , m_owner(init.m_owner)
-    , m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_internalData(this)
-    , m_value(init.m_value)
-    {
-        std::ostringstream ss;
-        ss << this->getValue();
-        m_default_value = ss.str();
-    }
-
-    const char * getName() const override { return m_name; }
-
-    const char * getHelp() const override { return m_help; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
-
-    virtual const std::type_info & getTypeInfo() const override { return typeid(T); }
-
-    T & beginEdit() { return this->m_value; }
-
-    const T & getValue() const { return this->m_value; }
-
-    long getNbModification() const override { return this->m_modifications; }
-
-    const void * getValueVoid() const override { return (const void*) &this->m_value; }
-
-    void * beginEditVoid() override  { return (void*) &this->m_value; }
-
-    void copyVoidValueFromData(BaseParams * l) override {
-        const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
-        if (src==NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
-            return;
-        }
-
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
-        endEdit();
-    }
-
-    void copyVoidValueToData(BaseParams * l) const override {
-        T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getTypeInfo());
-        if (dst==NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getTypeInfo()) << std::endl;
-            return;
-        }
-
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
-        l->endEdit();
-    }
-
-    inline void setValue(const T & v) {
-        beginEdit() = v;
-        endEdit();
-    }
-
-    virtual std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    virtual void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-    std::string getDefaultValueString() const override { return m_default_value; }
-
-    bool updateDataValid() override {
-        return DataEvent_Validity(this) << m_value;
-    }
-
-private:
-    BaseAllocator::UPtr m_allocator;
-    ParamsContainer * m_owner;
-    const char * m_name;
-    const char * m_help;
-    InternalDataContainer m_internalData;
-    T m_value;
-    std::string m_default_value;
-
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
-};
-
-
-}
-
-
-namespace assist {
-
-template<class T>
-using Params=core::Params<T>;
 
 }

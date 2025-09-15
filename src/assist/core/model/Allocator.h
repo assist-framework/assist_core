@@ -16,7 +16,7 @@ class InternalDataContainer;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
 class BaseDataLinkInOut;
-class BaseDataContainer;
+class BaseDataSignal;
 class BaseDataListInput;
 class BaseConnectable;
 class LocalTask;
@@ -28,7 +28,7 @@ class BaseLinkContainer;
 class ParamsContainer;
 
 class BaseDataNode;
-class BaseParams;
+class BaseData;
 class BaseLink;
 class BaseSignalIn;
 class BaseSignalOut;
@@ -88,7 +88,7 @@ public :
 
     static UPtr create_ListInput(BaseLinkContainer * owner,BaseDataListInput * s);
 
-    static UPtr create_Params(ParamsContainer * owner,BaseParams * s);
+    static UPtr create_Params(ParamsContainer * owner,BaseData * s);
 
     static UPtr create_Task(TaskContainer * owner,LocalTask * s);
 
@@ -337,5 +337,42 @@ private:
 
     TaskContainer * as_task_container();
 };
+
+
+
+/// This is the main class for objects in the graph
+/// Nodes can have params but we still do not differentiate between datanode and tasknode
+///
+class ParamsContainer : public virtual Initializer {
+    friend class BaseData;
+    friend class BaseAllocator;
+
+private:
+    std::vector<std::shared_ptr<BaseData>> m_setData;//must be declared first because it is used in the constructor of data
+
+public:
+    virtual ~ParamsContainer() {}
+
+    template<class T>
+    inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
+        return InitParamsValue<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline InitParamsDefault<T> initParams(Params<T> * , const char * name, const char * help) {
+        return InitParamsDefault<T>(name,help,this);
+    }
+
+    inline const std::vector<std::shared_ptr<BaseData> > & getParams() const {
+        return m_setData;
+    }
+
+    std::weak_ptr<BaseData> getParam(const std::string & name);
+
+    std::weak_ptr<BaseData> getParam(const BaseData * p);
+
+    void setParam(const std::string & name, const std::string & value);
+};
+
 
 }

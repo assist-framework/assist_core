@@ -12,14 +12,18 @@ bool BaseSignalIn::canAddInput(BaseConnectable * l) {
 
     if (getTypeInfo() == typeid(TaskEvent_Any)) {
         return dynamic_cast<core::BaseSignalOut*>(l) != NULL ||
-               dynamic_cast<core::BaseDataContainer*>(l) != NULL;
-    } else if (dynamic_cast<core::BaseDataContainer*>(l)) {
-        if (getTypeInfo() == typeid(TaskEvent_Modification)) return true;
-        if (getTypeInfo() == typeid(TaskEvent_DataValidation)) return true;
-        if (getTypeInfo() == typeid(TaskEvent_DataInvalidation)) return true;
+               dynamic_cast<core::BaseDataSignal*>(l) != NULL;
+    } else if (auto s = dynamic_cast<core::BaseDataSignal*>(l)) {
+        // if (getTypeInfo() == typeid(TaskEvent_Modification)) return true;
+        // if (getTypeInfo() == typeid(TaskEvent_DataValidation)) return true;
+        // if (getTypeInfo() == typeid(TaskEvent_DataInvalidation)) return true;
+        for (auto it=s->getSignals().cbegin();it!=s->getSignals().cend();it++) {
+            if (getTypeInfo() == (*it)->getType()) return true;
+        }
+
         return false;
-    } else if (getTypeInfo() == l->getTypeInfo()) {
-        return true;
+    } else if (auto s = dynamic_cast<core::BaseSignalOut*>(l)) {
+        return s->getTypeInfo() == l->getTypeInfo();
     }
 
     return false;

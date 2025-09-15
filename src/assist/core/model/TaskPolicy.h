@@ -138,11 +138,7 @@ public:
 
     TaskRequirement_DataValid(const std::list<BaseConnectable*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseConnectable * link = dynamic_cast<BaseConnectable*>(*it);
-            if (link) {
-                link->addListner(this);
-                m_links.insert(link);
-            }
+            m_links.insert(*it);
         }
     }
 
@@ -155,15 +151,17 @@ public:
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
 
     bool connection(TaskEvent_Connection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseConnectable *>(ev->getSrc()));
+        auto it = m_links.find(ev->getSrc());
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
-        if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
+        if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
             data->signal_validation.listen_start(this,
                                                  std::bind(&TaskRequirement_DataValid::data_validation,this,std::placeholders::_1));
 
             data->signal_invalidation.listen_start(this,
                                                    std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
+
+            m_installed_signals.insert(data);
         } else {
             getTask()->invalidate();
         }
@@ -172,13 +170,15 @@ public:
     }
 
     bool disconnection(TaskEvent_Disconnection * ev) {
-        auto it = m_links.find(dynamic_cast<BaseDataContainer *>(ev->getSrc()));
+        auto it = m_links.find(ev->getSrc());
         if (it == m_links.cend()) return false; //connection to a link that is not listen
 
-        if (BaseDataContainer* data = dynamic_cast<BaseDataContainer*>(ev->getDst())) {
+        if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
             data->signal_validation.listen_stop(this);
             data->signal_invalidation.listen_stop(this);
             getTask()->invalidate();
+
+            m_installed_signals.erase(data);
         } else {
             getTask()->invalidate();
         }
@@ -213,6 +213,11 @@ public:
             (*it)->signal_connection.listen_stop(this);
             (*it)->signal_disconnection.listen_stop(this);
         }
+        for (auto it=m_installed_signals.cbegin();it!=m_installed_signals.cend();it++) {
+            (*it)->signal_validation.listen_stop(this);
+            (*it)->signal_invalidation.listen_stop(this);
+        }
+        m_installed_signals.clear();
     }
 
     bool canExecute() override {
@@ -222,12 +227,12 @@ public:
 
             if (input.empty() && output.empty()) return false;//no connected
             for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
-                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_in)) {
+                if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
                     if (!data->isValid()) return false;
                 }
             }
             for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
-                if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_out)) {
+                if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
                     if (!data->isValid()) return false;
                 }
             }
@@ -236,7 +241,7 @@ public:
     }
 
     void notify_deleted(DeleteNotifyer* l) override {
-        auto c = dynamic_cast<BaseConnectable*>(l);
+        auto c = dynamic_cast<BaseDataSignal*>(l);
         if (c==NULL) return;
 
         auto it = m_links.find(c);
@@ -249,13 +254,13 @@ public:
 
         if (input.empty() && output.empty()) return;//no connected
         for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
-            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_in)) {
+            if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
                 data->signal_validation.listen_stop(this);
                 data->signal_invalidation.listen_stop(this);
             }
         }
         for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
-            if (BaseDataContainer * data = dynamic_cast<BaseDataContainer *>(*it_out)) {
+            if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
                 data->signal_validation.listen_stop(this);
                 data->signal_invalidation.listen_stop(this);
             }
@@ -277,6 +282,7 @@ public:
 
 private:
     std::set<BaseConnectable*> m_links;
+    std::set<BaseDataSignal*> m_installed_signals;
 };
 
 //////This task policy will execute as soon as all required connection are
@@ -543,14 +549,14 @@ public:
     void install() override {
         LocalTask * task = getTask();
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->signal_connection.add_task_on_event(task);
+            (*it)->signal_connection.do_add_task_on_event(task);
         }
     }
 
     void uninstall() override {
         LocalTask* task = getTask();
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->signal_connection.del_task_on_event(task);
+            (*it)->signal_connection.do_del_task_on_event(task);
         }
     }
 
@@ -559,7 +565,7 @@ public:
         if (it == m_inputs_link.cend()) return;
 
         LocalTask* task = getTask();
-        (*it)->signal_connection.del_task_on_event(task);
+        (*it)->signal_connection.do_del_task_on_event(task);
 
         m_inputs_link.erase(it);
         l->delListner(this);
@@ -608,14 +614,14 @@ public:
     void install() override {
         LocalTask* task = getTask();
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->signal_disconnection.add_task_on_event(task);
+            (*it)->signal_disconnection.do_add_task_on_event(task);
         }
     }
 
     void uninstall() override {
         LocalTask * task = getTask();
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->signal_disconnection.del_task_on_event(task);
+            (*it)->signal_disconnection.do_del_task_on_event(task);
         }
     }
 
@@ -624,7 +630,7 @@ public:
         if (it == m_inputs_link.cend()) return;
 
         LocalTask * task = getTask();
-        (*it)->signal_disconnection.del_task_on_event(task);
+        (*it)->signal_disconnection.do_del_task_on_event(task);
 
         m_inputs_link.erase(it);
         l->delListner(this);
@@ -653,12 +659,12 @@ public:
 
     void install() override {
         LocalTask * task = getTask();
-        task->signal_task_validation.add_task_on_event(task);
+        task->signal_task_validation.do_add_task_on_event(task);
     }
 
     void uninstall() override {
         LocalTask * task = getTask();
-        task->signal_task_validation.del_task_on_event(task);
+        task->signal_task_validation.do_del_task_on_event(task);
     }
 
     void notify_deleted(DeleteNotifyer*) override {}
@@ -677,13 +683,13 @@ public:
 
     void install() override {
         LocalTask * task = getTask();
-        task->signal_task_invalidation.del_task_on_event(task);
+        task->signal_task_invalidation.do_del_task_on_event(task);
     }
 
     void uninstall() override {
         LocalTask * task = getTask();
         if (!task) return;
-        task->signal_task_invalidation.del_task_on_event(task);
+        task->signal_task_invalidation.do_del_task_on_event(task);
     }
 
     void notify_deleted(DeleteNotifyer*) override {}
@@ -711,20 +717,15 @@ public:
 class TaskInput_OnParamModification : public TaskInputs {
 public:
 
-    class ParamModificationEvent : public core::TaskEvent {
-    public:
-
-        ParamModificationEvent(core::BaseParams * p) : m_params(p) {}
-
-        BaseParams * getParam() { return m_params; }
-
-    private:
-        BaseParams * m_params;
-    };
-
     typedef std::shared_ptr<TaskInput_OnParamModification> SPtr;
 
-    TaskInput_OnParamModification(const std::list<BaseParams *>& inputs) {
+    class ParamModificationEvent : public core::TaskEvent_Modification {
+    public:
+
+        ParamModificationEvent(core::BaseData * p) : TaskEvent_Modification(p) {}
+    };
+
+    TaskInput_OnParamModification(const std::list<BaseData *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_params.insert(*it);
         }
@@ -732,20 +733,28 @@ public:
 
     virtual ~TaskInput_OnParamModification() {}
 
-    static inline SPtr create(const std::list<BaseParams *>& i) { return SPtr(new TaskInput_OnParamModification(i)); }
+    static inline SPtr create(const std::list<BaseData *>& i) { return SPtr(new TaskInput_OnParamModification(i)); }
 
     void install() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            (*it)->signal_modification.add_task_on_event(getTask());
+            BaseData * data = *it;
+            m_install_callbacks[data] = data->add_callback([this,data]() { executeTask(data); });
         }
     }
 
     void notify_deleted(DeleteNotifyer* ) override {}
 
     void uninstall() override {
-        for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            (*it)->signal_modification.del_task_on_event(getTask());
+        for(auto it=m_install_callbacks.cbegin();it!=m_install_callbacks.cend();it++) {
+            it->first->del_callback(it->second);
         }
+        m_install_callbacks.clear();
+    }
+
+
+    void executeTask(BaseData * d) {
+        ParamModificationEvent ev(d);
+        getTask()->execute(&ev);
     }
 
     std::string toString() override {
@@ -759,7 +768,8 @@ public:
     }
 
 protected:
-    std::set<BaseParams*> m_inputs_params;
+    std::set<BaseData*> m_inputs_params;
+    std::map<BaseData*,size_t> m_install_callbacks;
 };
 
 

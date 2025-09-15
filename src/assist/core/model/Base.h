@@ -143,7 +143,7 @@ private:
 };
 
 class BaseLinkContainer : public virtual NamedObject, public virtual Initializer {
-    friend class BaseDataContainer;
+    friend class BaseDataSignal;
     friend class BaseAllocator;
 protected:
     std::vector<std::shared_ptr<BaseDataOut> > m_data_out;
@@ -266,6 +266,11 @@ public:
     virtual const std::type_info & getType() const = 0;
 
     virtual const std::vector<BaseLocalTask*> & getExecMap() const = 0;
+
+    virtual void do_add_task_on_event(BaseLocalTask* t) = 0;
+
+    virtual void do_del_task_on_event(BaseLocalTask* t) = 0;
+
 };
 
 template<class EV>
@@ -365,7 +370,7 @@ public:
 
     inline const std::vector<BaseLocalTask*> & getExecMap() const override { return m_tasks_exec; }
 
-    inline void add_task_on_event(BaseLocalTask* t) {
+    void do_add_task_on_event(BaseLocalTask* t) override {
         // if (event_type != typeid(TaskEvent_Any)) {
         //     if (! acceptEventType(event_type)) {
         //         std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -404,7 +409,7 @@ public:
         installed_tasks[pos_id] = t;
     }
 
-    inline void del_task_on_event(BaseLocalTask* t) {
+    void do_del_task_on_event(BaseLocalTask* t) override {
         // if (event_type != typeid(TaskEvent_Any)) {
         //     if (! acceptEventType(event_type)) {
         //         std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -534,8 +539,6 @@ public:
     virtual ~ConnectableInputTask() {}
 
 };
-
-
 
 
 

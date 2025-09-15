@@ -225,9 +225,9 @@ BaseAllocator::UPtr BaseAllocator::create_DataOut(BaseLinkContainer* owner, Base
     return BaseAllocator::create(create, destroy);
 }
 
-BaseAllocator::UPtr BaseAllocator::create_Params(ParamsContainer* owner, BaseParams* s) {
+BaseAllocator::UPtr BaseAllocator::create_Params(ParamsContainer* owner, BaseData* s) {
     auto create = [owner, s]() {
-        std::shared_ptr<BaseParams> sptr(s, [](BaseParams* l) {
+        std::shared_ptr<BaseData> sptr(s, [](BaseData* l) {
             //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
             //The destruction of the pointer is supposed to be handled by the component who created it
             //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
