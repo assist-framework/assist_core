@@ -85,7 +85,10 @@ public:
         if (l==NULL) return;
 
         if (m_link == l) {
-            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+//            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid = false;
@@ -199,7 +202,8 @@ public:
             //            std::cout << "COPY BEFORE VAL " << this->m_value << std::endl;
             //            std::cout << "COPY BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
 
-            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
 
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
