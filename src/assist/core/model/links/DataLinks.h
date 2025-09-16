@@ -68,8 +68,6 @@ public:
 
             m_link->addOutput(this);
             doAddInput(m_link);
-
-            signal_connection.notify(this,m_link);
         }
     }
 
@@ -84,8 +82,6 @@ public:
             m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
-
-            signal_disconnection.notify(this,c);
         }
     }
 
@@ -178,8 +174,6 @@ public:
 
             l->addInput(this);
             doAddOutput(l);
-
-            signal_connection.notify(this,m_link);
         }
     }
 
@@ -193,8 +187,6 @@ public:
             m_link = NULL;
             l->delInput(this);
             doDelOutput(l);
-
-            signal_disconnection.notify(this,l);
         }
     }
 
@@ -348,8 +340,6 @@ public:
 
         m_link->addOutput(this);
         doAddInput(m_link);
-
-        signal_connection.notify(this,m_link);
     }
 
     void delInput(BaseConnectable * c) override {
@@ -374,8 +364,6 @@ public:
             doDelInput(c);
 
             update_validity();
-
-            signal_disconnection.notify(this,c);
         }
     }
 
@@ -583,8 +571,6 @@ public:
 
         l->addOutput(this);
         doAddInput(l);
-
-        signal_connection.notify(this,l);
     }
 
     void addOutput(BaseConnectable * ) override {}
@@ -601,7 +587,6 @@ public:
                 l->delOutput(this);
                 doDelInput(l);
 
-                signal_disconnection.notify(this,l);
                 return;
             }
         }

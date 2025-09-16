@@ -507,25 +507,13 @@ protected:
         }
     }
 
-    void doAddInput(BaseConnectable*c) {
-        m_inputs.insert(c);
-        c->m_outputs.insert(this);
-    }
+    void doAddInput(BaseConnectable*c);
 
-    void doAddOutput(BaseConnectable*c) {
-        m_outputs.insert(c);
-        c->m_inputs.insert(this);
-    }
+    void doAddOutput(BaseConnectable*c);
 
-    void doDelInput(BaseConnectable*c) {
-        m_inputs.erase(c);
-        c->m_outputs.erase(this);
-    }
+    void doDelInput(BaseConnectable*c);
 
-    void doDelOutput(BaseConnectable*c) {
-        m_outputs.erase(c);
-        c->m_inputs.erase(this);
-    }
+    void doDelOutput(BaseConnectable*c);
 
 private:
     std::set<BaseConnectable*> m_inputs;

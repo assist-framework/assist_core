@@ -37,7 +37,6 @@ void BaseSignalIn::addInput(BaseConnectable * l) {
         m_connectedLinks.push_back(l);
         l->addOutput(this);
         doAddInput(l);
-        signal_connection.notify(this,l);
     }
 }
 
@@ -51,7 +50,6 @@ void BaseSignalIn::delInput(BaseConnectable * l) {
             l->delOutput(this);
             doDelInput(l);
 
-            signal_disconnection.notify(this,l);
             return;
         }
     }
