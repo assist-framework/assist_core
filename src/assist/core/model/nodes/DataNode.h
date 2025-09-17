@@ -162,7 +162,8 @@ public:
             //            std::cout << "BE BEFORE VAL " << this->m_value << std::endl;
             //            std::cout << "BE BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
 
-            this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
 
             //            std::cout << "BE AFTER " << this->m_value << std::endl;
 
