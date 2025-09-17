@@ -772,6 +772,48 @@ protected:
     std::map<BaseData*,size_t> m_install_callbacks;
 };
 
+//////This task policy will execute as soon as all required connection are
+class TaskInput_OnBaseSignal : public TaskInputs {
+public:
+
+    typedef std::shared_ptr<TaskInput_OnBaseSignal> SPtr;
+
+    TaskInput_OnBaseSignal(const std::list<BaseSignal*>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            m_inputs_signals.insert(*it);
+        }
+    }
+
+    virtual ~TaskInput_OnBaseSignal() {}
+
+    static inline SPtr create(const std::list<BaseSignal *>& i) { return SPtr(new TaskInput_OnBaseSignal(i)); }
+
+    void install() override {
+        for(auto it=m_inputs_signals.cbegin();it!=m_inputs_signals.cend();it++) {
+            (*it)->do_add_task_on_event(getTask());
+        }
+    }
+
+    void notify_deleted(DeleteNotifyer* ) override {}
+
+    void uninstall() override {
+        for(auto it=m_inputs_signals.cbegin();it!=m_inputs_signals.cend();it++) {
+            (*it)->do_del_task_on_event(getTask());
+        }
+    }
+
+    std::string toString() override {
+        std::string res;
+        for (auto it = m_inputs_signals.cbegin();it!=m_inputs_signals.cend();it++) {
+            if (it!=m_inputs_signals.cbegin())  res+=", ";
+            res+=core::helper::NameDecoder::decodeClassName((*it)->getType());
+        }
+        return res;
+    }
+
+protected:
+    std::set<BaseSignal*> m_inputs_signals;
+};
 
 
 typedef TaskInput_OnEvent<TaskEvent_Any> TaskInput_OnAnyEvent;
