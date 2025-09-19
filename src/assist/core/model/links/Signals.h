@@ -4,7 +4,6 @@
 #include <typeinfo>
 #include <cmath>
 #include <vector>
-#include <memory>
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/TaskEvent.h>
@@ -19,14 +18,17 @@ class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:
 
-    typedef std::shared_ptr<BaseSignalOut> SPtr;
-    typedef std::weak_ptr<BaseSignalOut> WPtr;
-
     BaseSignalOut(const BaseInitLink & init)
     : m_internalData(this)
     , m_owner(init.m_owner)
     , m_name(init.m_name)
-    , m_help(init.m_help) {}
+    , m_help(init.m_help) {
+        m_owner->registerSignalOut(this);
+    }
+
+    virtual ~BaseSignalOut() {
+        m_owner->unregisterSignalOut(this);
+    }
 
     bool canAddInput(BaseConnectable *) override { return false; }
 
@@ -36,9 +38,9 @@ public:
 
     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * ) override {}
+    void delInput(BaseConnectable * l) override { doDelInput(l); }
 
-    void delOutput(BaseConnectable * ) override {}
+    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
     bool hasInput() const override { return false; }
 
@@ -74,10 +76,13 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner)
-    , m_internalData(this) {}
+    , m_internalData(this) {
+        m_owner->registerSignalIn(this);
+    }
 
-    typedef std::shared_ptr<BaseSignalIn> SPtr;
-    typedef std::weak_ptr<BaseSignalIn> WPtr;
+    virtual ~BaseSignalIn() {
+        m_owner->unregisterSignalIn(this);
+    }
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
@@ -115,7 +120,7 @@ public:
 
     void delInput(BaseConnectable * l) override;
 
-    void delOutput(BaseConnectable * ) override {}
+    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
     inline InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -152,8 +157,11 @@ class SignalIn : public BaseSignalIn {
 public:
 
     SignalIn(const BaseInitLink & init)
-    : BaseSignalIn(init)
-    , m_allocator(BaseAllocator::create_SignalIn(init.m_owner,this)) {}
+    : BaseSignalIn(init) {
+        m_deallocator.add_delete_callback(this,[this]() {
+            clear_input_output();
+        });
+    }
 
     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
@@ -171,10 +179,10 @@ public:
 
     unsigned size() { return m_connectedLinks.size(); }
 
-private:
-    BaseAllocator::UPtr m_allocator;
+    Allocator * allocator() override { return &m_deallocator; }
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+private:
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<class EV>
@@ -184,8 +192,11 @@ public:
     Signal<EV> signal_event;
 
     SignalOut(const BaseInitLink & init)
-    : BaseSignalOut(init)
-    , m_allocator(BaseAllocator::create_SignalOut(init.m_owner,this)) {}
+    : BaseSignalOut(init) {
+        m_deallocator.add_delete_callback(this,[this]() {
+            clear_input_output();
+        });
+    }
 
     const std::type_info& getTypeInfo() const override { return typeid(EV); }
 
@@ -234,9 +245,10 @@ public:
         signal_event.do_del_task_on_event(t);
     }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

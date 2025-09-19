@@ -18,16 +18,16 @@ namespace assist::core {
 template<class T>
 class DataLinkIn : public BaseDataLinkIn {
 public:
-    typedef std::shared_ptr<DataLinkIn<T> > SPtr;
-    typedef std::weak_ptr<DataLinkIn<T> > WPtr;
-
     DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
-    , m_allocator(BaseAllocator::create_InputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
-    , m_cast_offset(0)
-    {}
+    , m_cast_offset(0) {
+        m_deallocator.add_delete_callback(this, [this]() {
+            std::cout << "CLEAR IN OUT " << getName() << std::endl;
+            clear_input_output();
+        });
+    }
 
     bool isValid() const {
         return m_link!=NULL && m_link->isValid();
@@ -85,7 +85,9 @@ public:
         }
     }
 
-    void delOutput(BaseConnectable * = NULL) override {}
+    void delOutput(BaseConnectable * l) override {
+        doDelOutput(l);
+    }
 
     inline bool hasInput() const override {
         return (getLinked() != NULL);
@@ -120,28 +122,29 @@ public:
 
     bool isConnected() const { return m_link != NULL; }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
     BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<class T>
 class DataLinkOut : public BaseDataLinkOut {
 public:
-    typedef std::shared_ptr<DataLinkOut<T> > SPtr;
-    typedef std::weak_ptr<DataLinkOut<T> > WPtr;
-
     DataLinkOut(const BaseInitLink & init)
     : BaseDataLinkOut(init)
-    , m_allocator(BaseAllocator::create_OutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
-    , m_nbevent(0) {}
+    , m_nbevent(0) {
+        m_deallocator.add_delete_callback(this, [this]() {
+            clear_input_output();
+        });
+    }
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
@@ -177,7 +180,9 @@ public:
         }
     }
 
-    void delInput(BaseConnectable * = NULL) override {}
+    void delInput(BaseConnectable * l) override {
+        doDelInput(l);
+    }
 
     void delOutput(BaseConnectable* l) override {
         if (l==NULL) return;
@@ -233,40 +238,43 @@ public:
         return m_nbevent;
     }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
     BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     unsigned m_nbevent;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<class T>
 class DataLinkInOut : public BaseDataLinkInOut {
 public:
-
-    typedef std::shared_ptr<DataLinkInOut<T> > SPtr;
-    typedef std::weak_ptr<DataLinkInOut<T> > WPtr;
-
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseDataLinkInOut(init)
-    , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    {}
+    {
+        m_deallocator.add_delete_callback(this, [this]() {
+            clear_input_output();
+        });
+    }
 
     DataLinkInOut(const InitLinkValue<T> & init)
     : BaseDataLinkInOut(init)
-    , m_allocator(BaseAllocator::create_InOutputLink(init.m_owner,this))
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    {}
+    {
+        m_deallocator.add_delete_callback(this, [this]() {
+            clear_input_output();
+        });
+    }
 
     const char * getName() const override {
         return this->m_name;
@@ -367,7 +375,9 @@ public:
         }
     }
 
-    void delOutput(BaseConnectable * = NULL) override {}
+    void delOutput(BaseConnectable * l) override {
+        doDelOutput(l);
+    }
 
     bool hasOutput() const override { return false; }
 
@@ -498,17 +508,16 @@ public:
         return DataEvent_Validity(this) << m_value;
     }
 
+    Allocator * allocator() override { return &m_deallocator; }
 
 private:
-    BaseAllocator::UPtr m_allocator;
     BaseDataSignal* m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
     TaskInputs_Forward m_task_forward;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
-
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<>
@@ -533,9 +542,12 @@ public:
 
     DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
-    , m_allocator(BaseAllocator::create_ListInput(init.m_owner,this))
     , m_internalData(this)
-    {}
+    {
+        m_deallocator.add_delete_callback(this, [this]() {
+            clear_input_output();
+        });
+    }
 
     bool hasInput() const override {
         return m_connectedLinks.size();
@@ -592,7 +604,9 @@ public:
         }
     }
 
-    void delOutput(BaseConnectable * ) override {}
+    void delOutput(BaseConnectable * l) override {
+        doDelOutput(l);
+    }
 
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
@@ -614,13 +628,14 @@ public:
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 protected:
-    BaseAllocator::UPtr m_allocator;
     std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
     InternalDataContainer m_internalData;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

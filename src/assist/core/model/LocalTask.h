@@ -26,7 +26,7 @@ class TaskRequirements;
 
 //This class should install the task on links on which the task will listen for events
 //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
-class TaskInputs : public DeleteListener {
+class TaskInputs {
     friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskInputs> SPtr;
@@ -48,7 +48,7 @@ protected:
 
 //This requirements are tested for each new connection/deconnection
 //No task will be registered until all the requirements are met
-class TaskRequirements : public DeleteListener {
+class TaskRequirements {
     friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskRequirements> SPtr;
@@ -77,8 +77,6 @@ class LocalTask : public BaseLocalTask {
     friend class BaseAllocator;
 public:
 
-    typedef std::shared_ptr<LocalTask> SPtr;
-
     class TaskConstructor {
     public:
         TaskConstructor(LocalTask * t)
@@ -101,6 +99,10 @@ public:
             return *this;
         }
 
+        operator LocalTask *() const {
+            return m_task;
+        }
+
     private:
         LocalTask * m_task;
     };
@@ -115,14 +117,12 @@ public:
     , m_task_function(init.function)
     , m_numberOfExecution(0)
     , m_valid(false)
-    , m_executing(false)
-    , m_allocator(BaseAllocator::create_Task(init.m_owner,this))
-    {}
+    , m_executing(false) {
+        init_task();
 
-    virtual ~LocalTask() {
-        unintall_inputs_on_links();
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
-            (*it)->uninstall();
+        m_deallocator.add_delete_callback(this,[this]() {
+            destroy_task();
+        });
     }
 
     TaskContainer * getOwner() { return m_owner;}
@@ -220,8 +220,6 @@ private:
     bool m_valid;
     bool m_executing;
 
-    BaseAllocator::UPtr m_allocator;
-
     inline void checkValidity() {
         for (unsigned i=0;i<m_requirements.size();i++) {
             if (! m_requirements[i]->canExecute()) {
@@ -265,13 +263,16 @@ private:
         signal_task_validation.notify(this);
     }
 
+    inline void init_task();
+
+    inline void destroy_task();
+
+private:
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
-
-
-
 class TaskContainer : public virtual Base, public virtual Initializer {
-    friend class BaseAllocator;
+    friend class LocalTask;
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
 
@@ -283,16 +284,11 @@ public:
 
     //Deprecated !!!
     LocalTask::TaskConstructor installTask(const char * sub_name, const char * desc, std::function<void(TaskEvent *)> f) {
-        LocalTask::SPtr t = LocalTask::SPtr(new LocalTask(BaseInitTask{sub_name, desc, f, this})); //it is put in a shared point no delete
+        std::shared_ptr<LocalTask> task(new LocalTask(BaseInitTask{sub_name, desc, f, this})); //it is put in a shared point no delete
 
-        //erase the task created by the allocator
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            if (m_tasks[i].get() == t.get()) {
-                m_tasks[i] = t;
-            }
-        }
+        m_dynamic_task.push_back(task);
 
-        return LocalTask::TaskConstructor(t.get());
+        return LocalTask::TaskConstructor(task.get());
     }
 
     //Deprecated !!!
@@ -300,7 +296,7 @@ public:
         return installTask(sub_name,"TODO description",f);
     }
 
-    void uninstallTask(LocalTask::SPtr t) {
+    void uninstallTask(LocalTask* t) {
         for (int i=m_tasks.size()-1;i>=0;i--) {
             if (m_tasks[i] == t) {
                 m_tasks.erase(m_tasks.cbegin()+i);
@@ -318,12 +314,34 @@ public:
         }
     }
 
-    const std::vector<LocalTask::SPtr> & getTasks() const { return m_tasks; }
+    const std::vector<LocalTask*> & getTasks() const { return m_tasks; }
 
 protected:
-    std::vector<std::shared_ptr<LocalTask> > m_tasks;
+    std::vector<LocalTask*> m_tasks;
+    std::vector<std::shared_ptr<LocalTask> > m_dynamic_task;
 
 };
+
+
+void LocalTask::init_task() {
+    setExecId(m_owner->m_tasks.size());
+    m_owner->m_tasks.push_back(this);
+}
+
+void LocalTask::destroy_task() {
+    unintall_inputs_on_links();
+    for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
+        (*it)->uninstall();
+
+
+    // std::cout << "delete_Params_callback" << std::endl;
+    for (auto it = m_owner->m_tasks.cbegin(); it != m_owner->m_tasks.cend(); ++it) {
+        if (*it == this) {
+            m_owner->m_tasks.erase(it);
+            return;
+        }
+    }
+}
 
 }
 

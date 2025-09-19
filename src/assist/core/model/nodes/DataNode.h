@@ -11,20 +11,21 @@ template<class T>
 class DataLinkOut;
 
 template<class T>
-class DataNode : public BaseDataNode, public virtual DeleteNotifyer {
+class DataNode : public BaseDataNode {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
     DataNode()
-    : m_allocator(BaseAllocator::create([](){},//nothing to do on creation ==> we could create the sptr here and add it to the context
-                                        [this](){ notify_delete_to_listeners(); clear_input_output(); }))
-    , m_link(NULL)
+    : m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
-    , m_value(T())
-    {}
+    , m_value(T()) {
+        m_deallocator.add_delete_callback(this,[this]() {
+            clear_input_output();
+        });
+    }
 
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
@@ -264,8 +265,9 @@ public:
         return DataEvent_Validity(this) << m_value;
     }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
     BaseDataSignal* m_link;
     int m_cast_offset;
     bool m_link_valid;
@@ -276,7 +278,7 @@ private:
 
     size_t m_fwd_modification,m_fwd_validation,m_fwd_invalidation;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<>

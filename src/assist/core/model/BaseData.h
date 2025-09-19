@@ -7,7 +7,7 @@ namespace assist::core {
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseData : public virtual Base, public virtual InternalDataOwner, public virtual DeleteNotifyer {
+class BaseData : public virtual Base, public virtual InternalDataOwner {
     friend class DataContainer;
 public:
 
@@ -20,9 +20,6 @@ public:
         NO_SAVE = 1<<1,
         SAVE_XML = 1<<2,
     } FlagParams;
-
-    typedef std::shared_ptr<BaseData> SPtr;
-    typedef std::weak_ptr<BaseData> WPtr;
 
     virtual const char * getName() const = 0;
 
@@ -113,9 +110,6 @@ public:
 class BaseDataSignal : public BaseData, public virtual ConnectableInputTask {
     friend class LocalTask;
 public:
-
-    typedef std::shared_ptr<BaseDataSignal> SPtr;
-    typedef std::weak_ptr<BaseDataSignal> WPtr;
 
     Signal<TaskEvent_Modification> signal_modification;
     Signal<TaskEvent_DataValidation> signal_validation;

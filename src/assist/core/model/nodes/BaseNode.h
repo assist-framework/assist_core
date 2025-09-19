@@ -138,7 +138,8 @@ public:
 
 protected:
     BaseNode()
-    : sout(this)
+    : ParamsContainer()
+    , sout(this)
     , serr(this)
     , sendl(this)
     , d_name(initParams(&d_name, NodeNameParam(this), "name", "Name of the component"))

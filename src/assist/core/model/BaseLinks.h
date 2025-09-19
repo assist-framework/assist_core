@@ -4,7 +4,6 @@
 #include <typeinfo>
 #include <cmath>
 #include <vector>
-#include <memory>
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/InternalData.h>
@@ -18,11 +17,7 @@ namespace assist::core {
 /// Instead they know which link they have to notify to warn they have been modified
 class BaseLink : public virtual InternalDataOwner, public virtual ConnectableInputTask {
     friend class BaseLinkContainer;
-
 public:
-    typedef std::shared_ptr<BaseLink> SPtr;
-    typedef std::weak_ptr<BaseLink> WPtr;
-
     BaseLink(const BaseInitLink & init)
     : InternalDataOwner()    
     , m_name(init.m_name)
@@ -51,11 +46,14 @@ protected:
 
 class BaseDataLinkIn : public BaseLink {
 public:
-    typedef std::shared_ptr<BaseDataLinkIn> SPtr;
-    typedef std::weak_ptr<BaseDataLinkIn> WPtr;
-
     BaseDataLinkIn(const BaseInitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init) {
+        m_owner->registerLinkIn(this);
+    }
+
+    virtual ~BaseDataLinkIn() {
+        m_owner->unregisterLinkIn(this);
+    }
 
     void add_task_on_event(const std::type_info & info,LocalTask* t) override {
         auto & connected = getInputs();
@@ -78,11 +76,14 @@ public:
 
 class BaseDataLinkOut : public BaseLink {
 public:
-    typedef std::shared_ptr<BaseDataLinkOut> SPtr;
-    typedef std::weak_ptr<BaseDataLinkOut> WPtr;
-
     BaseDataLinkOut(const BaseInitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init) {
+        m_owner->registerLinkOut(this);
+    }
+
+    virtual ~BaseDataLinkOut() {
+        m_owner->unregisterLinkOut(this);
+    }
 
     void add_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
@@ -108,13 +109,15 @@ public:
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
 public:
-    typedef std::shared_ptr<BaseDataLinkInOut> SPtr;
-    typedef std::weak_ptr<BaseDataLinkInOut> WPtr;
-
     BaseDataLinkInOut(const BaseInitLink & init)
     : BaseLink(init)
-    , m_link_valid(false)
-    {}
+    , m_link_valid(false) {
+        m_owner->registerLinkInOut(this);
+    }
+
+    virtual ~BaseDataLinkInOut() {
+        m_owner->unregisterLinkInOut(this);
+    }
 
     const char * getHelp() const override { return m_help; }
 
@@ -133,11 +136,14 @@ protected:
 
 class BaseDataListInput : public BaseLink {
 public:
-    typedef std::shared_ptr<BaseDataListInput> SPtr;
-    typedef std::weak_ptr<BaseDataListInput> WPtr;
-
     BaseDataListInput(const BaseInitLink & init)
-    : BaseLink(init) {}
+    : BaseLink(init) {
+        m_owner->registerListInput(this);
+    }
+
+    virtual ~BaseDataListInput() {
+        m_owner->unregisterListInput(this);
+    }
 
     void add_task_on_event(const std::type_info & info, LocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {

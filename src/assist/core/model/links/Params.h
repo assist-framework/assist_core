@@ -9,33 +9,37 @@ namespace assist::core {
 template<class T>
 class Params : public BaseData {
     friend class ObjectFactory;
-public:
-    typedef std::shared_ptr<Params<T> > SPtr;
-    typedef std::weak_ptr<Params<T> > WPtr;
 
+public:
     Params(const InitParamsDefault<T> & init)
-        : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
-        , m_owner(init.m_owner)
-        , m_name(init.m_name)
-        , m_help(init.m_help)
-        , m_internalData(this)
+    : m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
     {
+        m_owner->registerParam(this);
+
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
     }
 
     Params(const InitParamsValue<T> & init)
-        : m_allocator(BaseAllocator::create_Params(init.m_owner,this))
-        , m_owner(init.m_owner)
-        , m_name(init.m_name)
-        , m_help(init.m_help)
-        , m_internalData(this)
-        , m_value(init.m_value)
+    : m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    , m_value(init.m_value)
     {
+        m_owner->registerParam(this);
+
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
+    }
+
+    virtual ~Params() {
+        m_owner->unregisterParam(this);
     }
 
     const char * getName() const override { return m_name; }
@@ -106,8 +110,9 @@ public:
         updateDataValid();
     }
 
+    Allocator * allocator() { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
     ParamsContainer * m_owner;
     const char * m_name;
     const char * m_help;
@@ -115,7 +120,7 @@ private:
     T m_value;
     std::string m_default_value;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 

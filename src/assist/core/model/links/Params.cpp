@@ -5,18 +5,18 @@ namespace assist::core {
 
 static std::set<InternalDataContainer*> s_registered_internal_data;
 
-std::weak_ptr<BaseData> ParamsContainer::getParam(const std::string & name) {
+BaseData* ParamsContainer::getParam(const std::string & name) {
     for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
-    return typename std::weak_ptr<BaseData>();
+    return NULL;
 }
 
-std::weak_ptr<BaseData> ParamsContainer::getParam(const BaseData * p) {
+BaseData* ParamsContainer::getParam(const BaseData * p) {
     for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
-        if ((*it).get() == p) return (*it);
+        if (*it == p) return (*it);
     }
-    return typename std::weak_ptr<BaseData>();
+    return NULL;
 }
 
 void ParamsContainer::setParam(const std::string & name, const std::string & value) {

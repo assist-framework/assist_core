@@ -1,8 +1,8 @@
 #pragma once
 
-#include <set>
+#include <map>
 #include <cmath>
-#include <memory>
+#include <iostream>
 #include <functional>
 
 namespace assist::core {
@@ -55,78 +55,23 @@ class Params;
 template<class T>
 class DataOut;
 
-// Classe Allocator
-class BaseAllocator {
+class Allocator {
 public :
-    typedef std::unique_ptr<BaseAllocator> UPtr;
 
-    BaseAllocator(std::function<void()> create,std::function<void()> destroy)
-    : m_destroy(destroy) {
-        create();
+    virtual ~Allocator() {
+        notify_delete_to_listeners();
     }
 
-    BaseAllocator(std::function<void()> destroy)
-    : m_destroy(destroy) {}
+    inline void add_delete_callback(void * key,std::function<void()> f) { m_delete_callback[key] = f; }
 
-    virtual ~BaseAllocator() {
-        m_destroy();
-    }
-
-    static UPtr create(std::function<void()> create,std::function<void()> destroy);
-
-    static UPtr create_SignalIn(BaseLinkContainer * owner,BaseSignalIn * s);
-
-    static UPtr create_SignalOut(BaseLinkContainer * owner,BaseSignalOut * s);
-
-    static UPtr create_DataOut(BaseLinkContainer * owner,BaseDataOut * s);
-
-    static UPtr create_InputLink(BaseLinkContainer * owner,BaseDataLinkIn * s);
-
-    static UPtr create_OutputLink(BaseLinkContainer * owner,BaseDataLinkOut * s);
-
-    static UPtr create_InOutputLink(BaseLinkContainer * owner,BaseDataLinkInOut * s);
-
-    static UPtr create_ListInput(BaseLinkContainer * owner,BaseDataListInput * s);
-
-    static UPtr create_Params(ParamsContainer * owner,BaseData * s);
-
-    static UPtr create_Task(TaskContainer * owner,LocalTask * s);
-
-    // inline UPtr duplicate() { return UPtr(new BaseAllocator(m_destroy)); }
+    inline void del_delete_callback(void * key) { m_delete_callback.erase(key); }
 
 private:
-    std::function<void()> m_destroy;
-};
+    std::map<void*,std::function<void()>> m_delete_callback;
 
-class DeleteNotifyer;
-
-class DeleteListener {
-public:
-    virtual void notify_deleted(DeleteNotifyer *) = 0;
-};
-
-class DeleteNotifyer {
-    friend class BaseAllocator;
-
-public:
-
-
-    inline void addListner(DeleteListener * l) { m_listeners.insert(l); }
-
-    inline void delListner(DeleteListener * l) { m_listeners.erase(l); }
-
-protected:
-    std::set<DeleteListener*> m_listeners;
-
-    //for ce child to have an allocator
-    virtual const BaseAllocator::UPtr & getAllocator() const = 0;
-
-protected:
     inline void notify_delete_to_listeners() {
-        std::set<DeleteListener*> listeners = m_listeners;
-        for (auto it=listeners.cbegin();it!=listeners.cend();it++)
-            (*it)->notify_deleted(this);
-        m_listeners.clear();
+        for (auto it=m_delete_callback.cbegin();it!=m_delete_callback.cend();it++)
+            it->second();
     }
 };
 
@@ -348,7 +293,25 @@ class ParamsContainer : public virtual Initializer {
     friend class BaseAllocator;
 
 private:
-    std::vector<std::shared_ptr<BaseData>> m_setData;//must be declared first because it is used in the constructor of data
+    std::vector<BaseData*> m_setData;//must be declared first because it is used in the constructor of data
+
+    // --- helpers génériques ---
+    template <typename VEC, typename T>
+    void doRegister(VEC& vec, T* d) {
+        auto it = std::find(vec.begin(), vec.end(), d);
+        if (it == vec.end()) {
+            vec.push_back(d);
+        }
+    }
+
+    template <typename VEC, typename T>
+    void doUnregister(VEC& vec, T* d) {
+        auto it = std::find(vec.begin(), vec.end(), d);
+        if (it != vec.end()) {
+            vec.erase(it);
+        }
+    }
+
 
 public:
     virtual ~ParamsContainer() {}
@@ -363,13 +326,18 @@ public:
         return InitParamsDefault<T>(name,help,this);
     }
 
-    inline const std::vector<std::shared_ptr<BaseData> > & getParams() const {
+    inline const std::vector<BaseData*> & getParams() const {
         return m_setData;
     }
 
-    std::weak_ptr<BaseData> getParam(const std::string & name);
+    // wrappers pour chaque conteneur
+    void registerParam(BaseData* d)        { doRegister(m_setData, d); }
 
-    std::weak_ptr<BaseData> getParam(const BaseData * p);
+    void unregisterParam(BaseData* d)      { doUnregister(m_setData, d); }
+
+    BaseData * getParam(const std::string & name);
+
+    BaseData * getParam(const BaseData * p);
 
     void setParam(const std::string & name, const std::string & value);
 };

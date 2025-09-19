@@ -20,10 +20,13 @@ public:
 
         TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)
         : BaseDataLinkIn(init)
-        , m_allocator(BaseAllocator::create_InputLink(init.m_owner,this))
         , m_internalData(this)
         , m_conv_owner(o)
-        , m_link_in(NULL) {}
+        , m_link_in(NULL) {
+            m_deallocator.add_delete_callback(this,[this]() {
+                clear_input_output();
+            });
+        }
 
         BaseDataSignal * in_getLinked() const {
             return m_link_in;
@@ -77,7 +80,9 @@ public:
             in_disconnect(l);
         }
 
-        void delOutput(BaseConnectable * ) override {}
+        void delOutput(BaseConnectable * l) override {
+            doDelOutput(l);
+        }
 
         bool hasInput() const override { return in_isConnected(); }
 
@@ -110,24 +115,28 @@ public:
             return res;
         }
 
+        Allocator * allocator() override { return &m_deallocator; }
+
     private:
-        BaseAllocator::UPtr m_allocator;
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         BaseDataSignal * m_link_in;
 
-        const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+        Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
     };
 
     class TypeConvLinkOut : public BaseDataLinkOut {
     public:
         TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)
-        : BaseDataLinkOut(init)
-        , m_allocator(BaseAllocator::create_OutputLink(init.m_owner,this))
+        : BaseDataLinkOut(init)        
         , m_internalData(this)
         , m_conv_owner(o)
         , nb_event(0)
-        , m_link_out(NULL) {}
+        , m_link_out(NULL) {
+            m_deallocator.add_delete_callback(this,[this](){
+                clear_input_output();
+            });
+        }
 
         void addInput(BaseConnectable * ) override {}
 
@@ -185,8 +194,6 @@ public:
             doAddOutput(l);
         }
 
-
-
         bool hasInput() const override { return false; }
 
         bool hasOutput() const override { return out_isConnected(); }
@@ -219,16 +226,16 @@ public:
 
         void endEdit() { nb_event++; }
 
+        Allocator * allocator() override { return &m_deallocator; }
+
     private:
-        BaseAllocator::UPtr m_allocator;
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         unsigned nb_event;
         BaseDataSignal * m_link_out;
 
-        const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+        Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
     };
-
 
     TypeConvLinkIn d_conv_in;
     TypeConvLinkOut d_conv_out;

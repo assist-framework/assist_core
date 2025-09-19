@@ -3,7 +3,6 @@
 #include <set>
 #include <string>
 #include <cmath>
-#include <vector>
 #include <functional>
 #include <memory>
 #include <list>
@@ -26,14 +25,19 @@ public:
 
             if (! link->hasInput() && ! link->hasOutput()) { //check is the link is already connected
                 m_to_connect.insert(link); //if not we wait for connection
-                link->addListner(this);
+
+                link->allocator()->add_delete_callback(this,[this,link](){
+                    m_links.erase(link);
+                    m_to_connect.erase(link);
+                    uninstall();
+                });
             }
         }
     }
 
     virtual ~TaskRequirement_Connected() {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
     }
 
@@ -101,20 +105,6 @@ public:
         return m_to_connect.empty();
     }
 
-    void notify_deleted(DeleteNotifyer* l) override {
-        BaseLink * link = dynamic_cast<BaseLink*>(l);
-        if (!link) return;
-
-        auto it = m_links.find(link);
-        if (it==m_links.cend()) return;
-
-        m_links.erase(it);
-        m_to_connect.erase(*it);
-        l->delListner(this);
-
-        uninstall();
-    }
-
     std::string toString() override {
         std::string res;
         for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
@@ -138,13 +128,48 @@ public:
 
     TaskRequirement_DataValid(const std::list<BaseConnectable*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            m_links.insert(*it);
+            BaseConnectable* c = *it;
+            m_links.insert(c);
+
+            c->allocator()->add_delete_callback(this,[this,c]() {
+               //  auto c = dynamic_cast<BaseDataSignal*>(l);
+               //  if (c==NULL) return;
+
+               //  auto it = m_links.find(c);
+               //  if (it==m_links.cend()) return;
+
+
+               //  auto & input = (*it)->getInputs();
+               //  auto & output = (*it)->getOutputs();
+
+               //  if (input.empty() && output.empty()) return;//no connected
+               //  for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
+               //      if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
+               //          data->signal_validation.listen_stop(this);
+               //          data->signal_invalidation.listen_stop(this);
+               //      }
+               //  }
+               //  for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
+               //      if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
+               //          data->signal_validation.listen_stop(this);
+               //          data->signal_invalidation.listen_stop(this);
+               //      }
+               //  }
+
+                m_links.erase(c);
+            });
         }
     }
 
     virtual ~TaskRequirement_DataValid() {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
+        }
+
+        for (auto it=m_installed_signals.cbegin();it!=m_installed_signals.cend();it++) {
+            (*it)->allocator()->del_delete_callback(this);
+            (*it)->signal_validation.listen_stop(this);
+            (*it)->signal_invalidation.listen_stop(this);
         }
     }
 
@@ -162,6 +187,11 @@ public:
                                                    std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
 
             m_installed_signals.insert(data);
+
+            data->allocator()->add_delete_callback(this,[this,data](){
+                m_installed_signals.erase(data);
+                uninstall();
+            });
         } else {
             getTask()->invalidate();
         }
@@ -178,7 +208,10 @@ public:
             data->signal_invalidation.listen_stop(this);
             getTask()->invalidate();
 
-            m_installed_signals.erase(data);
+            data->allocator()->del_delete_callback(this);
+
+            m_installed_signals.erase(data);            
+
         } else {
             getTask()->invalidate();
         }
@@ -240,35 +273,6 @@ public:
         return true;
     }
 
-    void notify_deleted(DeleteNotifyer* l) override {
-        auto c = dynamic_cast<BaseDataSignal*>(l);
-        if (c==NULL) return;
-
-        auto it = m_links.find(c);
-        if (it==m_links.cend()) return;
-
-        uninstall();
-
-        auto & input = (*it)->getInputs();
-        auto & output = (*it)->getOutputs();
-
-        if (input.empty() && output.empty()) return;//no connected
-        for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
-            if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
-                data->signal_validation.listen_stop(this);
-                data->signal_invalidation.listen_stop(this);
-            }
-        }
-        for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
-            if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
-                data->signal_validation.listen_stop(this);
-                data->signal_invalidation.listen_stop(this);
-            }
-        }
-
-        m_links.erase(it);
-        l->delListner(this);
-    }
 
     std::string toString() override {
         std::string res;
@@ -294,16 +298,25 @@ public:
 
     TaskInput_OnEvent(const std::list<ConnectableInputTask *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            m_inputs_data_link.insert(*it);
-            (*it)->addListner(this);
+            ConnectableInputTask * t = *it;
+
+            m_inputs_data_link.insert(t);
+            t->allocator()->add_delete_callback(this,[this,t](){
+                m_inputs_data_link.erase(t);
+
+                LocalTask * task = getTask();
+                if (!task) return;
+
+                t->del_task_on_event(typeid(T), task);
+            });
         }
     }
 
     virtual ~TaskInput_OnEvent() {
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
-        uninstall();
+        // uninstall();
     }
 
     static inline SPtr create(const std::list<ConnectableInputTask *>& i) { return SPtr(new TaskInput_OnEvent<T>(i)); }
@@ -372,23 +385,6 @@ public:
         ev->getDst()->del_task_on_event(typeid(T), task);
     }
 
-    void notify_deleted(DeleteNotifyer* l) override {
-        BaseConnectable* acc = dynamic_cast<BaseConnectable*>(l);
-        if (acc == NULL) return;
-
-        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(l);
-        if (!link) return;
-
-        auto it = m_inputs_data_link.find(link);
-        if (it == m_inputs_data_link.cend()) return;
-
-        LocalTask * task = getTask();
-        (*it)->del_task_on_event(typeid(T), task);
-
-        m_inputs_data_link.erase(it);
-        l->delListner(this);
-    }
-
     std::string toString() override {
         std::string res;
         for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
@@ -411,16 +407,24 @@ public:
 
     TaskInput_OnSignal(const std::list<BaseSignalIn *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            m_inputs_data_link.insert(*it);
-            (*it)->addListner(this);
+            BaseSignalIn * s = *it;
+            m_inputs_data_link.insert(s);
+
+            s->allocator()->add_delete_callback(this,[this,s] {
+                m_inputs_data_link.erase(s);
+
+                LocalTask * task = getTask();
+                if (!task) return;
+
+                s->del_task_on_event(s->getTypeInfo(), task);
+            });
         }
     }
 
     virtual ~TaskInput_OnSignal() {
         for (auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
-        uninstall();
     }
 
     static inline SPtr create(const std::list<BaseSignalIn *>& i) { return SPtr(new TaskInput_OnSignal(i)); }
@@ -489,22 +493,6 @@ public:
         ev->getDst()->del_task_on_event(link->getTypeInfo(),task);
     }
 
-    void notify_deleted(DeleteNotifyer* l) override {
-        BaseSignalIn* acc = dynamic_cast<BaseSignalIn*>(l);
-        if (acc == NULL) return;
-
-        auto it = m_inputs_data_link.find(acc);
-        if (it == m_inputs_data_link.cend()) return;
-
-        LocalTask * task = getTask();
-        if (!task) return;
-
-        (*it)->del_task_on_event((*it)->getTypeInfo(), task);
-
-        m_inputs_data_link.erase(it);
-        l->delListner(this);
-    }
-
     std::string toString() override {
         std::string res;
         for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
@@ -527,15 +515,21 @@ public:
 
     TaskInput_OnConnection(const std::list<BaseConnectable*>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            m_inputs_link.insert(*it);
-            (*it)->addListner(this);
+            BaseConnectable * c = *it;
+            m_inputs_link.insert(c);
+            c->allocator()->add_delete_callback(this,[this,c](){
+                m_inputs_link.erase(c);
+
+                LocalTask* task = getTask();
+                c->signal_connection.do_del_task_on_event(task);
+            });
         }
     }
 
 
     virtual ~TaskInput_OnConnection() {
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
         uninstall();
     }
@@ -560,17 +554,6 @@ public:
         }
     }
 
-    void notify_deleted(DeleteNotifyer* l) override {
-        auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
-        if (it == m_inputs_link.cend()) return;
-
-        LocalTask* task = getTask();
-        (*it)->signal_connection.do_del_task_on_event(task);
-
-        m_inputs_link.erase(it);
-        l->delListner(this);
-    }
-
     std::string toString() override {
         std::string res;
         for (auto it = m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
@@ -593,14 +576,21 @@ public:
 
     TaskInput_OnDisconnection(const std::list<BaseConnectable *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            m_inputs_link.insert(*it);
-            (*it)->addListner(this);
+            BaseConnectable * c = *it;
+            m_inputs_link.insert(c);
+
+            c->allocator()->add_delete_callback(this,[this,c](){
+                m_inputs_link.erase(c);
+
+                LocalTask * task = getTask();
+                c->signal_disconnection.do_del_task_on_event(task);
+            });
         }
     }
 
     virtual ~TaskInput_OnDisconnection() {
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
-            (*it)->delListner(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
         uninstall();
     }
@@ -623,17 +613,6 @@ public:
         for (auto it=m_inputs_link.cbegin();it!=m_inputs_link.cend();it++) {
             (*it)->signal_disconnection.do_del_task_on_event(task);
         }
-    }
-
-    void notify_deleted(DeleteNotifyer* l) override {
-        auto it = m_inputs_link.find(dynamic_cast<BaseConnectable*>(l));
-        if (it == m_inputs_link.cend()) return;
-
-        LocalTask * task = getTask();
-        (*it)->signal_disconnection.do_del_task_on_event(task);
-
-        m_inputs_link.erase(it);
-        l->delListner(this);
     }
 
     std::string toString() override {
@@ -667,8 +646,6 @@ public:
         task->signal_task_validation.do_del_task_on_event(task);
     }
 
-    void notify_deleted(DeleteNotifyer*) override {}
-
     std::string toString() override {
         return std::string();
     }
@@ -692,8 +669,6 @@ public:
         task->signal_task_invalidation.do_del_task_on_event(task);
     }
 
-    void notify_deleted(DeleteNotifyer*) override {}
-
     std::string toString() override {
         return std::string();
     }
@@ -704,7 +679,6 @@ class TaskInputs_Forward: public TaskInputs {
 public:
     TaskInputs_Forward() {}
     std::string getClassName() override { return std::string("Forward Event"); }
-    virtual void notify_deleted(DeleteNotifyer* ) override {}
     virtual void install() override {}
     virtual void uninstall() override {}
     std::string toString() override { return std::string(); }
@@ -741,8 +715,6 @@ public:
             m_install_callbacks[data] = data->add_callback([this,data]() { executeTask(data); });
         }
     }
-
-    void notify_deleted(DeleteNotifyer* ) override {}
 
     void uninstall() override {
         for(auto it=m_install_callbacks.cbegin();it!=m_install_callbacks.cend();it++) {
@@ -793,8 +765,6 @@ public:
             (*it)->do_add_task_on_event(getTask());
         }
     }
-
-    void notify_deleted(DeleteNotifyer* ) override {}
 
     void uninstall() override {
         for(auto it=m_inputs_signals.cbegin();it!=m_inputs_signals.cend();it++) {

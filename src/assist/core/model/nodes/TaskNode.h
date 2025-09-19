@@ -41,49 +41,49 @@ public:
         return NULL;
     }
 
-    inline std::weak_ptr<BaseDataLinkIn> getInputLink(const std::string & name) {
+    inline BaseDataLinkIn* getInputLink(const std::string & name) {
         return getObjectFromName(name,m_links_input);
     }
 
-    inline std::weak_ptr<BaseDataLinkOut> getOutputLink(const std::string & name) {
+    inline BaseDataLinkOut* getOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_output);
     }
 
-    inline std::weak_ptr<BaseDataLinkInOut> getInOutputLink(const std::string & name) {
+    inline BaseDataLinkInOut* getInOutputLink(const std::string & name) {
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    inline std::weak_ptr<BaseSignalIn> getInputSignal(const std::string & name) {
+    inline BaseSignalIn* getInputSignal(const std::string & name) {
         return getObjectFromName(name,m_links_signal_in);
     }
 
-    inline std::weak_ptr<BaseSignalOut> getOutputSignal(const std::string & name) {
+    inline BaseSignalOut* getOutputSignal(const std::string & name) {
         return getObjectFromName(name,m_signals_out);
     }
 
-    inline std::weak_ptr<BaseDataListInput> getDataListInput(const std::string & name) {
+    inline BaseDataListInput* getDataListInput(const std::string & name) {
         return getObjectFromName(name,m_links_listinput);
     }
 
-    inline std::weak_ptr<BaseDataOut> getDataOut(const std::string & name) {
+    inline BaseDataOut* getDataOut(const std::string & name) {
         return getObjectFromName(name,m_data_out);
     }
 
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & ctx) const {
+    inline T* getObjectFromName(std::string name,const std::vector<T* > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
-        return typename std::weak_ptr<T>();
+        return NULL;
     }
 
 
     template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::set<std::shared_ptr<T> > & ctx) const {
+    inline T* getObjectFromName(std::string name,const std::set<T* > & ctx) const {
         for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
             if ((*it)->getName() == name) return (*it);
         }
-        return typename std::weak_ptr<T>();
+        return NULL;
     }
 
 };

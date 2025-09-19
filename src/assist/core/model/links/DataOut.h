@@ -6,7 +6,6 @@
 #include <cmath>
 #include <iostream>
 #include <sstream>
-#include <memory>
 
 #include <assist/core/model/BaseLinks.h>
 
@@ -15,13 +14,16 @@ namespace assist::core {
 class BaseDataOut : public BaseDataSignal {
     friend class BaseLinkContainer;
 public:
-    typedef std::shared_ptr<BaseDataOut> SPtr;
-    typedef std::weak_ptr<BaseDataOut> WPtr;
-
     BaseDataOut(const BaseInitDataOut & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner){}
+    , m_owner(init.m_owner){
+        m_owner->registerDataOut(this);
+    }
+
+    virtual ~BaseDataOut() {
+        m_owner->unregisterDataOut(this);
+    }
 
     const char * getName() const override { return m_name; }
 
@@ -43,29 +45,32 @@ protected:
 template<class T>
 class DataOut : public BaseDataOut {
 public:
-    typedef std::shared_ptr<DataOut<T> > SPtr;
-    typedef std::weak_ptr<DataOut<T> > WPtr;
-
     DataOut(const InitDataOutDefault<T> & init)
     : BaseDataOut(init)
-    , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
     {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
+
+        m_deallocator.add_delete_callback(this,[this]() {
+            clear_input_output();
+        });
     }
 
     DataOut(const InitDataOutValue<T> & init)
     : BaseDataOut(init)
-    , m_allocator(BaseAllocator::create_DataOut(init.m_owner,this))
     , m_internalData(this)
     , m_value(init.m_value)
     {
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
+
+        m_deallocator.add_delete_callback(this,[this]() {
+            clear_input_output();
+        });
     }
 
     bool canAddInput(BaseConnectable * ) override { return false; }
@@ -76,9 +81,9 @@ public:
 
     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * ) override {}
+    void delInput(BaseConnectable * l) override { doDelInput(l); }
 
-    void delOutput(BaseConnectable * ) override {}
+    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
     bool hasInput() const override { return false; }
 
@@ -144,12 +149,13 @@ public:
 
     bool updateDataValid() override { return DataEvent_Validity(this) << m_value; }
 
+    Allocator * allocator() override { return &m_deallocator; }
+
 private:
-    BaseAllocator::UPtr m_allocator;
     InternalDataContainer m_internalData;
     T m_value;
 
-    const BaseAllocator::UPtr & getAllocator() const override { return m_allocator; }
+    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }
