@@ -104,24 +104,10 @@ public:
 
 };
 
-
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataSignal : public BaseData, public virtual ConnectableInputTask {
-    friend class LocalTask;
+class SignalContainer : public virtual ConnectableInputTask {
 public:
-
-    Signal<TaskEvent_Modification> signal_modification;
-    Signal<TaskEvent_DataValidation> signal_validation;
-    Signal<TaskEvent_DataInvalidation> signal_invalidation;
-
-    BaseDataSignal() {
-        addSignal(&signal_modification);
-        addSignal(&signal_validation);
-        addSignal(&signal_invalidation);
-    }
-
-    virtual const char * getName() const override = 0;
 
     void add_task_on_event(const std::type_info & info, LocalTask* t) override {
         // if (info == typeid(TaskEvent_Modification)) signal_modification.do_add_task_on_event(t);
@@ -170,26 +156,14 @@ public:
         }
     }
 
-
-    virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
-
     unsigned getNbEvent() const override {
         unsigned res = 0;
-        res += signal_modification.getNbEvent();
-        res += signal_validation.getNbEvent();
-        res += signal_invalidation.getNbEvent();
+        for (auto it = m_signals.cbegin();it!=m_signals.cend();it++) {
+            res+=(*it)->getNbEvent();
+        }
         return res;
     }
 
-    void update_validity() override {
-        bool last_valid = m_valid;
-        m_valid = updateDataValid();
-
-        if(!last_valid && m_valid) signal_validation.notify(this);
-        else if (last_valid && !m_valid) signal_invalidation.notify(this);
-
-        this->signal_modification.notify(this);
-    }
 
     void addSignal(BaseSignal * s) {
         m_signals.insert(s);
@@ -201,6 +175,39 @@ public:
 
 protected:
     std::set<BaseSignal *> m_signals;
+};
+
+
+/// This is a generic class from which inherits all classes that own data (params, datanode,...)
+/// This is essentially to get a common parent type in order to create component from the factory
+class BaseDataSignal : public BaseData, public virtual SignalContainer {
+    friend class LocalTask;
+public:
+
+    Signal<TaskEvent_Modification> signal_modification;
+    Signal<TaskEvent_DataValidation> signal_validation;
+    Signal<TaskEvent_DataInvalidation> signal_invalidation;
+
+    BaseDataSignal() {
+        addSignal(&signal_modification);
+        addSignal(&signal_validation);
+        addSignal(&signal_invalidation);
+    }
+
+    virtual const char * getName() const override = 0;
+
+    virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
+
+    void update_validity() override {
+        bool last_valid = m_valid;
+        m_valid = updateDataValid();
+
+        if(!last_valid && m_valid) signal_validation.notify_event(this);
+        else if (last_valid && !m_valid) signal_invalidation.notify_event(this);
+
+        this->signal_modification.notify_event(this);
+    }
+
 };
 
 class DataEvent_Validity {

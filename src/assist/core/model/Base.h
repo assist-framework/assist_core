@@ -325,12 +325,12 @@ public:
     }
 
     template<class... ARGS>
-    inline void notify(ARGS... args) const {
+    inline void notify_event(ARGS... args) const {
         EV ev(args...);
-        do_notify_event(&ev);
+        notify(&ev);
     }
 
-    inline void do_notify_event(EV * ev) const {
+    inline void notify(EV * ev) const {
         //execute requirements update
         if (m_signal_requirements.size()) {
             std::set<BaseLocalTask*> tasks;

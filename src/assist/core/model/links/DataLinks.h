@@ -329,22 +329,22 @@ public:
 
         m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
             m_link_valid = true;
-            this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+            this->signal_modification.notify((core::TaskEvent_Modification*)ev);
         });
 
         m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
             m_link_valid = true;
-            this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
+            this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
         });
 
         m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
             m_link_valid = true;
-            this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
+            this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
 
         update_validity();
 
-        this->signal_modification.notify(this);
+        this->signal_modification.notify_event(this);
 
         m_link->addOutput(this);
         doAddInput(m_link);

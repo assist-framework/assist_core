@@ -74,7 +74,7 @@ public:
     virtual BaseDataSignal * getLinked() const = 0;
 };
 
-class BaseDataLinkOut : public BaseLink {
+class BaseDataLinkOut : public BaseLink, public virtual SignalContainer {
 public:
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {
@@ -85,21 +85,25 @@ public:
         m_owner->unregisterLinkOut(this);
     }
 
-    void add_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
+    const char * getHelp() const override { return m_help; }
+
+    const char * getName() const override { return m_name; }
+
+    // void add_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
 //        getOutputs(connected);
 
 //        for (unsigned c=0;c<connected.size();c++)
 //            connected[c]->add_task_on_event(info,i,t);
-    }
+    // }
 
-    void del_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
+    // void del_task_on_event(const std::type_info & /*info*/, LocalTask* /*t*/) override {
 //        std::vector<BaseConnectable*> connected;
 //        getOutputs(connected);
 
 //        for (unsigned c=0;c<connected.size();c++)
 //            connected[c]->del_task_on_event(info,i,t);
-    }
+    // }
 
     virtual const char * getType() { return "out"; }
 

@@ -12,8 +12,8 @@ bool BaseSignalIn::canAddInput(BaseConnectable * l) {
 
     if (getTypeInfo() == typeid(TaskEvent_Any)) {
         return dynamic_cast<core::BaseSignalOut*>(l) != NULL ||
-               dynamic_cast<core::BaseDataSignal*>(l) != NULL;
-    } else if (auto s = dynamic_cast<core::BaseDataSignal*>(l)) {
+               dynamic_cast<core::SignalContainer*>(l) != NULL;
+    } else if (auto s = dynamic_cast<core::SignalContainer*>(l)) {
         // if (getTypeInfo() == typeid(TaskEvent_Modification)) return true;
         // if (getTypeInfo() == typeid(TaskEvent_DataValidation)) return true;
         // if (getTypeInfo() == typeid(TaskEvent_DataInvalidation)) return true;

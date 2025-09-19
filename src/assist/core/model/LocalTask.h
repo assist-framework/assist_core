@@ -256,11 +256,11 @@ private:
     }
 
     void notify_task_invalidate() {
-        signal_task_invalidation.notify(this);
+        signal_task_invalidation.notify_event(this);
     }
 
     void notify_task_validate() {
-        signal_task_validation.notify(this);
+        signal_task_validation.notify_event(this);
     }
 
     inline void init_task();

@@ -10,7 +10,7 @@ void BaseConnectable::doAddInput(BaseConnectable*c) {
     // c->m_outputs.insert(this);
     c->doAddOutput(this);
 
-    signal_connection.notify(this,c);
+    signal_connection.notify_event(this,c);
 }
 
 void BaseConnectable::doAddOutput(BaseConnectable*c) {
@@ -20,7 +20,7 @@ void BaseConnectable::doAddOutput(BaseConnectable*c) {
     // c->m_inputs.insert(this);
     c->doAddInput(this);
 
-    signal_connection.notify(this,c);
+    signal_connection.notify_event(this,c);
 }
 
 void BaseConnectable::doDelInput(BaseConnectable*c) {
@@ -30,7 +30,7 @@ void BaseConnectable::doDelInput(BaseConnectable*c) {
     // c->m_outputs.erase(this);
     c->doDelOutput(this);
 
-    signal_disconnection.notify(this,c);
+    signal_disconnection.notify_event(this,c);
 }
 
 void BaseConnectable::doDelOutput(BaseConnectable*c) {
@@ -40,7 +40,7 @@ void BaseConnectable::doDelOutput(BaseConnectable*c) {
     // c->m_inputs.erase(this);
     c->doDelInput(this);
 
-    signal_disconnection.notify(this,c);
+    signal_disconnection.notify_event(this,c);
 }
 
 

@@ -204,11 +204,11 @@ public:
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
-        signal_event.notify(args...);
+        signal_event.notify_event(args...);
     }
 
     inline void notify(EV * ev) const {
-        signal_event.do_notify_event(ev);
+        signal_event.notify(ev);
     }
 
     bool acceptEventType(const std::type_info & event_type) override {

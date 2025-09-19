@@ -57,17 +57,17 @@ public:
 
         m_fwd_modification = m_link->signal_modification.add_callback([this](core::TaskEvent* ev){
             m_link_valid = true;
-            this->signal_modification.do_notify_event((core::TaskEvent_Modification*)ev);
+            this->signal_modification.notify((core::TaskEvent_Modification*)ev);
         });
 
         m_fwd_validation = m_link->signal_validation.add_callback([this](core::TaskEvent* ev){
              m_link_valid = true;
-             this->signal_validation.do_notify_event((core::TaskEvent_DataValidation*)ev);
+             this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
         });
 
         m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](core::TaskEvent* ev){
              m_link_valid = true;
-             this->signal_invalidation.do_notify_event((core::TaskEvent_DataInvalidation*)ev);
+             this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
 
         notify_connection(this,m_link);
