@@ -522,7 +522,6 @@ protected:
         auto outputs = m_outputs;
 
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            std::cout << "DEL IN " << (*it)->getName() << std::endl;
             delInput(*it);
             (*it)->delOutput(this);
 
@@ -530,7 +529,6 @@ protected:
         }
 
         for (auto it=outputs.cbegin();it!=outputs.cend();it++) {
-            std::cout << "DEL OUT " << (*it)->getName() << std::endl;
             delOutput(*it);
             (*it)->delInput(this);
 
