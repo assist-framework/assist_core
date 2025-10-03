@@ -696,10 +696,10 @@ public:
     class ParamModificationEvent : public core::TaskEvent_Modification {
     public:
 
-        ParamModificationEvent(core::BaseData * p) : TaskEvent_Modification(p) {}
+        ParamModificationEvent(core::BaseParams * p) : TaskEvent_Modification(p) {}
     };
 
-    TaskInput_OnParamModification(const std::list<BaseData *>& inputs) {
+    TaskInput_OnParamModification(const std::list<BaseParams *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             m_inputs_params.insert(*it);
         }
@@ -707,12 +707,17 @@ public:
 
     virtual ~TaskInput_OnParamModification() {}
 
-    static inline SPtr create(const std::list<BaseData *>& i) { return SPtr(new TaskInput_OnParamModification(i)); }
+    static inline SPtr create(const std::list<BaseParams *>& i) { return SPtr(new TaskInput_OnParamModification(i)); }
 
     void install() override {
         for(auto it=m_inputs_params.cbegin();it!=m_inputs_params.cend();it++) {
-            BaseData * data = *it;
+            BaseParams * data = *it;
             m_install_callbacks[data] = data->add_callback([this,data]() { executeTask(data); });
+
+            data->allocator()->add_delete_callback(this,[this,data](){
+                m_install_callbacks.erase(data);
+                m_inputs_params.erase(data);
+            });
         }
     }
 
@@ -724,7 +729,7 @@ public:
     }
 
 
-    void executeTask(BaseData * d) {
+    void executeTask(BaseParams * d) {
         ParamModificationEvent ev(d);
         getTask()->execute(&ev);
     }
@@ -740,8 +745,8 @@ public:
     }
 
 protected:
-    std::set<BaseData*> m_inputs_params;
-    std::map<BaseData*,size_t> m_install_callbacks;
+    std::set<BaseParams*> m_inputs_params;
+    std::map<BaseParams*,size_t> m_install_callbacks;
 };
 
 //////This task policy will execute as soon as all required connection are

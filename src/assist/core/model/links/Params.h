@@ -6,8 +6,10 @@
 
 namespace assist::core {
 
+
+
 template<class T>
-class Params : public BaseData {
+class Params : public BaseParams {
     friend class ObjectFactory;
 
 public:

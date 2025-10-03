@@ -240,4 +240,13 @@ inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
 template<class T>
 inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
+
+
+class BaseParams : public BaseData {
+public:
+
+    virtual Allocator * allocator() = 0;
+
+};
+
 }
