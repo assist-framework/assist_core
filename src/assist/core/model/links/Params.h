@@ -112,7 +112,7 @@ public:
         updateDataValid();
     }
 
-    Allocator * allocator() { return &m_deallocator; }
+    Allocator * allocator() override { return &m_deallocator; }
 
 private:
     ParamsContainer * m_owner;

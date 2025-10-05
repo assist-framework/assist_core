@@ -24,7 +24,6 @@ public:
     , m_internalData(this)
     , m_cast_offset(0) {
         m_deallocator.add_delete_callback(this, [this]() {
-            std::cout << "CLEAR IN OUT " << getName() << std::endl;
             clear_input_output();
         });
     }
