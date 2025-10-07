@@ -5,6 +5,7 @@
 #include <iterator>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace assist {
 

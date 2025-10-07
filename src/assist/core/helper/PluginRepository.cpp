@@ -61,15 +61,25 @@ static void * load_plugin_internal(std::string pluginName) {
         if (! FileRepository::exists(absolute))  return NULL;
     }
 
-    void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
-    if (handle != NULL) return NULL;//library already loaded
+    // void * handle = dlopen(absolute.c_str(), RTLD_NOW |RTLD_NOLOAD);
+    // if (handle != NULL) return NULL;//library already loaded
 
-    handle = dlopen(absolute.c_str(), RTLD_GLOBAL|RTLD_NOW);
-    if (handle == NULL) {
-        std::cerr << "ERROR loading " << absolute << std::endl;
+    // handle = dlopen(absolute.c_str(), RTLD_GLOBAL|RTLD_NOW);
+    // if (handle == NULL) {
+    //     std::cerr << "ERROR loading " << absolute << std::endl;
+    //     std::cerr << dlerror() << std::endl;
+    //     return NULL;
+    // }
+
+    // Essaye d'ouvrir avec RTLD_NOW | RTLD_GLOBAL, même si déjà chargé
+    void* handle = dlopen(absolute.c_str(), RTLD_NOW | RTLD_GLOBAL);
+    if (!handle) {
+        std::cerr << "[PLUGIN ERROR] Failed to load " << absolute << std::endl;
         std::cerr << dlerror() << std::endl;
-        return NULL;
+        return nullptr;
     }
+
+    std::cout << "[PLUGIN] Successfully loaded: " << absolute << std::endl;
 
     return handle;
 }

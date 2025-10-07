@@ -634,6 +634,8 @@ public:
 
     TaskInput_OnTaskValidation() {}
 
+    virtual ~TaskInput_OnTaskValidation() {}
+
     static inline SPtr create() { return SPtr(new TaskInput_OnTaskValidation()); }
 
     void install() override {
@@ -655,6 +657,8 @@ class TaskInput_OnTaskInvalidation : public TaskInputs {
 public:
 
     TaskInput_OnTaskInvalidation() {}
+
+    virtual ~TaskInput_OnTaskInvalidation(){}
 
     static inline SPtr create() { return SPtr(new TaskInput_OnTaskInvalidation()); }
 

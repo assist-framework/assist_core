@@ -125,6 +125,8 @@ public:
         });
     }
 
+    virtual ~LocalTask() {}
+
     TaskContainer * getOwner() { return m_owner;}
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }

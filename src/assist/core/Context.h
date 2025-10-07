@@ -5,6 +5,8 @@
 #include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/BackTrace.h>
+#include <string>
+#include <vector>
 
 namespace assist::core {
 class ContextNode;
@@ -64,7 +66,7 @@ public:
         return m_tasks->find(name);
     }
 
-	const std::type_info& getTypeInfo() const {
+    const std::type_info& getTypeInfo() const override {
         return typeid(Context);
     }
 
@@ -81,6 +83,8 @@ public:
     template<class T>
     class TFastAccessor : public FastAccessor {
     public:
+
+        virtual ~TFastAccessor(){}
 
         typedef std::shared_ptr<TFastAccessor<T>> SPtr;
 
@@ -202,6 +206,8 @@ private:
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
     }
+
+    virtual ~Context(){}
 
     std::vector<BaseNode::SPtr> m_nodes;
 

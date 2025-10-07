@@ -4,6 +4,7 @@
 #include <assist/core/type/fixed_array.h>
 #include <istream>
 #include <iostream>
+#include <sstream>
 
 namespace assist {
 
