@@ -621,9 +621,9 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
-    unsigned size() { return m_connectedLinks.size(); }
+    unsigned size() const { return m_connectedLinks.size(); }
 
-    const T & getValue(unsigned id) {
+    const T & getValue(unsigned id) const {
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
