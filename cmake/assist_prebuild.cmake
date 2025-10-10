@@ -22,13 +22,13 @@ list(APPEND ASSIST_PATH "")
 list(APPEND ASSIST_MODULE "")
 list(APPEND ASSIST_SOURCES "")
 
+set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
+
 
 # ============================================================
 # Variables globales pour suivi des targets
 # ============================================================
-if(NOT DEFINED ASSIST_TARGETS)
-    set(ASSIST_TARGETS "" CACHE INTERNAL "List of all assist targets")
-endif()
+set(ASSIST_TARGETS "" CACHE INTERNAL "List of all assist targets")
 
 # ============================================================
 # Macros stubs pour analyse
@@ -57,7 +57,34 @@ endmacro()
 macro(set_property)
 endmacro()
 
-macro(find_package)
+macro(sofa_create_package_with_targets)
+endmacro()
+
+macro(sofa_install_libraries)
+endmacro()
+
+macro(sofa_add_targets_to_package)
+endmacro()
+
+macro(sofa_install_git_infos)
+endmacro()
+
+macro(install)
+endmacro()
+
+macro(export)
+endmacro()
+
+macro(configure_file)
+endmacro()
+
+macro(configure_package_config_file)
+endmacro()
+
+macro(include_directories)
+endmacro()
+
+macro(write_basic_package_version_file filename)
 endmacro()
 
 macro(target_include_directories)
@@ -93,6 +120,12 @@ endmacro()
 macro(set_colcon_var)
 endmacro()
 
+macro(get_target_property)
+endmacro()
+
+macro(target_link_directories)
+endmacro()
+
 # macro(target_link_options)
 # endmacro()
 
@@ -106,6 +139,52 @@ endmacro()
 # macro(target_compile_definitions)
 # endmacro()
 
+
+##CUDA
+# macro(try_compile)
+# endmacro()
+#
+# macro(enable_language)
+# endmacro()
+#
+# macro(project)
+#     _project(${ARGV0})
+# endmacro()
+
+macro(include)
+    if("${ARGN}" MATCHES "SofaMacrosInstall")
+        # message("IGNORE INCLUDE : ${ARGN}")
+    else()
+        _include(${ARGN})
+    endif()
+endmacro()
+
+
+macro(find_package)
+    set(pkg_name "${ARGV0}")
+
+
+    if(NOT "${ARGN}" MATCHES "CUDA")
+        # Vérifie si ce package est déjà une cible build
+        list(FIND ASSIST_TARGETS "${pkg_name}" _found)
+        if(_found EQUAL -1)
+            # Sinon on continue normalement pour ajouter les libs system
+            set(DEPENDENCIES ${ARGN})
+
+
+            # Supprime "REQUIRED" et force le mode QUIET
+            list(REMOVE_ITEM DEPENDENCIES "${pkg_name}")
+            list(REMOVE_ITEM DEPENDENCIES "REQUIRED")
+            list(REMOVE_ITEM DEPENDENCIES "QUIET")
+            list(APPEND DEPENDENCIES QUIET)
+
+            # string(REPLACE "REQUIRED" "QUIET" DEPENDENCIES "${DEPENDENCIES}")
+            # message("DO FIND PACKAGE ${pkg_name} ${DEPENDENCIES}")
+            _find_package(${pkg_name} ${DEPENDENCIES})
+        endif()
+    endif()
+endmacro()
+
 set(Boost_FOUND TRUE)
 # ============================================================
 # Stubs pour add_library, add_executable, etc.
@@ -113,15 +192,28 @@ set(Boost_FOUND TRUE)
 macro(add_fake_library)
     set(target_name ${ARGV0})
 
-    # Toujours enregistrer la target dans ASSIST_TARGETS
-    set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
-    set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
-    set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
-
-    # Créer la target seulement si elle n'existe pas déjà
+    # Ne rien faire si la target existe déjà (sous son nom réel ou safe)
     if(NOT TARGET ${target_name})
-        string(REPLACE "::" "_" safe_target_name "${target_name}")
-        _add_library(${safe_target_name} INTERFACE)
+        # message("ADDLIBRARY INTERFACE " ${target_name} "||" )
+        # Enregistrer la target dans la liste globale
+        set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
+        set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
+        set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
+
+
+        # Filtrer les targets système (elles contiennent "::")
+        if("${target_name}" MATCHES ".*::.*")
+            # message("ADDLIBRARY NORMAL " ${ARGN} "||")
+            # _add_library(${ARGN})
+            if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN")
+                _add_library(${ARGN})
+            endif()
+        else()
+            # Créer la fausse target
+            _add_library(${target_name} STATIC /home/hadrien/travail/Assist/stub.cpp)
+        endif()
+
+        set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
     endif()
 endmacro()
 
@@ -136,7 +228,7 @@ endmacro()
 macro(cuda_add_library)
     add_fake_library(${ARGN})
 endmacro()
-
+#
 macro(cuda_add_executable)
     add_fake_library(${ARGN})
 endmacro()
@@ -146,19 +238,38 @@ macro(colcon_link_libraries)
 endmacro()
 
 macro(add_ros2_plugin_msgs)
-    # add_fake_library(${ARGN})
+    # # add_fake_library(${ARGN})
 endmacro()
 
 macro(target_link_libraries)
     set(target_name ${ARGV0})
-
+#
+#     # Récupérer les dépendances passées
     set(DEPENDENCIES ${ARGN})
-    list(REMOVE_ITEM DEPENDENCIES ${ARGV0}) # Remove the plugin itself
-    list(REMOVE_ITEM DEPENDENCIES "PRIVATE") # Remove the plugin itself
-    list(REMOVE_ITEM DEPENDENCIES "PUBLIC") # Remove the plugin itself
-    list(REMOVE_ITEM DEPENDENCIES "INTERFACE") # Remove the plugin itself
-    list(REMOVE_ITEM DEPENDENCIES "SHARED") # Remove the plugin itself
-
+#
+#     # Supprimer les mots-clés usuels
+#     list(REMOVE_ITEM DEPENDENCIES ${ARGV0})
+#     list(REMOVE_ITEM DEPENDENCIES "PRIVATE")
+#     list(REMOVE_ITEM DEPENDENCIES "PUBLIC")
+#     list(REMOVE_ITEM DEPENDENCIES "INTERFACE")
+#     list(REMOVE_ITEM DEPENDENCIES "SHARED")
+#
+#     # set(filtered_deps "")
+#     # foreach(d IN LISTS DEPENDENCIES)
+#     #     # Vérifier si une target interne existe
+#     #     if(TARGET ${d})
+#     #         list(APPEND filtered_deps ${d})
+#     #     else()
+#     #         # Essayer un find_package silencieux
+#     #         find_package(${d} QUIET)
+#     #         if(NOT DEFINED ${d}_FOUND OR NOT ${d}_FOUND)
+#     #             # Si le package n'est pas trouvé, garder la dépendance
+#     #             list(APPEND filtered_deps ${d})
+#     #         endif()
+#     #     endif()
+#     # endforeach()
+#
+#     # Stocker uniquement les dépendances non trouvées
     set(${target_name}_DEPENDENCIES "${DEPENDENCIES}" CACHE INTERNAL "")
 endmacro()
 
@@ -211,16 +322,24 @@ macro(add_subdirectory)
         return()
     endif()
 
-    if ("${ARGV1}" STREQUAL "")
-        get_build_path(${PLUGIN_PATH} BUILD_PATH)
-    else()
-        set(BUILD_PATH ${ARGV1})
+    # Vérifier si le répertoire est déjà enregistré
+    list(FIND ASSIST_DIRECTORIES "${PLUGIN_PATH}" idx)
+    if(idx EQUAL -1)
+        # Ajouter à la liste globale des répertoires
+        list(APPEND ASSIST_DIRECTORIES "${PLUGIN_PATH}")
+        set(ASSIST_DIRECTORIES "${ASSIST_DIRECTORIES}" CACHE INTERNAL "")
+
+        if ("${ARGV1}" STREQUAL "")
+            get_build_path(${PLUGIN_PATH} BUILD_PATH)
+        else()
+            set(BUILD_PATH ${ARGV1})
+        endif()
+
+        string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH})
+
+        _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
     endif()
-
-    string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH})
-
-    _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-endmacro(add_subdirectory)
+endmacro()
 
 # ============================================================
 # Wrapper pour add_assist_plugin
@@ -242,6 +361,23 @@ macro(add_ros2_plugin)
 endmacro()
 
 
+function(show_info)
+message("========================================")
+message("ASSIST TARGETS AND DEPENDENCIES REPORT")
+message("========================================")
+    foreach(t ${ASSIST_TARGETS})
+        set(dep_val "${${t}_DEPENDENCIES}")
+        if(dep_val)
+            string(REPLACE ";" ", " dep_str "${dep_val}")
+        else()
+            set(dep_str "(none)")
+        endif()
+        message("${t} -> ${dep_str} [source: ${${t}_SOURCE}]")
+    endforeach()
+    message("========================================")
+endfunction()
+
+#[[
 # ============================================================
 # Tri topologique des targets
 # ============================================================
@@ -347,4 +483,4 @@ function(write_assist_targets)
             file(APPEND "${output_log}" "  ${t} -> missing dependencies: ${dep_str}\n")
         endforeach()
     endif()
-endfunction()
+endfunction()]]
