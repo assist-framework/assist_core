@@ -34,13 +34,24 @@ set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
 # ============================================================
 # Macros stubs pour analyse
 # ============================================================
-macro(setAssistString)
+# Wrapper macro to set boolean value to a variable
+macro(setAssistOption name value)
+    set(${name} "${value}" CACHE BOOL "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistPath name value)
+    set(${name} "${value}" CACHE PATH "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
+macro(setAssistString name value)
     set(${name} "${value}" CACHE STRING "" FORCE)
     #message("${name} ${value}")
 endmacro()
 
-macro(setAssistOption)
-    set(${name} "${value}" CACHE BOOL "" FORCE)
+macro(setAssistFilePath name value)
+    set(${name} "${value}" CACHE FILEPATH "" FORCE)
     #message("${name} ${value}")
 endmacro()
 
@@ -131,6 +142,12 @@ endmacro()
 
 macro(target_link_directories)
 endmacro()
+
+# macro(cmake_language)
+#     if("${ARGN}" MATCHES "buildTreeDep")
+#         _cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL buildTreeDep)
+#     endif()
+# endmacro()
 
 # macro(target_link_options)
 # endmacro()
