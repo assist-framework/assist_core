@@ -24,17 +24,25 @@ list(APPEND ASSIST_SOURCES "")
 
 set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
 
-
+# add_fake_library(Threads::Threads)
 # ============================================================
 # Variables globales pour suivi des targets
 # ============================================================
-set(ASSIST_TARGETS "" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_TARGETS "Threads::Threads" CACHE INTERNAL "List of all assist targets")
 
 # ============================================================
 # Macros stubs pour analyse
 # ============================================================
 macro(setAssistString)
+    set(${name} "${value}" CACHE STRING "" FORCE)
+    #message("${name} ${value}")
 endmacro()
+
+macro(setAssistOption)
+    set(${name} "${value}" CACHE BOOL "" FORCE)
+    #message("${name} ${value}")
+endmacro()
+
 
 macro(assist_create_plugin)
 endmacro()
@@ -94,9 +102,6 @@ macro(target_sources)
 endmacro()
 
 macro(add_custom_target)
-endmacro()
-
-macro(setAssistOption)
 endmacro()
 
 macro(make_plugin_link)
@@ -166,10 +171,16 @@ macro(include)
     endif()
 endmacro()
 
+function(list_append_unique var item)
+    list(FIND ${var} "${item}" _index)
+    if(_index EQUAL -1)
+        list(APPEND ${var} "${item}")
+        set(${var} "${${var}}" CACHE INTERNAL "")
+    endif()
+endfunction()
 
 macro(find_package)
     set(pkg_name "${ARGV0}")
-
 
     if(NOT "${ARGN}" MATCHES "CUDA")
         # Vérifie si ce package est déjà une cible build
@@ -197,29 +208,40 @@ set(Boost_FOUND TRUE)
 # Stubs pour add_library, add_executable, etc.
 # ============================================================
 macro(add_fake_library)
-    string(TOLOWER "${ARGV0}" target_name)
-    string(REGEX REPLACE ".*::" "" target_name "${target_name}")
-    # set(target_name ${ARGV0})
+    set(target_name ${ARGV0})
 
-    # message("TARGET ${target_name}")
     # Ne rien faire si la target existe déjà (sous son nom réel ou safe)
     if(NOT TARGET ${target_name})
-        # message("ADDLIBRARY INTERFACE " ${target_name} "||" )
-        # Enregistrer la target dans la liste globale
+        if("${ARGN}" MATCHES "IMPORTED")
+            set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
+            if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
+                _add_library(${ARGN})
+            endif()
+        else()
+            set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
+            set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
+            set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
 
-        set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
-        set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
-        set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
-
-        # if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
-        _add_library(${target_name} INTERFACE)
-        set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
-        # else()
-            # message("IGNORE TARGET ${ARGN}")
-        # endif()
-
+            _add_library(${target_name} INTERFACE)
+            set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
+        endif()
     endif()
 endmacro()
+
+macro(target_link_libraries)
+    # Normaliser le nom de la target
+    set(target_name ${ARGV0})
+
+    # Récupérer les dépendances
+    # Supprimer les mots-clés usuels et l’argument target original
+    set(DEPENDENCIES_RAW ${ARGN})
+    list(REMOVE_ITEM DEPENDENCIES_RAW "PRIVATE" "PUBLIC" "INTERFACE" "SHARED")
+    list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
+
+    # Stocker la liste normalisée pour la target
+    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_RAW}" CACHE INTERNAL "")
+endmacro()
+
 
 macro(add_library)
     add_fake_library(${ARGN})
@@ -239,38 +261,6 @@ endmacro()
 
 macro(colcon_link_libraries)
     add_fake_library(${ARGN})
-endmacro()
-
-macro(add_ros2_plugin_msgs)
-    # # add_fake_library(${ARGN})
-endmacro()
-
-macro(target_link_libraries)
-    # Normaliser le nom de la target
-    string(TOLOWER "${ARGV0}" target_name)
-    string(REGEX REPLACE ".*::" "" target_name "${target_name}")
-
-    # Récupérer les dépendances
-    set(DEPENDENCIES_RAW ${ARGN})
-
-    # Supprimer les mots-clés usuels et l’argument target original
-    list(REMOVE_ITEM DEPENDENCIES_RAW "PRIVATE" "PUBLIC" "INTERFACE" "SHARED")
-    list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
-
-    set(DEPENDENCIES_NORMALIZED "")
-
-    foreach(dep IN LISTS DEPENDENCIES_RAW)
-        # Supprimer tout avant le dernier '::' s’il existe
-        string(REGEX REPLACE ".*::" "" dep_normalized "${dep}")
-        # tout mettre en minuscule
-        string(TOLOWER "${dep_normalized}" dep_normalized_lower)
-        list(APPEND DEPENDENCIES_NORMALIZED "${dep_normalized_lower}")
-    endforeach()
-
-    list(REMOVE_ITEM DEPENDENCIES_NORMALIZED ${target_name})
-
-    # Stocker la liste normalisée pour la target
-    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_NORMALIZED}" CACHE INTERNAL "")
 endmacro()
 
 # ============================================================
@@ -360,9 +350,17 @@ macro(add_ros2_plugin)
     add_subdirectory(${ARGN})
 endmacro()
 
+macro(add_ros2_plugin_msgs)
+    add_subdirectory(${ARGN})
+endmacro()
+
+macro(add_subdirectory_target)
+    add_subdirectory(${ARGN})
+endmacro()
 
 # ============================================================
 # Fonction d'affichage et tri topologique améliorée
+# avec détection générique des dépendances externes
 # ============================================================
 function(buildTreeDep)
     message("========================================")
@@ -370,7 +368,25 @@ function(buildTreeDep)
     message("========================================")
 
     # ------------------------------------------------------------
-    # Étape 1 : Nettoyer et filtrer les dépendances internes
+    # Fonction auxiliaire : vérifie si une dépendance existe
+    # en utilisant un matching canonique (supprime namespace)
+    # ------------------------------------------------------------
+    function(dep_exists dep out_var)
+        string(REGEX REPLACE "^.*::" "" dep_clean "${dep}")
+
+        set(found FALSE)
+        foreach(t IN LISTS ASSIST_TARGETS)
+            string(REGEX REPLACE "^.*::" "" t_clean "${t}")
+            if("${dep_clean}" STREQUAL "${t_clean}")
+                set(found TRUE)
+                break()
+            endif()
+        endforeach()
+        set(${out_var} ${found} PARENT_SCOPE)
+    endfunction()
+
+    # ------------------------------------------------------------
+    # Étape 1 : Nettoyer et filtrer les dépendances internes et externes
     # ------------------------------------------------------------
     foreach(t ${ASSIST_TARGETS})
         set(dep_val "${${t}_DEPENDENCIES}")
@@ -381,8 +397,37 @@ function(buildTreeDep)
         foreach(dep IN LISTS dep_val)
             list(FIND ASSIST_TARGETS "${dep}" _is_internal)
             if(_is_internal EQUAL -1)
-                # Ce n’est pas une target buildTree → externe
-                list(APPEND external_missing "${dep}")
+                # Dépendance externe
+                set(found_dep FALSE)
+
+                # 1️⃣ Vérifier si c'est une target CMake existante
+                if(TARGET "${dep}")
+                    set(found_dep TRUE)
+                endif()
+
+                # 2️⃣ Vérifier si dans la liste canonicalisée
+                if(NOT found_dep)
+                    dep_exists("${dep}" found_dep)
+                endif()
+
+                # 3️⃣ Vérifier si c'est un chemin absolu
+                if(NOT found_dep AND EXISTS "${dep}")
+                    set(found_dep TRUE)
+                endif()
+
+                # 4️⃣ Vérifier si c'est une lib système classique
+                if(NOT found_dep)
+                    string(REGEX REPLACE "^.*::" "" clean_dep "${dep}")
+                    find_library(FINDLIB_${clean_dep} NAMES "${clean_dep}")
+                    if(FINDLIB_${clean_dep})
+                        set(found_dep TRUE)
+                    endif()
+                endif()
+
+                # 5️⃣ Si aucune solution → manquante
+                if(NOT found_dep)
+                    list(APPEND external_missing "${dep}")
+                endif()
             else()
                 list(APPEND internal_deps "${dep}")
             endif()
@@ -403,15 +448,12 @@ function(buildTreeDep)
     while(remaining_targets)
         set(ready_targets "")
         foreach(t IN LISTS remaining_targets)
-            # Vérifie si cette target a des dépendances externes manquantes
             set(external_miss "${${t}_EXTERNAL_MISSING}")
             if(external_miss)
-                # Impossible à construire
                 list(APPEND cannot_build "${t}")
                 continue()
             endif()
 
-            # Vérifie si toutes ses dépendances internes sont déjà construites
             set(all_deps_ready TRUE)
             foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
                 list(FIND sorted_targets "${dep}" _is_done)
@@ -427,11 +469,9 @@ function(buildTreeDep)
         endforeach()
 
         if(NOT ready_targets)
-            # Il reste des cibles qui ne peuvent être résolues (cycle probable)
             break()
         endif()
 
-        # Ajoute les cibles prêtes et les retire de la liste restante
         foreach(rt IN LISTS ready_targets)
             list(APPEND sorted_targets "${rt}")
             list(REMOVE_ITEM remaining_targets "${rt}")
@@ -445,7 +485,6 @@ function(buildTreeDep)
         set(reason "")
         set(internal_missing "")
 
-        # Vérifie si les dépendances internes ne sont pas construites
         foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
             list(FIND ASSIST_TARGETS "${dep}" _is_known)
             if(_is_known EQUAL -1)
@@ -475,7 +514,6 @@ function(buildTreeDep)
         list(APPEND cannot_build "${t}")
     endforeach()
 
-    # Nettoyage doublons
     list(REMOVE_DUPLICATES cannot_build)
 
     # ------------------------------------------------------------
@@ -518,14 +556,6 @@ function(buildTreeDep)
 endfunction()
 
 
-add_fake_library(gl)
-add_fake_library(glu)
-add_fake_library(threads)
-add_fake_library(numpy)
-add_fake_library(linearmath)
-add_fake_library(ogdf)
-add_fake_library(cudart)
-add_fake_library(metis)
 
 # Appel automatique
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL buildTreeDep)
