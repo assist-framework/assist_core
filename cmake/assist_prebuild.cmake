@@ -29,6 +29,7 @@ set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
 # Variables globales pour suivi des targets
 # ============================================================
 set(ASSIST_TARGETS "Threads::Threads" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
 
 # ============================================================
 # Macros stubs pour analyse
@@ -212,13 +213,13 @@ macro(add_fake_library)
 
     # Ne rien faire si la target existe déjà (sous son nom réel ou safe)
     if(NOT TARGET ${target_name})
+        set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
+
         if("${ARGN}" MATCHES "IMPORTED")
-            set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
             if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
                 _add_library(${ARGN})
             endif()
         else()
-            set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
             set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
             set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
 
@@ -237,6 +238,8 @@ macro(target_link_libraries)
     set(DEPENDENCIES_RAW ${ARGN})
     list(REMOVE_ITEM DEPENDENCIES_RAW "PRIVATE" "PUBLIC" "INTERFACE" "SHARED")
     list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
+
+    set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
 
     # Stocker la liste normalisée pour la target
     set(${target_name}_DEPENDENCIES "${DEPENDENCIES_RAW}" CACHE INTERNAL "")
@@ -358,22 +361,16 @@ macro(add_subdirectory_target)
     add_subdirectory(${ARGN})
 endmacro()
 
-# ============================================================
-# Fonction d'affichage et tri topologique améliorée
-# avec détection générique des dépendances externes
-# ============================================================
 function(buildTreeDep)
     message("========================================")
-    message("ASSIST TARGETS BUILD ORDER (TOPOLOGICAL SORT)")
+    message("ASSIST BUILD TARGETS ORDER (TOPOLOGICAL SORT)")
     message("========================================")
 
     # ------------------------------------------------------------
-    # Fonction auxiliaire : vérifie si une dépendance existe
-    # en utilisant un matching canonique (supprime namespace)
+    # Fonction auxiliaire : vérifie si une target existe dans ASSIST_TARGETS
     # ------------------------------------------------------------
     function(dep_exists dep out_var)
         string(REGEX REPLACE "^.*::" "" dep_clean "${dep}")
-
         set(found FALSE)
         foreach(t IN LISTS ASSIST_TARGETS)
             string(REGEX REPLACE "^.*::" "" t_clean "${t}")
@@ -388,61 +385,57 @@ function(buildTreeDep)
     # ------------------------------------------------------------
     # Étape 1 : Nettoyer et filtrer les dépendances internes et externes
     # ------------------------------------------------------------
-    foreach(t ${ASSIST_TARGETS})
-        set(dep_val "${${t}_DEPENDENCIES}")
+    foreach(t IN LISTS ASSIST_BUILD_TARGETS)
+        # Réinitialisation pour éviter empilement cache
+        set(${t}_INTERNAL_DEPS "" CACHE INTERNAL "" FORCE)
+        set(${t}_EXTERNAL_MISSING "" CACHE INTERNAL "" FORCE)
 
+        set(dep_val "${${t}_DEPENDENCIES}")
         set(internal_deps "")
         set(external_missing "")
 
         foreach(dep IN LISTS dep_val)
-            list(FIND ASSIST_TARGETS "${dep}" _is_internal)
-            if(_is_internal EQUAL -1)
+            list(FIND ASSIST_TARGETS "${dep}" _is_known)
+            if(_is_known EQUAL -1)
                 # Dépendance externe
                 set(found_dep FALSE)
 
-                # 1️⃣ Vérifier si c'est une target CMake existante
                 if(TARGET "${dep}")
                     set(found_dep TRUE)
                 endif()
-
-                # 2️⃣ Vérifier si dans la liste canonicalisée
-                if(NOT found_dep)
-                    dep_exists("${dep}" found_dep)
-                endif()
-
-                # 3️⃣ Vérifier si c'est un chemin absolu
                 if(NOT found_dep AND EXISTS "${dep}")
                     set(found_dep TRUE)
                 endif()
-
-                # 4️⃣ Vérifier si c'est une lib système classique
                 if(NOT found_dep)
                     string(REGEX REPLACE "^.*::" "" clean_dep "${dep}")
-                    find_library(FINDLIB_${clean_dep} NAMES "${clean_dep}")
+                    find_library(FINDLIB_${clean_dep} NAMES "${clean_dep}" QUIET)
                     if(FINDLIB_${clean_dep})
                         set(found_dep TRUE)
                     endif()
                 endif()
 
-                # 5️⃣ Si aucune solution → manquante
                 if(NOT found_dep)
                     list(APPEND external_missing "${dep}")
                 endif()
             else()
+                # Dépendance interne
                 list(APPEND internal_deps "${dep}")
             endif()
         endforeach()
 
-        # Stockage interne filtré
-        set(${t}_INTERNAL_DEPS "${internal_deps}" CACHE INTERNAL "")
-        set(${t}_EXTERNAL_MISSING "${external_missing}" CACHE INTERNAL "")
+        # Déduplication
+        list(REMOVE_DUPLICATES internal_deps)
+        list(REMOVE_DUPLICATES external_missing)
+
+        set(${t}_INTERNAL_DEPS "${internal_deps}" CACHE INTERNAL "" FORCE)
+        set(${t}_EXTERNAL_MISSING "${external_missing}" CACHE INTERNAL "" FORCE)
     endforeach()
 
     # ------------------------------------------------------------
-    # Étape 2 : Tri topologique des cibles constructibles
+    # Étape 2 : Tri topologique
     # ------------------------------------------------------------
     set(sorted_targets "")
-    set(remaining_targets "${ASSIST_TARGETS}")
+    set(remaining_targets "${ASSIST_BUILD_TARGETS}")
     set(cannot_build "")
 
     while(remaining_targets)
@@ -457,7 +450,9 @@ function(buildTreeDep)
             set(all_deps_ready TRUE)
             foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
                 list(FIND sorted_targets "${dep}" _is_done)
-                if(_is_done EQUAL -1)
+                list(FIND ASSIST_BUILD_TARGETS "${dep}" _is_buildable)
+
+                if(_is_done EQUAL -1 AND _is_buildable GREATER -1)
                     set(all_deps_ready FALSE)
                     break()
                 endif()
@@ -468,18 +463,24 @@ function(buildTreeDep)
             endif()
         endforeach()
 
+        # Déduplication
+        list(REMOVE_DUPLICATES ready_targets)
+
         if(NOT ready_targets)
             break()
         endif()
 
         foreach(rt IN LISTS ready_targets)
-            list(APPEND sorted_targets "${rt}")
+            list(FIND sorted_targets "${rt}" _already)
+            if(_already EQUAL -1)
+                list(APPEND sorted_targets "${rt}")
+            endif()
             list(REMOVE_ITEM remaining_targets "${rt}")
         endforeach()
     endwhile()
 
     # ------------------------------------------------------------
-    # Étape 3 : Déterminer les causes des échecs restants
+    # Étape 3 : Causes des échecs restants
     # ------------------------------------------------------------
     foreach(t IN LISTS remaining_targets)
         set(reason "")
@@ -491,7 +492,8 @@ function(buildTreeDep)
                 list(APPEND internal_missing "${dep}")
             else()
                 list(FIND sorted_targets "${dep}" _is_done)
-                if(_is_done EQUAL -1)
+                list(FIND ASSIST_BUILD_TARGETS "${dep}" _is_buildable)
+                if(_is_done EQUAL -1 AND _is_buildable GREATER -1)
                     list(APPEND internal_missing "${dep}")
                 endif()
             endif()
@@ -504,20 +506,22 @@ function(buildTreeDep)
             string(REPLACE ";" ", " internal_str "${internal_missing}")
             set(reason "depends on unresolved internal targets: ${internal_str}")
         elseif(external_missing)
+            list(REMOVE_DUPLICATES external_missing)
             string(REPLACE ";" ", " external_str "${external_missing}")
             set(reason "missing external dependencies: ${external_str}")
         else()
             set(reason "possible cyclic dependency")
         endif()
 
-        set(${t}_MISSING_REASON "${reason}" CACHE INTERNAL "")
+        set(${t}_MISSING_REASON "${reason}" CACHE INTERNAL "" FORCE)
         list(APPEND cannot_build "${t}")
     endforeach()
 
+    # Déduplication finale
     list(REMOVE_DUPLICATES cannot_build)
 
     # ------------------------------------------------------------
-    # Étape 4 : Affichage du résultat final
+    # Étape 4 : Affichage final
     # ------------------------------------------------------------
     message("")
     message("✅ Buildable targets in dependency order:")
@@ -526,6 +530,7 @@ function(buildTreeDep)
         foreach(t IN LISTS sorted_targets)
             set(deps "${${t}_INTERNAL_DEPS}")
             if(deps)
+                list(REMOVE_DUPLICATES deps)
                 string(REPLACE ";" ", " deps_str "${deps}")
             else()
                 set(deps_str "(none)")
@@ -554,6 +559,7 @@ function(buildTreeDep)
     message("")
     message("========================================")
 endfunction()
+
 
 
 
