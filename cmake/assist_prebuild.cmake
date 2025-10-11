@@ -141,15 +141,22 @@ endmacro()
 
 
 ##CUDA
-# macro(try_compile)
-# endmacro()
-#
-# macro(enable_language)
-# endmacro()
-#
-# macro(project)
-#     _project(${ARGV0})
-# endmacro()
+macro(try_compile)
+endmacro()
+
+macro(enable_language)
+endmacro()
+
+macro(project)
+    #
+#     # Récupérer les dépendances passées
+    set(PROJECT ${ARGN})
+
+#     # Supprimer les mots-clés usuels
+    list(REMOVE_ITEM PROJECT "CUDA")
+
+    _project(${PROJECT})
+endmacro()
 
 macro(include)
     if("${ARGN}" MATCHES "SofaMacrosInstall")
@@ -190,30 +197,27 @@ set(Boost_FOUND TRUE)
 # Stubs pour add_library, add_executable, etc.
 # ============================================================
 macro(add_fake_library)
-    set(target_name ${ARGV0})
+    string(TOLOWER "${ARGV0}" target_name)
+    string(REGEX REPLACE ".*::" "" target_name "${target_name}")
+    # set(target_name ${ARGV0})
 
+    # message("TARGET ${target_name}")
     # Ne rien faire si la target existe déjà (sous son nom réel ou safe)
     if(NOT TARGET ${target_name})
         # message("ADDLIBRARY INTERFACE " ${target_name} "||" )
         # Enregistrer la target dans la liste globale
+
         set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
         set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
         set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
 
-
-        # Filtrer les targets système (elles contiennent "::")
-        if("${target_name}" MATCHES ".*::.*")
-            # message("ADDLIBRARY NORMAL " ${ARGN} "||")
-            # _add_library(${ARGN})
-            if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN")
-                _add_library(${ARGN})
-            endif()
-        else()
-            # Créer la fausse target
-            _add_library(${target_name} STATIC /home/hadrien/travail/Assist/stub.cpp)
-        endif()
-
+        # if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
+        _add_library(${target_name} INTERFACE)
         set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
+        # else()
+            # message("IGNORE TARGET ${ARGN}")
+        # endif()
+
     endif()
 endmacro()
 
@@ -242,35 +246,31 @@ macro(add_ros2_plugin_msgs)
 endmacro()
 
 macro(target_link_libraries)
-    set(target_name ${ARGV0})
-#
-#     # Récupérer les dépendances passées
-    set(DEPENDENCIES ${ARGN})
-#
-#     # Supprimer les mots-clés usuels
-#     list(REMOVE_ITEM DEPENDENCIES ${ARGV0})
-#     list(REMOVE_ITEM DEPENDENCIES "PRIVATE")
-#     list(REMOVE_ITEM DEPENDENCIES "PUBLIC")
-#     list(REMOVE_ITEM DEPENDENCIES "INTERFACE")
-#     list(REMOVE_ITEM DEPENDENCIES "SHARED")
-#
-#     # set(filtered_deps "")
-#     # foreach(d IN LISTS DEPENDENCIES)
-#     #     # Vérifier si une target interne existe
-#     #     if(TARGET ${d})
-#     #         list(APPEND filtered_deps ${d})
-#     #     else()
-#     #         # Essayer un find_package silencieux
-#     #         find_package(${d} QUIET)
-#     #         if(NOT DEFINED ${d}_FOUND OR NOT ${d}_FOUND)
-#     #             # Si le package n'est pas trouvé, garder la dépendance
-#     #             list(APPEND filtered_deps ${d})
-#     #         endif()
-#     #     endif()
-#     # endforeach()
-#
-#     # Stocker uniquement les dépendances non trouvées
-    set(${target_name}_DEPENDENCIES "${DEPENDENCIES}" CACHE INTERNAL "")
+    # Normaliser le nom de la target
+    string(TOLOWER "${ARGV0}" target_name)
+    string(REGEX REPLACE ".*::" "" target_name "${target_name}")
+
+    # Récupérer les dépendances
+    set(DEPENDENCIES_RAW ${ARGN})
+
+    # Supprimer les mots-clés usuels et l’argument target original
+    list(REMOVE_ITEM DEPENDENCIES_RAW "PRIVATE" "PUBLIC" "INTERFACE" "SHARED")
+    list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
+
+    set(DEPENDENCIES_NORMALIZED "")
+
+    foreach(dep IN LISTS DEPENDENCIES_RAW)
+        # Supprimer tout avant le dernier '::' s’il existe
+        string(REGEX REPLACE ".*::" "" dep_normalized "${dep}")
+        # tout mettre en minuscule
+        string(TOLOWER "${dep_normalized}" dep_normalized_lower)
+        list(APPEND DEPENDENCIES_NORMALIZED "${dep_normalized_lower}")
+    endforeach()
+
+    list(REMOVE_ITEM DEPENDENCIES_NORMALIZED ${target_name})
+
+    # Stocker la liste normalisée pour la target
+    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_NORMALIZED}" CACHE INTERNAL "")
 endmacro()
 
 # ============================================================
@@ -361,126 +361,172 @@ macro(add_ros2_plugin)
 endmacro()
 
 
-function(show_info)
-message("========================================")
-message("ASSIST TARGETS AND DEPENDENCIES REPORT")
-message("========================================")
+# ============================================================
+# Fonction d'affichage et tri topologique améliorée
+# ============================================================
+function(buildTreeDep)
+    message("========================================")
+    message("ASSIST TARGETS BUILD ORDER (TOPOLOGICAL SORT)")
+    message("========================================")
+
+    # ------------------------------------------------------------
+    # Étape 1 : Nettoyer et filtrer les dépendances internes
+    # ------------------------------------------------------------
     foreach(t ${ASSIST_TARGETS})
         set(dep_val "${${t}_DEPENDENCIES}")
-        if(dep_val)
-            string(REPLACE ";" ", " dep_str "${dep_val}")
-        else()
-            set(dep_str "(none)")
-        endif()
-        message("${t} -> ${dep_str} [source: ${${t}_SOURCE}]")
-    endforeach()
-    message("========================================")
-endfunction()
 
-#[[
-# ============================================================
-# Tri topologique des targets
-# ============================================================
-function(sort_targets_by_dependencies input_list output_list)
-    set(sorted "")
-    set(pending ${input_list})
-    set(done "")
-    while(pending)
-        set(progress FALSE)
-        foreach(t ${pending})
-            set(deps "${${t}_DEPENDENCIES}")
-            list(FILTER deps EXCLUDE REGEX "^$")  # enlever les chaînes vides
-            set(all_done TRUE)
-            foreach(d IN LISTS deps)
-                list(FIND done ${d} idx)
-                if(idx EQUAL -1)
-                    set(all_done FALSE)
+        set(internal_deps "")
+        set(external_missing "")
+
+        foreach(dep IN LISTS dep_val)
+            list(FIND ASSIST_TARGETS "${dep}" _is_internal)
+            if(_is_internal EQUAL -1)
+                # Ce n’est pas une target buildTree → externe
+                list(APPEND external_missing "${dep}")
+            else()
+                list(APPEND internal_deps "${dep}")
+            endif()
+        endforeach()
+
+        # Stockage interne filtré
+        set(${t}_INTERNAL_DEPS "${internal_deps}" CACHE INTERNAL "")
+        set(${t}_EXTERNAL_MISSING "${external_missing}" CACHE INTERNAL "")
+    endforeach()
+
+    # ------------------------------------------------------------
+    # Étape 2 : Tri topologique des cibles constructibles
+    # ------------------------------------------------------------
+    set(sorted_targets "")
+    set(remaining_targets "${ASSIST_TARGETS}")
+    set(cannot_build "")
+
+    while(remaining_targets)
+        set(ready_targets "")
+        foreach(t IN LISTS remaining_targets)
+            # Vérifie si cette target a des dépendances externes manquantes
+            set(external_miss "${${t}_EXTERNAL_MISSING}")
+            if(external_miss)
+                # Impossible à construire
+                list(APPEND cannot_build "${t}")
+                continue()
+            endif()
+
+            # Vérifie si toutes ses dépendances internes sont déjà construites
+            set(all_deps_ready TRUE)
+            foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
+                list(FIND sorted_targets "${dep}" _is_done)
+                if(_is_done EQUAL -1)
+                    set(all_deps_ready FALSE)
                     break()
                 endif()
             endforeach()
-            if(all_done)
-                list(APPEND sorted ${t})
-                list(APPEND done ${t})
-                list(REMOVE_ITEM pending ${t})
-                set(progress TRUE)
+
+            if(all_deps_ready)
+                list(APPEND ready_targets "${t}")
             endif()
         endforeach()
-        if(NOT progress)
-            # Les dépendances restantes ne peuvent pas être satisfaites (cycle ou manquantes)
-            list(APPEND sorted ${pending})
+
+        if(NOT ready_targets)
+            # Il reste des cibles qui ne peuvent être résolues (cycle probable)
             break()
         endif()
+
+        # Ajoute les cibles prêtes et les retire de la liste restante
+        foreach(rt IN LISTS ready_targets)
+            list(APPEND sorted_targets "${rt}")
+            list(REMOVE_ITEM remaining_targets "${rt}")
+        endforeach()
     endwhile()
-    set(${output_list} "${sorted}" PARENT_SCOPE)
-endfunction()
-# ============================================================
-# Écriture silencieuse des fichiers CMake et log
-# ============================================================
-function(write_assist_targets)
-    # Trier les targets selon leurs dépendances
-    sort_targets_by_dependencies("${ASSIST_TARGETS}" sorted_targets)
 
-    # Créer le répertoire pour les fichiers si nécessaire
-    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}")
+    # ------------------------------------------------------------
+    # Étape 3 : Déterminer les causes des échecs restants
+    # ------------------------------------------------------------
+    foreach(t IN LISTS remaining_targets)
+        set(reason "")
+        set(internal_missing "")
 
-    set(output_cmake "${CMAKE_BINARY_DIR}/assist_targets.cmake")
-    set(output_log "${CMAKE_BINARY_DIR}/assist_targets.log")
-
-    file(WRITE "${output_cmake}" "# Generated by assist_prebuild_simple_generic.cmake\n\n")
-    file(WRITE "${output_log}" "ASSIST TARGETS REPORT\n====================\n\n")
-
-    set(buildable "")
-    set(non_buildable "")
-    set(non_buildable_deps "")
-    set(added_sources "")  # Pour éviter les doublons de répertoire
-
-    foreach(t ${sorted_targets})
-        set(deps "${${t}_DEPENDENCIES}")
-        list(FILTER deps EXCLUDE REGEX "^$")
-        set(all_deps_found TRUE)
-        set(missing_deps "")
-
-        foreach(d IN LISTS deps)
-            # Vérifier si la target existe déjà
-            list(FIND sorted_targets ${d} idx)
-            if(idx EQUAL -1)
-                # Essayer un find_package silencieux
-                find_package(${d} QUIET)
-                if(NOT DEFINED ${d}_FOUND OR NOT ${d}_FOUND)
-                    list(APPEND missing_deps ${d})
-                    set(all_deps_found FALSE)
+        # Vérifie si les dépendances internes ne sont pas construites
+        foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
+            list(FIND ASSIST_TARGETS "${dep}" _is_known)
+            if(_is_known EQUAL -1)
+                list(APPEND internal_missing "${dep}")
+            else()
+                list(FIND sorted_targets "${dep}" _is_done)
+                if(_is_done EQUAL -1)
+                    list(APPEND internal_missing "${dep}")
                 endif()
             endif()
         endforeach()
 
-        if(all_deps_found)
-            list(APPEND buildable ${t})
-            # Écriture unique du add_subdirectory par répertoire source
-            list(FIND added_sources "${${t}_SOURCE}" idx)
-            if(idx EQUAL -1)
-                file(APPEND "${output_cmake}" "add_subdirectory(${${t}_SOURCE} ${ASSIST_BINARY_DIR}/${t})\n")
-                list(APPEND added_sources "${${t}_SOURCE}")
-            endif()
-        else()
-            list(APPEND non_buildable ${t})
+        set(external_missing "${${t}_EXTERNAL_MISSING}")
 
-            if(missing_deps)
-                string(REPLACE ";" ", " deps_str "${missing_deps}")
+        if(internal_missing)
+            list(REMOVE_DUPLICATES internal_missing)
+            string(REPLACE ";" ", " internal_str "${internal_missing}")
+            set(reason "depends on unresolved internal targets: ${internal_str}")
+        elseif(external_missing)
+            string(REPLACE ";" ", " external_str "${external_missing}")
+            set(reason "missing external dependencies: ${external_str}")
+        else()
+            set(reason "possible cyclic dependency")
+        endif()
+
+        set(${t}_MISSING_REASON "${reason}" CACHE INTERNAL "")
+        list(APPEND cannot_build "${t}")
+    endforeach()
+
+    # Nettoyage doublons
+    list(REMOVE_DUPLICATES cannot_build)
+
+    # ------------------------------------------------------------
+    # Étape 4 : Affichage du résultat final
+    # ------------------------------------------------------------
+    message("")
+    message("✅ Buildable targets in dependency order:")
+    message("----------------------------------------")
+    if(sorted_targets)
+        foreach(t IN LISTS sorted_targets)
+            set(deps "${${t}_INTERNAL_DEPS}")
+            if(deps)
+                string(REPLACE ";" ", " deps_str "${deps}")
             else()
                 set(deps_str "(none)")
             endif()
-            list(APPEND non_buildable_deps "${deps_str}")
-        endif()
-    endforeach()
-
-    # Log uniquement pour les targets non-buildables
-    if(non_buildable)
-        file(APPEND "${output_log}" "Non-buildable targets:\n")
-        list(LENGTH non_buildable n)
-        foreach(idx RANGE 0 ${n}-1)
-            list(GET non_buildable ${idx} t)
-            list(GET non_buildable_deps ${idx} dep_str)
-            file(APPEND "${output_log}" "  ${t} -> missing dependencies: ${dep_str}\n")
+            message("  ${t} -> ${deps_str}")
         endforeach()
+    else()
+        message("  (none)")
     endif()
-endfunction()]]
+
+    message("")
+    message("❌ Targets that CANNOT be built:")
+    message("----------------------------------------")
+    if(cannot_build)
+        foreach(t IN LISTS cannot_build)
+            set(reason "${${t}_MISSING_REASON}")
+            if(NOT reason)
+                set(reason "unknown reason (cycle or missing dep)")
+            endif()
+            message("  ${t} -> ${reason}")
+        endforeach()
+    else()
+        message("  (none)")
+    endif()
+
+    message("")
+    message("========================================")
+endfunction()
+
+
+add_fake_library(gl)
+add_fake_library(glu)
+add_fake_library(threads)
+add_fake_library(numpy)
+add_fake_library(linearmath)
+add_fake_library(ogdf)
+add_fake_library(cudart)
+add_fake_library(metis)
+
+# Appel automatique
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL buildTreeDep)
+
