@@ -379,10 +379,6 @@ macro(add_subdirectory_target)
 endmacro()
 
 function(buildTreeDep)
-    message("========================================")
-    message("ASSIST BUILD TARGETS ORDER (TOPOLOGICAL SORT)")
-    message("========================================")
-
     # ------------------------------------------------------------
     # Fonction auxiliaire : vérifie si une target existe dans ASSIST_TARGETS
     # ------------------------------------------------------------
