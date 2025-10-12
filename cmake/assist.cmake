@@ -7,7 +7,10 @@ else()
     file(MAKE_DIRECTORY "${PREBUILD_DIR}")
 
     # Lancer un cmake séparé avec prebuild=TRUE
-    execute_process(COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}" -DASSIST_PREBUILD:BOOL=TRUE
+    execute_process(COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
+                    -DASSIST_PREBUILD:BOOL=TRUE
+                    -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}/build
+                    -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_build.cmake
                     OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
                     ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log")
 

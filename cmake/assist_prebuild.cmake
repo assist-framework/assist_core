@@ -77,6 +77,11 @@ endmacro()
 macro(set_property)
 endmacro()
 
+# Set policy CMP0069 to NEW to avoid the error
+if(POLICY CMP0069)
+    cmake_policy(SET CMP0069 NEW)
+endif()
+
 macro(sofa_create_package_with_targets)
 endmacro()
 
@@ -378,30 +383,30 @@ macro(add_subdirectory_target)
     add_subdirectory(${ARGN})
 endmacro()
 
-function(buildTreeDep)
-    # ------------------------------------------------------------
-    # Fonction auxiliaire : vérifie si une target existe dans ASSIST_TARGETS
-    # ------------------------------------------------------------
-    function(dep_exists dep out_var)
-        string(REGEX REPLACE "^.*::" "" dep_clean "${dep}")
-        set(found FALSE)
-        foreach(t IN LISTS ASSIST_TARGETS)
-            string(REGEX REPLACE "^.*::" "" t_clean "${t}")
-            if("${dep_clean}" STREQUAL "${t_clean}")
-                set(found TRUE)
-                break()
-            endif()
-        endforeach()
-        set(${out_var} ${found} PARENT_SCOPE)
-    endfunction()
 
-    # ------------------------------------------------------------
-    # Étape 1 : Nettoyer et filtrer les dépendances internes et externes
-    # ------------------------------------------------------------
+# ------------------------------------------------------------
+# Vérifie si une target existe dans ASSIST_TARGETS
+# ------------------------------------------------------------
+macro(dep_exists dep out_var)
+    string(REGEX REPLACE "^.*::" "" dep_clean "${dep}")
+    set(found FALSE)
+    foreach(t IN LISTS ASSIST_TARGETS)
+        string(REGEX REPLACE "^.*::" "" t_clean "${t}")
+        if("${dep_clean}" STREQUAL "${t_clean}")
+            set(found TRUE)
+            break()
+        endif()
+    endforeach()
+    set(${out_var} ${found})
+endmacro()
+
+# ------------------------------------------------------------
+# Étape 1 : Nettoyer et filtrer les dépendances internes et externes
+# ------------------------------------------------------------
+macro(clean_dependencies)
     foreach(t IN LISTS ASSIST_BUILD_TARGETS)
-        # Réinitialisation pour éviter empilement cache
-        set(${t}_INTERNAL_DEPS "" CACHE INTERNAL "" FORCE)
-        set(${t}_EXTERNAL_MISSING "" CACHE INTERNAL "" FORCE)
+        set(${t}_INTERNAL_DEPS "")
+        set(${t}_EXTERNAL_MISSING "")
 
         set(dep_val "${${t}_DEPENDENCIES}")
         set(internal_deps "")
@@ -410,13 +415,8 @@ function(buildTreeDep)
         foreach(dep IN LISTS dep_val)
             list(FIND ASSIST_TARGETS "${dep}" _is_known)
             if(_is_known EQUAL -1)
-                # Dépendance externe
                 set(found_dep FALSE)
-
-                if(TARGET "${dep}")
-                    set(found_dep TRUE)
-                endif()
-                if(NOT found_dep AND EXISTS "${dep}")
+                if(TARGET "${dep}" OR EXISTS "${dep}")
                     set(found_dep TRUE)
                 endif()
                 if(NOT found_dep)
@@ -426,27 +426,26 @@ function(buildTreeDep)
                         set(found_dep TRUE)
                     endif()
                 endif()
-
                 if(NOT found_dep)
                     list(APPEND external_missing "${dep}")
                 endif()
             else()
-                # Dépendance interne
                 list(APPEND internal_deps "${dep}")
             endif()
         endforeach()
 
-        # Déduplication
         list(REMOVE_DUPLICATES internal_deps)
         list(REMOVE_DUPLICATES external_missing)
 
-        set(${t}_INTERNAL_DEPS "${internal_deps}" CACHE INTERNAL "" FORCE)
-        set(${t}_EXTERNAL_MISSING "${external_missing}" CACHE INTERNAL "" FORCE)
+        set(${t}_INTERNAL_DEPS "${internal_deps}")
+        set(${t}_EXTERNAL_MISSING "${external_missing}")
     endforeach()
+endmacro()
 
-    # ------------------------------------------------------------
-    # Étape 2 : Tri topologique
-    # ------------------------------------------------------------
+# ------------------------------------------------------------
+# Étape 2 : Tri topologique
+# ------------------------------------------------------------
+macro(topological_sort sorted_targets_var cannot_build_var)
     set(sorted_targets "")
     set(remaining_targets "${ASSIST_BUILD_TARGETS}")
     set(cannot_build "")
@@ -464,7 +463,6 @@ function(buildTreeDep)
             foreach(dep IN LISTS ${t}_INTERNAL_DEPS)
                 list(FIND sorted_targets "${dep}" _is_done)
                 list(FIND ASSIST_BUILD_TARGETS "${dep}" _is_buildable)
-
                 if(_is_done EQUAL -1 AND _is_buildable GREATER -1)
                     set(all_deps_ready FALSE)
                     break()
@@ -476,7 +474,6 @@ function(buildTreeDep)
             endif()
         endforeach()
 
-        # Déduplication
         list(REMOVE_DUPLICATES ready_targets)
 
         if(NOT ready_targets)
@@ -492,10 +489,16 @@ function(buildTreeDep)
         endforeach()
     endwhile()
 
-    # ------------------------------------------------------------
-    # Étape 3 : Causes des échecs restants
-    # ------------------------------------------------------------
-    foreach(t IN LISTS remaining_targets)
+    set(${sorted_targets_var} "${sorted_targets}" PARENT_SCOPE)
+    set(${cannot_build_var} "${cannot_build}" PARENT_SCOPE)
+endmacro()
+
+# ------------------------------------------------------------
+# Étape 3 : Raison des échecs
+# ------------------------------------------------------------
+macro(determine_missing_reasons remaining_targets_var cannot_build_var)
+    set(cannot_build "${${cannot_build_var}}")
+    foreach(t IN LISTS ${remaining_targets_var})
         set(reason "")
         set(internal_missing "")
 
@@ -526,16 +529,21 @@ function(buildTreeDep)
             set(reason "possible cyclic dependency")
         endif()
 
-        set(${t}_MISSING_REASON "${reason}" CACHE INTERNAL "" FORCE)
+        set(${t}_MISSING_REASON "${reason}")
         list(APPEND cannot_build "${t}")
     endforeach()
 
-    # Déduplication finale
     list(REMOVE_DUPLICATES cannot_build)
+    set(${cannot_build_var} "${cannot_build}" PARENT_SCOPE)
+endmacro()
 
-    # ------------------------------------------------------------
-    # Étape 4 : Affichage final
-    # ------------------------------------------------------------
+# ------------------------------------------------------------
+# Étape 4 : Affichage final
+# ------------------------------------------------------------
+macro(print_build_summary sorted_targets_var cannot_build_var)
+    set(sorted_targets "${${sorted_targets_var}}")
+    set(cannot_build "${${cannot_build_var}}")
+
     message("")
     message("✅ Buildable targets in dependency order:")
     message("----------------------------------------")
@@ -571,10 +579,57 @@ function(buildTreeDep)
 
     message("")
     message("========================================")
+endmacro()
+
+
+# ------------------------------------------------------------
+# Macro pour générer le fichier d'add_subdirectory
+# ------------------------------------------------------------
+macro(write_add_subdirectory_file sorted_targets_var)
+    message("========================================")
+    message("========  WRITE ASSIST BUILD FILE ======")
+    message("========================================")
+
+    set(sorted_targets "${${sorted_targets_var}}")
+
+    # Crée le répertoire si nécessaire
+    if(NOT ASSIST_BUILD_FILE)
+        message(FATAL_ERROR "ASSIST_BUILD_FILE variable is not set")
+    endif()
+
+    # Vider le fichier avant de commencer
+    file(WRITE "${ASSIST_BUILD_FILE}" "# Auto-generated by buildTreeDep\n\n")
+
+    foreach(t IN LISTS sorted_targets)
+        # Chemin absolu de la target
+        set(target_path "${${t}_SOURCE}")
+        if(NOT target_path)
+            message(WARNING "No source path for target ${t}, skipping add_subdirectory")
+            continue()
+        endif()
+
+        # Chemin de build relatif
+        set(build_path "${ASSIST_BUILD}/${t}")
+
+        # Écrire la ligne
+        file(APPEND "${ASSIST_BUILD_FILE}" "add_subdirectory(${target_path} ${build_path})\n")
+    endforeach()
+
+    message("✅ ADD_SUBDIRECTORY file written to: ${ASSIST_BUILD_FILE}")
+endmacro()
+
+# ------------------------------------------------------------
+# Fonction principale buildTreeDep
+# ------------------------------------------------------------
+function(buildTreeDep)
+    clean_dependencies()
+    topological_sort(sorted_targets cannot_build)
+    determine_missing_reasons("${ASSIST_BUILD_TARGETS}" cannot_build)
+    print_build_summary(sorted_targets cannot_build)
+
+    # Écriture du fichier ADD_SUBDIRECTORY
+    write_add_subdirectory_file(sorted_targets)
 endfunction()
-
-
-
 
 # Appel automatique
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL buildTreeDep)
