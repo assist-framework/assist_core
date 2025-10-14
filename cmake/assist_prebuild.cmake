@@ -612,7 +612,9 @@ macro(write_add_subdirectory_file sorted_targets_var)
         set(build_path "${ASSIST_BUILD}/${t}")
 
         # Écrire la ligne
-        file(APPEND "${ASSIST_BUILD_FILE}" "add_subdirectory(${target_path} ${build_path})\n")
+        file(APPEND "${ASSIST_BUILD_FILE}" "assist_add_subdirectory(${target_path} ${build_path})\n")
+        file(APPEND "${ASSIST_BUILD_FILE}" "assist_export_package(${target_path})\n\n")
+
     endforeach()
 
     message("✅ ADD_SUBDIRECTORY file written to: ${ASSIST_BUILD_FILE}")
