@@ -87,6 +87,8 @@ if(DEFINED ASSIST_NEW_BUILD)
         # CMake parsing in the parent project will not
         # re-add or re-configure the same plugins.
         # ----------------------------------------------------
+
+        include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/exit.cmake")
         discard_on_exit(add_search_path)
         discard_on_exit(assist_create_plugin)
         discard_on_exit(include)
@@ -116,6 +118,8 @@ if(DEFINED ASSIST_NEW_BUILD)
         # continues cleanly without duplicating the plugins.
         # ----------------------------------------------------
         exit()
+
+        # include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_oldbuild.cmake")
     endif()
 
 else()

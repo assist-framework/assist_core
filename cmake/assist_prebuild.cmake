@@ -2,43 +2,22 @@
 # assist_prebuild_simple_generic.cmake
 # ============================================================
 
-set(ASSIST_BINARY_DIR "${CMAKE_BINARY_DIR}/assist")
-
-set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
-set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
-set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
-set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
-
-set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
-set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
-set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
-
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
-
-list(APPEND CMAKE_PREFIX_PATH "${ASSIST_BINARY_DIR}/cmake")
-
-list(APPEND ASSIST_PATH "")
-list(APPEND ASSIST_MODULE "")
-list(APPEND ASSIST_SOURCES "")
-
 set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
+set(ASSIST_ADD_DIRECTORY "add_subdirectory" CACHE INTERNAL "")
 
+set(Boost_FOUND TRUE)
 
 # ============================================================
 # Variables globales pour suivi des targets
 # ============================================================
-set(ASSIST_TARGETS "Threads::Threads" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_TARGETS "Threads::Threads;ZLIB::ZLIB" CACHE INTERNAL "List of all assist targets")
 set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
-
-set(ASSIST_ADD_DIRECTORY "_add_subdirectory")
-
 
 # Set policy CMP0069 to NEW to avoid the error
 if(POLICY CMP0069)
     cmake_policy(SET CMP0069 NEW)
 endif()
-
 
 # ============================================================
 # Macros stubs pour analyse
@@ -94,19 +73,14 @@ endmacro()
 macro(target_include_directories target)
     set(args ${ARGN})
     list(REMOVE_ITEM args "${ARGV0}")
-
-    string(REPLACE "SHARED" "INTERFACE" args "${args}")
-    string(REPLACE "UNKNOWN" "INTERFACE" args "${args}")
-    string(REPLACE "STATIC" "INTERFACE" args "${args}")
-    string(REPLACE "PUBLIC" "INTERFACE" args "${args}")
-
-    if(NOT "${args}" MATCHES "INTERFACE")
-        # On retire le premier argument des args_fixed pour insérer INTERFACE après
-        set(args "INTERFACE ${args}")
-    endif()
+    list(REMOVE_ITEM args "INTERFACE")
+    list(REMOVE_ITEM args "SHARED")
+    list(REMOVE_ITEM args "UNKNOWN")
+    list(REMOVE_ITEM args "STATIC")
+    list(REMOVE_ITEM args "PUBLIC")
 
     # Appel réel sur la target
-    _target_include_directories(${ARGV0} ${args})
+    include_directories(${ARGV0} ${args})
 endmacro()
 
 macro(cuda_include_directories)
@@ -122,43 +96,31 @@ endmacro()
 macro(set_property)
 endmacro()
 
-macro(sofa_create_package_with_targets)
-endmacro()
-
-macro(sofa_install_libraries)
-endmacro()
-
-macro(sofa_add_targets_to_package)
-endmacro()
-
-macro(sofa_install_git_infos)
-endmacro()
-
 macro(install)
 endmacro()
 
 macro(export)
 endmacro()
 
-macro(configure_file)
+# macro(configure_file)
+# endmacro()
+
+macro(cuda_add_cublas_to_target)
 endmacro()
 
-macro(configure_package_config_file)
-endmacro()
-
-macro(write_basic_package_version_file filename)
-endmacro()
+# macro(write_basic_package_version_file filename)
+# endmacro()
 
 macro(target_sources)
 endmacro()
 
-macro(add_custom_target)
-endmacro()
+# macro(add_custom_target)
+# endmacro()
 
 macro(make_plugin_link)
 endmacro()
 
-macro(cuda_add_cublas_to_target)
+macro(target_link_directories)
 endmacro()
 
 macro(target_compile_definitions)
@@ -179,67 +141,23 @@ endmacro()
 macro(get_target_property)
 endmacro()
 
-macro(target_link_directories)
-endmacro()
-
-# macro(cmake_language)
-#     if("${ARGN}" MATCHES "buildTreeDep")
-#         _cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL buildTreeDep)
-#     endif()
-# endmacro()
-
-# macro(target_link_options)
-# endmacro()
-
-# macro(get_target_property result target property)
-#     set(${result} "INTERFACE_LIBRARY" PARENT_SCOPE)
-# endmacro()
-
-# macro(target_compile_features)
-# endmacro()
-#
-# macro(target_compile_definitions)
-# endmacro()
-
-
-##CUDA
-macro(try_compile)
-endmacro()
-
-macro(enable_language)
-endmacro()
-
 macro(project)
-    set(PROJECT ${ARGN})
-
-     # Supprimer les mots-clés usuels
-    list(REMOVE_ITEM PROJECT "CUDA")
-
+    _project(${ARGN})
     set(ASSIST_CURRENT_FIND_PACKAGE "")
-
-    _project(${PROJECT})
 endmacro()
 
 macro(include)
-    if(NOT "${ARGN}" MATCHES "SofaMacrosInstall")
+    if(NOT "${ARGN}" MATCHES "SofaMacrosInstall|SofaMacrosConfigure")
         _include(${ARGN})
     endif()
 endmacro()
 
 #No need to get files at this stage ===> accelerate cmake...
-macro(file)
-    if(NOT "${ARGN}" MATCHES "GLOB_RECURSE")
-        _file(${ARGN})
-    endif()
-endmacro()
-
-function(list_append_unique var item)
-    list(FIND ${var} "${item}" _index)
-    if(_index EQUAL -1)
-        list(APPEND ${var} "${item}")
-        set(${var} "${${var}}" CACHE INTERNAL "")
-    endif()
-endfunction()
+# macro(file)
+#     if(NOT "${ARGN}" MATCHES "GLOB_RECURSE")
+#         _file(${ARGN})
+#     endif()
+# endmacro()
 
 macro(find_package)
     set(pkg_name "${ARGV0}")
@@ -247,28 +165,22 @@ macro(find_package)
     string(JOIN " " ARGN_LINE ${ARGN})
     set(ASSIST_CURRENT_FIND_PACKAGE "${ASSIST_CURRENT_FIND_PACKAGE}\nfind_package(${ARGN_LINE})")
 
+    set(DEPENDENCIES ${ARGN})
+
+    # Supprime "REQUIRED" et force le mode QUIET
+    list(REMOVE_ITEM DEPENDENCIES "${pkg_name}")
+    list(REMOVE_ITEM DEPENDENCIES "REQUIRED")
+    list(REMOVE_ITEM DEPENDENCIES "QUIET")
+    list(APPEND DEPENDENCIES QUIET)
+
     if(NOT "${ARGN}" MATCHES "CUDA")
-        # Vérifie si ce package est déjà une cible build
-        list(FIND ASSIST_TARGETS "${pkg_name}" _found)
-        if(_found EQUAL -1)
-            # Sinon on continue normalement pour ajouter les libs system
-            set(DEPENDENCIES ${ARGN})
-
-
-            # Supprime "REQUIRED" et force le mode QUIET
-            list(REMOVE_ITEM DEPENDENCIES "${pkg_name}")
-            list(REMOVE_ITEM DEPENDENCIES "REQUIRED")
-            list(REMOVE_ITEM DEPENDENCIES "QUIET")
-            list(APPEND DEPENDENCIES QUIET)
-
-            # string(REPLACE "REQUIRED" "QUIET" DEPENDENCIES "${DEPENDENCIES}")
-            # message("DO FIND PACKAGE ${pkg_name} ${DEPENDENCIES}")
-            _find_package(${pkg_name} ${DEPENDENCIES})
-        endif()
+        _find_package(${pkg_name} ${DEPENDENCIES})
     endif()
 endmacro()
 
-set(Boost_FOUND TRUE)
+# _find_package(CUDA REQUIRED)
+
+
 macro(write_config_in_file)
     get_property(GLOBAL_INCLUDES DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY INCLUDE_DIRECTORIES)
     # message("Global include dirs: ${GLOBAL_INCLUDES}")
@@ -302,23 +214,24 @@ macro(add_fake_library)
     set(target_name ${ARGV0})
 
     # Ne rien faire si la target existe déjà (sous son nom réel ou safe)
-    if(NOT TARGET ${target_name})
+    if(NOT DEFINED TARGET_${target_name})
         set(ASSIST_TARGETS "${ASSIST_TARGETS};${target_name}" CACHE INTERNAL "")
+        set(TARGET_${target_name} TRUE)
 
-        if("${ARGN}" MATCHES "IMPORTED")
-            if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
-                _add_library(${ARGN})
-            endif()
-        else()
+        if(NOT "${ARGN}" MATCHES "IMPORTED")
+        #     if("${ARGN}" MATCHES "SHARED|INTERFACE|UNKNOWN|STATIC")
+        #         _add_library(${ARGN})
+        #     endif()
+        # else()
             set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
             set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
-            set(${target_name}_ADDDIR ${ASSIST_ADD_DIRECTORY} CACHE INTERNAL "List of all assist targets")
+            set(${target_name}_ADD_DIRECTORY "${ASSIST_ADD_DIRECTORY}" CACHE INTERNAL "")
             set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
 
             write_config_in_file(${target_name})
-            _add_library(${target_name} INTERFACE)
+            # _add_library(${target_name} INTERFACE)
 
-            set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
+            # set_target_properties(${target_name} PROPERTIES EXCLUDE_FROM_ALL 1 EXCLUDE_FROM_DEFAULT_BUILD 1)
         endif()
     endif()
 endmacro()
@@ -391,7 +304,7 @@ endfunction(get_plugin_path)
 
 function(get_build_path)
     string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
-    set(BUILD_PATH ${ASSIST_BINARY_DIR}/${RELATIVE_PATH} PARENT_SCOPE)
+    set(BUILD_PATH ${ASSIST_BUILD}/prebuild/assist/${RELATIVE_PATH} PARENT_SCOPE)
 endfunction(get_build_path)
 
 # ============================================================
@@ -436,20 +349,6 @@ macro(add_assist_plugin)
     set(ASSIST_ADD_DIRECTORY ${OLD_ADD_DIR})
 endmacro()
 
-macro(add_sofa)
-    set(OLD_ADD_DIR ${ASSIST_ADD_DIRECTORY})
-    set(ASSIST_ADD_DIRECTORY "add_sofa")
-    add_subdirectory(${ARGN})
-    set(ASSIST_ADD_DIRECTORY ${OLD_ADD_DIR})
-endmacro()
-
-macro(add_sofa_plugin)
-    set(OLD_ADD_DIR ${ASSIST_ADD_DIRECTORY})
-    set(ASSIST_ADD_DIRECTORY "add_sofa_plugin")
-    add_subdirectory(${ARGN})
-    set(ASSIST_ADD_DIRECTORY ${OLD_ADD_DIR})
-endmacro()
-
 macro(add_ros2_plugin)
     set(OLD_ADD_DIR ${ASSIST_ADD_DIRECTORY})
     set(ASSIST_ADD_DIRECTORY "add_ros2_plugin")
@@ -472,20 +371,7 @@ macro(add_subdirectory_target)
 endmacro()
 
 
-# ------------------------------------------------------------
-# Vérifie si une target existe dans ASSIST_TARGETS
-# ------------------------------------------------------------
-macro(dep_exists dep out_var)
-    string(REGEX REPLACE "^.*::" "" dep_clean "${dep}")
-    set(found FALSE)
-    foreach(t IN LISTS ASSIST_TARGETS)
-        string(REGEX REPLACE "^.*::" "" t_clean "${t}")
-        if("${dep_clean}" STREQUAL "${t_clean}")
-            set(found TRUE)
-            break()
-        endif()
-    endforeach()
-    set(${out_var} ${found})
+macro(assist_build)
 endmacro()
 
 # ------------------------------------------------------------
@@ -504,7 +390,7 @@ macro(clean_dependencies)
             list(FIND ASSIST_TARGETS "${dep}" _is_known)
             if(_is_known EQUAL -1)
                 set(found_dep FALSE)
-                if(TARGET "${dep}" OR EXISTS "${dep}")
+                if(DEFINED TARGET_${dep} OR EXISTS "${dep}")
                     set(found_dep TRUE)
                 endif()
                 if(NOT found_dep)
@@ -657,7 +543,7 @@ macro(print_build_summary sorted_targets_var cannot_build_var)
         foreach(t IN LISTS cannot_build)
             set(reason "${${t}_MISSING_REASON}")
             if(NOT reason)
-                set(reason "unknown reason (cycle or missing dep)")
+                set(reason "unknown reason (cycle or missing dep) : ${${t}_DEPENDENCIES}")
             endif()
             message("  ${t} -> ${reason}")
         endforeach()
@@ -685,24 +571,20 @@ function(assist_clean_old_configs sorted_targets_var)
     file(GLOB OLD_CONFIGS "${CONFIG_DIR}/*Config.cmake")
 
     foreach(config_file IN LISTS OLD_CONFIGS)
-        get_filename_component(config_name "${config_file}" NAME_WE)
-        string(REPLACE "Config" "" target_name "${config_name}")
+        get_filename_component(config_name "${config_file}" NAME)
+        string(REPLACE "Config.cmake" "" target_name "${config_name}")
 
         list(FIND sorted_targets "${target_name}" idx)
         if(idx EQUAL -1)
             file(REMOVE "${config_file}")
-            message("🧹 Removed stale config for target: ${target_name}")
-        else()
-
+            message("🧹 Removed stale config for target: ${config_file}")
         endif()
     endforeach()
 
-    # foreach(t IN LISTS sorted_targets)
-    #     #Generate the config file for built target
-    #     _configure_file(${ASSIST_BUILD}/cmake/config/${t}.config.cmake.in
-    #                     ${ASSIST_BUILD}/cmake/${t}Config.cmake @ONLY)
-    #
-    # endforeach()
+    foreach(t IN LISTS sorted_targets)
+        configure_file(${ASSIST_BUILD}/cmake/config/${t}.config.cmake.in
+                       ${ASSIST_BUILD}/cmake/${t}Config.cmake @ONLY)
+    endforeach()
 endfunction()
 
 # ------------------------------------------------------------
@@ -739,12 +621,55 @@ macro(write_add_subdirectory_file sorted_targets_var)
         endif()
 
         # Actual CMake lines used later
-        file(APPEND "${ASSIST_BUILD_FILE}" "${${t}_ADDDIR}(${t} ${target_path})\n")
+        file(APPEND "${ASSIST_BUILD_FILE}" "${${t}_ADD_DIRECTORY}(${t} ${target_path})\n")
     endforeach()
 
     file(APPEND "${ASSIST_BUILD_FILE}" "\n# ========================================\n")
     file(APPEND("${ASSIST_BUILD_FILE}" "# End of generated file\n"))
 endmacro()
+
+
+
+# ------------------------------------------------------------
+# Fonction : assist_print_internal_dependencies
+# ------------------------------------------------------------
+function(assist_print_internal_dependencies)
+    message("")
+    message("🔗 Internal dependency graph (built targets only)")
+    message("------------------------------------------------")
+
+    if(NOT ASSIST_BUILD_TARGETS)
+        message("  (no build targets)")
+        return()
+    endif()
+
+    foreach(t IN LISTS ASSIST_BUILD_TARGETS)
+        # Récupère les dépendances enregistrées pour la target
+        set(deps "${${t}_DEPENDENCIES}")
+
+        # Filtre uniquement celles qui sont aussi dans ASSIST_BUILD_TARGETS
+        set(internal_deps "")
+        foreach(dep IN LISTS deps)
+            list(FIND ASSIST_BUILD_TARGETS "${dep}" _idx)
+            if(NOT _idx EQUAL -1)
+                list(APPEND internal_deps "${dep}")
+            endif()
+        endforeach()
+
+        list(REMOVE_DUPLICATES internal_deps)
+
+        # Mise en forme de la sortie
+        if(internal_deps)
+            string(REPLACE ";" ", " deps_str "${internal_deps}")
+        else()
+            set(deps_str "(none)")
+        endif()
+
+        message("  ${t} -> ${deps_str}")
+    endforeach()
+
+    message("------------------------------------------------")
+endfunction()
 
 
 # ------------------------------------------------------------
@@ -756,9 +681,10 @@ function(buildTreeDep)
     determine_missing_reasons("${ASSIST_BUILD_TARGETS}" cannot_build)
     print_build_summary(sorted_targets cannot_build)
 
-    # Écriture du fichier ADD_SUBDIRECTORY
     assist_clean_old_configs(sorted_targets)
     write_add_subdirectory_file(sorted_targets)
+
+    # assist_print_internal_dependencies()
 endfunction()
 
 # Appel automatique
