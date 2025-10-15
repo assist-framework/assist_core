@@ -1,3 +1,5 @@
+include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/exit.cmake")
+
 set(ASSIST_BINARY_DIR "${CMAKE_BINARY_DIR}/assist")
 
 set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
