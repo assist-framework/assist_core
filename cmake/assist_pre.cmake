@@ -110,3 +110,11 @@ endmacro()
 
 macro(assist_create_autoload)
 endmacro()
+
+find_package(Threads REQUIRED)
+find_package(Eigen3 REQUIRED)
+find_package(GLEW REQUIRED)
+find_package(tinyxml2 REQUIRED)
+find_package(ZLIB REQUIRED)
+find_package(GTest REQUIRED)
+find_package(Boost REQUIRED)
