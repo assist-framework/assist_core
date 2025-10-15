@@ -44,20 +44,18 @@ endmacro()
 macro(add_subdirectory_target)
 endmacro()
 
-macro(add_sofa)
-endmacro()
-
-macro(add_sofa_plugin)
-endmacro()
-
-macro(add_ros2_plugin)
-endmacro()
-
-
 macro(add_assist_plugin)
     message("[${ARGV0}]")
 
     _add_subdirectory(${ARGV1} ${CMAKE_BINARY_DIR}/build/${ARGV0})
+
+    if (NOT TARGET ${ARGV0})
+        message(WARNING "[add_assist_plugin] Target '${ARGV0}' not found after adding subdirectory '${ARGV1}'")
+        return()
+    endif()
+
+    configure_file(${CMAKE_BINARY_DIR}/cmake/config/${ARGV0}.config.cmake.in
+                   ${CMAKE_BINARY_DIR}/cmake/${ARGV0}Config.cmake @ONLY)
 
     install(
         TARGETS ${ARGV0}
@@ -68,7 +66,47 @@ macro(add_assist_plugin)
         EXPORT ${ARGV0}
         FILE "${CMAKE_BINARY_DIR}/cmake/${ARGV0}Targets.cmake"
     )
+
+    set_target_properties(${ARGV0} PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 endmacro(add_assist_plugin)
 
 
+# Set policy CMP0069 to NEW to avoid the error
+if(POLICY CMP0069)
+    cmake_policy(SET CMP0069 NEW)
+endif()
 
+macro(sofa_set_01)
+endmacro()
+
+macro(sofa_add_subdirectory_modules)
+endmacro()
+
+macro(sofa_add_targets_to_package)
+endmacro()
+
+macro(include)
+    if(NOT "${ARGN}" MATCHES "SofaMacrosInstall|SofaMacrosConfigure")
+        _include(${ARGN})
+    endif()
+endmacro()
+
+macro(add_sofa)
+    add_assist_plugin(${ARGN})
+endmacro()
+
+macro(add_sofa_plugin)
+    add_assist_plugin(${ARGN})
+endmacro()
+
+macro(add_ros2_plugin)
+endmacro()
+
+macro(add_ros2_plugin_msgs)
+endmacro()
+
+macro(assist_create_autoload)
+endmacro()
