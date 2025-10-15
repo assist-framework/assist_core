@@ -78,7 +78,7 @@ if(DEFINED ASSIST_NEW_BUILD)
         # This script lists all add_subdirectory() calls for
         # discovered plugins in the correct dependency order.
         # ----------------------------------------------------
-        # include("${CMAKE_BINARY_DIR}/assist_build.cmake")
+        include("${CMAKE_BINARY_DIR}/assist_build.cmake")
 
         # ----------------------------------------------------
         # Step 5. Register which macros should be discarded
