@@ -19,30 +19,6 @@ if(POLICY CMP0069)
     cmake_policy(SET CMP0069 NEW)
 endif()
 
-# ============================================================
-# Macros stubs pour analyse
-# ============================================================
-# Wrapper macro to set boolean value to a variable
-macro(setAssistOption name value)
-    set(${name} "${value}" CACHE BOOL "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistPath name value)
-    set(${name} "${value}" CACHE PATH "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistString name value)
-    set(${name} "${value}" CACHE STRING "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
-macro(setAssistFilePath name value)
-    set(${name} "${value}" CACHE FILEPATH "" FORCE)
-    #message("${name} ${value}")
-endmacro()
-
 macro(assist_create_plugin)
 endmacro()
 
@@ -272,42 +248,6 @@ macro(colcon_link_libraries)
 endmacro()
 
 # ============================================================
-# Gestion simple des chemins de plugins
-# ============================================================
-macro(add_search_path)
-    get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
-    set(SEARCH_PATH "${FULL_PATH};${ASSIST_WORK_DIRECTORY}")
-    list(REMOVE_DUPLICATES SEARCH_PATH)
-    set(ASSIST_WORK_DIRECTORY "${SEARCH_PATH}" CACHE INTERNAL "")
-endmacro(add_search_path)
-
-function(get_plugin_path)
-    if(EXISTS "${ARGV0}")
-        set(PLUGIN_PATH ${ARGV0} PARENT_SCOPE)
-        return()
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0}")
-        set(PLUGIN_PATH ${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0} PARENT_SCOPE)
-        return()
-    elseif(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${ARGV0}")
-        set(PLUGIN_PATH ${CMAKE_CURRENT_LIST_DIR}/${ARGV0} PARENT_SCOPE)
-        return()
-    else()
-        foreach(DIR_TEST IN LISTS ASSIST_WORK_DIRECTORY)
-            if(EXISTS "${DIR_TEST}/${ARGV0}")
-                set(PLUGIN_PATH ${DIR_TEST}/${ARGV0} PARENT_SCOPE)
-                return()
-            endif()
-        endforeach()
-    endif()
-    set(PLUGIN_PATH "" PARENT_SCOPE)
-endfunction(get_plugin_path)
-
-function(get_build_path)
-    string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
-    set(BUILD_PATH ${ASSIST_BUILD}/prebuild/assist/${RELATIVE_PATH} PARENT_SCOPE)
-endfunction(get_build_path)
-
-# ============================================================
 # Redéfinition générique de add_subdirectory
 # ============================================================
 macro(add_subdirectory)
@@ -518,9 +458,11 @@ macro(print_build_summary sorted_targets_var cannot_build_var)
     set(sorted_targets "${${sorted_targets_var}}")
     set(cannot_build "${${cannot_build_var}}")
 
-    message("")
-    message("✅ Buildable targets in dependency order:")
-    message("----------------------------------------")
+    set(FILE_LOG ${ASSIST_BUILD_FILE}.log)
+
+    file(WRITE ${FILE_LOG} "\n")
+    file(APPEND ${FILE_LOG} "✅ Buildable targets in dependency order:\n")
+    file(APPEND ${FILE_LOG} "----------------------------------------\n")
     if(sorted_targets)
         foreach(t IN LISTS sorted_targets)
             set(deps "${${t}_INTERNAL_DEPS}")
@@ -530,29 +472,29 @@ macro(print_build_summary sorted_targets_var cannot_build_var)
             else()
                 set(deps_str "(none)")
             endif()
-            message("  ${t} -> ${deps_str}")
+            file(APPEND ${FILE_LOG} "  ${t} -> ${deps_str}\n")
         endforeach()
     else()
-        message("  (none)")
+        file(APPEND ${FILE_LOG} "  (none)\n")
     endif()
 
-    message("")
-    message("❌ Targets that CANNOT be built:")
-    message("----------------------------------------")
+    file(APPEND ${FILE_LOG} "\n")
+    file(APPEND ${FILE_LOG} "❌ Targets that CANNOT be built:\n")
+    file(APPEND ${FILE_LOG} "----------------------------------------\n")
     if(cannot_build)
         foreach(t IN LISTS cannot_build)
             set(reason "${${t}_MISSING_REASON}")
             if(NOT reason)
                 set(reason "unknown reason (cycle or missing dep) : ${${t}_DEPENDENCIES}")
             endif()
-            message("  ${t} -> ${reason}")
+            file(APPEND ${FILE_LOG} "  ${t} -> ${reason}\n")
         endforeach()
     else()
-        message("  (none)")
+        file(APPEND ${FILE_LOG} "  (none)\n")
     endif()
 
-    message("")
-    message("========================================")
+    file(APPEND ${FILE_LOG} "\n")
+    file(APPEND ${FILE_LOG} "========================================\n")
 endmacro()
 
 
@@ -625,7 +567,7 @@ macro(write_add_subdirectory_file sorted_targets_var)
     endforeach()
 
     file(APPEND "${ASSIST_BUILD_FILE}" "\n# ========================================\n")
-    file(APPEND("${ASSIST_BUILD_FILE}" "# End of generated file\n"))
+    file(APPEND "${ASSIST_BUILD_FILE}" "# End of generated file\n")
 endmacro()
 
 

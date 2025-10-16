@@ -26,15 +26,6 @@ endmacro()
 macro(cmake_dependent_option)
 endmacro()
 
-macro(sofa_install_libraries)
-endmacro()
-
-macro(sofa_add_subdirectory)
-endmacro()
-
-macro(sofa_find_package)
-endmacro()
-
 macro(cuda_add_cublas_to_target)
 endmacro()
 
@@ -45,32 +36,32 @@ macro(add_subdirectory_target)
 endmacro()
 
 macro(add_assist_plugin)
-    message("[${ARGV0}]")
-
-    _add_subdirectory(${ARGV1} ${CMAKE_BINARY_DIR}/build/${ARGV0})
-
-    if (NOT TARGET ${ARGV0})
-        message(WARNING "[add_assist_plugin] Target '${ARGV0}' not found after adding subdirectory '${ARGV1}'")
-        return()
-    endif()
-
-    configure_file(${CMAKE_BINARY_DIR}/cmake/config/${ARGV0}.config.cmake.in
-                   ${CMAKE_BINARY_DIR}/cmake/${ARGV0}Config.cmake @ONLY)
-
-    install(
-        TARGETS ${ARGV0}
-        EXPORT ${ARGV0}
-    )
-
-    export(
-        EXPORT ${ARGV0}
-        FILE "${CMAKE_BINARY_DIR}/cmake/${ARGV0}Targets.cmake"
-    )
-
-    set_target_properties(${ARGV0} PROPERTIES
-        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+    # message("[${ARGV0}]")
+    #
+    # _add_subdirectory(${ARGV1} ${CMAKE_BINARY_DIR}/build/${ARGV0})
+    #
+    # if (NOT TARGET ${ARGV0})
+    #     message(WARNING "[add_assist_plugin] Target '${ARGV0}' not found after adding subdirectory '${ARGV1}'")
+    #     return()
+    # endif()
+    #
+    # configure_file(${CMAKE_BINARY_DIR}/cmake/config/${ARGV0}.config.cmake.in
+    #                ${CMAKE_BINARY_DIR}/cmake/${ARGV0}Config.cmake @ONLY)
+    #
+    # install(
+    #     TARGETS ${ARGV0}
+    #     EXPORT ${ARGV0}
+    # )
+    #
+    # export(
+    #     EXPORT ${ARGV0}
+    #     FILE "${CMAKE_BINARY_DIR}/cmake/${ARGV0}Targets.cmake"
+    # )
+    #
+    # set_target_properties(${ARGV0} PROPERTIES
+    #     ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+    #     LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+    #     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 endmacro(add_assist_plugin)
 
 
@@ -100,6 +91,9 @@ endmacro()
 
 macro(add_sofa_plugin)
     add_assist_plugin(${ARGN})
+endmacro()
+
+macro(setRos2Distrib)
 endmacro()
 
 macro(add_ros2_plugin)
