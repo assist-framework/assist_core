@@ -54,6 +54,11 @@ function(get_plugin_path)
     set(PLUGIN_PATH "" PARENT_SCOPE)
 endfunction(get_plugin_path)
 
+function(get_build_path)
+    string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
+    set(BUILD_PATH ${CMAKE_BINARY_DIR}/build/assist/${RELATIVE_PATH} PARENT_SCOPE)
+endfunction(get_build_path)
+
 # ============================================================
 # Macros stubs pour analyse
 # ============================================================
@@ -80,11 +85,6 @@ endmacro()
 
 if(ASSIST_PREBUILD)
 
-    function(get_build_path)
-        string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
-        set(BUILD_PATH ${ASSIST_BUILD}/prebuild/assist/${RELATIVE_PATH} PARENT_SCOPE)
-    endfunction(get_build_path)
-
     # ====================================================
     # PREBUILD PASS
     # ----------------------------------------------------
@@ -96,12 +96,6 @@ if(ASSIST_PREBUILD)
     include("${CMAKE_CURRENT_LIST_DIR}/assist_prebuild.cmake")
 
 else()
-
-    function(get_build_path)
-        string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
-        set(BUILD_PATH ${ASSIST_BUILD}/build/assist/${RELATIVE_PATH} PARENT_SCOPE)
-    endfunction(get_build_path)
-
 
     # ====================================================
     # MAIN PASS
@@ -121,13 +115,13 @@ else()
     # Step 2. Launch a new CMake process in prebuild mode.
     # This pass will re-run CMake with ASSIST_PREBUILD=TRUE
     # so that assist_prebuild.cmake can introspect and
-    # produce assist_build.cmake.
+    # produce assist_dependencies_generated.cmake
     # ----------------------------------------------------
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
                 -DASSIST_PREBUILD:BOOL=TRUE
                 -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}
-                -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_build.cmake
+                -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake
         # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
         # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
         RESULT_VARIABLE PREBUILD_RESULT
@@ -138,30 +132,16 @@ else()
         message(FATAL_ERROR "Pre-build failed with exit code ${PREBUILD_RESULT}")
     endif()
 
-    message(STATUS "Assist build script generated: ${CMAKE_BINARY_DIR}/assist_build.cmake")
+    message("Assist build script generated: ${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
 
     # ----------------------------------------------------
     # Step 3. Optionally run a small pre-include hook
     # ----------------------------------------------------
     # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
-    include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_oldbuild.cmake")
+    include("${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
 
-    # ----------------------------------------------------
-    # Step 4. Include the generated assist_build.cmake file.
-    # This script lists all add_subdirectory() calls for
-    # discovered plugins in the correct dependency order.
-    # ----------------------------------------------------
-    # include("${CMAKE_BINARY_DIR}/assist_build.cmake")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_postbuild.cmake")
 
-    # ----------------------------------------------------
-    # Step 5. Register which macros should be discarded
-    # once the exit() macro is invoked. This ensures that
-    # after assist_build.cmake has been processed, further
-    # CMake parsing in the parent project will not
-    # re-add or re-configure the same plugins.
-    # ----------------------------------------------------
-
-    # include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_oldbuild.cmake")
 endif()
 
 
