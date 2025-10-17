@@ -35,18 +35,22 @@ endmacro(add_search_path)
 
 function(get_plugin_path)
     if(EXISTS "${ARGV0}")
-        set(PLUGIN_PATH ${ARGV0} PARENT_SCOPE)
+        get_filename_component(_abs "${ARGV0}" ABSOLUTE)
+        set(PLUGIN_PATH "${_abs}" PARENT_SCOPE)
         return()
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0}")
-        set(PLUGIN_PATH ${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0} PARENT_SCOPE)
+        get_filename_component(_abs "${CMAKE_CURRENT_SOURCE_DIR}/${ARGV0}" ABSOLUTE)
+        set(PLUGIN_PATH "${_abs}" PARENT_SCOPE)
         return()
     elseif(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${ARGV0}")
-        set(PLUGIN_PATH ${CMAKE_CURRENT_LIST_DIR}/${ARGV0} PARENT_SCOPE)
+        get_filename_component(_abs "${CMAKE_CURRENT_LIST_DIR}/${ARGV0}" ABSOLUTE)
+        set(PLUGIN_PATH "${_abs}" PARENT_SCOPE)
         return()
     else()
         foreach(DIR_TEST IN LISTS ASSIST_WORK_DIRECTORY)
             if(EXISTS "${DIR_TEST}/${ARGV0}")
-                set(PLUGIN_PATH ${DIR_TEST}/${ARGV0} PARENT_SCOPE)
+                get_filename_component(_abs "${DIR_TEST}/${ARGV0}" ABSOLUTE)
+                set(PLUGIN_PATH "${_abs}" PARENT_SCOPE)
                 return()
             endif()
         endforeach()
@@ -110,6 +114,10 @@ else()
     # ----------------------------------------------------
     set(PREBUILD_DIR "${CMAKE_BINARY_DIR}/prebuild")
     file(MAKE_DIRECTORY "${PREBUILD_DIR}")
+    set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
+    set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
+    set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
+    set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
 
     # ----------------------------------------------------
     # Step 2. Launch a new CMake process in prebuild mode.
@@ -121,6 +129,7 @@ else()
         COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
                 -DASSIST_PREBUILD:BOOL=TRUE
                 -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}
+                -DASSIST_INSTALL:PATH=${ASSIST_INSTALL_PREFIX}
                 -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake
         # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
         # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
