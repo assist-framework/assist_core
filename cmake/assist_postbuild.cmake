@@ -10,40 +10,43 @@ list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/cmake-targets")
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 
 macro(add_subdirectory_plugin_norm)
-    # --- Vérifie que toutes les dépendances sont prêtes ---
-    set(all_ready TRUE)
-    set(plugin_dependencies "${${ARGV1}_DEPENDENCIES}")
-    foreach(dep IN LISTS plugin_dependencies)
-        if(NOT TARGET ${dep})
-            set(all_ready FALSE)
-            break()
-        endif()
-    endforeach()
+    get_property(_DEFINED GLOBAL PROPERTY ${ARGV1}_DEFINED SET)
+    if (NOT _DEFINED)
 
-    if(all_ready)
-        set_property(GLOBAL PROPERTY ${ARGV1}_DEFINED TRUE)
+        # --- Vérifie que toutes les dépendances sont prêtes ---
+        set(all_ready TRUE)
+        set(plugin_dependencies "${${ARGV1}_DEPENDENCIES}")
 
-        set(directory_targets "${${ARGV1}_TARGETS}")
-
-        string(REPLACE ";" "_" BUILD_DIR "${directory_targets}")
-        # --- Toutes les dépendances sont prêtes → on build le sous-répertoire ---
-
-        # message("${ARGV0} || => ${ARGV1}  ::: ${BUILD_DIR}")
-
-        _add_subdirectory(${ARGV0} ${CMAKE_BINARY_DIR}/build/${BUILD_DIR})
-
-        # --- Appelle la fonction d'export pour chaque target du répertoire ---
-        foreach(target IN LISTS directory_targets)
-            if(TARGET ${target})
-                cmake_language(CALL ${${target}_CALLBACK}
-                    ${target}
-                    ${${target}_PROJECT}
-                    ${${target}_SOURCE_DIR}
-                )
-            else()
-                message(FATAL_ERROR, "TARGET ${target} is not in the doirectory !!! ")
+        foreach(dep IN LISTS plugin_dependencies)
+            if(NOT TARGET ${dep})
+                set(all_ready FALSE)
+                break()
             endif()
         endforeach()
+
+        if(all_ready)
+            set_property(GLOBAL PROPERTY ${ARGV1}_DEFINED TRUE)
+
+            set(directory_targets "${${ARGV1}_TARGETS}")
+
+            string(REPLACE ";" "_" BUILD_DIR "${directory_targets}")
+            # --- Toutes les dépendances sont prêtes → on build le sous-répertoire ---
+
+            _add_subdirectory(${ARGV0} ${CMAKE_BINARY_DIR}/build/${BUILD_DIR})
+
+            # --- Appelle la fonction d'export pour chaque target du répertoire ---
+            foreach(target IN LISTS directory_targets)
+                if(TARGET ${target})
+                    cmake_language(CALL ${${target}_CALLBACK}
+                        ${target}
+                        ${${target}_PROJECT}
+                        ${${target}_SOURCE_DIR}
+                    )
+                else()
+                    message(FATAL_ERROR, "TARGET ${target} is not in the doirectory !!! ")
+                endif()
+            endforeach()
+        endif()
     endif()
 endmacro()
 
@@ -65,17 +68,19 @@ macro(add_subdirectory)
     string(REPLACE "\\" "_" PLUGIN_NORM "${PLUGIN_NORM}")
     string(REPLACE " " "_" PLUGIN_NORM "${PLUGIN_NORM}")
 
-
     # --- Si aucune target connue, comportement natif ---
     if(NOT DEFINED ${PLUGIN_NORM}_TARGETS)
         _add_subdirectory(${ARGV})
     else()
+        add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
+
         get_property(_DEFINED GLOBAL PROPERTY ${PLUGIN_NORM}_DEFINED SET)
-        if (NOT _DEFINED)
-            add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
+        if (_DEFINED)
+            # message("ADD SUBDIR ${PLUGIN_NORM}")
             export_all_new_targets()
         else()
-            list(APPEND ASSIST_PENDING_PLUGINS "${ARGV0}")
+            # message("APPEND PENDING ${PLUGIN_NORM}")
+            list(APPEND ASSIST_PENDING_PLUGINS "${PLUGIN_PATH}")
         endif()
     endif()
 endmacro()
@@ -89,10 +94,13 @@ macro(export_all_new_targets)
     # message("EXPORT :::: ${ASSIST_PENDING_PLUGINS}")
 
     foreach(PLUGIN_PATH IN LISTS _pending_copy)
+
         # --- Normalisation du nom du dossier ---
         string(REPLACE "/" "_" PLUGIN_NORM "${PLUGIN_PATH}")
         string(REPLACE "\\" "_" PLUGIN_NORM "${PLUGIN_NORM}")
         string(REPLACE " " "_" PLUGIN_NORM "${PLUGIN_NORM}")
+
+        # message("RETRY : ${PLUGIN_NORM}")
 
         add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
 
@@ -106,6 +114,7 @@ macro(export_all_new_targets)
 
         # Si au moins un plugin a été construit → on retente
     if(NEED_NEW_EXPORT)
+        # message("REDO EXPORT")
         export_all_new_targets()
     endif()
 endmacro()

@@ -9,7 +9,7 @@ set(ASSIST_CALLBACK "add_subdirectory" CACHE INTERNAL "")
 # Variables globales pour suivi des targets
 # ============================================================
 set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
-set(ASSIST_IMPORTED_TARGETS "ZLIB::ZLIB;CUDA::cudart" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_IMPORTED_TARGETS "ZLIB::ZLIB;CUDA::cudart;CUDA_SPARSE_LIBRARY-NOTFOUND;" CACHE INTERNAL "List of all assist targets")
 
 #create the post build script file to make a link in the plugin directory
 file(WRITE ${ASSIST_BUILD}/cmake-generated/create_assist_link.cmake "#This file is generated automatically do not modify it
@@ -51,24 +51,7 @@ macro(assist_create_plugin)
 endmacro()
 
 macro(assist_create_autoload)
-
-string(REPLACE "-" "::" NAMESPACE ${ARGV0})
-string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
-
-file(WRITE ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/autoload.cpp
-"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD}]\"; } ")
-
-file(WRITE ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/CMakeLists.txt
-"project(${ARGV0}_autoload)
-set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
-add_library(${ARGV0}_autoload SHARED ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/autoload.cpp)
-target_link_libraries(${ARGV0}_autoload ${ARGV0})
-
-set_target_properties(${ARGV0}_autoload PROPERTIES
-ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL}/lib/autoload
-LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL}/lib/autoload
-RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}/autoload)")
-
+set_property(GLOBAL PROPERTY ${ARGV0}_AUTOLOAD "${ARGV}")
 endmacro()
 
 macro(add_subdirectory_target)
@@ -193,7 +176,6 @@ macro(add_fake_library)
         if(NOT "${ARGN}" MATCHES "IMPORTED")
             set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
             set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
-            set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
             set(${target_name}_CALLBACK "${ASSIST_CALLBACK}" CACHE INTERNAL "")
             set(${target_name}_PROJECT "${PROJECT_NAME}" CACHE INTERNAL "")
             set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
@@ -328,10 +310,32 @@ function(assist_is_internal_target TARGET_NAME OUT_VAR)
         return()
     endif()
 
-    message("NOT FOUND ON SYSTEM : ${TARGET_NAME} => ${clean_name}")
+    # message("NOT FOUND ON SYSTEM : ${TARGET_NAME} => ${clean_name}")
     set(${OUT_VAR} TRUE PARENT_SCOPE)
 endfunction()
 
+
+
+macro(make_plugin_autoload)
+
+string(REPLACE "-" "::" NAMESPACE ${ARGV0})
+string(REPLACE "." "::" NAMESPACE ${NAMESPACE})
+
+file(WRITE ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/autoload.cpp
+"namespace ${NAMESPACE} { const char * autoload=\"autoload=[${AUTOLOAD}]\"; } ")
+
+file(WRITE ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/CMakeLists.txt
+"project(${ARGV0}_autoload)
+set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
+add_library(${ARGV0}_autoload SHARED ${ASSIST_BUILD}/autoload/${ARGV0}_autoload/autoload.cpp)
+target_link_libraries(${ARGV0}_autoload ${ARGV0})
+
+set_target_properties(${ARGV0}_autoload PROPERTIES
+ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL}/lib/autoload
+LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL}/lib/autoload
+RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}/autoload)")
+
+endmacro()
 
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
@@ -352,24 +356,30 @@ function(assist_write_internal_dependencies)
         if(NOT "${t}" STREQUAL "")
             # Récupère les dépendances enregistrées pour la target
             set(deps "${${t}_DEPENDENCIES}")
-
+            set(internal_deps "")
 
             foreach(dep IN LISTS deps)
                 assist_is_internal_target("${dep}" is_internal)
                 if(is_internal)
                     list(APPEND internal_deps "${dep}")
                 endif()
-             endforeach()
-
-            # # Filtre uniquement celles qui sont aussi dans ASSIST_BUILD_TARGETS
-            # set(internal_deps "")
-            #     list(FIND ASSIST_BUILD_TARGETS "${dep}" _idx)
-            #     if(NOT _idx EQUAL -1)
-            #         list(APPEND internal_deps "${dep}")
-            #     else()endif()
-
+            endforeach()
 
             list(REMOVE_DUPLICATES internal_deps)
+            set(${t}_BUID_DEPENDENCIES ${internal_deps})
+
+            get_property(AUTOLOAD GLOBAL PROPERTY ${t}_AUTOLOAD)
+            if ("${AUTOLOAD}" STREQUAL "")
+                file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
+            elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
+                file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
+                file(APPEND "${ASSIST_BUILD_FILE}" "set(${t}_AUTOLOAD \"NO_AUTO_LOAD\")\n")
+            elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
+                file(APPEND "${ASSIST_BUILD_FILE}" "set(${t}_AUTOLOAD \"PLUGIN_LINK\")\n")
+            else()
+                file(APPEND "${ASSIST_BUILD_FILE}" "set(${t}_AUTOLOAD \"${internal_deps}\")\n")
+                make_plugin_autoload(${t} ${internal_deps})
+            endif()
 
             # Écriture dans le fichier
             file(APPEND "${ASSIST_BUILD_FILE}" "set(${t}_DEPENDENCIES \"${internal_deps}\")\n")
@@ -387,9 +397,6 @@ function(assist_write_internal_dependencies)
     #   - <src_norm>_TARGETS     : targets appartenant à ce dossier
     foreach(t IN LISTS ASSIST_BUILD_TARGETS)
         set(src "${${t}_SOURCE}")
-        if(NOT src)
-            continue()
-        endif()
 
         # Normalisation du nom du répertoire
         string(REPLACE "/" "_" src_norm "${src}")
@@ -398,13 +405,8 @@ function(assist_write_internal_dependencies)
 
         # --- Cumule les dépendances internes (uniquement celles connues) ---
         set(existing_deps "${${src_norm}_DEPENDENCIES}")
-        foreach(dep IN LISTS ${t}_DEPENDENCIES)
-            if(dep)
-                list(FIND ASSIST_BUILD_TARGETS "${dep}" _idx)
-                if(NOT _idx EQUAL -1)
-                    list(APPEND existing_deps "${dep}")
-                endif()
-            endif()
+        foreach(dep IN LISTS ${t}_BUID_DEPENDENCIES)
+            list(APPEND existing_deps "${dep}")
         endforeach()
         list(REMOVE_DUPLICATES existing_deps)
         set(${src_norm}_DEPENDENCIES "${existing_deps}")
