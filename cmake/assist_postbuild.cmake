@@ -28,6 +28,8 @@ macro(add_subdirectory_plugin_norm)
         string(REPLACE ";" "_" BUILD_DIR "${directory_targets}")
         # --- Toutes les dépendances sont prêtes → on build le sous-répertoire ---
 
+        # message("${ARGV0} || => ${ARGV1}  ::: ${BUILD_DIR}")
+
         _add_subdirectory(${ARGV0} ${CMAKE_BINARY_DIR}/build/${BUILD_DIR})
 
         # --- Appelle la fonction d'export pour chaque target du répertoire ---
@@ -42,9 +44,6 @@ macro(add_subdirectory_plugin_norm)
                 message(FATAL_ERROR, "TARGET ${target} is not in the doirectory !!! ")
             endif()
         endforeach()
-    elseif(NOT "${ARGV0}" IN_LIST ASSIST_PENDING_PLUGINS)
-        # --- Si une dépendance n'est pas prête, on laisse pour plus tard ---
-        list(APPEND ASSIST_PENDING_PLUGINS "${ARGV0}")
     endif()
 endmacro()
 
@@ -66,14 +65,18 @@ macro(add_subdirectory)
     string(REPLACE "\\" "_" PLUGIN_NORM "${PLUGIN_NORM}")
     string(REPLACE " " "_" PLUGIN_NORM "${PLUGIN_NORM}")
 
-    get_property(_DEFINED GLOBAL PROPERTY ${PLUGIN_NORM}_DEFINED)
 
     # --- Si aucune target connue, comportement natif ---
     if(NOT DEFINED ${PLUGIN_NORM}_TARGETS)
         _add_subdirectory(${ARGV})
-    elseif (NOT _DEFINED)
-        add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
-        export_all_new_targets()
+    else()
+        get_property(_DEFINED GLOBAL PROPERTY ${PLUGIN_NORM}_DEFINED SET)
+        if (NOT _DEFINED)
+            add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
+            export_all_new_targets()
+        else()
+            list(APPEND ASSIST_PENDING_PLUGINS "${ARGV0}")
+        endif()
     endif()
 endmacro()
 
@@ -81,6 +84,9 @@ macro(export_all_new_targets)
     # On parcourt une copie pour éviter de modifier la liste pendant la boucle
     set(_pending_copy "${ASSIST_PENDING_PLUGINS}")
     set(NEED_NEW_EXPORT FALSE)
+
+
+    # message("EXPORT :::: ${ASSIST_PENDING_PLUGINS}")
 
     foreach(PLUGIN_PATH IN LISTS _pending_copy)
         # --- Normalisation du nom du dossier ---
@@ -90,8 +96,9 @@ macro(export_all_new_targets)
 
         add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
 
-        get_property(_DEFINED GLOBAL PROPERTY ${PLUGIN_NORM}_DEFINED)
+        get_property(_DEFINED GLOBAL PROPERTY ${PLUGIN_NORM}_DEFINED SET)
         if(_DEFINED)
+            # message("REMOVE :::: ${PLUGIN_PATH}")
             list(REMOVE_ITEM ASSIST_PENDING_PLUGINS "${PLUGIN_PATH}")
             set(NEED_NEW_EXPORT TRUE)
         endif()
