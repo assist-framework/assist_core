@@ -9,6 +9,7 @@ set(ASSIST_CALLBACK "add_subdirectory" CACHE INTERNAL "")
 # Variables globales pour suivi des targets
 # ============================================================
 set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_IMPORTED_TARGETS "ZLIB::ZLIB;CUDA::cudart" CACHE INTERNAL "List of all assist targets")
 
 #create the post build script file to make a link in the plugin directory
 file(WRITE ${ASSIST_BUILD}/cmake-generated/create_assist_link.cmake "#This file is generated automatically do not modify it
@@ -142,15 +143,15 @@ endmacro()
 # endmacro()
 
 macro(find_package)
-    set(pkg_name "${ARGV0}")
-
-    string(JOIN " " ARGN_LINE ${ARGN})
+    string(JOIN " " ARGN_LINE ${ARGV})
     set(ASSIST_CURRENT_FIND_PACKAGE "${ASSIST_CURRENT_FIND_PACKAGE}\nfind_package(${ARGN_LINE})")
 
-    set(${ARGV0}_FOUND TRUE)
+    if(NOT ${ARGV0} STREQUAL "CUDA")
+        set(args "${ARGV}")
+        list(TRANSFORM args REPLACE "REQUIRED" "QUIET")
+        _find_package(${args})
+    endif()
 endmacro()
-
-# _find_package(CUDA REQUIRED)
 
 
 macro(write_config_in_file)
@@ -190,13 +191,16 @@ macro(add_fake_library)
         set(TARGET_${target_name} TRUE)
 
         if(NOT "${ARGN}" MATCHES "IMPORTED")
+            set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
             set(${target_name}_SOURCE "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
             set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
             set(${target_name}_CALLBACK "${ASSIST_CALLBACK}" CACHE INTERNAL "")
             set(${target_name}_PROJECT "${PROJECT_NAME}" CACHE INTERNAL "")
-            set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
+            set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
 
             write_config_in_file(${target_name})
+        else()
+            set(ASSIST_IMPORTED_TARGETS "${ASSIST_IMPORTED_TARGETS};${target_name}" CACHE INTERNAL "")
         endif()
     endif()
 endmacro()
@@ -212,7 +216,8 @@ macro(target_link_libraries)
     list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
 
     # Stocker la liste normalisée pour la target
-    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_RAW}" CACHE INTERNAL "")
+    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_RAW};${${target_name}_DEPENDENCIES}" CACHE INTERNAL "")
+    list(REMOVE_DUPLICATES TARGET_INCLUDE)
 endmacro()
 
 macro(add_library)
@@ -279,6 +284,55 @@ macro(add_subdirectory_target)
     set(ASSIST_CALLBACK ${OLD_ADD_DIR})
 endmacro()
 
+
+function(assist_is_internal_target TARGET_NAME OUT_VAR)
+    if(TARGET_NAME STREQUAL "")
+        set(${OUT_VAR} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    ##shortcut if it's a build library it is necessary in the dependencies !
+    list(FIND ASSIST_BUILD_TARGETS "${TARGET_NAME}" _idx)
+    if(NOT _idx EQUAL -1)
+        set(${OUT_VAR} TRUE PARENT_SCOPE)
+        return()
+    endif()
+
+    list(FIND ASSIST_IMPORTED_TARGETS "${TARGET_NAME}" _idx)
+    if(NOT _idx EQUAL -1)
+        set(${OUT_VAR} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    string(REGEX REPLACE "^.*::" "" clean_name "${TARGET_NAME}")
+    # if(TARGET ${TARGET_NAME})
+    #     # message("DISCARD TARGET ${TARGET_NAME}")
+    #     set(${OUT_VAR} FALSE PARENT_SCOPE)
+    #     return()
+    # endif()
+
+    # if(TARGET ${clean_name})
+    #     # message("DISCARD TARGET ${TARGET_NAME}")
+    #     set(${OUT_VAR} FALSE PARENT_SCOPE)
+    #     return()
+    # endif()
+
+    if(EXISTS "${TARGET_NAME}")
+        set(${OUT_VAR} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    find_library(FINDLIB_${clean_name} NAMES "${clean_name}" QUIET)
+    if(FINDLIB_${clean_name})
+        set(${OUT_VAR} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    message("NOT FOUND ON SYSTEM : ${TARGET_NAME} => ${clean_name}")
+    set(${OUT_VAR} TRUE PARENT_SCOPE)
+endfunction()
+
+
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
 # ------------------------------------------------------------
@@ -299,14 +353,21 @@ function(assist_write_internal_dependencies)
             # Récupère les dépendances enregistrées pour la target
             set(deps "${${t}_DEPENDENCIES}")
 
-            # Filtre uniquement celles qui sont aussi dans ASSIST_BUILD_TARGETS
-            set(internal_deps "")
+
             foreach(dep IN LISTS deps)
-                list(FIND ASSIST_BUILD_TARGETS "${dep}" _idx)
-                if(NOT _idx EQUAL -1)
+                assist_is_internal_target("${dep}" is_internal)
+                if(is_internal)
                     list(APPEND internal_deps "${dep}")
                 endif()
-            endforeach()
+             endforeach()
+
+            # # Filtre uniquement celles qui sont aussi dans ASSIST_BUILD_TARGETS
+            # set(internal_deps "")
+            #     list(FIND ASSIST_BUILD_TARGETS "${dep}" _idx)
+            #     if(NOT _idx EQUAL -1)
+            #         list(APPEND internal_deps "${dep}")
+            #     else()endif()
+
 
             list(REMOVE_DUPLICATES internal_deps)
 
