@@ -5,7 +5,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 
 set(ASSIST_WORK_DIRECTORY "" CACHE INTERNAL "")
 
-list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/cmake-targets")
+list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/cmake-generated/config")
 
 set(ASSIST_PENDING_PLUGINS "" CACHE INTERNAL "")
 
@@ -70,7 +70,10 @@ macro(add_subdirectory)
 
     # --- Si aucune target connue, comportement natif ---
     if(NOT DEFINED ${PLUGIN_NORM}_TARGETS)
-        _add_subdirectory(${ARGV})
+        _add_subdirectory(${ARGN})
+        #No target we replace by include !!!!
+        # message("CHANGE add_subdir ${ARGN} ==> include (${PLUGIN_PATH}/CMakeLists.txt)")
+        # include("${PLUGIN_PATH}/CMakeLists.txt")        
     else()
         add_subdirectory_plugin_norm(${PLUGIN_PATH} ${PLUGIN_NORM})
 
@@ -132,44 +135,16 @@ endmacro()
 
 
 macro(assist_create_autoload)
-    # set(AUTOLOAD_DEPENDENCIES ${ARGN})
-    # list(REMOVE_ITEM AUTOLOAD_DEPENDENCIES ${ARGV0}) # Remove the plugin itself
-    #
-    # set_property(GLOBAL PROPERTY ${ARGV0}_AUTOLOAD "${AUTOLOAD_DEPENDENCIES}")
 endmacro(assist_create_autoload)
 
 macro(assist_create_plugin)
-    # set_property(GLOBAL PROPERTY ${ARGV0}_AUTOLOAD "PLUGIN_LINK")
 endmacro(assist_create_plugin)
 
-macro(make_plugin_link)
-    # assist_create_plugin(${ARGV0})
-    # make_plugin_autoload(${ARGV0})
-endmacro()
-
-macro(make_plugin_autoload)
-    # get_property(AUTOLOAD GLOBAL PROPERTY ${ARGV0}_AUTOLOAD)
-    #
-    # if ("${AUTOLOAD}" STREQUAL "")
-    #     file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
-    # elseif ("NO_AUTO_LOAD" IN_LIST AUTOLOAD)
-    #     file(REMOVE ${ASSIST_INSTALL_LIBS}/autoload/lib${ARGV0}_autoload.so)
-    # elseif ("PLUGIN_LINK" IN_LIST AUTOLOAD)
-    #     get_target_property(target_type "${ARGV0}" TYPE)
-    #     if (${target_type} STREQUAL "SHARED_LIBRARY")
-    #         add_custom_target(
-    #             ${ARGV0}_LINK_PLUGIN ALL
-    #             COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
-    #         )
-    #
-    #         add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
-    #     endif()
-    # else()
-    #
-    # _add_subdirectory(${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload ${CMAKE_BINARY_DIR}/autoload/${ARGV0}_autoload/build)
-    #
-    # endif()
-endmacro(make_plugin_autoload)
+# macro(make_plugin_link)
+# endmacro()
+# 
+# macro(make_plugin_autoload)
+# endmacro(make_plugin_autoload)
 
 macro(add_subdirectory_target)
     add_subdirectory(${ARGN})
@@ -182,8 +157,8 @@ endmacro(add_assist_plugin)
 macro(assist_export_package)
     message([${ARGV0}])
 
-    configure_file(${CMAKE_BINARY_DIR}/cmake-targets/config/${ARGV0}.config.cmake.in
-                   ${CMAKE_BINARY_DIR}/cmake-targets/${ARGV0}Config.cmake @ONLY)
+    configure_file(${CMAKE_BINARY_DIR}/cmake-generated/package/${ARGV0}.config.cmake.in
+                   ${CMAKE_BINARY_DIR}/cmake-generated/config/${ARGV0}Config.cmake @ONLY)
 
     install(
         TARGETS ${ARGV0}
@@ -192,13 +167,33 @@ macro(assist_export_package)
 
     export(
         EXPORT ${ARGV0}
-        FILE "${CMAKE_BINARY_DIR}/cmake-targets/targets/${ARGV0}Targets.cmake"
+        FILE "${CMAKE_BINARY_DIR}/cmake-generated/targets/${ARGV0}Targets.cmake"
     )
 
     set_target_properties(${ARGV0} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+       
+    if (DEFINED ${ARGV0}_AUTOLOAD)
+        set(AUTOLOAD ${${ARGV0}_AUTOLOAD})
+        
+        if ("${AUTOLOAD}" STREQUAL "PLUGIN_LINK")
+            get_target_property(target_type "${ARGV0}" TYPE)
+            if (${target_type} STREQUAL "SHARED_LIBRARY")
+                add_custom_target(
+                    ${ARGV0}_LINK_PLUGIN ALL
+                    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake-generated/create_assist_link.cmake ${CMAKE_INSTALL_LIBS}/lib${ARGV0}.so
+                )
+                add_dependencies(${ARGV0}_LINK_PLUGIN ${ARGV0})
+            endif()
+        elseif ("${AUTOLOAD}" STREQUAL "NO_AUTOLOAD")
+            message("NO_AUTOLOAD ${ARGV0}")
+            # _add_subdirectory(${CMAKE_BINARY_DIR}/cmake-generated/autoload/${ARGV0}_autoload build/${ARGV0}_autoload)
+        elseif ("${AUTOLOAD}" STREQUAL "AUTOLOAD")
+            _add_subdirectory(${CMAKE_BINARY_DIR}/cmake-generated/autoload/${ARGV0}_autoload build/${ARGV0}_autoload)
+        endif()
+    endif()
 endmacro(assist_export_package)
 
 
