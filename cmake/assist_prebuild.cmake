@@ -2,14 +2,17 @@
 # assist_prebuild_simple_generic.cmake
 # ============================================================
 
-set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
-set(ASSIST_CALLBACK "" CACHE INTERNAL "")
-
 # ============================================================
 # Variables globales pour suivi des targets
 # ============================================================
-set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "List of all assist targets")
-set(ASSIST_IMPORTED_TARGETS "ZLIB::ZLIB;CUDA::cudart;CUDA_SPARSE_LIBRARY-NOTFOUND;" CACHE INTERNAL "List of all assist targets")
+set(ASSIST_DIRECTORIES "" CACHE INTERNAL "")
+set(ASSIST_CALLBACK "" CACHE INTERNAL "")
+set(ASSIST_BUILD_TARGETS "" CACHE INTERNAL "")
+set(ASSIST_IMPORTED_TARGETS "ZLIB::ZLIB;CUDA::cudart;CUDA_SPARSE_LIBRARY-NOTFOUND;" CACHE INTERNAL "")
+
+set(ASSIST_CURRENT_FIND_PACKAGE "" CACHE INTERNAL "")
+set(ASSIST_CLEAR_SUBDIR "" CACHE INTERNAL "")
+set(ASSIST_LIBRARY_CALLBACK "" CACHE INTERNAL "")
 
 #create the post build script file to make a link in the plugin directory
 file(WRITE ${ASSIST_BUILD}/cmake-generated/create_assist_link.cmake "#This file is generated automatically do not modify it
@@ -48,17 +51,37 @@ endif()
 
 
 
+
+
+
+
+macro(assist_add_cleardir_variable)
+    # set(ASSIST_CLEAR_SUBDIR "${ASSIST_CLEAR_SUBDIR};${ARGN}" CACHE INTERNAL "")
+    list(APPEND ASSIST_CLEAR_SUBDIR ${ARGN})
+    set(ASSIST_CLEAR_SUBDIR "${ASSIST_CLEAR_SUBDIR}" CACHE INTERNAL "")
+endmacro()
+
+macro(assist_add_library_callback)
+    # set(ASSIST_LIBRARY_CALLBACK "${ASSIST_LIBRARY_CALLBACK};${ARGN}" CACHE INTERNAL "")
+    list(APPEND ASSIST_LIBRARY_CALLBACK ${ARGN})
+    set(ASSIST_LIBRARY_CALLBACK "${ASSIST_LIBRARY_CALLBACK}" CACHE INTERNAL "")
+endmacro()
+
+
+assist_add_cleardir_variable("ASSIST_CURRENT_FIND_PACKAGE")
+assist_add_library_callback("assist_create_library")
+
 macro(assist_create_plugin TARGET)
-    set(${TARGET}_AUTOLOAD "PLUGIN_LINK" CACHE INTERNAL "")
+    set_assist_property(${TARGET} AUTOLOAD "PLUGIN_LINK")
 endmacro()
 
 macro(assist_create_autoload TARGET)
     if("${ARGN}" STREQUAL "")
-        set(${TARGET}_AUTOLOAD "AUTOLOAD" CACHE INTERNAL "")
+        set_assist_property(${TARGET} AUTOLOAD "AUTOLOAD")
     elseif("${ARGN}" STREQUAL "NO_AUTOLOAD")
-        set(${TARGET}_AUTOLOAD "NO_AUTOLOAD" CACHE INTERNAL "")
+        set_assist_property(${TARGET} AUTOLOAD "NO_AUTOLOAD")
     else()
-        set(${TARGET}_AUTOLOAD "AUTOLOAD" CACHE INTERNAL "")
+        set_assist_property(${TARGET} AUTOLOAD "AUTOLOAD")
         # message("[AUTOLOAD] Deprecated usage for target '${TARGET}'. "
         #     "Create autoload now expects ONLY the target name. "
         #     "Extra arguments ${ARGN} are ignored.")
@@ -91,9 +114,6 @@ endmacro()
 macro(target_compile_options)
 endmacro()
 
-macro(set_property)
-endmacro()
-
 macro(install)
 endmacro()
 
@@ -124,10 +144,25 @@ endmacro()
 macro(get_target_property)
 endmacro()
 
-macro(project)
-    _project(${ARGN})
-    set(ASSIST_CURRENT_FIND_PACKAGE "")
+macro(set_property)
+    if("${ARGV0}" STREQUAL "GLOBAL")
+        _set_property(${ARGN})
+    endif()
 endmacro()
+
+function(set_assist_property TARGET PROP VALUE)
+    _set_property(GLOBAL PROPERTY ${TARGET}_${PROP} ${VALUE})
+endfunction()
+
+function(get_assist_property TARGET PROP)
+    get_property(OUT_RES GLOBAL PROPERTY ${TARGET}_${PROP})
+    set(_${PROP} "${OUT_RES}" PARENT_SCOPE)
+endfunction()
+
+# macro(project)
+#     _project(${ARGN})
+#     set(ASSIST_CURRENT_FIND_PACKAGE "")
+# endmacro()
 
 #No need to get files at this stage ===> accelerate cmake...
 # macro(file)
@@ -147,6 +182,13 @@ macro(find_package)
     endif()
 endmacro()
 
+macro(assist_create_library)
+    set_assist_property(${ARGV0} SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_assist_property(${ARGV0} CALLBACK "${ASSIST_CALLBACK}")
+    set_assist_property(${ARGV0} PROJECT "${PROJECT_NAME}")
+    set_assist_property(${ARGV0} FIND_PACKAGE "${ASSIST_CURRENT_FIND_PACKAGE}")
+endmacro()
+
 # ============================================================
 # Stubs pour add_library, add_executable, etc.
 # ============================================================
@@ -159,17 +201,14 @@ macro(add_fake_library)
 
         if(NOT "${ARGN}" MATCHES "IMPORTED")
             set(ASSIST_BUILD_TARGETS "${ASSIST_BUILD_TARGETS};${target_name}" CACHE INTERNAL "")
-            set(${target_name}_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "")
-            set(${target_name}_CALLBACK "${ASSIST_CALLBACK}" CACHE INTERNAL "")
-            set(${target_name}_PROJECT "${PROJECT_NAME}" CACHE INTERNAL "")
-            set(${target_name}_DEPENDENCIES "" CACHE INTERNAL "")
-            set(${target_name}_AUTOLOAD ""  CACHE INTERNAL "")
-            set(${target_name}_ADDLIB_ARGS "${ARGN}" CACHE INTERNAL "")
-            # set(${target_name}_FIND_PACKAGE "${ASSIST_CURRENT_FIND_PACKAGE}" CACHE INTERNAL "")
-
-            write_config_in_file(${target_name})
+            set_assist_property(${target_name} ADD_LIB_ARGS "${ARGN}")
+            
+            ##appel tous les call back sur un add_library
+            foreach(subdir IN LISTS ASSIST_LIBRARY_CALLBACK)
+                cmake_language(CALL ${subdir} ${target_name})
+            endforeach()
         else()
-            set(ASSIST_IMPORTED_TARGETS "${ASSIST_IMPORTED_TARGETS};${target_name}" CACHE INTERNAL "")
+            set(ASSIST_IMPORTED_TARGETS "${ASSIST_IMPORTED_TARGETS};${target_name}" CACHE INTERNAL "")            
         endif()
     endif()
 endmacro()
@@ -178,14 +217,17 @@ macro(target_link_libraries)
     # Normaliser le nom de la target
     set(target_name ${ARGV0})
 
+    get_assist_property(${target_name} DEPENDENCIES)
+    
     # Récupérer les dépendances
     # Supprimer les mots-clés usuels et l’argument target original
-    set(DEPENDENCIES_RAW ${ARGN})
+    set(DEPENDENCIES_RAW "${_DEPENDENCIES};${ARGN}")
     list(REMOVE_ITEM DEPENDENCIES_RAW "PRIVATE" "PUBLIC" "INTERFACE" "SHARED")
     list(REMOVE_ITEM DEPENDENCIES_RAW ${ARGV0})
 
     # Stocker la liste normalisée pour la target
-    set(${target_name}_DEPENDENCIES "${DEPENDENCIES_RAW};${${target_name}_DEPENDENCIES}" CACHE INTERNAL "")
+    set_assist_property(${target_name} DEPENDENCIES "${DEPENDENCIES_RAW}")
+    
     list(REMOVE_DUPLICATES TARGET_INCLUDE)
 endmacro()
 
@@ -232,6 +274,11 @@ macro(add_subdirectory)
 
         string(REPLACE "/" "_" PLUGIN_VARIABLE ${PLUGIN_PATH})
 
+        # On clear les variables car c'est un nouveau sub_dir
+        foreach(subdir IN LISTS ASSIST_CLEAR_SUBDIR)
+            set(${subdir} "" CACHE INTERNAL "")
+        endforeach()
+        
         _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
     endif()
 endmacro()
@@ -327,6 +374,8 @@ macro(write_config_in_file)
     get_property(GLOBAL_INCLUDES DIRECTORY ${${ARGV0}_SOURCE_DIR} PROPERTY INCLUDE_DIRECTORIES)
     string(JOIN " " ARGN_INCLUDE_LINE ${GLOBAL_INCLUDES})
 
+    get_assist_property(${ARGV0} FIND_PACKAGE)
+    
 file(WRITE ${ASSIST_BUILD}/cmake-generated/package/${ARGV0}.config.cmake.in "
 # ========================================
 # Auto-generated by assist_prebuild.cmake
@@ -338,7 +387,7 @@ file(WRITE ${ASSIST_BUILD}/cmake-generated/package/${ARGV0}.config.cmake.in "
 @PACKAGE_GUARD@
 @PACKAGE_INIT@
 
-${ASSIST_CURRENT_FIND_PACKAGE}
+${_FIND_PACKAGE}
 
 include_directories(${ARGN_INCLUDE_LINE})
 if(NOT TARGET ${ARGV0})
@@ -348,31 +397,41 @@ endif()
 endmacro()
 
 
-##CALLBACk on prebuild generate 
-macro(assist_export_package TARGET)
-    set(AUTOLOAD ${${TARGET}_AUTOLOAD})
-
-    if ("${AUTOLOAD}" STREQUAL "AUTOLOAD")
+macro(assist_write_autoload TARGET)
+    get_assist_property(${TARGET} AUTOLOAD)
+    
+    if ("${_AUTOLOAD}" STREQUAL "AUTOLOAD")
         file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_AUTOLOAD \"AUTOLOAD\")\n")
         make_plugin_autoload(${TARGET} "${internal_deps}")
-    elseif ("${AUTOLOAD}" STREQUAL "NO_AUTO_LOAD")
+    elseif ("${_AUTOLOAD}" STREQUAL "NO_AUTO_LOAD")
         file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
         file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_AUTOLOAD \"NO_AUTO_LOAD\")\n")
-    elseif ("${AUTOLOAD}" STREQUAL "PLUGIN_LINK")
+    elseif ("${_AUTOLOAD}" STREQUAL "PLUGIN_LINK")
         file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
         file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_AUTOLOAD \"PLUGIN_LINK\")\n")
-    elseif("${AUTOLOAD}" STREQUAL "")
+    elseif("${_AUTOLOAD}" STREQUAL "")
         file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
     else()
         file(REMOVE ${ASSIST_INSTALL}/lib/autoload/lib${ARGV0}_autoload.so)
-        message(WARNING "${AUTOLOAD} not recognized for creating autoloads")
+        message(WARNING "${_AUTOLOAD} not recognized for creating autoloads")
     endif()
+endmacro()
 
+##CALLBACk on prebuild generate 
+macro(assist_export_package TARGET)
+    write_config_in_file(${TARGET})
+
+    get_assist_property(${TARGET} DEPENDENCIES)
+    get_assist_property(${TARGET} CALLBACK)
+    get_assist_property(${TARGET} PROJECT)
+   
     # Écriture dans le fichier
-    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_DEPENDENCIES \"${internal_deps}\")\n")
-    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_CALLBACK \"${${TARGET}_CALLBACK}\")\n")
+    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_DEPENDENCIES \"${_DEPENDENCIES}\")\n")
+    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_CALLBACK \"${_CALLBACK}\")\n")
     file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_SOURCE_DIR \"${${TARGET}_SOURCE_DIR}\")\n")
-    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_PROJECT \"${${TARGET}_PROJECT}\")\n\n")
+    file(APPEND "${ASSIST_BUILD_FILE}" "set(${TARGET}_PROJECT \"${_PROJECT}\")\n\n")
+    
+    assist_write_autoload(${TARGET})
 endmacro()
 
 macro(assist_target_package)
@@ -394,13 +453,17 @@ function(assist_write_internal_dependencies)
     # ========================================================
     # 2. Dépendances internes par target
     # ========================================================
+    set(all_src_norms "")
     foreach(t IN LISTS ASSIST_BUILD_TARGETS)
         if(NOT "${t}" STREQUAL "")
             # Récupère les dépendances enregistrées pour la target
-            set(deps "${${t}_DEPENDENCIES}")
+            get_assist_property(${t} DEPENDENCIES)
+            get_assist_property(${t} CALLBACK)
+            get_assist_property(${t} SOURCE_DIR)
+            
             set(internal_deps "")
 
-            foreach(dep IN LISTS deps)
+            foreach(dep IN LISTS _DEPENDENCIES)
                 assist_is_internal_target("${dep}" is_internal)
                 if(is_internal)
                     list(APPEND internal_deps "${dep}")
@@ -408,64 +471,43 @@ function(assist_write_internal_dependencies)
             endforeach()
 
             list(REMOVE_DUPLICATES internal_deps)
-            set(${t}_BUID_DEPENDENCIES ${internal_deps})
 
             #On prebuild we use the call back to add variables in the generated file
-            if (NOT "${${t}_CALLBACK}" STREQUAL "")
-                cmake_language(CALL ${${t}_CALLBACK}
+            if (NOT "${_CALLBACK}" STREQUAL "")
+                cmake_language(CALL ${_CALLBACK}
                                     ${t}
                                     ${internal_deps}
                 )
             endif()
+            
+            # ========================================================
+            # 3. Construction des variables par dossier source
+            # ========================================================
+            # Normalisation du nom du répertoire
+            string(REPLACE "/" "_" src_norm "${_SOURCE_DIR}")
+            string(REPLACE "\\" "_" src_norm "${src_norm}")
+            string(REPLACE " " "_" src_norm "${src_norm}")
+            list(APPEND all_src_norms "${src_norm}")
+            
+            set(existing_deps "${${src_norm}_DEPENDENCIES}")
+            set(existing_targets "${${src_norm}_TARGETS}")
+            
+            # --- Cumule les dépendances internes (uniquement celles connues) ---
+            list(APPEND existing_deps ${internal_deps})
+            list(REMOVE_DUPLICATES existing_deps)
+            set(${src_norm}_DEPENDENCIES "${existing_deps}")
+            
+            # --- Cumule les targets appartenant à ce dossier ---
+            list(APPEND existing_targets "${t}")
+            list(REMOVE_DUPLICATES existing_targets)
+            set(${src_norm}_TARGETS "${existing_targets}")
         endif()
-    endforeach()
-
-    # ========================================================
-    # 3. Construction des variables par dossier source
-    # ========================================================
-    # Dictionnaires intermédiaires :
-    #   - <src_norm>_DEPENDENCIES : dépendances cumulées
-    #   - <src_norm>_TARGETS     : targets appartenant à ce dossier
-    foreach(t IN LISTS ASSIST_BUILD_TARGETS)
-        set(src "${${t}_SOURCE_DIR}")
-
-        # Normalisation du nom du répertoire
-        string(REPLACE "/" "_" src_norm "${src}")
-        string(REPLACE "\\" "_" src_norm "${src_norm}")
-        string(REPLACE " " "_" src_norm "${src_norm}")
-
-        # --- Cumule les dépendances internes (uniquement celles connues) ---
-        set(existing_deps "${${src_norm}_DEPENDENCIES}")
-        foreach(dep IN LISTS ${t}_BUID_DEPENDENCIES)
-            list(APPEND existing_deps "${dep}")
-        endforeach()
-        list(REMOVE_DUPLICATES existing_deps)
-        set(${src_norm}_DEPENDENCIES "${existing_deps}")
-
-        # --- Cumule les targets appartenant à ce dossier ---
-        set(existing_targets "${${src_norm}_TARGETS}")
-        list(APPEND existing_targets "${t}")
-        list(REMOVE_DUPLICATES existing_targets)
-        set(${src_norm}_TARGETS "${existing_targets}")
     endforeach()
 
     # ========================================================
     # 4. Écriture finale dans le fichier
     # ========================================================
     file(APPEND "${ASSIST_BUILD_FILE}" "\n# --- Dépendances et targets regroupées par dossier source ---\n")
-
-    # Pour éviter les doublons de dossiers, on extrait la liste des dossiers uniques
-    set(all_src_norms "")
-    foreach(t IN LISTS ASSIST_BUILD_TARGETS)
-        set(src "${${t}_SOURCE_DIR}")
-        if(src)
-            string(REPLACE "/" "_" src_norm "${src}")
-            string(REPLACE "\\" "_" src_norm "${src_norm}")
-            string(REPLACE " " "_" src_norm "${src_norm}")
-            list(APPEND all_src_norms "${src_norm}")
-        endif()
-    endforeach()
-    list(REMOVE_DUPLICATES all_src_norms)
 
     # Écriture des 2 variables (_DEPENDENCIES et _TARGETS) pour chaque dossier
     foreach(src_norm IN LISTS all_src_norms)
