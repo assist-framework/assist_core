@@ -60,7 +60,7 @@ endfunction(get_plugin_path)
 
 function(get_build_path)
     string(REPLACE "$ENV{HOME}/" "" RELATIVE_PATH ${ARGV0})
-    set(BUILD_PATH ${CMAKE_BINARY_DIR}/build/assist/${RELATIVE_PATH} PARENT_SCOPE)
+    set(BUILD_PATH ${CMAKE_BINARY_DIR}/assist/${RELATIVE_PATH} PARENT_SCOPE)
 endfunction(get_build_path)
 
 # ============================================================
