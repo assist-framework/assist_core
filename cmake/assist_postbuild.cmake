@@ -128,10 +128,15 @@ endmacro()
 
 
 macro(assist_create_autoload)
-    _add_subdirectory(${CMAKE_BINARY_DIR}/cmake-generated/autoload/${ARGV0}_autoload ${CMAKE_BINARY_DIR}/assist/autoload/${ARGV0}_autoload)
 endmacro(assist_create_autoload)
 
 macro(assist_create_plugin)
+# add_custom_command(TARGET ${TARGET}_autoload POST_BUILD
+#     COMMAND ${CMAKE_COMMAND} -E create_symlink
+#             $<TARGET_FILE:${TARGET}_autoload>
+#             ${ASSIST_INSTALL}/lib/autoload/lib${TARGET}_autoload.so
+#     COMMENT \"Création du lien symbolique dans le répertoire autoload\"
+# )
 endmacro(assist_create_plugin)
 
 macro(add_subdirectory_target)
