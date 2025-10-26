@@ -87,8 +87,8 @@ macro(setAssistFilePath name value)
     #message("${name} ${value}")
 endmacro()
 
-if(ASSIST_PREBUILD)
 
+if(ASSIST_PREBUILD)
     # ====================================================
     # PREBUILD PASS
     # ----------------------------------------------------
@@ -97,59 +97,108 @@ if(ASSIST_PREBUILD)
     # all plugin cmake files to collect dependency info.
     # Commands are discarded to avoid real build actions.
     # ====================================================
-    include("${CMAKE_CURRENT_LIST_DIR}/assist_prebuild.cmake")
+    # include("${CMAKE_CURRENT_LIST_DIR}/assist_prebuild.cmake")
 
+    include("${CMAKE_CURRENT_LIST_DIR}/find_package.cmake")
 else()
 
-    # ====================================================
-    # MAIN PASS
-    # ----------------------------------------------------
-    # This is the first (normal) run of CMake.
-    # It triggers a separate "prebuild" run in another
-    # build directory to compute plugin dependencies.
-    # ====================================================
+    # # ====================================================
+    # # MAIN PASS
+    # # ----------------------------------------------------
+    # # This is the first (normal) run of CMake.
+    # # It triggers a separate "prebuild" run in another
+    # # build directory to compute plugin dependencies.
+    # # ====================================================
+    #
+    # # ----------------------------------------------------
+    # # Step 1. Create an isolated directory for the prebuild
+    # # ----------------------------------------------------
+    # # set(PREBUILD_DIR "${CMAKE_BINARY_DIR}/prebuild")
+    # # file(MAKE_DIRECTORY "${PREBUILD_DIR}")
+    # set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
+    # set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
+    # set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
+    # set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
+    #
+    # set(ASSIST_PREBUILD_FILE ${CMAKE_BINARY_DIR}/assist_findpackage_generated.cmake)
+    #
+    # execute_process(
+    #     COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${CMAKE_BINARY_DIR}"
+    #             -DASSIST_PREBUILD:BOOL=TRUE
+    #             -DASSIST_BUILD_FILE:FILEPATH=${ASSIST_PREBUILD_FILE}
+    #     # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
+    #     # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
+    #     RESULT_VARIABLE PREBUILD_RESULT
+    # )
+    #
+    # # Détecte l'échec du pre-build
+    # if(NOT PREBUILD_RESULT EQUAL 0)
+    #     file(READ "${PREBUILD_ERR}" RAW_ERR)
+    #     message("===================================")
+    #     message("Pre-build failed (exit ${PREBUILD_RESULT})")
+    #     message("Error log:")
+    #     message("${RAW_ERR}")
+    #     message("===================================")
+    #     message(FATAL_ERROR "Pre-build aborted.")
+    # else()
+    #     # Sinon → affichage silencieux, mais avec timing
+    #     message("Pre-build completed in ${PREBUILD_DURATION} seconds see file ${CMAKE_BINARY_DIR}/prebuild.log for log info")
+    #     message("Assist build script generated in ${ASSIST_PREBUILD_FILE}")
+    # endif()
+    #
+    #
+    # # ----------------------------------------------------
+    # # Step 3. Optionally run a small pre-include hook
+    # # ----------------------------------------------------
+    # # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
+    # include(${ASSIST_PREBUILD_FILE})
+    #
+    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
+    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
+    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
+    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
+    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
+    #
+    # return()
 
-    # ----------------------------------------------------
-    # Step 1. Create an isolated directory for the prebuild
-    # ----------------------------------------------------
-    set(PREBUILD_DIR "${CMAKE_BINARY_DIR}/prebuild")
-    file(MAKE_DIRECTORY "${PREBUILD_DIR}")
-    set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
-    set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
-    set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
-    set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
 
-    # ----------------------------------------------------
-    # Step 2. Launch a new CMake process in prebuild mode.
-    # This pass will re-run CMake with ASSIST_PREBUILD=TRUE
-    # so that assist_prebuild.cmake can introspect and
-    # produce assist_dependencies_generated.cmake
-    # ----------------------------------------------------
-    execute_process(
-        COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
-                -DASSIST_PREBUILD:BOOL=TRUE
-                -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}
-                -DASSIST_INSTALL:PATH=${ASSIST_INSTALL_PREFIX}
-                -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake
-        # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
-        # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
-        RESULT_VARIABLE PREBUILD_RESULT
-    )
+    # # ----------------------------------------------------
+    # # Step 2. Launch a new CMake process in prebuild mode.
+    # # This pass will re-run CMake with ASSIST_PREBUILD=TRUE
+    # # so that assist_prebuild.cmake can introspect and
+    # # produce assist_dependencies_generated.cmake
+    # # ----------------------------------------------------
+    # execute_process(
+    #     COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
+    #             -DASSIST_PREBUILD:BOOL=TRUE
+    #             -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}
+    #             -DASSIST_INSTALL:PATH=${ASSIST_INSTALL_PREFIX}
+    #             -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake
+    #     # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
+    #     # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
+    #     RESULT_VARIABLE PREBUILD_RESULT
+    # )
+    #
+    # # Détecte l'échec du pre-build
+    # # if(NOT PREBUILD_RESULT EQUAL 0)
+    #     message(FATAL_ERROR "================================================\n"
+    #                         "Pre-build failed with exit code ${PREBUILD_RESULT}\n"
+    #                         "================================================\n")
+    # # endif()
+    #
+    # message("Assist build script generated: ${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
+    #
+    # # ----------------------------------------------------
+    # # Step 3. Optionally run a small pre-include hook
+    # # ----------------------------------------------------
+    # # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
+    # include("${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
+    #
+    # include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_postbuild.cmake")
 
-    # Détecte l'échec du pre-build
-    if(NOT PREBUILD_RESULT EQUAL 0)
-        message(FATAL_ERROR "Pre-build failed with exit code ${PREBUILD_RESULT}")
-    endif()
 
-    message("Assist build script generated: ${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
-
-    # ----------------------------------------------------
-    # Step 3. Optionally run a small pre-include hook
-    # ----------------------------------------------------
-    # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
-    include("${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
-
-    include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_postbuild.cmake")
+    set(ASSIST_PREBUILD TRUE)
+    include("${CMAKE_CURRENT_LIST_DIR}/find_package.cmake")
 
 endif()
 
