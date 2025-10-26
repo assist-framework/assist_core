@@ -208,6 +208,12 @@ macro(add_sofa)
     list(APPEND CMAKE_MODULE_PATH ${PLUGIN_PATH}/Sofa/framework/Config/cmake/Modules)
     set(metis_FIND_VERSION_EXACT FALSE)
 
+    set(SOFA_PLUGIN_DIR "${CMAKE_BINARY_DIR}/install/lib" CACHE INTERNAL "")
+    # set(SOFA_SOURCE_DIR ${PLUGIN_PATH} CACHE INTERNAL "")
+
+    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/include/Sofa.Compat)
+    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/include/Sofa.Component.Compat)
+
     assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
     set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "sofa_target_callback")
