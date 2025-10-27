@@ -1,31 +1,29 @@
 # ============================================================
 #  Assist build orchestration entry point
 #
-#  This script coordinates two sequential CMake passes:
-#  1️⃣  The "main" pass (regular configure)
-#       - Invoked by the project’s main CMakeLists.txt
-#       - Triggers a separate prebuild run of CMake to discover
-#         plugin dependencies and generate assist_build.cmake
-#
-#  2️⃣  The "prebuild" pass (dependency introspection)
-#       - Executed automatically by the main pass in a clean build dir
-#       - Re-runs CMake but discards almost all commands (add_library, etc.)
-#         so that it can safely parse plugin CMake files without executing them
-#       - Produces a sorted dependency list as a CMake script
-#         (assist_build.cmake)
-#
-#  Once prebuild completes, the main pass includes assist_build.cmake,
-#  loads the actual plugin tree, and then neutralizes all commands via exit().
-#  This prevents any recursive includes or duplicate plugin registration.
 # ============================================================
 
-# --------------------------------------------------------
-# DETECT WHICH PASS WE ARE IN
-# --------------------------------------------------------
+set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
+set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
+set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
+set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
 
-# ============================================================
-# Gestion simple des chemins de plugins
-# ============================================================
+set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
+set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
+set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
+
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/placeholders)
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/config)
+file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
+
+file(GLOB_RECURSE CLEAN_PLUGINS_PREV_BUILD
+    "${ASSIST_INSTALL_LIBS}/plugins/*"
+)
+if (NOT "${CLEAN_PLUGINS_PREV_BUILD}" STREQUAL "")
+    file(REMOVE ${CLEAN_PLUGINS_PREV_BUILD})
+endif()
+
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
     set(SEARCH_PATH "${FULL_PATH};${ASSIST_WORK_DIRECTORY}")
@@ -87,119 +85,483 @@ macro(setAssistFilePath name value)
     #message("${name} ${value}")
 endmacro()
 
+function(assist_set_global_property PROP VALUE)
+    set_property(GLOBAL PROPERTY ${PROP} "${VALUE}")
+endfunction()
 
-if(ASSIST_PREBUILD)
-    # ====================================================
-    # PREBUILD PASS
-    # ----------------------------------------------------
-    # We are inside the secondary CMake process launched
-    # by the main build. At this stage, CMake introspects
-    # all plugin cmake files to collect dependency info.
-    # Commands are discarded to avoid real build actions.
-    # ====================================================
-    # include("${CMAKE_CURRENT_LIST_DIR}/assist_prebuild.cmake")
+function(assist_append_global_property PROP VALUE)
+    assist_get_global_property(${PROP})
+    list(APPEND ${PROP} "${VALUE}")
+    assist_set_global_property(${PROP} "${${PROP}}")
+endfunction()
 
-    include("${CMAKE_CURRENT_LIST_DIR}/find_package.cmake")
-else()
+function(assist_find_global_property PROP VALUE IDX)
+    assist_get_global_property(${PROP})
+    list(FIND ${PROP} "${VALUE}" idx)
+    set(${IDX} ${idx} PARENT_SCOPE)
+endfunction()
 
-    # # ====================================================
-    # # MAIN PASS
-    # # ----------------------------------------------------
-    # # This is the first (normal) run of CMake.
-    # # It triggers a separate "prebuild" run in another
-    # # build directory to compute plugin dependencies.
-    # # ====================================================
-    #
-    # # ----------------------------------------------------
-    # # Step 1. Create an isolated directory for the prebuild
-    # # ----------------------------------------------------
-    # # set(PREBUILD_DIR "${CMAKE_BINARY_DIR}/prebuild")
-    # # file(MAKE_DIRECTORY "${PREBUILD_DIR}")
-    # set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
-    # set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
-    # set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
-    # set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
-    #
-    # set(ASSIST_PREBUILD_FILE ${CMAKE_BINARY_DIR}/assist_findpackage_generated.cmake)
-    #
-    # execute_process(
-    #     COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${CMAKE_BINARY_DIR}"
-    #             -DASSIST_PREBUILD:BOOL=TRUE
-    #             -DASSIST_BUILD_FILE:FILEPATH=${ASSIST_PREBUILD_FILE}
-    #     # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
-    #     # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
-    #     RESULT_VARIABLE PREBUILD_RESULT
-    # )
-    #
-    # # Détecte l'échec du pre-build
-    # if(NOT PREBUILD_RESULT EQUAL 0)
-    #     file(READ "${PREBUILD_ERR}" RAW_ERR)
-    #     message("===================================")
-    #     message("Pre-build failed (exit ${PREBUILD_RESULT})")
-    #     message("Error log:")
-    #     message("${RAW_ERR}")
-    #     message("===================================")
-    #     message(FATAL_ERROR "Pre-build aborted.")
-    # else()
-    #     # Sinon → affichage silencieux, mais avec timing
-    #     message("Pre-build completed in ${PREBUILD_DURATION} seconds see file ${CMAKE_BINARY_DIR}/prebuild.log for log info")
-    #     message("Assist build script generated in ${ASSIST_PREBUILD_FILE}")
-    # endif()
-    #
-    #
-    # # ----------------------------------------------------
-    # # Step 3. Optionally run a small pre-include hook
-    # # ----------------------------------------------------
-    # # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
-    # include(${ASSIST_PREBUILD_FILE})
-    #
-    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
-    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
-    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
-    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
-    # message("EEEEEEENNNNNNNNNDDDDDDDDD")
-    #
-    # return()
+function(assist_get_global_property PROP)
+    get_property(OUT_RES GLOBAL PROPERTY ${PROP})
+    set(${PROP} "${OUT_RES}" PARENT_SCOPE)
+endfunction()
 
+function(assist_set_target_property TARGET PROP VALUE)
+    assist_set_global_property(${TARGET}_${PROP} "${VALUE}")
+endfunction()
 
-    # # ----------------------------------------------------
-    # # Step 2. Launch a new CMake process in prebuild mode.
-    # # This pass will re-run CMake with ASSIST_PREBUILD=TRUE
-    # # so that assist_prebuild.cmake can introspect and
-    # # produce assist_dependencies_generated.cmake
-    # # ----------------------------------------------------
-    # execute_process(
-    #     COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_SOURCE_DIR}" -B "${PREBUILD_DIR}"
-    #             -DASSIST_PREBUILD:BOOL=TRUE
-    #             -DASSIST_BUILD:PATH=${CMAKE_BINARY_DIR}
-    #             -DASSIST_INSTALL:PATH=${ASSIST_INSTALL_PREFIX}
-    #             -DASSIST_BUILD_FILE:FILEPATH=${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake
-    #     # OUTPUT_FILE "${CMAKE_BINARY_DIR}/prebuild.log"
-    #     # ERROR_FILE  "${CMAKE_BINARY_DIR}/prebuild.log"
-    #     RESULT_VARIABLE PREBUILD_RESULT
-    # )
-    #
-    # # Détecte l'échec du pre-build
-    # # if(NOT PREBUILD_RESULT EQUAL 0)
-    #     message(FATAL_ERROR "================================================\n"
-    #                         "Pre-build failed with exit code ${PREBUILD_RESULT}\n"
-    #                         "================================================\n")
-    # # endif()
-    #
-    # message("Assist build script generated: ${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
-    #
-    # # ----------------------------------------------------
-    # # Step 3. Optionally run a small pre-include hook
-    # # ----------------------------------------------------
-    # # include("${CMAKE_CURRENT_LIST_DIR}/assist_pre.cmake")
-    # include("${CMAKE_BINARY_DIR}/assist_dependencies_generated.cmake")
-    #
-    # include("${CMAKE_CURRENT_SOURCE_DIR}/assist/lib/assist_core/cmake/assist_postbuild.cmake")
+function(assist_get_target_property TARGET PROP)
+    get_property(OUT_RES GLOBAL PROPERTY ${TARGET}_${PROP})
+    set(${PROP} "${OUT_RES}" PARENT_SCOPE)
+endfunction()
+
+############################################################
+
+function(assist_sort_dependency DEP TARGET_LINK_VAR LINK_NOW_VAR)
+    # 0) Cas 0 : real file
+    if(EXISTS "${DEP}")
+        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}};${DEP}" PARENT_SCOPE)
+        return()
+    endif()
+    
+    # 1) Cas 1 : la target existe sous ce nom
+    if(TARGET "${DEP}")
+        get_property(IS_IMPORTED TARGET "${DEP}" PROPERTY IMPORTED)
+        if(IS_IMPORTED)
+            set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}};${DEP}" PARENT_SCOPE)
+        else()
+            set(${TARGET_LINK_VAR} "${${TARGET_LINK_VAR}};${DEP}" PARENT_SCOPE)
+        endif()
+        return()
+    endif()
+    
+    # 2) Cas 2 : tester namespace:: des target importe 
+    string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${DEP}")
+    string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
+    assist_find_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}" IDX)
+    if (NOT IDX EQUAL -1)
+        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}};${DEP}" PARENT_SCOPE)
+        return()
+    endif()
+    
+    # 3) Cas 3 : find_library → système
+    find_library(FINDLIB_${NAME_CLEAN} NAMES "${NAME_CLEAN}" QUIET)
+    if(FINDLIB_${NAME_CLEAN})
+        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}};${DEP}" PARENT_SCOPE)
+        return()
+    endif()
+
+    # 4) Sinon → interne
+    # message("   - ${DEP} cas 5")
+    set(${TARGET_LINK_VAR} "${${TARGET_LINK_VAR}};${DEP}" PARENT_SCOPE)
+endfunction()
+
+macro(target_link_libraries TARGET_NAME)
+    if (TARGET "${TARGET_NAME}")
+        get_property(_isImported TARGET ${TARGET_NAME} PROPERTY IMPORTED)
+
+        if (_isImported)
+            _target_link_libraries(${TARGET_NAME} ${ARGN})
+        else()
+            set(LINK_NOW "")
+            assist_get_target_property(${TARGET_NAME} TARGET_LINK)
+
+            set(LINK_ARGS "${ARGN}")
+            set(TYPE "PUBLIC")
+            foreach(DEP IN LISTS LINK_ARGS)
+                if("${DEP}" MATCHES "PRIVATE|PUBLIC|INTERFACE|SHARED")
+                    set(TYPE "${DEP}")
+                elseif(NOT ${DEP} STREQUAL "")
+                    assist_sort_dependency("${DEP}" TARGET_LINK LINK_NOW)
+                endif()
+            endforeach()
+
+            # Appliquer les liens systèmes / importés immédiatement
+            _target_link_libraries(${TARGET_NAME} ${TYPE} "${LINK_NOW}")
+            assist_set_target_property(${TARGET_NAME} TARGET_LINK "${TARGET_LINK}")
+        endif()
+    else()
+        _target_link_libraries(${TARGET_NAME} ${ARGN})
+    endif()
+endmacro()
 
 
-    set(ASSIST_PREBUILD TRUE)
-    include("${CMAKE_CURRENT_LIST_DIR}/find_package.cmake")
+macro(add_library)
+    if("${ARGN}" MATCHES "IMPORTED|ALIAS")
+        _add_library(${ARGN})
+        
+        string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${ARGV0}")
+        string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
+        assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
+    else()
+        message("[FOUND ${ARGV0}]")
+        _add_library(${ARGN})
 
+        assist_get_global_property(ASSIST_FIND_PACKAGE)
+        assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+
+        assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")
+        assist_set_target_property(${ARGV0} ACTIVATION_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+
+        assist_append_global_property(ASSIST_BUILD_TARGET "${ARGV0}")
+    endif()
+endmacro()
+
+macro(add_executable)
+    if("${ARGN}" MATCHES "IMPORTED|ALIAS")
+        _add_executable(${ARGN})
+
+        string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${ARGV0}")
+        string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
+        assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
+    else()
+        message("[FOUND ${ARGV0}]")
+        _add_executable(${ARGN})
+
+
+        assist_get_global_property(ASSIST_FIND_PACKAGE)
+        assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+
+        assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")
+        assist_set_target_property(${ARGV0} ACTIVATION_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+
+        assist_append_global_property(ASSIST_BUILD_TARGET "${ARGV0}")
+    endif()
+endmacro()
+
+macro(find_package)
+    string(JOIN " " ARGN_LINE ${ARGV})
+    assist_append_global_property(ASSIST_FIND_PACKAGE "${ARGN_LINE}")
+
+    set(args "${ARGV}")
+    list(TRANSFORM args REPLACE "REQUIRED" "QUIET")
+    _find_package(${args})
+endmacro()
+
+# macro(project)
+    # _project(${ARGN})
+    # cmake_policy(SET CMP0146 OLD)
+# endmacro()
+
+# --- surcharge globale (remplacer les macros originales) ---
+macro(install)
+    # set(PARAMS "${ARGN}")
+    # foreach(ARG IN LISTS PARAMS)
+    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
+    #         message("SCRIPT INSTALL ${ARGN}")
+    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
+    #     endif()
+    # endforeach()
+    # _install(${ARGN})
+endmacro()
+
+macro(export)
+    # set(PARAMS "${ARGN}")
+    # foreach(ARG IN LISTS PARAMS)
+    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
+    #         message("SCRIPT EXPORT ${ARGN}")
+    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
+    #     endif()
+    # endforeach()
+    # _export(${ARGN})
+endmacro()
+
+macro(assist_ignore)
+    assist_append_global_property(ASSIST_IGNORE_TARGET "${ARGN}")
+endmacro()
+
+# ============================================================
+# Redéfinition générique de add_subdirectory
+# ============================================================
+macro(add_subdirectory)
+    assist_set_global_property(ASSIST_FIND_PACKAGE "")
+
+    assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+    set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+    assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "")
+    _add_subdirectory(${ARGN})
+    assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
+endmacro()
+
+macro(assist_add_subdirectory PATH CALLBACK)
+    get_plugin_path(${PATH} PLUGIN_PATH)
+    if(NOT EXISTS ${PLUGIN_PATH})
+        message("Error : ${PATH} not found in search path :
+            -${CMAKE_CURRENT_SOURCE_DIR}
+            -${CMAKE_CURRENT_LIST_DIR}")
+    else()
+        get_build_path(${PLUGIN_PATH} BUILD_PATH)
+        
+        assist_set_global_property(ASSIST_FIND_PACKAGE "")    
+        assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+        set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+        assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${CALLBACK}")
+        _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
+        assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
+    endif()
+endmacro()
+
+macro(add_assist_plugin PATH)
+    assist_add_subdirectory(${PATH} "assist_target_callback")
+endmacro()
+
+macro(add_subdirectory_target PATH)
+    assist_add_subdirectory(${PATH} "")
+endmacro()
+
+macro(assist_create_plugin TARGET_NAME)
+    assist_append_global_property(ASSIST_PLUGINS "${TARGET_NAME}")
+endmacro()
+
+macro(assist_create_autoload TARGET_NAME)
+    assist_append_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}")
+endmacro()
+
+macro(write_config_in_file)
+    get_target_property(_PROJECT_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
+    assist_get_target_property(${ARGV0} FIND_PACKAGE)
+
+    set(CONFIG_FILE ${CMAKE_BINARY_DIR}/config/${ARGV0}Config.cmake)
+
+file(WRITE ${CONFIG_FILE}
+"# ========================================
+# Auto-generated by assist_prebuild.cmake
+# Do not edit manually
+# ========================================
+
+#This file is automatically generated do not modify it
+# CMake package configuration file for the plugin
+")
+
+foreach(package IN LISTS FIND_PACKAGE)
+    file(APPEND ${CONFIG_FILE} "find_package(${package})\n")
+endforeach()
+
+if(NOT _PROJECT_INCLUDE STREQUAL "_PROJECT_INCLUDE-NOTFOUND")
+    file(APPEND ${CONFIG_FILE} "include_directories(${_PROJECT_INCLUDE})")
 endif()
 
+file(APPEND ${CONFIG_FILE} "
+if(NOT TARGET ${ARGV0})
+    include(${CMAKE_CURRENT_BINARY_DIR}/targets/${ARGV0}Targets.cmake)
+endif()
+")
+endmacro()
 
+
+macro(assist_NOtarget_callback)
+    # message("NO TARGET ${ARGV0}")
+endmacro()
+
+macro(assist_target_callback)
+    # message("assist_target_callback ${ARGV0} ${${ARGV0}_SOURCE_DIR}")
+    file(GLOB_RECURSE ASSIST_FILES
+        "${${ARGV0}_SOURCE_DIR}/*.flow"
+        "${${ARGV0}_SOURCE_DIR}/*.flow.view"
+        "${${ARGV0}_SOURCE_DIR}/*.md"
+        "${${ARGV0}_SOURCE_DIR}/*.py"
+    )
+
+    # Récupérer les sources existantes de la target
+    get_target_property(PROPERTY_SOURCES ${ARGV0} SOURCES)
+    if(NOT PROPERTY_SOURCES)
+        set(PROPERTY_SOURCES "")
+    endif()
+    
+    set(TARGET_SOURCES "${PROPERTY_SOURCES};${ASSIST_FILES}")
+    list(REMOVE_DUPLICATES TARGET_SOURCES)
+    set_property(TARGET ${ARGV0} PROPERTY SOURCES ${TARGET_SOURCES})
+    set_source_files_properties(${ASSIST_FILES} PROPERTIES HEADER_FILE_ONLY TRUE)
+endmacro()
+
+cmake_policy(SET CMP0079 NEW)
+
+function(assist_activate_target TARGET_NAME)
+    assist_get_target_property(${TARGET_NAME} TARGET_LINK)
+    message("[ACTIVATE ${TARGET_NAME}]")
+        
+    if (NOT "${TARGET_LINK}" STREQUAL "")
+        cmake_policy(SET CMP0079 NEW)
+
+        get_target_property(TYPE "${TARGET_NAME}" TYPE)
+        if(TYPE STREQUAL "INTERFACE_LIBRARY")
+            set(TARGET_TYPE "INTERFACE")
+        else()
+            set(TARGET_TYPE "PUBLIC")
+        endif()
+
+        get_target_property(INCLUDE_DEPENDENCIES_INTERFACE ${TARGET_NAME} INTERFACE_INCLUDE_DIRECTORIES)
+        get_target_property(INCLUDE_DEPENDENCIES_TARGET ${TARGET_NAME} INCLUDE_DIRECTORIES)
+        set(INCLUDE_DIR_DEPENDENCIES "${INCLUDE_DEPENDENCIES_INTERFACE};${INCLUDE_DEPENDENCIES_TARGET}")
+
+        foreach(DEP IN LISTS TARGET_LINK)
+            if(TARGET "${DEP}")
+                get_target_property(DEP_TYPE "${DEP}" TYPE)
+
+                get_target_property(DEP_INCLUDES_INTERFACE ${DEP} INTERFACE_INCLUDE_DIRECTORIES)
+                get_target_property(DEP_INCLUDES_TARGET ${DEP} INCLUDE_DIRECTORIES)
+                set(DEP_INCLUDES "${DEP_INCLUDES_INTERFACE};${DEP_INCLUDES_TARGET}")
+
+                foreach(inc IN LISTS DEP_INCLUDES)
+                    if(NOT inc MATCHES "-NOTFOUND")
+                        if(inc MATCHES "^\\$<.+>$")
+                            # Déjà une expression génératrice => on l'ajoute telle quelle
+                            list(APPEND INCLUDE_DIR_DEPENDENCIES "${inc}")
+                        else()
+                            # Chemin absolu ?
+                            if(IS_ABSOLUTE "${inc}")
+                                string(FIND "${inc}" "${CMAKE_SOURCE_DIR}" _found)
+                                if(NOT _found EQUAL -1)
+                                    # Chemin sous le projet => utiliser BUILD_INTERFACE
+                                    list(APPEND INCLUDE_DIR_DEPENDENCIES "$<BUILD_INTERFACE:${inc}>")
+                                else()
+                                    # Chemin externe => pas de BUILD_INTERFACE
+                                    list(APPEND INCLUDE_DIR_DEPENDENCIES "${inc}")
+                                endif()
+                            else()
+                                # Chemin relatif non supporté pour BUILD_INTERFACE => convertir en absolu
+                                get_filename_component(abs_inc "${inc}" ABSOLUTE)
+                                list(APPEND INCLUDE_DIR_DEPENDENCIES "$<BUILD_INTERFACE:${abs_inc}>")
+                            endif()
+                        endif()
+                    endif()
+                endforeach()
+
+            endif()
+        endforeach()
+
+        if(NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
+            list(REMOVE_DUPLICATES INCLUDE_DIR_DEPENDENCIES)
+            list(FILTER INCLUDE_DIR_DEPENDENCIES EXCLUDE REGEX ".*-NOTFOUND")
+            target_include_directories(${TARGET_NAME} ${TARGET_TYPE} ${INCLUDE_DIR_DEPENDENCIES})
+        endif()
+
+        _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${TARGET_LINK})
+    endif()
+
+    set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
+
+    write_config_in_file(${TARGET_NAME})
+
+    _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
+    _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
+
+    set_target_properties(${TARGET_NAME} PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+
+    assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+
+    if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
+        cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
+    endif()
+    
+    
+    assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX)
+    if (NOT IDX EQUAL -1)
+        set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
+        set(SYMLINK_FILE "${ASSIST_INSTALL_LIBS}/plugins/$<TARGET_FILE_NAME:${TARGET_NAME}>")
+        
+        # Définir la custom target
+        add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
+            COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
+            COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
+        )
+        add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+    endif()
+endfunction()
+
+
+# ------------------------------------------------------------
+# Fonction : assist_write_internal_dependencies
+# ------------------------------------------------------------
+function(assist_build_tree)
+    message("==============================")
+    cmake_policy(SET CMP0076 NEW)
+    
+    assist_get_global_property(ASSIST_BUILD_TARGET)
+    assist_get_global_property(ASSIST_IGNORE_TARGET)
+    
+    set(ACTIVABLE_TARGETS "")
+    set(IGNORE_TARGETS "")
+    foreach(TARGET_NAME IN LISTS ASSIST_BUILD_TARGET)
+        set(KEEP TRUE)
+        # foreach(IGNORE_PATTERN IN LISTS ASSIST_IGNORE_TARGET)
+        #     # Convertir * en regex CMake
+        #     string(REPLACE "*" ".*" REGEX_PATTERN "${IGNORE_PATTERN}")
+        #     if(TARGET_NAME MATCHES "^${REGEX_PATTERN}$")
+        #         set(KEEP FALSE)
+        #         break()
+        #     endif()
+        # endforeach()
+        
+        if(KEEP)
+            assist_get_target_property(${TARGET_NAME} TARGET_LINK)
+            assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "${TARGET_LINK}")        
+            list(APPEND ACTIVABLE_TARGETS "${TARGET_NAME}")
+        else()
+            assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "Ignored by assist")        
+            list(APPEND IGNORE_TARGETS "${TARGET_NAME}")
+        endif()
+    endforeach()
+
+    set(NUM_ACTIVATED 0)  # compteur
+    set(NEW_ITERATION TRUE)
+    while(NEW_ITERATION)
+        set(NEW_ITERATION FALSE)
+        set(ACTIVATE_TARGET "")
+
+        # 1) Chercher les targets activables
+        foreach(TARGET_NAME IN LISTS ACTIVABLE_TARGETS)
+            assist_get_target_property(${TARGET_NAME} MISSING_DEPENDENCIES)
+
+            if("${MISSING_DEPENDENCIES}" STREQUAL "")
+                list(APPEND ACTIVATE_TARGET "${TARGET_NAME}")
+                set(NEW_ITERATION TRUE)
+            endif()
+        endforeach()
+
+        # 2) Activer les targets trouvées
+        foreach(TARGET_NAME IN LISTS ACTIVATE_TARGET)
+            assist_activate_target(${TARGET_NAME})
+            math(EXPR NUM_ACTIVATED "${NUM_ACTIVATED} + 1")  # incrémente le compteur
+
+            # 3) Retirer cette target des deps restantes
+            foreach(OTHER_TARGET IN LISTS ACTIVABLE_TARGETS)
+                if(NOT OTHER_TARGET STREQUAL TARGET_NAME)
+                    assist_get_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES)
+                    list(REMOVE_ITEM MISSING_DEPENDENCIES "${TARGET_NAME}")
+                    assist_set_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES "${MISSING_DEPENDENCIES}")
+                endif()
+            endforeach()
+
+            # 4) Retirer de la liste à traiter
+            list(REMOVE_ITEM ACTIVABLE_TARGETS "${TARGET_NAME}")
+        endforeach()
+    endwhile()
+
+    
+    foreach(TARGET_NAME IN LISTS ACTIVABLE_TARGETS)
+        assist_get_target_property(${TARGET_NAME} MISSING_DEPENDENCIES)
+        file(WRITE "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
+        foreach(DEP IN LISTS MISSING_DEPENDENCIES)
+            file(APPEND "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
+        endforeach()
+        set_property(TARGET ${TARGET_NAME} PROPERTY SOURCES "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp")
+        set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
+        message("[NOT ACTIVATED ${TARGET_NAME} : ${MISSING_DEPENDENCIES}]")
+
+        # Changer le dossier QtCreator / IDE pour regrouper les targets désactivées
+        # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/placeholders")
+    endforeach()
+
+    message("==============================")
+    list(LENGTH ACTIVABLE_TARGETS SIZE)
+    message("${NUM_ACTIVATED} targets were successfully activated.\n"
+            "${SIZE} target were not activated due to missing dependencies (see files TARGET_NAME_Disable.cpp for more informations)\n"
+            "==============================")
+endfunction()
+
+# Appel automatique
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL assist_build_tree)
