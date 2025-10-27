@@ -203,6 +203,7 @@ macro(add_library)
     else()
         message("[FOUND ${ARGV0}]")
         _add_library(${ARGN})
+        set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
@@ -224,7 +225,7 @@ macro(add_executable)
     else()
         message("[FOUND ${ARGV0}]")
         _add_executable(${ARGN})
-
+        set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
@@ -389,26 +390,26 @@ function(assist_activate_target TARGET_NAME)
     assist_get_target_property(${TARGET_NAME} TARGET_LINK)
     if (NOT "${TARGET_LINK}" STREQUAL "")
         cmake_policy(SET CMP0079 NEW)
-
+    
         get_target_property(TYPE "${TARGET_NAME}" TYPE)
         if(TYPE STREQUAL "INTERFACE_LIBRARY")
             set(TARGET_TYPE "INTERFACE")
         else()
             set(TARGET_TYPE "PUBLIC")
         endif()
-
+    
         get_target_property(INCLUDE_DEPENDENCIES_INTERFACE ${TARGET_NAME} INTERFACE_INCLUDE_DIRECTORIES)
         get_target_property(INCLUDE_DEPENDENCIES_TARGET ${TARGET_NAME} INCLUDE_DIRECTORIES)
         set(INCLUDE_DIR_DEPENDENCIES "${INCLUDE_DEPENDENCIES_INTERFACE};${INCLUDE_DEPENDENCIES_TARGET}")
-
+    
         foreach(DEP IN LISTS TARGET_LINK)
             if(TARGET "${DEP}")
                 get_target_property(DEP_TYPE "${DEP}" TYPE)
-
+    
                 get_target_property(DEP_INCLUDES_INTERFACE ${DEP} INTERFACE_INCLUDE_DIRECTORIES)
                 get_target_property(DEP_INCLUDES_TARGET ${DEP} INCLUDE_DIRECTORIES)
                 set(DEP_INCLUDES "${DEP_INCLUDES_INTERFACE};${DEP_INCLUDES_TARGET}")
-
+    
                 foreach(inc IN LISTS DEP_INCLUDES)
                     if(NOT inc MATCHES "-NOTFOUND")
                         if(inc MATCHES "^\\$<.+>$")
@@ -433,24 +434,30 @@ function(assist_activate_target TARGET_NAME)
                         endif()
                     endif()
                 endforeach()
-
+    
             endif()
         endforeach()
-
+    
         if(NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
             list(REMOVE_DUPLICATES INCLUDE_DIR_DEPENDENCIES)
             list(FILTER INCLUDE_DIR_DEPENDENCIES EXCLUDE REGEX ".*-NOTFOUND")
             target_include_directories(${TARGET_NAME} ${TARGET_TYPE} ${INCLUDE_DIR_DEPENDENCIES})
         endif()
-
+    
         _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${TARGET_LINK})
     endif()
 
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
-
+    
+    assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+    if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
+        cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
+    endif()    
+    
     write_config_in_file(${TARGET_NAME})
 
     _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
+    
     _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
 
     set_target_properties(${TARGET_NAME} PROPERTIES
@@ -458,12 +465,6 @@ function(assist_activate_target TARGET_NAME)
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
 
-    assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
-
-    if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
-        cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
-    endif()
-    
     assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
     if (NOT IDX_PLUGIN EQUAL -1)
         set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
@@ -496,23 +497,26 @@ function(assist_build_tree)
     
     set(ACTIVABLE_TARGETS "")
     set(IGNORE_TARGETS "")
+    
     foreach(TARGET_NAME IN LISTS ASSIST_BUILD_TARGET)
         set(KEEP TRUE)
-        # foreach(IGNORE_PATTERN IN LISTS ASSIST_IGNORE_TARGET)
-        #     # Convertir * en regex CMake
-        #     string(REPLACE "*" ".*" REGEX_PATTERN "${IGNORE_PATTERN}")
-        #     if(TARGET_NAME MATCHES "^${REGEX_PATTERN}$")
-        #         set(KEEP FALSE)
-        #         break()
-        #     endif()
-        # endforeach()
-        
+        foreach(IGNORE_PATTERN IN LISTS ASSIST_IGNORE_TARGET)
+            # Échapper les caractères regex spéciaux
+            string(REGEX REPLACE "([\\.\\+\\^\\$\\|\\(\\)\\[\\]\\{\\}])" "\\\\\\1" ESCAPED_PATTERN "${IGNORE_PATTERN}")
+            # Transformer * en .*
+            string(REPLACE "*" ".*" REGEX_PATTERN "${ESCAPED_PATTERN}")
+            if(TARGET_NAME MATCHES "^${REGEX_PATTERN}$")
+                assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "The plugin has been desactivate by assist_ignore(${IGNORE_PATTERN}).")
+                set(KEEP FALSE)
+                break()
+            endif()
+        endforeach()
+    
         if(KEEP)
             assist_get_target_property(${TARGET_NAME} TARGET_LINK)
             assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "${TARGET_LINK}")        
             list(APPEND ACTIVABLE_TARGETS "${TARGET_NAME}")
-        else()
-            assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "Ignored by assist")        
+        else()            
             list(APPEND IGNORE_TARGETS "${TARGET_NAME}")
         endif()
     endforeach()
@@ -552,25 +556,26 @@ function(assist_build_tree)
         endforeach()
     endwhile()
 
-    
-    foreach(TARGET_NAME IN LISTS ACTIVABLE_TARGETS)
-        assist_get_target_property(${TARGET_NAME} MISSING_DEPENDENCIES)
+    list(APPEND IGNORE_TARGETS "${ACTIVABLE_TARGETS}")
+    foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
+        assist_get_target_property("${TARGET_NAME}" MISSING_DEPENDENCIES)
         file(WRITE "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
         foreach(DEP IN LISTS MISSING_DEPENDENCIES)
             file(APPEND "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
         endforeach()
         set_property(TARGET ${TARGET_NAME} PROPERTY SOURCES "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp")
         set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
-        message("[NOT ACTIVATED ${TARGET_NAME} : ${MISSING_DEPENDENCIES}]")
+        # message("[NOT ACTIVATED ${TARGET_NAME} : ${MISSING_DEPENDENCIES}]")
 
         # Changer le dossier QtCreator / IDE pour regrouper les targets désactivées
         # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/placeholders")
     endforeach()
 
     message("==============================")
-    list(LENGTH ACTIVABLE_TARGETS SIZE)
+    list(LENGTH IGNORE_TARGETS SIZE)
     message("${NUM_ACTIVATED} targets were successfully activated.\n"
             "${SIZE} target were not activated due to missing dependencies (see files TARGET_NAME_Disable.cpp for more informations)\n"
+            "Disabled : [${IGNORE_TARGETS}]\n"
             "==============================")
 endfunction()
 
