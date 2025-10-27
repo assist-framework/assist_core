@@ -67,21 +67,21 @@ function(assist_is_system_library TARGET_NAME OUT_VAR)
     endif()
 
     if (TARGET "${TARGET_NAME}")
-        get_target_property(TYPE "${ARGV0}" TYPE)
+        # get_target_property(TYPE "${ARGV0}" TYPE)
 
-        if (${TYPE} STREQUAL "INTERFACE_LIBRARY")
+        # if (${TYPE} STREQUAL "INTERFACE_LIBRARY")
+        #     set(${OUT_VAR} TRUE PARENT_SCOPE)
+        #     return()
+        # else()
+        get_property(_isImported TARGET ${TARGET_NAME} PROPERTY IMPORTED)
+        if (_isImported)
             set(${OUT_VAR} TRUE PARENT_SCOPE)
             return()
         else()
-            get_property(_isImported TARGET ${TARGET_NAME} PROPERTY IMPORTED)
-            if (_isImported)
-                set(${OUT_VAR} TRUE PARENT_SCOPE)
-                return()
-            else()
-                set(${OUT_VAR} FALSE PARENT_SCOPE)
-                return()
-            endif()
+            set(${OUT_VAR} FALSE PARENT_SCOPE)
+            return()
         endif()
+        # endif()
     endif()
 
     if(EXISTS "${TARGET_NAME}")
@@ -92,8 +92,11 @@ function(assist_is_system_library TARGET_NAME OUT_VAR)
     string(REGEX REPLACE "^.*::" "" clean_name "${TARGET_NAME}")
     find_library(FINDLIB_${clean_name} NAMES "${clean_name}" QUIET)
     if(FINDLIB_${clean_name})
-        set(${OUT_VAR} TRUE PARENT_SCOPE)
-        return()
+        if(NOT "${FINDLIB_${clean_name}}" MATCHES "${CMAKE_BINARY_DIR}")
+            # message("${TARGET_NAME} ==> find_library found ${FINDLIB_${clean_name}}")
+            set(${OUT_VAR} TRUE PARENT_SCOPE)
+            return()
+        endif()
     endif()
 
     # message("NOT FOUND ON SYSTEM : ${TARGET_NAME} => ${clean_name}")
@@ -146,7 +149,7 @@ macro(add_library)
         _add_library(${ARGN})
         assist_append_global_property(ASSIST_IMPORTED_TARGET "${ARGV0}")
     else()
-        message("[${ARGV0}]")
+        message("[FOUND ${ARGV0}]")
         _add_library(${ARGN})
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
@@ -164,7 +167,7 @@ macro(add_executable)
         _add_executable(${ARGN})
         assist_append_global_property(ASSIST_IMPORTED_TARGET "${ARGV0}")
     else()
-        message("[${ARGV0}]")
+        message("[FOUND ${ARGV0}]")
         _add_executable(${ARGN})
 
 
@@ -190,6 +193,29 @@ endmacro()
 macro(project)
     _project(${ARGN})
     cmake_policy(SET CMP0146 OLD)
+endmacro()
+
+# --- surcharge globale (remplacer les macros originales) ---
+macro(install)
+    # set(PARAMS "${ARGN}")
+    # foreach(ARG IN LISTS PARAMS)
+    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
+    #         message("SCRIPT INSTALL ${ARGN}")
+    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
+    #     endif()
+    # endforeach()
+    # _install(${ARGN})
+endmacro()
+
+macro(export)
+    # set(PARAMS "${ARGN}")
+    # foreach(ARG IN LISTS PARAMS)
+    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
+    #         message("SCRIPT EXPORT ${ARGN}")
+    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
+    #     endif()
+    # endforeach()
+    # _export(${ARGN})
 endmacro()
 
 # ============================================================
@@ -221,7 +247,11 @@ macro(add_assist_plugin)
 endmacro()
 
 macro(add_subdirectory_target)
+    assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+    set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+    assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "assist_NOtarget_callback")
     add_subdirectory(${ARGN})
+    assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
 endmacro()
 
 macro(add_sofa)
@@ -317,6 +347,9 @@ endif()
 endmacro()
 
 
+macro(assist_NOtarget_callback)
+    # message("NO TARGET ${ARGV0}")
+endmacro()
 
 macro(assist_target_callback)
     # message("assist_target_callback ${ARGV0}")
@@ -340,12 +373,14 @@ endmacro()
 cmake_policy(SET CMP0079 NEW)
 
 function(assist_activate_target TARGET_NAME)
-    # message("ACTIVATE ${TARGET_NAME}")
+    message("[ACTIVATE ${TARGET_NAME}]")
+
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
 
     assist_get_target_property(${TARGET_NAME} TARGET_LINK)
     if (NOT "${TARGET_LINK}" STREQUAL "")
         cmake_policy(SET CMP0079 NEW)
+
         get_target_property(TYPE "${TARGET_NAME}" TYPE)
         if(TYPE STREQUAL "INTERFACE_LIBRARY")
             set(TARGET_TYPE "INTERFACE")
@@ -353,31 +388,61 @@ function(assist_activate_target TARGET_NAME)
             set(TARGET_TYPE "PUBLIC")
         endif()
 
-        _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${TARGET_LINK})
+        get_target_property(INCLUDE_DEPENDENCIES_INTERFACE ${TARGET_NAME} INTERFACE_INCLUDE_DIRECTORIES)
+        get_target_property(INCLUDE_DEPENDENCIES_TARGET ${TARGET_NAME} INCLUDE_DIRECTORIES)
+        set(INCLUDE_DIR_DEPENDENCIES "${INCLUDE_DEPENDENCIES_INTERFACE};${INCLUDE_DEPENDENCIES_TARGET}")
 
-        # Propagation des include dirs des dépendances
-        set(INCLUDE_DIR_DEPENDENCIES "")
         foreach(DEP IN LISTS TARGET_LINK)
-            get_target_property(TYPE "${DEP}" TYPE)
-            if(TYPE STREQUAL "INTERFACE_LIBRARY")
-                get_target_property(DEP_INCLUDES ${DEP} INTERFACE_INCLUDE_DIRECTORIES)
-            else()
-                get_target_property(DEP_INCLUDES ${DEP} INCLUDE_DIRECTORIES)
-            endif()
-            if(DEP_INCLUDES)
-                list(APPEND INCLUDE_DIR_DEPENDENCIES "${DEP_INCLUDES}")
+            if(TARGET "${DEP}")
+                get_target_property(DEP_TYPE "${DEP}" TYPE)
+
+                get_target_property(DEP_INCLUDES_INTERFACE ${DEP} INTERFACE_INCLUDE_DIRECTORIES)
+                get_target_property(DEP_INCLUDES_TARGET ${DEP} INCLUDE_DIRECTORIES)
+                set(DEP_INCLUDES "${DEP_INCLUDES_INTERFACE};${DEP_INCLUDES_TARGET}")
+
+                foreach(inc IN LISTS DEP_INCLUDES)
+                    if(NOT inc MATCHES "-NOTFOUND")
+                        if(inc MATCHES "^\\$<.+>$")
+                            # Déjà une expression génératrice => on l'ajoute telle quelle
+                            list(APPEND INCLUDE_DIR_DEPENDENCIES "${inc}")
+                        else()
+                            # Chemin absolu ?
+                            if(IS_ABSOLUTE "${inc}")
+                                string(FIND "${inc}" "${CMAKE_SOURCE_DIR}" _found)
+                                if(NOT _found EQUAL -1)
+                                    # Chemin sous le projet => utiliser BUILD_INTERFACE
+                                    list(APPEND INCLUDE_DIR_DEPENDENCIES "$<BUILD_INTERFACE:${inc}>")
+                                else()
+                                    # Chemin externe => pas de BUILD_INTERFACE
+                                    list(APPEND INCLUDE_DIR_DEPENDENCIES "${inc}")
+                                endif()
+                            else()
+                                # Chemin relatif non supporté pour BUILD_INTERFACE => convertir en absolu
+                                get_filename_component(abs_inc "${inc}" ABSOLUTE)
+                                list(APPEND INCLUDE_DIR_DEPENDENCIES "$<BUILD_INTERFACE:${abs_inc}>")
+                            endif()
+                        endif()
+                    endif()
+                endforeach()
+
             endif()
         endforeach()
 
-        if (NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
+        if(NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
             list(REMOVE_DUPLICATES INCLUDE_DIR_DEPENDENCIES)
-            target_include_directories(${TARGET_NAME} ${TARGET_TYPE} "${INCLUDE_DIR_DEPENDENCIES}")
+            list(FILTER INCLUDE_DIR_DEPENDENCIES EXCLUDE REGEX ".*-NOTFOUND")
+            target_include_directories(${TARGET_NAME} ${TARGET_TYPE} ${INCLUDE_DIR_DEPENDENCIES})
         endif()
+
+        _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${TARGET_LINK})
     endif()
 
+
     write_config_in_file(${TARGET_NAME})
-    install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
-    export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
+
+    _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
+    _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
+
     set_target_properties(${TARGET_NAME} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
@@ -389,6 +454,8 @@ function(assist_activate_target TARGET_NAME)
         cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
     endif()
 endfunction()
+
+
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
 # ------------------------------------------------------------
@@ -405,6 +472,7 @@ function(assist_build_tree)
         # message("${TARGET_NAME} MISSING_DEPENDENCIES ${TARGET_LINK}")
     endforeach()
 
+    set(NUM_ACTIVATED 0)  # compteur
     set(NEW_ITERATION TRUE)
     while(NEW_ITERATION)
         set(NEW_ITERATION FALSE)
@@ -422,8 +490,8 @@ function(assist_build_tree)
 
         # 2) Activer les targets trouvées
         foreach(TARGET_NAME IN LISTS ACTIVATE_TARGET)
-            # message(">> ACTIVATING ${TARGET_NAME}")
             assist_activate_target(${TARGET_NAME})
+            math(EXPR NUM_ACTIVATED "${NUM_ACTIVATED} + 1")  # incrémente le compteur
 
             # 3) Retirer cette target des deps restantes
             foreach(OTHER_TARGET IN LISTS ASSIST_BUILD_TARGET)
@@ -440,13 +508,26 @@ function(assist_build_tree)
         endforeach()
     endwhile()
 
+
     foreach(TARGET_NAME IN LISTS ASSIST_BUILD_TARGET)
         assist_get_target_property(${TARGET_NAME} MISSING_DEPENDENCIES)
-        file(WRITE "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//This target is disabled with dependencies ${MISSING_DEPENDENCIES}")
+        file(WRITE "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
+        foreach(DEP IN LISTS MISSING_DEPENDENCIES)
+            file(APPEND "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
+        endforeach()
         set_property(TARGET ${TARGET_NAME} PROPERTY SOURCES "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp")
         set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
-        message("${TARGET_NAME} disabled due to missing dependencies : ${MISSING_DEPENDENCIES}")
+        message("[NOT ACTIVATED ${TARGET_NAME}]")
+
+        # Changer le dossier QtCreator / IDE pour regrouper les targets désactivées
+        # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/placeholders")
     endforeach()
+
+    message("==============================")
+    list(LENGTH ASSIST_BUILD_TARGET SIZE)
+    message("${NUM_ACTIVATED} targets were successfully activated.\n"
+            "${SIZE} target were not activated due to missing dependencies (see files TARGET_NAME_Disable.cpp for more informations)\n"
+            "==============================")
 endfunction()
 
 # Appel automatique
