@@ -364,10 +364,12 @@ endmacro()
 
 macro(ros2_target_callback)
     # message("ros2_target_callback ${ARGV0}")
+    set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 endmacro()
 
 macro(ros2_msgs_target_callback)
     # message("ros2_msgs_target_callback ${ARGV0}")
+    set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 endmacro()
 
 cmake_policy(SET CMP0079 NEW)
