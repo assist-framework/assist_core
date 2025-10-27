@@ -117,9 +117,16 @@ function(assist_get_target_property TARGET PROP)
     set(${PROP} "${OUT_RES}" PARENT_SCOPE)
 endfunction()
 
+function(assist_append_target_property TARGET PROP VALUE)
+    assist_get_target_property(${TARGET} ${PROP})
+    list(APPEND ${PROP} "${VALUE}")
+    assist_set_target_property(${TARGET} ${PROP} "${${PROP}}")
+endfunction()
+
+
 ############################################################
 
-function(assist_sort_dependency DEP TARGET_LINK_VAR LINK_NOW_VAR)
+function(assist_sort_dependency DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
     # 0) Cas 0 : real file
     if(EXISTS "${DEP}")
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
@@ -134,8 +141,8 @@ function(assist_sort_dependency DEP TARGET_LINK_VAR LINK_NOW_VAR)
             list(APPEND ${LINK_NOW_VAR} "${DEP}")
             set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
         else()
-            list(APPEND ${TARGET_LINK_VAR} "${DEP}")
-            set(${TARGET_LINK_VAR} "${${TARGET_LINK_VAR}}" PARENT_SCOPE)
+            list(APPEND ${INTERNAL_LINK_VAR} "${DEP}")
+            set(${INTERNAL_LINK_VAR} "${${INTERNAL_LINK_VAR}}" PARENT_SCOPE)
         endif()
         return()
     endif()
@@ -159,8 +166,8 @@ function(assist_sort_dependency DEP TARGET_LINK_VAR LINK_NOW_VAR)
     endif()
 
     # 4) Sinon → interne
-    list(APPEND ${TARGET_LINK_VAR} "${DEP}")
-    set(${TARGET_LINK_VAR} "${${TARGET_LINK_VAR}}" PARENT_SCOPE)
+    list(APPEND ${INTERNAL_LINK_VAR} "${DEP}")
+    set(${INTERNAL_LINK_VAR} "${${INTERNAL_LINK_VAR}}" PARENT_SCOPE)
 endfunction()
 
 macro(target_link_libraries TARGET_NAME)
@@ -171,7 +178,7 @@ macro(target_link_libraries TARGET_NAME)
             _target_link_libraries(${TARGET_NAME} ${ARGN})
         else()
             set(LINK_NOW "")
-            assist_get_target_property(${TARGET_NAME} TARGET_LINK)
+            assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
 
             set(LINK_ARGS "${ARGN}")
             set(TYPE "PUBLIC")
@@ -179,17 +186,19 @@ macro(target_link_libraries TARGET_NAME)
                 if("${DEP}" MATCHES "PRIVATE|PUBLIC|INTERFACE|SHARED")
                     set(TYPE "${DEP}")
                 elseif(NOT ${DEP} STREQUAL "")
-                    assist_sort_dependency("${DEP}" TARGET_LINK LINK_NOW)
+                    assist_sort_dependency("${DEP}" INTERNAL_LINK LINK_NOW)
                 endif()
             endforeach()
 
             # Appliquer les liens systèmes / importés immédiatement
             _target_link_libraries(${TARGET_NAME} ${TYPE} "${LINK_NOW}")
-            assist_set_target_property(${TARGET_NAME} TARGET_LINK "${TARGET_LINK}")
+            assist_set_target_property(${TARGET_NAME} INTERNAL_LINK "${INTERNAL_LINK}")
         endif()
     else()
         _target_link_libraries(${TARGET_NAME} ${ARGN})
     endif()
+
+    assist_append_target_property(${TARGET_NAME} TARGET_LINK "${ARGN}")
 endmacro()
 
 
@@ -206,9 +215,11 @@ macro(add_library)
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
+        # assist_get_global_property(ASSIST_MISSING_FIND_PACKAGE)
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
 
         assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")
+        assist_set_target_property(${ARGV0} PROJECT "${PROJECT_NAME}")
         assist_set_target_property(${ARGV0} ACTIVATION_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
 
         assist_append_global_property(ASSIST_BUILD_TARGET "${ARGV0}")
@@ -231,6 +242,7 @@ macro(add_executable)
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
 
         assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")
+        assist_set_target_property(${ARGV0} PROJECT "${PROJECT_NAME}")
         assist_set_target_property(${ARGV0} ACTIVATION_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
 
         assist_append_global_property(ASSIST_BUILD_TARGET "${ARGV0}")
@@ -244,6 +256,10 @@ macro(find_package)
     set(args "${ARGV}")
     list(TRANSFORM args REPLACE "REQUIRED" "QUIET")
     _find_package(${args})
+
+    # if(NOT ${ARGV0}_FOUND)
+    #     assist_append_global_property(ASSIST_MISSING_FIND_PACKAGE "${ARGV0}")
+    # endif()
 endmacro()
 
 # macro(project)
@@ -283,6 +299,7 @@ endmacro()
 # ============================================================
 macro(add_subdirectory)
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
+    # assist_set_global_property(ASSIST_MISSING_FIND_PACKAGE "")
 
     assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
     set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
@@ -301,6 +318,8 @@ macro(assist_add_subdirectory PATH CALLBACK)
         get_build_path(${PLUGIN_PATH} BUILD_PATH)
         
         assist_set_global_property(ASSIST_FIND_PACKAGE "")    
+        # assist_set_global_property(ASSIST_MISSING_FIND_PACKAGE "")
+
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
         set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
         assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${CALLBACK}")
@@ -384,32 +403,31 @@ endmacro()
 
 cmake_policy(SET CMP0079 NEW)
 
-function(assist_activate_target TARGET_NAME)
-    message("[ACTIVATE ${TARGET_NAME}]")
-        
-    assist_get_target_property(${TARGET_NAME} TARGET_LINK)
-    if (NOT "${TARGET_LINK}" STREQUAL "")
+function(assist_target_link_library TARGET_NAME)
+    assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
+
+    if (NOT "${INTERNAL_LINK}" STREQUAL "")
         cmake_policy(SET CMP0079 NEW)
-    
+
         get_target_property(TYPE "${TARGET_NAME}" TYPE)
         if(TYPE STREQUAL "INTERFACE_LIBRARY")
             set(TARGET_TYPE "INTERFACE")
         else()
             set(TARGET_TYPE "PUBLIC")
         endif()
-    
+
         get_target_property(INCLUDE_DEPENDENCIES_INTERFACE ${TARGET_NAME} INTERFACE_INCLUDE_DIRECTORIES)
         get_target_property(INCLUDE_DEPENDENCIES_TARGET ${TARGET_NAME} INCLUDE_DIRECTORIES)
         set(INCLUDE_DIR_DEPENDENCIES "${INCLUDE_DEPENDENCIES_INTERFACE};${INCLUDE_DEPENDENCIES_TARGET}")
-    
-        foreach(DEP IN LISTS TARGET_LINK)
+
+        foreach(DEP IN LISTS INTERNAL_LINK)
             if(TARGET "${DEP}")
                 get_target_property(DEP_TYPE "${DEP}" TYPE)
-    
+
                 get_target_property(DEP_INCLUDES_INTERFACE ${DEP} INTERFACE_INCLUDE_DIRECTORIES)
                 get_target_property(DEP_INCLUDES_TARGET ${DEP} INCLUDE_DIRECTORIES)
                 set(DEP_INCLUDES "${DEP_INCLUDES_INTERFACE};${DEP_INCLUDES_TARGET}")
-    
+
                 foreach(inc IN LISTS DEP_INCLUDES)
                     if(NOT inc MATCHES "-NOTFOUND")
                         if(inc MATCHES "^\\$<.+>$")
@@ -434,18 +452,32 @@ function(assist_activate_target TARGET_NAME)
                         endif()
                     endif()
                 endforeach()
-    
+
             endif()
         endforeach()
-    
+
         if(NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
             list(REMOVE_DUPLICATES INCLUDE_DIR_DEPENDENCIES)
             list(FILTER INCLUDE_DIR_DEPENDENCIES EXCLUDE REGEX ".*-NOTFOUND")
             target_include_directories(${TARGET_NAME} ${TARGET_TYPE} ${INCLUDE_DIR_DEPENDENCIES})
         endif()
-    
-        _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${TARGET_LINK})
+
+        _target_link_libraries(${TARGET_NAME} ${TARGET_TYPE} ${INTERNAL_LINK})
     endif()
+endfunction()
+
+function(assist_activate_target TARGET_NAME)
+    message("[ACTIVATE ${TARGET_NAME}]")
+        
+    assist_target_link_library(${TARGET_NAME})
+
+    # assist_get_target_property(${TARGET_NAME} MISSING_FIND_PACKAGE)
+    # foreach(MISSING_PACKAGE IN LISTS MISSING_FIND_PACKAGE)
+    #     assist_find_global_property(ASSIST_BUILD_TARGET ${MISSING_PACKAGE} IDX)
+    #     if (IDX EQUAL -1)
+    #         message("   - MISSING PACKAGE : ${MISSING_PACKAGE}")
+    #     endif()
+    # endforeach()
 
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
     
@@ -480,7 +512,7 @@ function(assist_activate_target TARGET_NAME)
     
     assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
     if (NOT IDX_AUTOLOAD EQUAL -1)
-        file(APPEND "${ASSIST_INSTALL_LIBS}/autoload" "${TARGET_NAME}:${TARGET_LINK}\n")
+        file(APPEND "${ASSIST_INSTALL_LIBS}/autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
     endif()
 endfunction()
 
@@ -513,8 +545,8 @@ function(assist_build_tree)
         endforeach()
     
         if(KEEP)
-            assist_get_target_property(${TARGET_NAME} TARGET_LINK)
-            assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "${TARGET_LINK}")        
+            assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
+            assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "${INTERNAL_LINK}")
             list(APPEND ACTIVABLE_TARGETS "${TARGET_NAME}")
         else()            
             list(APPEND IGNORE_TARGETS "${TARGET_NAME}")

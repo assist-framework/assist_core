@@ -7,6 +7,7 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <stdlib.h>
 
 #ifdef __GNUC__
 #include <dlfcn.h>
@@ -242,30 +243,79 @@ static void parse_autoload_file(const std::string& file) {
     s_autoload_map[plugin_name] = dep_list;
 }
 
+
+static void parse_autoload_map_file(const std::string& file) {
+    std::ifstream ifs(file);
+    if (!ifs.is_open()) {
+        std::cerr << "[AUTOLOAD ERROR] Unable to open map file: " << file << std::endl;
+        return;
+    }
+
+    std::string line;
+    while (std::getline(ifs, line)) {
+        // Ignore lignes vides ou commentaires
+        if (line.empty() || line[0] == '#') continue;
+
+        size_t colon_pos = line.find(':');
+        if (colon_pos == std::string::npos) continue;
+
+        std::string plugin = line.substr(0, colon_pos);
+        std::string deps_str = line.substr(colon_pos + 1);
+
+        std::vector<std::string> dep_list;
+        std::stringstream ss(deps_str);
+        std::string dep;
+        while (std::getline(ss, dep, ';')) {
+            if (!dep.empty())
+                dep_list.push_back(dep);
+        }
+
+        s_autoload_map[plugin] = dep_list;
+    }
+
+    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
+}
+
 // ======================= Init plugin dir =======================
 
 static int callback_load(struct dl_phdr_info* info, size_t, void*) {
     if (FileRepository::fileName_NoExt(info->dlpi_name) == "libassist_core") {
-        s_plugin_dir = FileRepository::getParentDirectory(info->dlpi_name);
+        char abs_path[4096];
+        if (realpath(info->dlpi_name, abs_path)) {
+            std::cout << "Resolved path = " << abs_path << std::endl;
+            s_plugin_dir = FileRepository::getParentDirectory(abs_path);
+        } else {
+            // fallback si realpath échoue
+            s_plugin_dir = FileRepository::getParentDirectory(info->dlpi_name);
+        }
         return 1;
     }
     return 0;
 }
 
-// Constructor: précharge tous les fichiers _autoload avant main()
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
-    dl_iterate_phdr(callback_load, NULL); //init module find plugin path
+static int initModule() {
+    dl_iterate_phdr(callback_load, NULL); // associate library name to creator functions;
 
-    std::vector<std::string> files;
-    FileRepository::listDirectory(s_plugin_dir + "/autoload", files);
+    std::string autoload_path = s_plugin_dir + "/autoload";
+    if (FileRepository::exists(autoload_path)) {
+        if (FileRepository::isDirectory(autoload_path)) {
+            // === Ancien code ===
+            std::vector<std::string> files;
+            FileRepository::listDirectory(autoload_path, files);
 
-    for (const auto& f : files) {
-        if (FileRepository::isDirectory(f)) continue;
-        parse_autoload_file(f);
+            for (const auto& f : files) {
+                if (FileRepository::isDirectory(f)) continue;
+                parse_autoload_file(f);
+            }
+        } else {
+            // === Nouveau format ===
+            parse_autoload_map_file(autoload_path);
+        }
     }
 
-    // std::cout << "[PLUGIN INIT] Loaded " << s_autoload_map.size() << " autoload entries." << std::endl;
+    return 0;
 }
+
+static int findPath = initModule();
 
 } // namespace assist::core::helper

@@ -1,8 +1,5 @@
 #include <assist/core/helper/FileRepository.h>
 #include <stdlib.h>
-#include <stdio.h>
-#include <iostream>
-#include <string.h>
 #include <filesystem>
 
 namespace assist::core::helper {
