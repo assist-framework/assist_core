@@ -17,13 +17,6 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/placeholders)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/config)
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
 
-file(GLOB_RECURSE CLEAN_PLUGINS_PREV_BUILD
-    "${ASSIST_INSTALL_LIBS}/plugins/*"
-)
-if (NOT "${CLEAN_PLUGINS_PREV_BUILD}" STREQUAL "")
-    file(REMOVE ${CLEAN_PLUGINS_PREV_BUILD})
-endif()
-
 file(WRITE "${ASSIST_INSTALL_LIBS}/_autoload" "")
 file(WRITE "${ASSIST_INSTALL_LIBS}/_plugins" "")
 
@@ -618,12 +611,34 @@ function(assist_build_tree)
         # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/placeholders")
     endforeach()
 
+
     message("==============================")
     list(LENGTH IGNORE_TARGETS SIZE)
     message("${NUM_ACTIVATED} targets were successfully activated.\n"
             "${SIZE} target were not activated (see files TARGET_NAME_Disable.cpp for more informations) : \n"
             "[${IGNORE_TARGETS}]\n"
             "==============================")
+            
+            
+    # ------------------------------------------------------------
+    # Clean libraries/plugins qui ne sont pas activées
+    # ------------------------------------------------------------
+    file(GLOB_RECURSE ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/*")
+
+    # Récupérer les fichiers activés avec chemin complet
+    foreach(TARGET_NAME IN LISTS ACTIVABLE_TARGETS)
+        if(TARGET ${TARGET_NAME})
+            set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${TARGET_FILE}")
+        endif()
+    endforeach()
+
+    if(ALL_PREV_LIBS)
+        message("Removing disabled or missing libraries/plugins: [${ALL_PREV_LIBS}]")
+        file(REMOVE ${ALL_PREV_LIBS})
+    endif()
+    
+    
 endfunction()
 
 # Appel automatique
