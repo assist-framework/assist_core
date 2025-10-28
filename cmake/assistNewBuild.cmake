@@ -153,7 +153,7 @@ function(assist_sort_dependency TARGET_NAME DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
     
     # 3) Cas 3 : find_library → système
     unset(FINDLIB_${NAME_CLEAN} CACHE)
-    find_library(FINDLIB_${NAME_CLEAN} NAMES "${NAME_CLEAN}" QUIET)
+    find_library(FINDLIB_${NAME_CLEAN} NAMES "${NAME_CLEAN}" QUIET NO_CMAKE_INSTALL_PREFIX)
     if(FINDLIB_${NAME_CLEAN})
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
         set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
@@ -405,11 +405,6 @@ endif()
 ")
 endmacro()
 
-
-macro(assist_NOtarget_callback)
-    # message("NO TARGET ${ARGV0}")
-endmacro()
-
 macro(assist_target_callback)
     # message("assist_target_callback ${ARGV0} ${${ARGV0}_SOURCE_DIR}")
     file(GLOB_RECURSE ASSIST_FILES
@@ -428,7 +423,27 @@ macro(assist_target_callback)
     set(TARGET_SOURCES "${PROPERTY_SOURCES};${ASSIST_FILES}")
     list(REMOVE_DUPLICATES TARGET_SOURCES)
     set_property(TARGET ${ARGV0} PROPERTY SOURCES ${TARGET_SOURCES})
-    set_source_files_properties(${ASSIST_FILES} PROPERTIES HEADER_FILE_ONLY TRUE)
+    set_source_files_properties("${ASSIST_FILES}" PROPERTIES HEADER_FILE_ONLY TRUE)
+
+
+    assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
+    if (NOT IDX_PLUGIN EQUAL -1)
+        set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
+        set(SYMLINK_FILE "${ASSIST_INSTALL_LIBS}/plugins/$<TARGET_FILE_NAME:${TARGET_NAME}>")
+
+        # Définir la custom target
+        add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
+            COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
+            COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
+        )
+        add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+    endif()
+
+    assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
+    if (NOT IDX_AUTOLOAD EQUAL -1)
+        assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
+        file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
+    endif()
 endmacro()
 
 cmake_policy(SET CMP0079 NEW)
@@ -506,6 +521,7 @@ function(assist_activate_target TARGET_NAME)
     endif()
 
     assist_target_link_library(${TARGET_NAME})
+    set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
 
     # assist_get_target_property(${TARGET_NAME} MISSING_FIND_PACKAGE)
     # foreach(MISSING_PACKAGE IN LISTS MISSING_FIND_PACKAGE)
@@ -515,41 +531,20 @@ function(assist_activate_target TARGET_NAME)
     #     endif()
     # endforeach()
 
-    set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
-
     if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
         cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
-    endif()    
-    
+    endif()
+
     write_config_in_file(${TARGET_NAME})
 
     _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
-    
+
     _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
 
     set_target_properties(${TARGET_NAME} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
-
-    assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
-    if (NOT IDX_PLUGIN EQUAL -1)
-        set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
-        set(SYMLINK_FILE "${ASSIST_INSTALL_LIBS}/plugins/$<TARGET_FILE_NAME:${TARGET_NAME}>")
-        
-        # Définir la custom target
-        add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
-            COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
-        )
-        # add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
-    endif()
-    
-    assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
-    if (NOT IDX_AUTOLOAD EQUAL -1)
-        assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
-        file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
-    endif()
 endfunction()
 
 
@@ -667,7 +662,8 @@ function(assist_build_tree)
     # Clean libraries/plugins qui ne sont pas activées
     # ------------------------------------------------------------
     file(GLOB_RECURSE ALL_PREV_LIBS
-            "${ASSIST_INSTALL_LIBS}/*o"
+            "${ASSIST_INSTALL_LIBS}/*.so"
+            "${ASSIST_INSTALL_LIBS}/*.a"
             "${ASSIST_INSTALL_LIBS}/plugins/*.so"
             "${CMAKE_BINARY_DIR}/config/*Config.cmake"
             "${CMAKE_BINARY_DIR}/targets/*Targets.cmake"
@@ -680,10 +676,9 @@ function(assist_build_tree)
     # Récupérer les fichiers activés avec chemin complet
     foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
         if(TARGET ${TARGET_NAME})
-            get_filename_component(LIB_NAME "$<TARGET_FILE:${TARGET_NAME}>" NAME)
-
-            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/${LIB_NAME}")
-            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${LIB_NAME}")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.so")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.a")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/lib${TARGET_NAME}.so")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/config/${TARGET_NAME}Config.cmake")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
         endif()
