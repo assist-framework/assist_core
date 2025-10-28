@@ -444,6 +444,8 @@ macro(assist_target_callback)
         assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
         file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
     endif()
+
+    write_config_in_file(${TARGET_NAME})
 endmacro()
 
 cmake_policy(SET CMP0079 NEW)
@@ -531,12 +533,6 @@ function(assist_activate_target TARGET_NAME)
     #     endif()
     # endforeach()
 
-    if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
-        cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
-    endif()
-
-    write_config_in_file(${TARGET_NAME})
-
     _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
 
     _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
@@ -545,6 +541,11 @@ function(assist_activate_target TARGET_NAME)
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+
+    if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
+        cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
+    endif()
+
 endfunction()
 
 
