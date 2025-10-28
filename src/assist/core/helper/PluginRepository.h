@@ -12,10 +12,6 @@ public:
 
     static void load_plugin(const std::string & fileName);
 
-    static void load_library(const std::string & fileName);
-
-    static void auto_load();
-
     static void getLoadedPlugins(std::set<std::string> &plugins);
 
     static void getAutoLoadedPlugins(std::set<std::string> &plugins);

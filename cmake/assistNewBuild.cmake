@@ -24,7 +24,8 @@ if (NOT "${CLEAN_PLUGINS_PREV_BUILD}" STREQUAL "")
     file(REMOVE ${CLEAN_PLUGINS_PREV_BUILD})
 endif()
 
-file(WRITE "${ASSIST_INSTALL_LIBS}/autoload" "")
+file(WRITE "${ASSIST_INSTALL_LIBS}/_autoload" "")
+file(WRITE "${ASSIST_INSTALL_LIBS}/_plugins" "")
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
@@ -338,10 +339,12 @@ endmacro()
 
 macro(assist_create_plugin TARGET_NAME)
     assist_append_global_property(ASSIST_PLUGINS "${TARGET_NAME}")
+    file(APPEND "${ASSIST_INSTALL_LIBS}/_plugins" "${TARGET_NAME}\n")
 endmacro()
 
 macro(assist_create_autoload TARGET_NAME)
     assist_append_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}")
+    # file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${ARGN}\n")
 endmacro()
 
 macro(write_config_in_file)
@@ -507,12 +510,13 @@ function(assist_activate_target TARGET_NAME)
             COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
             COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
         )
-        add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+        # add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
     endif()
     
     assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
     if (NOT IDX_AUTOLOAD EQUAL -1)
-        file(APPEND "${ASSIST_INSTALL_LIBS}/autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
+        assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
+        file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
     endif()
 endfunction()
 
@@ -578,10 +582,21 @@ function(assist_build_tree)
             foreach(OTHER_TARGET IN LISTS ACTIVABLE_TARGETS)
                 if(NOT OTHER_TARGET STREQUAL TARGET_NAME)
                     assist_get_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES)
-                    list(REMOVE_ITEM MISSING_DEPENDENCIES "${TARGET_NAME}")
-                    assist_set_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES "${MISSING_DEPENDENCIES}")
+
+                    set(NEW_DEPS "")
+                    foreach(DEP IN LISTS MISSING_DEPENDENCIES)
+                        # On supprime DEP si c'est exactement TARGET_NAME
+                        # ou si c'est namespace::TARGET_NAME
+                        string(REGEX REPLACE "(.*::)?${TARGET_NAME}$" "" DEP_CLEAN "${DEP}")
+                        if(NOT DEP_CLEAN STREQUAL "")
+                            list(APPEND NEW_DEPS "${DEP}")
+                        endif()
+                    endforeach()
+
+                    assist_set_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES "${NEW_DEPS}")
                 endif()
             endforeach()
+
 
             # 4) Retirer de la liste à traiter
             list(REMOVE_ITEM ACTIVABLE_TARGETS "${TARGET_NAME}")
@@ -606,8 +621,8 @@ function(assist_build_tree)
     message("==============================")
     list(LENGTH IGNORE_TARGETS SIZE)
     message("${NUM_ACTIVATED} targets were successfully activated.\n"
-            "${SIZE} target were not activated due to missing dependencies (see files TARGET_NAME_Disable.cpp for more informations)\n"
-            "Disabled : [${IGNORE_TARGETS}]\n"
+            "${SIZE} target were not activated (see files TARGET_NAME_Disable.cpp for more informations) : \n"
+            "[${IGNORE_TARGETS}]\n"
             "==============================")
 endfunction()
 

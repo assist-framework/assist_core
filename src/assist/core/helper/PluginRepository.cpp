@@ -8,18 +8,54 @@
 #include <sstream>
 #include <iostream>
 #include <stdlib.h>
+#include <unistd.h>
+#include <limits.h>
+#include <string>
 
 #ifdef __GNUC__
 #include <dlfcn.h>
 #include <link.h>
 #endif
 
+#define PATH_MAX 4096
+
 namespace assist::core::helper {
 
+struct LibraryInfo {
+    std::string path;
+    std::string name;
+    bool isPlugin;
+    bool isAutoload;
+    bool isAutoloaded;
+};
+
 static std::string s_plugin_dir = "";
-static std::map<std::string, std::vector<std::string>> s_autoload_map; // plugin -> dépendances
+static std::map<std::string, std::set<std::string>> s_autoload_pending_dependencies; // plugin dependencies from _autoload file
+
+static std::set<std::string> s_plugins_set; // list of plugins from _plugins file
+static std::set<std::string> s_autoload_set; // list of autoloads from _autoload file
+
+static std::map<void *, LibraryInfo> s_loaded_libs;
+static bool s_dirty = true;
+static bool s_autoloading = false;
+static unsigned long s_revision = 0;
 
 #ifdef __GNUC__
+
+static void update_libraries();
+
+extern "C" void* dlopen(const char* filename, int flag) {
+    static void* (*real_dlopen)(const char*, int) = nullptr;
+    if (!real_dlopen) real_dlopen = (void* (*)(const char*, int))dlsym(RTLD_NEXT, "dlopen");
+    void* handle = real_dlopen(filename, flag);
+
+    if (handle && filename) {
+        s_dirty = true;
+        update_libraries();
+    }
+
+    return handle;
+}
 
 static std::string os_independent_plugin_name(const std::string& fileName) {
     std::string name = FileRepository::fileName(fileName);
@@ -32,35 +68,118 @@ static std::string os_independent_plugin_name(const std::string& fileName) {
     return name;
 }
 
-static std::string os_plugin_name(const std::string& pluginName) {
-    return s_plugin_dir + "/plugins/lib" + pluginName + ".so";
+static bool isPlugin(const std::string& name) {
+    return s_plugins_set.find(name) != s_plugins_set.cend();
+}
+
+static bool isAutoload(const std::string& name) {
+    return s_autoload_set.find(name) != s_autoload_set.cend();
 }
 
 static std::string os_real_lib_name(const std::string& pluginName) {
     return s_plugin_dir + "/lib" + pluginName + ".so";
 }
 
-static void* load_plugin_internal(const std::string& pluginName) {
-    std::string absolute;
+static void remove_lib_from_autoload(const std::string& loaded_name) {
+    for (auto it = s_autoload_pending_dependencies.begin(); it != s_autoload_pending_dependencies.end(); ++it) {
+        it->second.erase(loaded_name);
+    }
+}
 
-    if (FileRepository::exists(pluginName)) absolute = pluginName;
-    else {
-        absolute = os_real_lib_name(pluginName);
-        if (!FileRepository::exists(absolute)) return nullptr;
+static bool load_plugin_internal(const std::string & plugin_name) {
+    std::string plugin_path = os_real_lib_name(plugin_name);
+    return dlopen(plugin_path.c_str(), RTLD_NOW | RTLD_GLOBAL);
+}
+
+static void autoload() {
+    // Step 1: Collect all plugins whose pending dependencies are empty
+    std::vector<std::string> ready_plugins;
+    for (auto it = s_autoload_pending_dependencies.begin(); it != s_autoload_pending_dependencies.end(); ++it) {
+        if (it->second.empty()) {
+            ready_plugins.push_back(it->first);
+        }
     }
 
-    void* handle = dlopen(absolute.c_str(), RTLD_NOW | RTLD_GLOBAL);
-    if (!handle) {
-        std::cerr << "[PLUGIN ERROR] Failed to load " << absolute << std::endl;
-        std::cerr << dlerror() << std::endl;
-        return nullptr;
+    // Step 2: Remove the ready plugins from pending dependencies map
+    for (const auto& plugin_name : ready_plugins) {
+        s_autoload_pending_dependencies.erase(plugin_name);
     }
 
-    std::cout << "[PLUGIN] Successfully loaded: " << absolute << std::endl;
-    return handle;
+    if (ready_plugins.empty()) return; // Nothing to autoload
+
+    // Step 3: Set autoloading flag
+    s_autoloading = true;
+
+    // Step 4: dlopen each plugin that is ready
+    for (const auto& plugin_name : ready_plugins) {
+        if (!load_plugin_internal(plugin_name)) {
+            std::cerr << "[AUTOLOAD ERROR] Failed to load plugin: "
+                      << plugin_name << " (" << dlerror() << ")" << std::endl;
+        } else {
+            s_dirty = true; //normally it's not necessary since we have a hook on dlopen
+        }
+    }
+
+    // Step 5: Reset autoloading flag
+    s_autoloading = false;
+
+    // Step 6: After loading, update libraries in case new ones were loaded
+    s_dirty = true; // Mark dirty to trigger update_libraries()
+
+    update_libraries();
+}
+
+static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
+    if (!info->dlpi_name) return 1;
+
+    void* base_addr = reinterpret_cast<void*>(info->dlpi_addr);
+    auto it = s_loaded_libs.find(base_addr);
+    if (it != s_loaded_libs.cend()) return 0; // already treated;
+
+
+    std::string name(info->dlpi_name);
+    if (name.empty()) return 0;
+
+    LibraryInfo & lib_info = s_loaded_libs[base_addr];
+
+    char abs_path[PATH_MAX];
+    if (! realpath(name.c_str(), abs_path)) {
+//        std::cerr << "Cannot find path for library " << name << std::endl;
+        lib_info.path = name;
+    } else {
+        lib_info.path = std::string(abs_path);
+    }
+
+    lib_info.name = os_independent_plugin_name(lib_info.path);
+    lib_info.isPlugin = isPlugin(lib_info.name);
+    lib_info.isAutoload = isAutoload(lib_info.name);
+    lib_info.isAutoloaded = s_autoloading;
+
+    if (lib_info.isPlugin) {
+        std::cout << "[PLUGIN]   Loaded: " << lib_info.name << std::endl;
+    } else if (lib_info.isAutoload) {
+        std::cout << "[AUTOLOAD] Loaded: " << lib_info.name << std::endl;
+    }
+
+    remove_lib_from_autoload(lib_info.name);
+
+    return 0;
+}
+
+
+static void update_libraries() {
+    if (!s_dirty) return;
+    s_dirty = false;
+    s_revision++;
+
+    dl_iterate_phdr(callback_libraries, NULL); // associate library name to creator functions;
+
+    autoload();
 }
 
 #endif
+
+// ======================= Core functions =======================
 
 const std::string& PluginRepository::getLibDirPath() {
     return s_plugin_dir;
@@ -70,190 +189,82 @@ std::string PluginRepository::getPluginDirPath() {
     return s_plugin_dir + "/plugins";
 }
 
-// ======================= Utilities =======================
-
-static inline bool is_plugin(const std::string& filename) {
-    std::string dir = FileRepository::getParentDirectory(filename);
-    return (dir == s_plugin_dir);
-}
-
-static inline bool is_auto_loaded(const std::string& filename) {
-    std::string plugin = os_independent_plugin_name(filename);
-    return s_autoload_map.find(plugin) != s_autoload_map.end();
-}
-
-static bool do_auto_load_from_map(const std::string& plugin_name, const std::set<std::string>& all_plugins) {
-    auto it = s_autoload_map.find(plugin_name);
-    if (it == s_autoload_map.end()) return false;
-
-    for (const auto& dep : it->second) {
-        if (all_plugins.find(dep) == all_plugins.end()) return false;
-    }
-
-    if (!load_plugin_internal(plugin_name)) {
-        std::cerr << "[AUTOLOAD ERROR] Failed to load " << plugin_name << std::endl;
-        return false;
-    }
-
-    std::cout << "[AUTOLOAD] Loaded: " << plugin_name << std::endl;
-    return true;
-}
-
-// ======================= Core functions =======================
-
-void PluginRepository::auto_load() {
-    std::set<std::string> all_plugins_internal;
-    dl_iterate_phdr([](struct dl_phdr_info* info, size_t, void* param)->int{
-        std::set<std::string>& set_result = *(std::set<std::string>*)param;
-        std::string fn(info->dlpi_name);
-        if (!fn.empty()) set_result.insert(os_independent_plugin_name(fn));
-        return 0;
-    }, &all_plugins_internal);
-
-    bool dirty_autoload = false;
-    for (const auto& entry : s_autoload_map) {
-        const std::string& plugin_name = entry.first;
-        if (all_plugins_internal.find(plugin_name) != all_plugins_internal.end()) continue;
-        dirty_autoload |= do_auto_load_from_map(plugin_name, all_plugins_internal);
-    }
-
-    if (dirty_autoload) auto_load();
-}
-
 void PluginRepository::load_plugin(const std::string &fileName) {
-    std::string plugin = os_independent_plugin_name(fileName);
-    std::string absolute = os_plugin_name(plugin);
+    if (FileRepository::exists(fileName)) {
+        load_plugin_internal(fileName);
+    } else {
+        std::string plugin = os_independent_plugin_name(fileName);
+        std::string absolute = os_real_lib_name(plugin);
 
-    if (!FileRepository::exists(absolute)) {
-        std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
-        return;
-    }
+        if (!FileRepository::exists(absolute)) {
+            std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
+            return;
+        }
 
-    if (load_plugin_internal(plugin)) auto_load();
-}
-
-void PluginRepository::load_library(const std::string &fileName) {
-    std::string plugin = os_independent_plugin_name(fileName);
-    std::string absolute = os_real_lib_name(plugin);
-
-    if (!FileRepository::exists(absolute)) {
-        std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
-        return;
-    }
-
-    if (load_plugin_internal(plugin)) {
-        std::cout << "[PLUGIN] Library loaded: " << plugin << std::endl;
-        auto_load();
+        load_plugin_internal(plugin);
     }
 }
-
-// ======================= Plugin listing =======================
 
 void PluginRepository::getLoadedPlugins(std::set<std::string>& plugins) {
-    std::set<std::string> all_plugins_internal;
-    dl_iterate_phdr([](struct dl_phdr_info* info, size_t, void* param)->int{
-        std::set<std::string>& set_result = *(std::set<std::string>*)param;
-        std::string fn(info->dlpi_name);
-        if (!fn.empty()) set_result.insert(os_independent_plugin_name(fn));
-        return 0;
-    }, &all_plugins_internal);
+    // Ensure libraries/plugins are up to date
+    update_libraries();
 
-    for (auto& p : all_plugins_internal) {
-        if (is_plugin(p) && !is_auto_loaded(p)) plugins.insert(p);
+    for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
+        const LibraryInfo& lib = it->second;
+        if (lib.isPlugin) plugins.insert(lib.name);
     }
 }
 
 void PluginRepository::getAutoLoadedPlugins(std::set<std::string>& plugins) {
-    std::set<std::string> all_plugins_internal;
-    dl_iterate_phdr([](struct dl_phdr_info* info, size_t, void* param)->int{
-        std::set<std::string>& set_result = *(std::set<std::string>*)param;
-        std::string fn(info->dlpi_name);
-        if (!fn.empty()) set_result.insert(os_independent_plugin_name(fn));
-        return 0;
-    }, &all_plugins_internal);
+    // Ensure libraries/plugins are up to date
+    update_libraries();
 
-    for (auto& p : all_plugins_internal) {
-        if (is_plugin(p) && is_auto_loaded(p)) plugins.insert(p);
+    for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
+        const LibraryInfo& lib = it->second;
+        if (! lib.isPlugin && lib.isAutoload) plugins.insert(lib.name);
     }
 }
 
 void PluginRepository::getAllOtherPlugins(std::set<std::string>& plugins) {
-    std::set<std::string> all_plugins_internal;
-    dl_iterate_phdr([](struct dl_phdr_info* info, size_t, void* param)->int{
-        std::set<std::string>& set_result = *(std::set<std::string>*)param;
-        std::string fn(info->dlpi_name);
-        if (!fn.empty()) set_result.insert(os_independent_plugin_name(fn));
-        return 0;
-    }, &all_plugins_internal);
+    // Ensure libraries/plugins are up to date
+    update_libraries();
 
-    for (auto& p : all_plugins_internal) {
-        if (!is_plugin(p)) plugins.insert(p);
+    for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
+        const LibraryInfo& lib = it->second;
+        if (!lib.isPlugin && ! lib.isAutoload) plugins.insert(lib.name);
     }
 }
 
-// ======================= Plugin name by address =======================
-
-struct PluginSearch { const void* data; std::string plugin_name; };
-
-static int callback_load_find_plugin_name(struct dl_phdr_info* info, size_t, void* param) {
-    PluginSearch* search = (PluginSearch*)param;
-    ElfW(Addr) addr = (ElfW(Addr))search->data;
-
-    for (int i = 0; i < info->dlpi_phnum; i++) {
-        const ElfW(Phdr)* hdr = &info->dlpi_phdr[i];
-        ElfW(Addr) start = info->dlpi_addr + hdr->p_vaddr;
-        ElfW(Addr) end   = start + hdr->p_memsz;
-
-        if (addr >= start && addr < end) {
-            search->plugin_name = os_independent_plugin_name(info->dlpi_name);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-std::string PluginRepository::getPluginName(const void* data) {
-    PluginSearch search;
-    search.data = data;
-    search.plugin_name = "Plugin not found";
-
-    dl_iterate_phdr(callback_load_find_plugin_name, &search);
-    return search.plugin_name;
-}
-
-// ======================= Autoload map parser =======================
-
-static void parse_autoload_file(const std::string& file) {
-    std::ifstream ifs(file, std::ios::binary);
-    if (!ifs) return;
-
-    std::string content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
-    size_t pos = content.find("autoload=[");
-    if (pos == std::string::npos) return;
-
-    size_t end = content.find("]", pos);
-    std::string deps_str = content.substr(pos + 10, end - pos - 10);
-
-    std::vector<std::string> dep_list;
-    std::stringstream ss(deps_str);
-    std::string item;
-    while (std::getline(ss, item, ';')) dep_list.push_back(item);
-
-    std::string plugin_name = FileRepository::fileName(file);
-    s_autoload_map[plugin_name] = dep_list;
-}
 
 
-static void parse_autoload_map_file(const std::string& file) {
+// ======================= Parse plugin list =======================
+static void parse_plugin_set_file(const std::string& file) {
     std::ifstream ifs(file);
     if (!ifs.is_open()) {
-        std::cerr << "[AUTOLOAD ERROR] Unable to open map file: " << file << std::endl;
+        std::cerr << "[PLUGIN ERROR] Unable to open plugin set file: " << file << std::endl;
         return;
     }
 
     std::string line;
     while (std::getline(ifs, line)) {
-        // Ignore lignes vides ou commentaires
+        // Ignore empty lines or comments
+        if (line.empty() || line[0] == '#') continue;
+        s_plugins_set.insert(line);
+    }
+
+//    std::cout << "[PLUGIN] Parsed plugin set file: " << file << std::endl;
+}
+
+// ======================= Parse autoload map =======================
+static void parse_autoload_map_file(const std::string& file) {
+    std::ifstream ifs(file);
+    if (!ifs.is_open()) {
+        std::cerr << "[AUTOLOAD ERROR] Unable to open autoload map file: " << file << std::endl;
+        return;
+    }
+
+    std::string line;
+    while (std::getline(ifs, line)) {
         if (line.empty() || line[0] == '#') continue;
 
         size_t colon_pos = line.find(':');
@@ -262,60 +273,93 @@ static void parse_autoload_map_file(const std::string& file) {
         std::string plugin = line.substr(0, colon_pos);
         std::string deps_str = line.substr(colon_pos + 1);
 
-        std::vector<std::string> dep_list;
+        std::set<std::string> dep_set;
         std::stringstream ss(deps_str);
         std::string dep;
         while (std::getline(ss, dep, ';')) {
-            if (!dep.empty())
-                dep_list.push_back(dep);
+            if (!dep.empty()) dep_set.insert(dep);
         }
 
-        s_autoload_map[plugin] = dep_list;
+        s_autoload_pending_dependencies[plugin] = dep_set;
+        s_autoload_set.insert(plugin); // mark as autoload plugin
     }
 
-    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
+//    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
 }
 
-// ======================= Init plugin dir =======================
-
-static int callback_load(struct dl_phdr_info* info, size_t, void*) {
-    if (FileRepository::fileName_NoExt(info->dlpi_name) == "libassist_core") {
-        char abs_path[4096];
-        if (realpath(info->dlpi_name, abs_path)) {
-            std::cout << "Resolved path = " << abs_path << std::endl;
-            s_plugin_dir = FileRepository::getParentDirectory(abs_path);
-        } else {
-            // fallback si realpath échoue
-            s_plugin_dir = FileRepository::getParentDirectory(info->dlpi_name);
-        }
-        return 1;
-    }
-    return 0;
+std::string getBinaryDir() {
+    char buf[PATH_MAX];
+    ssize_t len = ::readlink("/proc/self/exe", buf, sizeof(buf)-1);
+    if (len == -1) return "";
+    buf[len] = '\0';
+    std::string exe_path(buf);
+    return exe_path.substr(0, exe_path.find_last_of('/')); // directory
 }
 
 static int initModule() {
-    dl_iterate_phdr(callback_load, NULL); // associate library name to creator functions;
-
-    std::string autoload_path = s_plugin_dir + "/autoload";
-    if (FileRepository::exists(autoload_path)) {
-        if (FileRepository::isDirectory(autoload_path)) {
-            // === Ancien code ===
-            std::vector<std::string> files;
-            FileRepository::listDirectory(autoload_path, files);
-
-            for (const auto& f : files) {
-                if (FileRepository::isDirectory(f)) continue;
-                parse_autoload_file(f);
-            }
-        } else {
-            // === Nouveau format ===
-            parse_autoload_map_file(autoload_path);
-        }
+    // Compute plugin directory relative to binary
+    char abs_path[PATH_MAX];
+    std::string plugin_dir = getBinaryDir() + "/../lib";
+    if (realpath(plugin_dir.c_str(), abs_path)) {
+        s_plugin_dir = abs_path; // canonical absolute path
+    } else {
+        std::cerr << "[PLUGIN ERROR] Could not resolve plugin directory: " << plugin_dir << std::endl;
+        s_plugin_dir = plugin_dir; // fallback
     }
 
+    // Step 2: Parse _plugins file
+    std::string plugins_file = s_plugin_dir + "/_plugins";
+    parse_plugin_set_file(plugins_file);
+
+    // Step 3: Parse _autoload file
+    std::string autoload_file = s_plugin_dir + "/_autoload";
+    parse_autoload_map_file(autoload_file);
+
+//    std::cout << "[PLUGIN] Initialization done. Plugin dir: " << s_plugin_dir << std::endl;
     return 0;
 }
 
 static int findPath = initModule();
+
+
+
+
+
+
+
+struct PluginSearch {
+    const void * data;
+    std::string plugin_name;
+};
+
+
+static int callback_load_find_plugin_name(struct dl_phdr_info *info, size_t /*size*/, void * param) {
+    PluginSearch * search = (PluginSearch*) param;
+    ElfW(Addr) addr = (ElfW(Addr))search->data;
+
+    for (int i = 0; i < info->dlpi_phnum; i++) {
+        const ElfW(Phdr)* hdr = &info->dlpi_phdr[i];
+        ElfW(Addr) start = info->dlpi_addr + hdr->p_vaddr;
+        ElfW(Addr) end = info->dlpi_addr + hdr->p_vaddr + hdr->p_memsz;
+
+        if (addr>=start && addr<end) {
+            search->plugin_name = os_independent_plugin_name(info->dlpi_name).c_str();
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+//try to find the name where data has been instantiated
+std::string PluginRepository::getPluginName(const void* data) {
+    PluginSearch search;
+    search.data = data;
+    search.plugin_name = "Plugin not found";
+
+    dl_iterate_phdr(callback_load_find_plugin_name, &search);
+
+    return search.plugin_name;
+}
 
 } // namespace assist::core::helper
