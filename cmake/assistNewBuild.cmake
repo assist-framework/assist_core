@@ -13,7 +13,7 @@ set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 
-file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/placeholders)
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/disable_targets)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/config)
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_LIBS}/plugins)
 
@@ -120,7 +120,7 @@ endfunction()
 
 ############################################################
 
-function(assist_sort_dependency DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
+function(assist_sort_dependency TARGET_NAME DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
     # 0) Cas 0 : real file
     if(EXISTS "${DEP}")
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
@@ -152,6 +152,7 @@ function(assist_sort_dependency DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
     endif()
     
     # 3) Cas 3 : find_library → système
+    unset(FINDLIB_${NAME_CLEAN} CACHE)
     find_library(FINDLIB_${NAME_CLEAN} NAMES "${NAME_CLEAN}" QUIET)
     if(FINDLIB_${NAME_CLEAN})
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
@@ -172,21 +173,19 @@ macro(target_link_libraries TARGET_NAME)
             _target_link_libraries(${TARGET_NAME} ${ARGN})
         else()
             set(LINK_NOW "")
-            assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
-
             set(LINK_ARGS "${ARGN}")
             set(TYPE "PUBLIC")
             foreach(DEP IN LISTS LINK_ARGS)
                 if("${DEP}" MATCHES "PRIVATE|PUBLIC|INTERFACE|SHARED")
                     set(TYPE "${DEP}")
                 elseif(NOT ${DEP} STREQUAL "")
-                    assist_sort_dependency("${DEP}" INTERNAL_LINK LINK_NOW)
+                    assist_sort_dependency("${TARGET_NAME}" "${DEP}" INTERNAL_LINK LINK_NOW)
                 endif()
             endforeach()
 
             # Appliquer les liens systèmes / importés immédiatement
             _target_link_libraries(${TARGET_NAME} ${TYPE} "${LINK_NOW}")
-            assist_set_target_property(${TARGET_NAME} INTERNAL_LINK "${INTERNAL_LINK}")
+            assist_append_target_property(${TARGET_NAME} INTERNAL_LINK "${INTERNAL_LINK}")
         endif()
     else()
         _target_link_libraries(${TARGET_NAME} ${ARGN})
@@ -195,6 +194,19 @@ macro(target_link_libraries TARGET_NAME)
     assist_append_target_property(${TARGET_NAME} TARGET_LINK "${ARGN}")
 endmacro()
 
+function(print_info MESSAGE NAME MESSAGE_INFO)
+    set(max_width 50) # ajuste selon la longueur max de tes noms
+
+    string(LENGTH "${NAME}" name_len)
+    math(EXPR pad_len "${max_width} - ${name_len}")
+    if(pad_len LESS 1)
+        set(pad_len 1)
+    endif()
+
+    string(REPEAT " " ${pad_len} padding)
+
+    message("[${MESSAGE} ${NAME}]${padding}${MESSAGE_INFO}")
+endfunction()
 
 macro(add_library)
     if("${ARGN}" MATCHES "IMPORTED|ALIAS")
@@ -204,7 +216,8 @@ macro(add_library)
         string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
         assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
     else()
-        message("[FOUND ${ARGV0}]")
+        print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
+
         _add_library(${ARGN})
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
@@ -228,7 +241,8 @@ macro(add_executable)
         string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
         assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
     else()
-        message("[FOUND ${ARGV0}]")
+        print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
+
         _add_executable(${ARGN})
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
@@ -284,9 +298,14 @@ macro(export)
     # _export(${ARGN})
 endmacro()
 
-macro(assist_ignore)
+macro(assist_ignore_target)
     assist_append_global_property(ASSIST_IGNORE_TARGET "${ARGN}")
 endmacro()
+
+macro(assist_ignore_directory)
+    assist_append_global_property(ASSIST_IGNORE_DIRECTORY "${ARGN}")
+endmacro()
+
 
 # ============================================================
 # Redéfinition générique de add_subdirectory
@@ -309,16 +328,31 @@ macro(assist_add_subdirectory PATH CALLBACK)
             -${CMAKE_CURRENT_SOURCE_DIR}
             -${CMAKE_CURRENT_LIST_DIR}")
     else()
-        get_build_path(${PLUGIN_PATH} BUILD_PATH)
-        
-        assist_set_global_property(ASSIST_FIND_PACKAGE "")    
-        # assist_set_global_property(ASSIST_MISSING_FIND_PACKAGE "")
+        set(KEEP TRUE)
+        assist_get_global_property(ASSIST_IGNORE_DIRECTORY)
+        foreach(IGNORE_PATTERN IN LISTS ASSIST_IGNORE_DIRECTORY)
+            # Échapper les caractères regex spéciaux
+            string(REGEX REPLACE "([\\.\\+\\^\\$\\|\\(\\)\\[\\]\\{\\}])" "\\\\\\1" ESCAPED_PATTERN "${IGNORE_PATTERN}")
+            # Transformer * en .*
+            string(REPLACE "*" ".*" REGEX_PATTERN "${ESCAPED_PATTERN}")
+            if(PLUGIN_PATH MATCHES "^${REGEX_PATTERN}$")
+                set(KEEP FALSE)
+                break()
+            endif()
+        endforeach()
 
-        assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
-        set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
-        assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${CALLBACK}")
-        _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
-        assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
+        if(KEEP)
+            get_build_path(${PLUGIN_PATH} BUILD_PATH)
+
+            assist_set_global_property(ASSIST_FIND_PACKAGE "")
+            # assist_set_global_property(ASSIST_MISSING_FIND_PACKAGE "")
+
+            assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+            set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
+            assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${CALLBACK}")
+            _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
+            assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
+        endif()
     endif()
 endmacro()
 
@@ -463,8 +497,14 @@ function(assist_target_link_library TARGET_NAME)
 endfunction()
 
 function(assist_activate_target TARGET_NAME)
-    message("[ACTIVATE ${TARGET_NAME}]")
-        
+    assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+
+    if (ACTIVATION_CALLBACK)
+        print_info("ACTIVATE" ${TARGET_NAME} ${ACTIVATION_CALLBACK})
+    else()
+        print_info("ACTIVATE" ${TARGET_NAME} "")
+    endif()
+
     assist_target_link_library(${TARGET_NAME})
 
     # assist_get_target_property(${TARGET_NAME} MISSING_FIND_PACKAGE)
@@ -476,8 +516,7 @@ function(assist_activate_target TARGET_NAME)
     # endforeach()
 
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
-    
-    assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+
     if (NOT "${ACTIVATION_CALLBACK}" STREQUAL "")
         cmake_language(CALL ${ACTIVATION_CALLBACK} ${TARGET_NAME})
     endif()    
@@ -526,6 +565,7 @@ function(assist_build_tree)
     
     set(ACTIVABLE_TARGETS "")
     set(IGNORE_TARGETS "")
+    set(ACTIVATED_TARGETS "")
     
     foreach(TARGET_NAME IN LISTS ASSIST_BUILD_TARGET)
         set(KEEP TRUE)
@@ -545,7 +585,7 @@ function(assist_build_tree)
             assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
             assist_set_target_property(${TARGET_NAME} MISSING_DEPENDENCIES "${INTERNAL_LINK}")
             list(APPEND ACTIVABLE_TARGETS "${TARGET_NAME}")
-        else()            
+        else()
             list(APPEND IGNORE_TARGETS "${TARGET_NAME}")
         endif()
     endforeach()
@@ -569,6 +609,8 @@ function(assist_build_tree)
         # 2) Activer les targets trouvées
         foreach(TARGET_NAME IN LISTS ACTIVATE_TARGET)
             assist_activate_target(${TARGET_NAME})
+            list(APPEND ACTIVATED_TARGETS "${TARGET_NAME}")
+
             math(EXPR NUM_ACTIVATED "${NUM_ACTIVATED} + 1")  # incrémente le compteur
 
             # 3) Retirer cette target des deps restantes
@@ -598,47 +640,65 @@ function(assist_build_tree)
 
     list(APPEND IGNORE_TARGETS "${ACTIVABLE_TARGETS}")
     foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
-        assist_get_target_property("${TARGET_NAME}" MISSING_DEPENDENCIES)
-        file(WRITE "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
-        foreach(DEP IN LISTS MISSING_DEPENDENCIES)
-            file(APPEND "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
-        endforeach()
-        set_property(TARGET ${TARGET_NAME} PROPERTY SOURCES "${CMAKE_BINARY_DIR}/placeholders/${TARGET_NAME}_Disable.cpp")
-        set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
-        # message("[NOT ACTIVATED ${TARGET_NAME} : ${MISSING_DEPENDENCIES}]")
+        if (NOT "${TARGET_NAME}" STREQUAL "")
+            assist_get_target_property("${TARGET_NAME}" MISSING_DEPENDENCIES)
+            file(WRITE "${CMAKE_BINARY_DIR}/disable_targets/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
+            foreach(DEP IN LISTS MISSING_DEPENDENCIES)
+                file(APPEND "${CMAKE_BINARY_DIR}/disable_targets/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
+            endforeach()
+            set_property(TARGET ${TARGET_NAME} PROPERTY SOURCES "${CMAKE_BINARY_DIR}/disable_targets/${TARGET_NAME}_Disable.cpp")
+            set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
+            # message("[NOT ACTIVATED ${TARGET_NAME} : ${MISSING_DEPENDENCIES}]")
 
-        # Changer le dossier QtCreator / IDE pour regrouper les targets désactivées
-        # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/placeholders")
+            # Changer le dossier QtCreator / IDE pour regrouper les targets désactivées
+            # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/disable_targets")
+        endif()
     endforeach()
 
 
     message("==============================")
     list(LENGTH IGNORE_TARGETS SIZE)
     message("${NUM_ACTIVATED} targets were successfully activated.\n"
-            "${SIZE} target were not activated (see files TARGET_NAME_Disable.cpp for more informations) : \n"
-            "[${IGNORE_TARGETS}]\n"
+            "${SIZE} target were not activated (see files TARGET_NAME_Disable.cpp for more informations) : [${IGNORE_TARGETS}] \n"
             "==============================")
             
             
     # ------------------------------------------------------------
     # Clean libraries/plugins qui ne sont pas activées
     # ------------------------------------------------------------
-    file(GLOB_RECURSE ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/*")
+    file(GLOB_RECURSE ALL_PREV_LIBS
+            "${ASSIST_INSTALL_LIBS}/*o"
+            "${ASSIST_INSTALL_LIBS}/plugins/*.so"
+            "${CMAKE_BINARY_DIR}/config/*Config.cmake"
+            "${CMAKE_BINARY_DIR}/targets/*Targets.cmake"
+            "${CMAKE_BINARY_DIR}/disable_targets/*.cpp"
+            )
+
+    list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/_autoload")
+    list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/_plugins")
 
     # Récupérer les fichiers activés avec chemin complet
-    foreach(TARGET_NAME IN LISTS ACTIVABLE_TARGETS)
+    foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
         if(TARGET ${TARGET_NAME})
-            set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
-            list(REMOVE_ITEM ALL_PREV_LIBS "${TARGET_FILE}")
+            get_filename_component(LIB_NAME "$<TARGET_FILE:${TARGET_NAME}>" NAME)
+
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/${LIB_NAME}")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${LIB_NAME}")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/config/${TARGET_NAME}Config.cmake")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/targets/${TARGET_NAME}Targets.cmake")
         endif()
     endforeach()
 
-    if(ALL_PREV_LIBS)
-        message("Removing disabled or missing libraries/plugins: [${ALL_PREV_LIBS}]")
+    foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
+        list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/disable_targets/${TARGET_NAME}_Disable.cpp")
+    endforeach()
+
+
+    foreach(FILE IN LISTS ALL_PREV_LIBS)
         file(REMOVE ${ALL_PREV_LIBS})
-    endif()
-    
-    
+        message("[Clean ${FILE}]")
+    endforeach()
+
 endfunction()
 
 # Appel automatique
