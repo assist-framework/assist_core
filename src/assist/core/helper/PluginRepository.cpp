@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <limits.h>
 #include <string>
+#include <filesystem>
 
 #ifdef __GNUC__
 #include <dlfcn.h>
@@ -238,21 +239,35 @@ void PluginRepository::getAllOtherPlugins(std::set<std::string>& plugins) {
 
 
 // ======================= Parse plugin list =======================
-static void parse_plugin_set_file(const std::string& file) {
-    std::ifstream ifs(file);
-    if (!ifs.is_open()) {
-        std::cerr << "[PLUGIN ERROR] Unable to open plugin set file: " << file << std::endl;
+static void parse_plugin_set() {
+//    std::string file = s_plugin_dir + "/_plugins";
+
+//    std::ifstream ifs(file);
+//    if (!ifs.is_open()) {
+//        std::cerr << "[PLUGIN ERROR] Unable to open plugin set file: " << file << std::endl;
+//        return;
+//    }
+
+//    std::string line;
+//    while (std::getline(ifs, line)) {
+//        // Ignore empty lines or comments
+//        if (line.empty() || line[0] == '#') continue;
+//        s_plugins_set.insert(line);
+//    }
+    std::string plugin_dir = s_plugin_dir + "/plugins";
+
+    if (!std::filesystem::exists(plugin_dir) || !std::filesystem::is_directory(plugin_dir)) {
+        std::cerr << "[PLUGIN ERROR] Plugin directory does not exist: " << plugin_dir << std::endl;
         return;
     }
 
-    std::string line;
-    while (std::getline(ifs, line)) {
-        // Ignore empty lines or comments
-        if (line.empty() || line[0] == '#') continue;
-        s_plugins_set.insert(line);
+    for (const auto& entry : std::filesystem::directory_iterator(plugin_dir)) {
+        if (entry.is_regular_file()) {
+            std::string filename = entry.path().filename().string();
+            s_plugins_set.insert(filename);
+            std::cout << "ADD PLUGIN : " << filename << std::endl;
+        }
     }
-
-//    std::cout << "[PLUGIN] Parsed plugin set file: " << file << std::endl;
 }
 
 // ======================= Parse autoload map =======================
@@ -308,8 +323,7 @@ static int initModule() {
     }
 
     // Step 2: Parse _plugins file
-    std::string plugins_file = s_plugin_dir + "/_plugins";
-    parse_plugin_set_file(plugins_file);
+    parse_plugin_set();
 
     // Step 3: Parse _autoload file
     std::string autoload_file = s_plugin_dir + "/_autoload";
