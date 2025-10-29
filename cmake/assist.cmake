@@ -20,7 +20,7 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/disable_targets)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/assist)
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_PLUGINS})
 
-list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
+# list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
@@ -123,46 +123,74 @@ endfunction()
 ############################################################
 
 function(assist_sort_dependency TARGET_NAME DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
-    # 0) Cas 0 : real file
-    if(EXISTS "${DEP}")
-        list(APPEND ${LINK_NOW_VAR} "${DEP}")
-        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
-        return()
-    endif()
-    
     # 1) Cas 1 : la target existe sous ce nom
     if(TARGET "${DEP}")
         get_property(IS_IMPORTED TARGET "${DEP}" PROPERTY IMPORTED)
         if(IS_IMPORTED)
+            assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES ${DEP})
+            # message("    [SYSTEM ${DEP}] ==> TARGET")
             list(APPEND ${LINK_NOW_VAR} "${DEP}")
             set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
         else()
+            assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES ${DEP})
+            # message("    [INTERN ${DEP}] ==> TARGET")
             list(APPEND ${INTERNAL_LINK_VAR} "${DEP}")
             set(${INTERNAL_LINK_VAR} "${${INTERNAL_LINK_VAR}}" PARENT_SCOPE)
         endif()
         return()
     endif()
-    
-    # 2) Cas 2 : tester namespace:: des target importe 
-    string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${DEP}")
-    string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
-    assist_find_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}" IDX)
-    if (NOT IDX EQUAL -1)
+
+    assist_find_global_property(ASSIST_IMPORTED_DEPENDENCIES "${DEP}" IDX_IMPORTED)
+    if (NOT IDX_IMPORTED EQUAL -1)
+        # message("    [SYSTEM ${DEP}] ==> ASSIST_IMPORTED_DEPENDENCIES : ${IDX_IMPORTED}")
+        list(APPEND ${LINK_NOW_VAR} "${DEP}")
+        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
+        return()
+    endif()
+
+    assist_find_global_property(ASSIST_BUILDING_DEPENDENCIES "${DEP}" IDX_BUILDING)
+    if (NOT IDX_BUILDING EQUAL -1)
+        # message("    [INTERN ${DEP}] ==> ASSIST_BUILDING_DEPENDENCIES : ${IDX_BUILDING}")
+        list(APPEND ${INTERNAL_LINK_VAR} "${DEP}")
+        set(${INTERNAL_LINK_VAR} "${${INTERNAL_LINK_VAR}}" PARENT_SCOPE)
+        return()
+    endif()
+
+    # 0) Cas 0 : real file
+    if(EXISTS "${DEP}")
+        assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES ${DEP})
+        # message("    [SYSTEM ${DEP}] ==> FILE")
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
         set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
         return()
     endif()
     
+    # # 2) Cas 2 : tester namespace:: des target importe
+    string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${DEP}")
+    # string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
+    # assist_find_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}" IDX)
+    # if (NOT IDX EQUAL -1)
+    #     message("    [SYSTEM ${DEP}] ==> NAMSPACE")
+    #     assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES ${DEP})
+    #     list(APPEND ${LINK_NOW_VAR} "${DEP}")
+    #     set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
+    #     return()
+    # endif()
+
     # 3) Cas 3 : find_library → système
-    unset(FINDLIB_${NAME_CLEAN} CACHE)
-    find_library(FINDLIB_${NAME_CLEAN} NAMES "${NAME_CLEAN}" QUIET NO_CMAKE_INSTALL_PREFIX)
-    if(FINDLIB_${NAME_CLEAN})
+    unset(FINDLIB CACHE)
+    find_library(FINDLIB NAMES "${NAME_CLEAN}" QUIET NO_CMAKE_INSTALL_PREFIX)
+    if(FINDLIB)
+        # message("    [SYSTEM ${DEP}] ==> FIND_LIBRARY ${FINDLIB}")
+        assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES ${NAME_CLEAN})
         list(APPEND ${LINK_NOW_VAR} "${DEP}")
         set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
         return()
     endif()
 
     # 4) Sinon → interne
+    # message("    [INTERN ${DEP}] ==> NOT FOUND")
+    assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES ${DEP})
     list(APPEND ${INTERNAL_LINK_VAR} "${DEP}")
     set(${INTERNAL_LINK_VAR} "${${INTERNAL_LINK_VAR}}" PARENT_SCOPE)
 endfunction()
@@ -194,7 +222,6 @@ macro(target_link_libraries TARGET_NAME)
         
         if (LINK_BUILD)
             # message("   [DEBUG] BUILD LINK ${TARGET_NAME} ${LINK_BUILD}")
-            
             assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
             list(APPEND INTERNAL_LINK "${LINK_BUILD}")
             list(REMOVE_DUPLICATES INTERNAL_LINK)
@@ -224,20 +251,18 @@ endfunction()
 macro(add_library)
     if("${ARGN}" MATCHES "IMPORTED|ALIAS")
         _add_library(${ARGN})
-        
-        string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${ARGV0}")
-        string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
-        assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
+        assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
 
         _add_library(${ARGN})
+        assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
         assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
 
-        assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")        
+        assist_set_target_property(${ARGV0} FIND_PACKAGE "${ASSIST_FIND_PACKAGE}")
         assist_set_target_property(${ARGV0} PROJECT "${PROJECT_NAME}")
         assist_set_target_property(${ARGV0} ACTIVATION_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
 
@@ -248,14 +273,12 @@ endmacro()
 macro(add_executable)
     if("${ARGN}" MATCHES "IMPORTED|ALIAS")
         _add_executable(${ARGN})
-
-        string(REGEX REPLACE "^.*::" "" NAME_CLEAN "${ARGV0}")
-        string(TOLOWER "${NAME_CLEAN}" NAME_CLEAN_MIN)
-        assist_append_global_property(ASSIST_IMPORTED_TARGET "${NAME_CLEAN_MIN}")
+        assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
 
         _add_executable(${ARGN})
+        assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
         assist_get_global_property(ASSIST_FIND_PACKAGE)
@@ -440,6 +463,8 @@ function(assist_target_link_library TARGET_NAME)
         get_target_property(INCLUDE_DEPENDENCIES_TARGET ${TARGET_NAME} INCLUDE_DIRECTORIES)
         set(DIR_DEPENDENCIES "${INCLUDE_DEPENDENCIES_INTERFACE};${INCLUDE_DEPENDENCIES_TARGET}")
 
+        # message("   * ${DIR_DEPENDENCIES}")
+
         foreach(DEP IN LISTS INTERNAL_LINK)
             if(TARGET "${DEP}")
                 get_target_property(DEP_TYPE "${DEP}" TYPE)
@@ -483,6 +508,10 @@ function(assist_target_link_library TARGET_NAME)
                 endif()
             endif()
         endforeach()
+
+        # foreach(inc IN LISTS INCLUDE_DIR_DEPENDENCIES)
+        #     message("   - ${inc}")
+        # endforeach()
        
         if(NOT "${INCLUDE_DIR_DEPENDENCIES}" STREQUAL "")
             list(REMOVE_DUPLICATES INCLUDE_DIR_DEPENDENCIES)
@@ -652,7 +681,8 @@ function(assist_build_tree)
 
     ##All the target that were not activated are ignored
     list(APPEND IGNORE_TARGETS "${ACTIVABLE_TARGETS}")
-    
+    list(REMOVE_ITEM IGNORE_TARGETS "")
+
     foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
         if (NOT "${TARGET_NAME}" STREQUAL "")
             assist_get_target_property("${TARGET_NAME}" MISSING_DEPENDENCIES)

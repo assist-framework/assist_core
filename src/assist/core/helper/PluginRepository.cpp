@@ -265,7 +265,7 @@ static void parse_plugin_set() {
         if (entry.is_regular_file()) {
             std::string filename = entry.path().filename().string();
             s_plugins_set.insert(filename);
-            std::cout << "ADD PLUGIN : " << filename << std::endl;
+            // std::cout << "ADD PLUGIN : " << filename << std::endl;
         }
     }
 }
