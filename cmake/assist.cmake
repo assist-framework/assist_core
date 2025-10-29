@@ -429,7 +429,7 @@ function(assist_target_link_library TARGET_NAME)
         # message("   [DEBUG] CMAKE BEFORE = ${_check_internal_link}")
 
         _target_link_libraries(${TARGET_NAME} "${TARGET_TYPE}" "${INTERNAL_LINK}")
-
+        
         # get_target_property(_check_internal_link ${TARGET_NAME} LINK_LIBRARIES)
         # message("   [DEBUG] CMAKE AFTER = ${_check_internal_link}")
 
