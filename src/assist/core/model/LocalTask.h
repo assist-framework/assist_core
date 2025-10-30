@@ -51,15 +51,15 @@ protected:
 class TaskRequirements {
     friend class LocalTask;
 public:
+
+    TaskRequirements()
+    : m_task(NULL) {}
+
     typedef std::shared_ptr<TaskRequirements> SPtr;
 
     virtual std::string getClassName();
 
     inline LocalTask * getTask() { return m_task; }
-
-    virtual void install() = 0;
-
-    virtual void uninstall() = 0;
 
     virtual bool canExecute() = 0;
 
@@ -236,7 +236,6 @@ private:
 
     void doAddRequirements(std::shared_ptr<TaskRequirements> r){
         r->m_task = this;
-        r->install();
         m_requirements.push_back(r);
     }
 

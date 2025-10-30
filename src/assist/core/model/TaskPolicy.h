@@ -20,22 +20,16 @@ public:
 
     TaskRequirement_Connected(const std::list<BaseLink*> & l) {
         for (auto it=l.cbegin();it!=l.cend();it++) {
-            BaseLink * link = *it;
-            m_links.insert(link); //list of links to track
-
-            if (! link->hasInput() && ! link->hasOutput()) { //check is the link is already connected
-                m_to_connect.insert(link); //if not we wait for connection
-
-                link->allocator()->add_delete_callback(this,[this,link](){
-                    m_links.erase(link);
-                    m_to_connect.erase(link);
-                    uninstall();
-                });
-            }
+            addLink(*it);
         }
     }
 
     virtual ~TaskRequirement_Connected() {
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.listen_stop(this);
+            (*it)->signal_disconnection.listen_stop(this);
+        }
+
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
             (*it)->allocator()->del_delete_callback(this);
         }
@@ -52,9 +46,27 @@ public:
         m_links.insert(link);
         if (! link->hasInput() && ! link->hasOutput()) {//check is the link is already connected
             m_to_connect.insert(link);
-            getTask()->updateValidity();
         }
 
+        link->signal_connection.listen_start(this,
+                                              std::bind(&TaskRequirement_Connected::connection,this,std::placeholders::_1));
+
+        link->signal_disconnection.listen_start(this,
+                                              std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
+
+        link->allocator()->add_delete_callback(this,[this,link](){
+            m_links.erase(link);
+            m_to_connect.erase(link);
+
+            link->signal_connection.listen_stop(this);
+
+            link->signal_disconnection.listen_stop(this);
+
+            getTask()->updateValidity();
+        });
+
+        if (getTask())
+            getTask()->updateValidity();
     }
 
     bool connection(TaskEvent_Connection * ev) {
@@ -83,33 +95,14 @@ public:
         return true;
     }
 
-    void install() override {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->signal_connection.listen_start(this,
-                                                  std::bind(&TaskRequirement_Connected::connection,this,std::placeholders::_1));
-
-            (*it)->signal_disconnection.listen_start(this,
-                                                  std::bind(&TaskRequirement_Connected::disconnection,this,std::placeholders::_1));
-        }
-    }
-
-    void uninstall() override {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->signal_connection.listen_stop(this);
-            (*it)->signal_disconnection.listen_stop(this);
-        }
-    }
-
-
     bool canExecute() override {
         return m_to_connect.empty();
     }
 
     std::string toString() override {
         std::string res;
-        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
-            if (it!=m_links.cbegin())  res+=", ";
-            // res+="@";
+        for (auto it = m_to_connect.cbegin();it!=m_to_connect.cend();it++) {
+            if (it!=m_to_connect.cbegin())  res+=", ";
             res+=(*it)->getName();
         }
         return res;
@@ -131,30 +124,14 @@ public:
             BaseConnectable* c = *it;
             m_links.insert(c);
 
+            (*it)->signal_connection.listen_start(this,
+                                                  std::bind(&TaskRequirement_DataValid::connection,this,std::placeholders::_1));
+
+            (*it)->signal_disconnection.listen_start(this,
+                                                     std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
+
             c->allocator()->add_delete_callback(this,[this,c]() {
-               //  auto c = dynamic_cast<BaseDataSignal*>(l);
-               //  if (c==NULL) return;
 
-               //  auto it = m_links.find(c);
-               //  if (it==m_links.cend()) return;
-
-
-               //  auto & input = (*it)->getInputs();
-               //  auto & output = (*it)->getOutputs();
-
-               //  if (input.empty() && output.empty()) return;//no connected
-               //  for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
-               //      if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
-               //          data->signal_validation.listen_stop(this);
-               //          data->signal_invalidation.listen_stop(this);
-               //      }
-               //  }
-               //  for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
-               //      if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
-               //          data->signal_validation.listen_stop(this);
-               //          data->signal_invalidation.listen_stop(this);
-               //      }
-               //  }
 
                 m_links.erase(c);
             });
@@ -164,8 +141,9 @@ public:
     virtual ~TaskRequirement_DataValid() {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
             (*it)->allocator()->del_delete_callback(this);
+            (*it)->signal_connection.listen_stop(this);
+            (*it)->signal_disconnection.listen_stop(this);
         }
-
         for (auto it=m_installed_signals.cbegin();it!=m_installed_signals.cend();it++) {
             (*it)->allocator()->del_delete_callback(this);
             (*it)->signal_validation.listen_stop(this);
@@ -190,7 +168,16 @@ public:
 
             data->allocator()->add_delete_callback(this,[this,data](){
                 m_installed_signals.erase(data);
-                uninstall();
+
+                data->signal_connection.listen_stop(this);
+
+                data->signal_disconnection.listen_stop(this);
+
+                auto isig=m_installed_signals.find(data);
+                if (isig != m_installed_signals.cend()) {
+                    (*isig)->signal_validation.listen_stop(this);
+                    (*isig)->signal_invalidation.listen_stop(this);
+                }
             });
         } else {
             getTask()->invalidate();
@@ -229,28 +216,6 @@ public:
     //The requirements will be tested afterward
     bool data_invalidation(TaskEvent_DataInvalidation * ) {
         return true;
-    }
-
-    void install() override {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->signal_connection.listen_start(this,
-                                                  std::bind(&TaskRequirement_DataValid::connection,this,std::placeholders::_1));
-
-            (*it)->signal_disconnection.listen_start(this,
-                                                     std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
-        }
-    }
-
-    void uninstall() override {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->signal_connection.listen_stop(this);
-            (*it)->signal_disconnection.listen_stop(this);
-        }
-        for (auto it=m_installed_signals.cbegin();it!=m_installed_signals.cend();it++) {
-            (*it)->signal_validation.listen_stop(this);
-            (*it)->signal_invalidation.listen_stop(this);
-        }
-        m_installed_signals.clear();
     }
 
     bool canExecute() override {
