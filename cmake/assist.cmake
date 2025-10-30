@@ -278,6 +278,7 @@ macro(add_executable)
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
 
         _add_executable(${ARGN})
+        
         assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
@@ -382,8 +383,9 @@ macro(assist_create_plugin TARGET_NAME)
 endmacro()
 
 macro(assist_create_autoload TARGET_NAME)
-    assist_append_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}")
+    # assist_append_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}")
     # file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${ARGN}\n")
+    assist_set_target_property(${TARGET_NAME} AUTOLOAD "${ARGN}")
 endmacro()
 
 macro(write_config_in_file)
@@ -527,11 +529,11 @@ macro(assist_activate_default_callback TARGET_NAME)
         add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
     endif()
 
-    assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
-    if (NOT IDX_AUTOLOAD EQUAL -1)
-        assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
-        file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
-    endif()
+    # assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
+    # if (NOT IDX_AUTOLOAD EQUAL -1)
+    #     assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
+    #     file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
+    # endif()
     
     write_config_in_file(${TARGET_NAME})
     _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
@@ -653,6 +655,7 @@ function(assist_build_tree)
         # 2) Activer les targets trouvées
         foreach(TARGET_NAME IN LISTS ACTIVATE_TARGET)            
             assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+            assist_get_target_property(${TARGET_NAME} AUTOLOAD)
             
             if (ACTIVATION_CALLBACK)
                 print_info("ACTIVATE" ${TARGET_NAME} "${ACTIVATION_CALLBACK}")
@@ -660,6 +663,10 @@ function(assist_build_tree)
             else()
                 print_info("ACTIVATE" ${TARGET_NAME} "DEFAULT_CALLBACK")
                 assist_activate_default(${TARGET_NAME})
+            endif()
+            
+            if (AUTOLOAD) 
+                file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${AUTOLOAD}\n")                
             endif()
 
             # 3) Retirer cette target des deps restantes

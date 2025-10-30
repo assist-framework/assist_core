@@ -16,7 +16,9 @@ public:
 
     static void getAutoLoadedPlugins(std::set<std::string> &plugins);
 
-    static void getAllOtherPlugins(std::set<std::string> &plugins);
+    static void getInternalLibs(std::set<std::string> &plugins);
+
+    static void getSystemLibs(std::set<std::string> &plugins);
 
     static std::string getPluginDirPath();
 

@@ -28,6 +28,7 @@ struct LibraryInfo {
     bool isPlugin;
     bool isAutoload;
     bool isAutoloaded;
+    bool isInternal;
 };
 
 static std::string s_plugin_dir = "";
@@ -37,7 +38,7 @@ static std::set<std::string> s_plugins_set; // list of plugins from _plugins fil
 static std::set<std::string> s_autoload_set; // list of autoloads from _autoload file
 
 static std::map<void *, LibraryInfo> s_loaded_libs;
-static bool s_dirty = true;
+static bool s_dirty = false;
 static bool s_autoloading = false;
 static unsigned long s_revision = 0;
 
@@ -60,12 +61,22 @@ extern "C" void* dlopen(const char* filename, int flag) {
 
 static std::string os_independent_plugin_name(const std::string& fileName) {
     std::string name = FileRepository::fileName(fileName);
-    if (name.substr(0,3) == "lib") {
-        size_t n = std::string::npos;
-        if ((n = name.find(".so")) != std::string::npos) name = name.substr(3, n-3);
-        else if ((n = name.find(".a")) != std::string::npos) name = name.substr(3, n-3);
-        else std::cerr << "[PLUGIN] Warning: unknown extension in " << name << std::endl;
+
+    // Retirer le préfixe "lib" s'il existe
+    if (name.rfind("lib", 0) == 0) { // rfind("lib",0) == commence par "lib"
+        name = name.substr(3);
     }
+
+    // Retirer les extensions possibles
+    std::vector<std::string> exts = { ".so", ".a", ".dylib", ".dll" };
+    for (const auto& ext : exts) {
+        size_t pos = name.rfind(ext);
+        if (pos != std::string::npos && pos == name.size() - ext.size()) {
+            name = name.substr(0, pos);
+            break;
+        }
+    }
+
     return name;
 }
 
@@ -87,9 +98,8 @@ static void remove_lib_from_autoload(const std::string& loaded_name) {
     }
 }
 
-static bool load_plugin_internal(const std::string & plugin_name) {
-    std::string plugin_path = os_real_lib_name(plugin_name);
-    return dlopen(plugin_path.c_str(), RTLD_NOW | RTLD_GLOBAL);
+static bool load_plugin_internal(const std::string & filename) {
+    return dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL);
 }
 
 static void autoload() {
@@ -113,7 +123,9 @@ static void autoload() {
 
     // Step 4: dlopen each plugin that is ready
     for (const auto& plugin_name : ready_plugins) {
-        if (!load_plugin_internal(plugin_name)) {
+        std::string filename = os_real_lib_name(plugin_name);
+
+        if (!load_plugin_internal(filename)) {
             std::cerr << "[AUTOLOAD ERROR] Failed to load plugin: "
                       << plugin_name << " (" << dlerror() << ")" << std::endl;
         } else {
@@ -156,10 +168,14 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
     lib_info.isAutoload = isAutoload(lib_info.name);
     lib_info.isAutoloaded = s_autoloading;
 
+    // Vérifie si le chemin de la lib commence par le dossier plugin_root
+    auto mismatch = std::mismatch(s_plugin_dir.begin(), s_plugin_dir.end(), lib_info.path.begin());
+    lib_info.isInternal = mismatch.first == s_plugin_dir.end();
+
     if (lib_info.isPlugin) {
-        std::cout << "[PLUGIN]   Loaded: " << lib_info.name << std::endl;
+        std::cout << "[PLUGIN]   Loaded: " << lib_info.path << std::endl;
     } else if (lib_info.isAutoload) {
-        std::cout << "[AUTOLOAD] Loaded: " << lib_info.name << std::endl;
+        std::cout << "[AUTOLOAD] Loaded: " << lib_info.path << std::endl;
     }
 
     remove_lib_from_autoload(lib_info.name);
@@ -192,7 +208,9 @@ std::string PluginRepository::getPluginDirPath() {
 
 void PluginRepository::load_plugin(const std::string &fileName) {
     if (FileRepository::exists(fileName)) {
-        load_plugin_internal(fileName);
+        if (! load_plugin_internal(fileName)){
+            std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << std::endl;
+        }
     } else {
         std::string plugin = os_independent_plugin_name(fileName);
         std::string absolute = os_real_lib_name(plugin);
@@ -202,7 +220,9 @@ void PluginRepository::load_plugin(const std::string &fileName) {
             return;
         }
 
-        load_plugin_internal(plugin);
+        if (! load_plugin_internal(absolute)){
+            std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << std::endl;
+        }
     }
 }
 
@@ -212,7 +232,8 @@ void PluginRepository::getLoadedPlugins(std::set<std::string>& plugins) {
 
     for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
         const LibraryInfo& lib = it->second;
-        if (lib.isPlugin) plugins.insert(lib.name);
+        if (lib.isPlugin)
+            plugins.insert(lib.name);
     }
 }
 
@@ -222,17 +243,30 @@ void PluginRepository::getAutoLoadedPlugins(std::set<std::string>& plugins) {
 
     for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
         const LibraryInfo& lib = it->second;
-        if (! lib.isPlugin && lib.isAutoload) plugins.insert(lib.name);
+        if (! lib.isPlugin && lib.isAutoload)
+            plugins.insert(lib.name);
     }
 }
 
-void PluginRepository::getAllOtherPlugins(std::set<std::string>& plugins) {
+void PluginRepository::getInternalLibs(std::set<std::string>& plugins) {
     // Ensure libraries/plugins are up to date
     update_libraries();
 
     for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
         const LibraryInfo& lib = it->second;
-        if (!lib.isPlugin && ! lib.isAutoload) plugins.insert(lib.name);
+        if (!lib.isPlugin && ! lib.isAutoload && lib.isInternal)
+            plugins.insert(lib.name);
+    }
+}
+
+void PluginRepository::getSystemLibs(std::set<std::string>& plugins) {
+    // Ensure libraries/plugins are up to date
+    update_libraries();
+
+    for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
+        const LibraryInfo& lib = it->second;
+        if (!lib.isPlugin && ! lib.isAutoload && !lib.isInternal)
+            plugins.insert(lib.name);
     }
 }
 
@@ -330,6 +364,7 @@ static int initModule() {
     parse_autoload_map_file(autoload_file);
 
 //    std::cout << "[PLUGIN] Initialization done. Plugin dir: " << s_plugin_dir << std::endl;
+
     return 0;
 }
 
