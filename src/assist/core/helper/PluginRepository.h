@@ -24,6 +24,8 @@ public:
 
     static const std::string & getLibDirPath();
 
+    static void update_libraries();
+
     //try to find the name where data has been instantiated
     static std::string getPluginName(const void* data);
 

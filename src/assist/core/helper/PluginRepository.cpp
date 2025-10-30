@@ -38,24 +38,20 @@ static std::set<std::string> s_plugins_set; // list of plugins from _plugins fil
 static std::set<std::string> s_autoload_set; // list of autoloads from _autoload file
 
 static std::map<void *, LibraryInfo> s_loaded_libs;
-static bool s_dirty = false;
+static bool s_dirty = true;
 static bool s_autoloading = false;
 static unsigned long s_revision = 0;
+static void* (*real_dlopen)(const char*, int) = nullptr;
 
 #ifdef __GNUC__
 
-static void update_libraries();
-
 extern "C" void* dlopen(const char* filename, int flag) {
-    static void* (*real_dlopen)(const char*, int) = nullptr;
-    if (!real_dlopen) real_dlopen = (void* (*)(const char*, int))dlsym(RTLD_NEXT, "dlopen");
-    void* handle = real_dlopen(filename, flag);
-
-    if (handle && filename) {
-        s_dirty = true;
-        update_libraries();
+    if (!real_dlopen) {
+        real_dlopen = (void* (*)(const char*, int))dlsym(RTLD_NEXT, "dlopen");
     }
 
+    void* handle = real_dlopen(filename, flag);
+    if (handle && filename) s_dirty = true;
     return handle;
 }
 
@@ -99,7 +95,11 @@ static void remove_lib_from_autoload(const std::string& loaded_name) {
 }
 
 static bool load_plugin_internal(const std::string & filename) {
-    return dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL);
+    if (! dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL))
+        return false;
+
+    PluginRepository::update_libraries();
+    return true;
 }
 
 static void autoload() {
@@ -137,9 +137,9 @@ static void autoload() {
     s_autoloading = false;
 
     // Step 6: After loading, update libraries in case new ones were loaded
-    s_dirty = true; // Mark dirty to trigger update_libraries()
+//    s_dirty = true; // Mark dirty to trigger update_libraries()
 
-    update_libraries();
+    PluginRepository::update_libraries();
 }
 
 static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
@@ -184,7 +184,7 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
 }
 
 
-static void update_libraries() {
+void PluginRepository::update_libraries() {
     if (!s_dirty) return;
     s_dirty = false;
     s_revision++;
@@ -210,6 +210,8 @@ void PluginRepository::load_plugin(const std::string &fileName) {
     if (FileRepository::exists(fileName)) {
         if (! load_plugin_internal(fileName)){
             std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << std::endl;
+        } else {
+            update_libraries();
         }
     } else {
         std::string plugin = os_independent_plugin_name(fileName);
@@ -222,6 +224,8 @@ void PluginRepository::load_plugin(const std::string &fileName) {
 
         if (! load_plugin_internal(absolute)){
             std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << std::endl;
+        } else {
+            update_libraries();
         }
     }
 }
@@ -364,6 +368,7 @@ static int initModule() {
     parse_autoload_map_file(autoload_file);
 
 //    std::cout << "[PLUGIN] Initialization done. Plugin dir: " << s_plugin_dir << std::endl;
+//    update_libraries();
 
     return 0;
 }
