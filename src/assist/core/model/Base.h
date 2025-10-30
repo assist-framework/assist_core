@@ -294,7 +294,7 @@ public:
 
     virtual unsigned getNbEvent() const = 0;
 
-    virtual const std::type_info & getType() const = 0;
+    virtual const std::type_info & getTypeInfo() const = 0;
 
     virtual const std::vector<BaseLocalTask*> & getExecMap() const = 0;
 
@@ -397,7 +397,7 @@ public:
         return res;
     }
 
-    const std::type_info & getType() const override { return typeid(EV); }
+    const std::type_info & getTypeInfo() const override { return typeid(EV); }
 
     inline const std::vector<BaseLocalTask*> & getExecMap() const override { return m_tasks_exec; }
 

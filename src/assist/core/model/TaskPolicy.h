@@ -785,7 +785,7 @@ public:
         std::string res;
         for (auto it = m_inputs_signals.cbegin();it!=m_inputs_signals.cend();it++) {
             if (it!=m_inputs_signals.cbegin())  res+=", ";
-            res+=core::helper::NameDecoder::decodeClassName((*it)->getType());
+            res+=core::helper::NameDecoder::decodeClassName((*it)->getTypeInfo());
         }
         return res;
     }

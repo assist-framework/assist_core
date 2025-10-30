@@ -125,7 +125,7 @@ public:
             }
         } else {
             for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                if (info == (*it)->getType()) {
+                if (info == (*it)->getTypeInfo()) {
                     (*it)->do_add_task_on_event(t);
                 }
             }
@@ -149,7 +149,7 @@ public:
             }
         } else {
             for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                if (info == (*it)->getType()) {
+                if (info == (*it)->getTypeInfo()) {
                     (*it)->do_del_task_on_event(t);
                 }
             }

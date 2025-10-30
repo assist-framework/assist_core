@@ -122,24 +122,16 @@ public:
     };
 
     template<class T>
-    void allocate_fast_access() {
+    typename TFastAccessor<T>::SPtr getFastAccess() {
         auto it = m_fast_access.find((&typeid(T)));
-        if (it!=m_fast_access.cend()) return;
-
-        FastAccessor::SPtr accessor(new TFastAccessor<T>());
-
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            accessor->notify_add(*it);
+        if (it==m_fast_access.cend()) {
+            typename TFastAccessor<T>::SPtr res(new TFastAccessor<T>());
+            for (unsigned i=0;i<m_nodes.size();i++) res->notify_add(m_nodes[i]);
+            m_fast_access[&typeid(T)] = res;
+            return res;
+        } else {
+            return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
         }
-
-        m_fast_access[&typeid(T)] = accessor;
-    }
-
-    template<class T>
-    typename TFastAccessor<T>::SPtr getFastAccess() const {
-        auto it = m_fast_access.find((&typeid(T)));
-        if (it==m_fast_access.cend()) return typename TFastAccessor<T>::SPtr(new TFastAccessor<T>());
-        return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
     }
 
     void addNode(BaseNode::SPtr n) {
@@ -200,9 +192,6 @@ public:
 private:
     Context()
     : m_internalData(this) {
-        allocate_fast_access<BaseDataNode>();
-        allocate_fast_access<TaskNode>();
-
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
     }

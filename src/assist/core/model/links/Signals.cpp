@@ -18,12 +18,14 @@ bool BaseSignalIn::canAddInput(BaseConnectable * l) {
         // if (getTypeInfo() == typeid(TaskEvent_DataValidation)) return true;
         // if (getTypeInfo() == typeid(TaskEvent_DataInvalidation)) return true;
         for (auto it=s->getSignals().cbegin();it!=s->getSignals().cend();it++) {
-            if (getTypeInfo() == (*it)->getType()) return true;
+            if (getTypeInfo() == (*it)->getTypeInfo()) {
+                return true;
+            }
         }
 
         return false;
     } else if (auto s = dynamic_cast<core::BaseSignalOut*>(l)) {
-        return s->getTypeInfo() == l->getTypeInfo();
+        return getTypeInfo() == l->getTypeInfo();
     }
 
     return false;
