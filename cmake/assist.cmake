@@ -548,8 +548,8 @@ macro(assist_activate_default_callback TARGET_NAME)
     
     write_config_in_file(${TARGET_NAME})
 
-    _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
-    _export(EXPORT ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
+#    _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
+    _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
     
     set_target_properties(${TARGET_NAME} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
@@ -587,6 +587,128 @@ macro(assist_target_callback TARGET_NAME)
     
     assist_activate_default_callback(${TARGET_NAME})
 endmacro()
+
+
+# # Collecte récursive de fichiers dans une liste de répertoires
+# function(add_documentation_files)
+#     # Tous les autres arguments sont les répertoires
+#     set(_dirs ${ARGN})
+# 
+#     # Extensions à inclure
+#     set(_exts "flow" "py" "scn" "md")
+# 
+#     # Normaliser les chemins
+#     set(_norm_dirs "")
+#     foreach(d ${_dirs})
+#         get_filename_component(_abs "${d}" ABSOLUTE)
+#         list(APPEND _norm_dirs "${_abs}")
+#     endforeach()
+# 
+#     # Éliminer les sous-répertoires inclus dans d'autres
+#     set(_filtered_dirs "")
+#     foreach(d ${_norm_dirs})
+#         set(_is_sub FALSE)
+#         foreach(p ${_norm_dirs})
+#             if(NOT d STREQUAL p AND d MATCHES "^${p}(/|$)")
+#                 set(_is_sub TRUE)
+#                 break()
+#             endif()
+#         endforeach()
+#         if(NOT _is_sub)
+#             list(APPEND _filtered_dirs "${d}")
+#         endif()
+#     endforeach()
+# 
+#     # Recherche récursive de fichiers
+#     set(_all_files "")
+#     foreach(d ${_filtered_dirs})
+#         foreach(ext ${_exts})
+#             file(GLOB_RECURSE _tmp "${d}/*.${ext}")
+#             list(APPEND _all_files ${_tmp})
+#         endforeach()
+#     endforeach()
+# 
+#     add_library(Assist_Examples INTERFACE ${_all_files})
+#     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
+#     set_source_files_properties("${_all_files}" PROPERTIES HEADER_FILE_ONLY TRUE)
+#     
+#     # Supprimer doublons éventuels
+#     # list(REMOVE_DUPLICATES _all_files)
+# 
+#     # # Retour dans la variable de sortie
+#     # set(${out_var} "${_all_files}" PARENT_SCOPE)
+#     
+#     
+#     #     # message("assist_target_callback ${ARGV0} ${${ARGV0}_SOURCE_DIR}")
+# #     file(GLOB_RECURSE ASSIST_FILES
+# #         "${${ARGV0}_SOURCE_DIR}/*.flow"
+# #         "${${ARGV0}_SOURCE_DIR}/*.flow.view"
+# #         "${${ARGV0}_SOURCE_DIR}/*.md"
+# #         "${${ARGV0}_SOURCE_DIR}/*.py"
+# #     )
+# # 
+# #     # Récupérer les sources existantes de la target
+# #     get_target_property(PROPERTY_SOURCES ${ARGV0} SOURCES)
+# #     if(NOT PROPERTY_SOURCES)
+# #         set(PROPERTY_SOURCES "")
+# #     endif()
+# #     
+# #     set(TARGET_SOURCES "${PROPERTY_SOURCES};${ASSIST_FILES}")
+# #     list(REMOVE_DUPLICATES TARGET_SOURCES)
+# #     set_property(TARGET ${ARGV0} PROPERTY SOURCES ${TARGET_SOURCES})
+# #     set_source_files_properties("${ASSIST_FILES}" PROPERTIES HEADER_FILE_ONLY TRUE)
+# endfunction()
+
+
+function(add_documentation_files TARGET_NAME)
+    set(_dirs ${ARGN})
+
+    # Extensions à inclure
+    set(_exts "flow" "py" "scn" "md")
+
+    # Normaliser les chemins
+    set(_norm_dirs "")
+    foreach(d ${_dirs})
+        get_filename_component(_abs "${d}" ABSOLUTE)
+        list(APPEND _norm_dirs "${_abs}")
+    endforeach()
+
+    # Éliminer les sous-répertoires inclus dans d'autres
+    set(_filtered_dirs "")
+    foreach(d ${_norm_dirs})
+        set(_is_sub FALSE)
+        foreach(p ${_norm_dirs})
+            if(NOT d STREQUAL p AND d MATCHES "^${p}(/|$)")
+                set(_is_sub TRUE)
+                break()
+            endif()
+        endforeach()
+        if(NOT _is_sub)
+            list(APPEND _filtered_dirs "${d}")
+        endif()
+    endforeach()
+
+    # Collecte récursive de fichiers
+    set(_all_files "")
+    foreach(d ${_filtered_dirs})
+        foreach(ext ${_exts})
+            file(GLOB_RECURSE _tmp "${d}/*.${ext}")
+            list(APPEND _all_files ${_tmp})
+        endforeach()
+    endforeach()
+    list(REMOVE_DUPLICATES _all_files)
+
+    # Crée une target CUSTOM visible dans Qt Creator
+    add_custom_target(${TARGET_NAME}
+        SOURCES ${_all_files}
+    )
+
+    # Optionnel : dossier dans IDE
+    set_target_properties(${TARGET_NAME} PROPERTIES FOLDER "Documentation")
+
+    # Message debug
+    message(STATUS "Collected ${TARGET_NAME} files: ${_all_files}")
+endfunction()
 
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
@@ -745,6 +867,11 @@ function(assist_build_tree)
     
     message("==============================")
     
+    set(SOURCES_DOC "")
+    foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
+        list(APPEND SOURCES_DOC ${${TARGET_NAME}_SOURCE_DIR})
+    endforeach()
+    add_documentation_files(Assist_Examples ${SOURCES_DOC})
 endfunction()
 
 # Appel automatique
