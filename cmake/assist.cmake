@@ -314,26 +314,13 @@ endmacro()
 # endmacro()
 
 # --- surcharge globale (remplacer les macros originales) ---
-macro(install)
-    # set(PARAMS "${ARGN}")
-    # foreach(ARG IN LISTS PARAMS)
-    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
-    #         message("SCRIPT INSTALL ${ARGN}")
-    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
-    #     endif()
-    # endforeach()
-    # _install(${ARGN})
-endmacro()
-
 macro(export)
-    # set(PARAMS "${ARGN}")
-    # foreach(ARG IN LISTS PARAMS)
-    #     if(TARGET "${ARG}")  # seulement les vraies targets CMake
-    #         message("SCRIPT EXPORT ${ARGN}")
-    #         assist_append_global_property(ASSIST_INSTALLED_TARGETS "${ARG}")
-    #     endif()
-    # endforeach()
-    # _export(${ARGN})
+    set(PARAMS "${ARGN}")
+    if(PARAMS MATCHES "EXPORT")
+        message(WARNING "export(${ARGN}) called with 'EXPORT', this is not allowed by assist")
+    else()
+        _export(${ARGN})
+    endif()
 endmacro()
 
 macro(assist_ignore_target)
@@ -547,8 +534,6 @@ macro(assist_activate_default_callback TARGET_NAME)
     endif()
     
     write_config_in_file(${TARGET_NAME})
-
-#    _install(TARGETS ${TARGET_NAME} EXPORT ${TARGET_NAME})
     _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
     
     set_target_properties(${TARGET_NAME} PROPERTIES
@@ -558,107 +543,8 @@ macro(assist_activate_default_callback TARGET_NAME)
 endmacro()
 
 macro(assist_target_callback TARGET_NAME)
-#     # message("assist_target_callback ${ARGV0} ${${ARGV0}_SOURCE_DIR}")
-#     file(GLOB_RECURSE ASSIST_FILES
-#         "${${ARGV0}_SOURCE_DIR}/*.flow"
-#         "${${ARGV0}_SOURCE_DIR}/*.flow.view"
-#         "${${ARGV0}_SOURCE_DIR}/*.md"
-#         "${${ARGV0}_SOURCE_DIR}/*.py"
-#     )
-# 
-#     # Récupérer les sources existantes de la target
-#     get_target_property(PROPERTY_SOURCES ${ARGV0} SOURCES)
-#     if(NOT PROPERTY_SOURCES)
-#         set(PROPERTY_SOURCES "")
-#     endif()
-#     
-#     set(TARGET_SOURCES "${PROPERTY_SOURCES};${ASSIST_FILES}")
-#     list(REMOVE_DUPLICATES TARGET_SOURCES)
-#     set_property(TARGET ${ARGV0} PROPERTY SOURCES ${TARGET_SOURCES})
-#     set_source_files_properties("${ASSIST_FILES}" PROPERTIES HEADER_FILE_ONLY TRUE)
-
-    # assist_get_target_property(${TARGET_NAME} MISSING_FIND_PACKAGE)
-    # foreach(MISSING_PACKAGE IN LISTS MISSING_FIND_PACKAGE)
-    #     assist_find_global_property(ASSIST_BUILD_TARGET ${MISSING_PACKAGE} IDX)
-    #     if (IDX EQUAL -1)
-    #         message("   - MISSING PACKAGE : ${MISSING_PACKAGE}")
-    #     endif()
-    # endforeach()
-    
     assist_activate_default_callback(${TARGET_NAME})
 endmacro()
-
-
-# # Collecte récursive de fichiers dans une liste de répertoires
-# function(add_documentation_files)
-#     # Tous les autres arguments sont les répertoires
-#     set(_dirs ${ARGN})
-# 
-#     # Extensions à inclure
-#     set(_exts "flow" "py" "scn" "md")
-# 
-#     # Normaliser les chemins
-#     set(_norm_dirs "")
-#     foreach(d ${_dirs})
-#         get_filename_component(_abs "${d}" ABSOLUTE)
-#         list(APPEND _norm_dirs "${_abs}")
-#     endforeach()
-# 
-#     # Éliminer les sous-répertoires inclus dans d'autres
-#     set(_filtered_dirs "")
-#     foreach(d ${_norm_dirs})
-#         set(_is_sub FALSE)
-#         foreach(p ${_norm_dirs})
-#             if(NOT d STREQUAL p AND d MATCHES "^${p}(/|$)")
-#                 set(_is_sub TRUE)
-#                 break()
-#             endif()
-#         endforeach()
-#         if(NOT _is_sub)
-#             list(APPEND _filtered_dirs "${d}")
-#         endif()
-#     endforeach()
-# 
-#     # Recherche récursive de fichiers
-#     set(_all_files "")
-#     foreach(d ${_filtered_dirs})
-#         foreach(ext ${_exts})
-#             file(GLOB_RECURSE _tmp "${d}/*.${ext}")
-#             list(APPEND _all_files ${_tmp})
-#         endforeach()
-#     endforeach()
-# 
-#     add_library(Assist_Examples INTERFACE ${_all_files})
-#     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL TRUE)
-#     set_source_files_properties("${_all_files}" PROPERTIES HEADER_FILE_ONLY TRUE)
-#     
-#     # Supprimer doublons éventuels
-#     # list(REMOVE_DUPLICATES _all_files)
-# 
-#     # # Retour dans la variable de sortie
-#     # set(${out_var} "${_all_files}" PARENT_SCOPE)
-#     
-#     
-#     #     # message("assist_target_callback ${ARGV0} ${${ARGV0}_SOURCE_DIR}")
-# #     file(GLOB_RECURSE ASSIST_FILES
-# #         "${${ARGV0}_SOURCE_DIR}/*.flow"
-# #         "${${ARGV0}_SOURCE_DIR}/*.flow.view"
-# #         "${${ARGV0}_SOURCE_DIR}/*.md"
-# #         "${${ARGV0}_SOURCE_DIR}/*.py"
-# #     )
-# # 
-# #     # Récupérer les sources existantes de la target
-# #     get_target_property(PROPERTY_SOURCES ${ARGV0} SOURCES)
-# #     if(NOT PROPERTY_SOURCES)
-# #         set(PROPERTY_SOURCES "")
-# #     endif()
-# #     
-# #     set(TARGET_SOURCES "${PROPERTY_SOURCES};${ASSIST_FILES}")
-# #     list(REMOVE_DUPLICATES TARGET_SOURCES)
-# #     set_property(TARGET ${ARGV0} PROPERTY SOURCES ${TARGET_SOURCES})
-# #     set_source_files_properties("${ASSIST_FILES}" PROPERTIES HEADER_FILE_ONLY TRUE)
-# endfunction()
-
 
 function(add_documentation_files TARGET_NAME)
     set(_dirs ${ARGN})
