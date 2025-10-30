@@ -57,11 +57,6 @@ public:
         link->allocator()->add_delete_callback(this,[this,link](){
             m_links.erase(link);
             m_to_connect.erase(link);
-
-            link->signal_connection.listen_stop(this);
-
-            link->signal_disconnection.listen_stop(this);
-
             getTask()->updateValidity();
         });
 
@@ -131,24 +126,28 @@ public:
                                                      std::bind(&TaskRequirement_DataValid::disconnection,this,std::placeholders::_1));
 
             c->allocator()->add_delete_callback(this,[this,c]() {
-
-
+                if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(c)) {
+                    m_installed_signals.erase(data);
+                }
                 m_links.erase(c);
+                getTask()->updateValidity();
             });
         }
     }
 
     virtual ~TaskRequirement_DataValid() {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            (*it)->allocator()->del_delete_callback(this);
-            (*it)->signal_connection.listen_stop(this);
-            (*it)->signal_disconnection.listen_stop(this);
-        }
         for (auto it=m_installed_signals.cbegin();it!=m_installed_signals.cend();it++) {
             (*it)->allocator()->del_delete_callback(this);
             (*it)->signal_validation.listen_stop(this);
             (*it)->signal_invalidation.listen_stop(this);
         }
+
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->allocator()->del_delete_callback(this);
+            (*it)->signal_connection.listen_stop(this);
+            (*it)->signal_disconnection.listen_stop(this);
+        }
+
     }
 
     static inline SPtr create(const std::list<BaseConnectable *>& i) { return SPtr(new TaskRequirement_DataValid(i)); }
@@ -167,14 +166,13 @@ public:
             m_installed_signals.insert(data);
 
             data->allocator()->add_delete_callback(this,[this,data](){
-                m_installed_signals.erase(data);
-
+                m_links.erase(data);
                 data->signal_connection.listen_stop(this);
-
                 data->signal_disconnection.listen_stop(this);
 
                 auto isig=m_installed_signals.find(data);
                 if (isig != m_installed_signals.cend()) {
+                    m_installed_signals.erase(isig);
                     (*isig)->signal_validation.listen_stop(this);
                     (*isig)->signal_invalidation.listen_stop(this);
                 }
