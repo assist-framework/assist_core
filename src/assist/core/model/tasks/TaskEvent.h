@@ -6,12 +6,11 @@
 namespace assist::core {
 
 class BaseLink;
-class LocalTask;
-class TaskInputs;
 class BaseDataSignal;
 class BaseConnectable;
 class Base;
 class BaseData;
+class BaseLocalTask;
 
 class TaskEvent {
 public:
@@ -88,26 +87,26 @@ class TaskEvent_TaskInvalidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_TaskInvalidation> SPtr;
 
-    TaskEvent_TaskInvalidation(LocalTask * t)
+    TaskEvent_TaskInvalidation(BaseLocalTask * t)
     : m_task(t) {}
 
-    inline LocalTask * getTask() { return m_task; }
+    inline BaseLocalTask * getTask() { return m_task; }
 
 private:
-    LocalTask * m_task;
+    BaseLocalTask * m_task;
 };
 
 class TaskEvent_TaskValidation : public TaskEvent {
 public:
     typedef std::shared_ptr<TaskEvent_TaskValidation> SPtr;
 
-    TaskEvent_TaskValidation(LocalTask * t)
+    TaskEvent_TaskValidation(BaseLocalTask * t)
     : m_task(t) {}
 
-    inline LocalTask * getTask() { return m_task; }
+    inline BaseLocalTask * getTask() { return m_task; }
 
 private:
-    LocalTask * m_task;
+    BaseLocalTask * m_task;
 };
 
 class TaskEvent_DataValidation : public TaskEvent {

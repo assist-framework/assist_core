@@ -720,7 +720,7 @@ function(assist_build_tree)
     file(GLOB_RECURSE ALL_PREV_LIBS
             "${ASSIST_INSTALL_LIBS}/*.so"
             "${ASSIST_INSTALL_LIBS}/*.a"
-            "${ASSIST_INSTALL_LIBS}/plugins/*.so"
+            "${ASSIST_INSTALL_LIBS}/plugins/*"
             "${CMAKE_BINARY_DIR}/lib/assist/*Config.cmake"
             "${CMAKE_BINARY_DIR}/lib/assist/*Targets.cmake"
             "${CMAKE_BINARY_DIR}/lib/disable_targets/*.cpp"
@@ -733,7 +733,7 @@ function(assist_build_tree)
         if(TARGET ${TARGET_NAME})
             list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.so")
             list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.a")
-            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/lib${TARGET_NAME}.so")
+            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${TARGET_NAME}")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Config.cmake")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
         endif()

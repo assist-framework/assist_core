@@ -7,7 +7,7 @@
 #include <memory>
 #include <list>
 
-#include <assist/core/model/LocalTask.h>
+#include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
 
 namespace assist::core {
@@ -251,7 +251,7 @@ private:
     std::set<BaseConnectable*> m_links;
     std::set<BaseDataSignal*> m_installed_signals;
 };
-
+/*
 //////This task policy will execute as soon as all required connection are
 template<class T>
 class TaskInput_OnEvent : public TaskInputs {
@@ -763,6 +763,6 @@ typedef TaskInput_OnEvent<TaskEvent_Modification> TaskInput_OnModification;
 typedef TaskInput_OnEvent<TaskEvent_DataValidation> TaskInput_OnDataValidation;
 typedef TaskInput_OnEvent<TaskEvent_DataInvalidation> TaskInput_OnDataInValidation;
 
-
+*/
 
 }

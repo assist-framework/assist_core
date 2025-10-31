@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/LocalTask.h>
+#include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/DataLinks.h>

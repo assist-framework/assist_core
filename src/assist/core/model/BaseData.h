@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/LocalTask.h>
+#include <assist/core/model/tasks/LocalTask.h>
 
 namespace assist::core {
 
@@ -109,7 +109,7 @@ public:
 class SignalContainer : public virtual ConnectableInputTask {
 public:
 
-    void add_task_on_event(const std::type_info & info, LocalTask* t) override {
+    void add_task_on_event(const std::type_info & info, BaseLocalTask* t) override {
         // if (info == typeid(TaskEvent_Modification)) signal_modification.do_add_task_on_event(t);
         // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_add_task_on_event(t);
         // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_add_task_on_event(t);
@@ -132,7 +132,7 @@ public:
         }
     }
 
-    void del_task_on_event(const std::type_info & info, LocalTask* t) override {
+    void del_task_on_event(const std::type_info & info, BaseLocalTask* t) override {
         // if (info == typeid(TaskEvent_Modification)) signal_modification.do_del_task_on_event(t);
         // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_del_task_on_event(t);
         // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_del_task_on_event(t);
@@ -181,7 +181,6 @@ protected:
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataSignal : public BaseData, public virtual SignalContainer {
-    friend class LocalTask;
 public:
 
     Signal<TaskEvent_Modification> signal_modification;

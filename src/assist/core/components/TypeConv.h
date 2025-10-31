@@ -3,7 +3,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/factory/TypeConvFactory.h>
-#include <assist/core/model/TaskPolicy.h>
 
 namespace assist::core {
 
@@ -240,20 +239,70 @@ public:
     TypeConvLinkIn d_conv_in;
     TypeConvLinkOut d_conv_out;
 
-    LocalTask task_conversion;
+    class TaskConversion : public LocalTask<TaskInput_OnModification,TaskInput_OnTaskValidation> {
+    public:
+
+        TaskConversion(const BaseInitTask & init)
+        : LocalTask(init) {
+            m_owner = dynamic_cast<TypeConv *>(init.m_owner);
+        }
+
+        void on_modification(core::TaskEvent_Modification * ) override {
+            if (m_owner->m_conv_entries.empty()) return;
+
+            const void * in = m_owner->d_conv_in.getLinked()->getValueVoid();
+            void * out = m_owner->d_conv_out.getLinked()->beginEditVoid();
+
+            m_owner->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
+                                             m_owner->d_conv_out.getLinked()->getTypeInfo(),out);
+
+            m_owner->d_conv_out.getLinked()->endEdit();
+            // d_conv_out.endEdit();
+        }
+
+        void on_validation(core::TaskEvent_TaskValidation *) override {
+            if (m_owner->d_conv_in.getLinked()==NULL) return;
+            if (m_owner->d_conv_out.getLinked()==NULL) return;
+            TypeConvFactory::getEntries(m_owner->m_conv_entries,
+                                        m_owner->d_conv_in.getLinked()->getTypeInfo(),
+                                        m_owner->d_conv_out.getLinked()->getTypeInfo());
+
+            if (m_owner->m_conv_entries.empty()) {
+                std::cerr << "Cannot find conversion for " <<
+                             core::helper::NameDecoder::decodeFullName(m_owner->d_conv_in.getLinked()->getTypeInfo()) <<
+                             " and " <<
+                             core::helper::NameDecoder::decodeFullName(m_owner->d_conv_out.getLinked()->getTypeInfo()) << std::endl;
+            } else conversion();
+        }
+
+        void conversion() {
+            if (m_owner->m_conv_entries.empty()) return;
+
+            const void * in = m_owner->d_conv_in.getLinked()->getValueVoid();
+            void * out = m_owner->d_conv_out.getLinked()->beginEditVoid();
+
+            m_owner->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
+                                             m_owner->d_conv_out.getLinked()->getTypeInfo(),out);
+
+            m_owner->d_conv_out.getLinked()->endEdit();
+        }
+
+    private:
+        TypeConv * m_owner;
+    };
+
+    TaskConversion task_conversion;
 
     TypeConv()
     : d_conv_in(_init("in","pin conversion in"),this)
     , d_conv_out(_init("out","pin conversion out"),this)
-    , task_conversion(_init(&TypeConv::conversion,"Conversion", "Task conversion"))
+    , task_conversion(_init("Conversion", "Task conversion"))
     {
         task_conversion
-        .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}))
-        .addInputs(TaskInput_OnModification::create({&d_conv_in}))
-        .addInputs(TaskInput_OnTaskValidation::create())
-        ;
+            .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}));
 
-        task_conversion.signal_task_validation.add_callback(std::bind(&TypeConv::validation,this,std::placeholders::_1));
+        task_conversion
+            .addInputModification({&d_conv_in});
     }
 
     inline BaseInitLink initLink(TypeConvLinkIn * /*l*/, const char * name, const char * help) {
@@ -263,44 +312,6 @@ public:
     inline BaseInitLink initLink(TypeConvLinkOut * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
     }
-
-    void validation(core::TaskEvent_TaskValidation *) {
-        if (d_conv_in.getLinked()==NULL) return;
-        if (d_conv_out.getLinked()==NULL) return;
-        TypeConvFactory::getEntries(m_conv_entries,
-                                    d_conv_in.getLinked()->getTypeInfo(),
-                                    d_conv_out.getLinked()->getTypeInfo());
-
-        if (m_conv_entries.empty()) {
-            std::cerr << "Cannot find conversion for " <<
-                         core::helper::NameDecoder::decodeFullName(d_conv_in.getLinked()->getTypeInfo()) <<
-                         " and " <<
-                         core::helper::NameDecoder::decodeFullName(d_conv_out.getLinked()->getTypeInfo()) << std::endl;
-        } else conversion(NULL);
-    }
-
-    void conversion(core::TaskEvent* ) {
-        if (m_conv_entries.empty()) return;
-
-        const void * in = d_conv_in.getLinked()->getValueVoid();
-        void * out = d_conv_out.getLinked()->beginEditVoid();
-
-        m_conv_entries[0]->conv(d_conv_in.getLinked()->getTypeInfo(),in,
-                                d_conv_out.getLinked()->getTypeInfo(),out);
-
-        d_conv_out.getLinked()->endEdit();
-        // d_conv_out.endEdit();
-    }
-
-    //////////////////////////////////////////////
-    //////////////////// IN  /////////////////////
-    //////////////////////////////////////////////
-
-
-    //////////////////////////////////////////////
-    //////////////////// OUT /////////////////////
-    //////////////////////////////////////////////
-
 
 private:
     std::vector<TypeConvFactory::TypeConvEntry::SPtr> m_conv_entries;

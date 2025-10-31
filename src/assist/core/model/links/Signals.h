@@ -6,13 +6,12 @@
 #include <vector>
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/TaskEvent.h>
+#include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/InternalData.h>
 
 namespace assist::core {
 
 class TaskRequirements;
-class TaskInputs;
 
 class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
@@ -69,121 +68,121 @@ protected:
     const char * m_help;
 };
 
-class BaseSignalIn : public virtual BaseConnectable {
-public:
+// class BaseSignalIn : public virtual BaseConnectable {
+// public:
 
-    BaseSignalIn(const BaseInitLink & init)
-    : m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_owner(init.m_owner)
-    , m_internalData(this) {
-        m_owner->registerSignalIn(this);
-    }
+//     BaseSignalIn(const BaseInitLink & init)
+//     : m_name(init.m_name)
+//     , m_help(init.m_help)
+//     , m_owner(init.m_owner)
+//     , m_internalData(this) {
+//         m_owner->registerSignalIn(this);
+//     }
 
-    virtual ~BaseSignalIn() {
-        m_owner->unregisterSignalIn(this);
-    }
+//     virtual ~BaseSignalIn() {
+//         m_owner->unregisterSignalIn(this);
+//     }
 
-    const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
+//     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
-    bool hasInput(BaseConnectable * l) {
-        for (unsigned i=0;i<m_connectedLinks.size();i++) {
-            if (m_connectedLinks[i] == l) return true;
-        }
+//     bool hasInput(BaseConnectable * l) {
+//         for (unsigned i=0;i<m_connectedLinks.size();i++) {
+//             if (m_connectedLinks[i] == l) return true;
+//         }
 
-        return false;
-    }
+//         return false;
+//     }
 
-    void add_task_on_event(const std::type_info & info, LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->add_task_on_event(info,t);
-        }
-    }
+//     void add_task_on_event(const std::type_info & info, BaseLocalTask* t) override {
+//         for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+//             (*it)->add_task_on_event(info,t);
+//         }
+//     }
 
-    void del_task_on_event(const std::type_info &info, LocalTask* t) override {
-        for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
-            (*it)->del_task_on_event(info,t);
-        }
-    }
+//     void del_task_on_event(const std::type_info &info, BaseLocalTask* t) override {
+//         for (auto it = m_connectedLinks.cbegin();it!=m_connectedLinks.cend();it++) {
+//             (*it)->del_task_on_event(info,t);
+//         }
+//     }
 
-    bool hasInput() const override { return m_connectedLinks.size(); }
+//     bool hasInput() const override { return m_connectedLinks.size(); }
 
-    bool hasOutput() const override { return false; }
+//     bool hasOutput() const override { return false; }
 
-    bool canAddInput(BaseConnectable * l) override;
+//     bool canAddInput(BaseConnectable * l) override;
 
-    bool canAddOutput(BaseConnectable * ) override { return false; }
+//     bool canAddOutput(BaseConnectable * ) override { return false; }
 
-    void addInput(BaseConnectable * l) override;
+//     void addInput(BaseConnectable * l) override;
 
-    void addOutput(BaseConnectable * ) override {}
+//     void addOutput(BaseConnectable * ) override {}
 
-    void delInput(BaseConnectable * l) override;
+//     void delInput(BaseConnectable * l) override;
 
-    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
+//     void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
-    inline InternalDataContainer & internalData() override { return m_internalData; }
+//     inline InternalDataContainer & internalData() override { return m_internalData; }
 
-    const char * getType() { return "signal"; }
+//     const char * getType() { return "signal"; }
 
-    unsigned size() { return m_connectedLinks.size(); }
+//     unsigned size() { return m_connectedLinks.size(); }
 
-    const char * getName() const override { return m_name; }
+//     const char * getName() const override { return m_name; }
 
-    BaseLinkContainer * getOwner() { return m_owner; }
+//     BaseLinkContainer * getOwner() { return m_owner; }
 
-    const char * getHelp() const override { return m_help; }
+//     const char * getHelp() const override { return m_help; }
 
-    void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
+//     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    const std::string getOwnerPath() const override {
-        return m_owner->getPath();
-    }
+//     const std::string getOwnerPath() const override {
+//         return m_owner->getPath();
+//     }
 
-protected:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-    InternalDataContainer m_internalData;
-    std::vector<BaseConnectable*> m_connectedLinks;
+// protected:
+//     const char * m_name;
+//     const char * m_help;
+//     BaseLinkContainer * m_owner;
+//     InternalDataContainer m_internalData;
+//     std::vector<BaseConnectable*> m_connectedLinks;
 
-};
+// };
 
-/// Base class for links
-/// Note that a DataNodes do not have internal pointers to BaseDataLink
-/// Instead they know which link they have to notify to warn they have been modified
-template<class T>
-class SignalIn : public BaseSignalIn {
-public:
+// /// Base class for links
+// /// Note that a DataNodes do not have internal pointers to BaseDataLink
+// /// Instead they know which link they have to notify to warn they have been modified
+// template<class T>
+// class SignalIn : public BaseSignalIn {
+// public:
 
-    SignalIn(const BaseInitLink & init)
-    : BaseSignalIn(init) {
-        m_deallocator.add_delete_callback(this,[this]() {
-            clear_input_output();
-        });
-    }
+//     SignalIn(const BaseInitLink & init)
+//     : BaseSignalIn(init) {
+//         m_deallocator.add_delete_callback(this,[this]() {
+//             clear_input_output();
+//         });
+//     }
 
-    const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
+//     const std::vector<BaseConnectable*> & getLinked() const { return m_connectedLinks; }
 
-    bool isConnected(BaseConnectable * l) {
-        for (unsigned i=0;i<m_connectedLinks.size();i++) {
-            if (m_connectedLinks[i] == l) return true;
-        }
+//     bool isConnected(BaseConnectable * l) {
+//         for (unsigned i=0;i<m_connectedLinks.size();i++) {
+//             if (m_connectedLinks[i] == l) return true;
+//         }
 
-        return false;
-    }
+//         return false;
+//     }
 
-    inline InternalDataContainer & internalData() override { return m_internalData; }
+//     inline InternalDataContainer & internalData() override { return m_internalData; }
 
-    const std::type_info& getTypeInfo() const override { return typeid(T); }
+//     const std::type_info& getTypeInfo() const override { return typeid(T); }
 
-    unsigned size() { return m_connectedLinks.size(); }
+//     unsigned size() { return m_connectedLinks.size(); }
 
-    Allocator * allocator() override { return &m_deallocator; }
+//     Allocator * allocator() override { return &m_deallocator; }
 
-private:
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
-};
+// private:
+//     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
+// };
 
 template<class EV>
 class SignalOut : public BaseSignalOut {
@@ -223,7 +222,7 @@ public:
         return res;
     }
 
-    void add_task_on_event(const std::type_info & event_type, LocalTask* t) override {
+    void add_task_on_event(const std::type_info & event_type, BaseLocalTask* t) override {
         if (event_type != typeid(TaskEvent_Any)) {
             if (! acceptEventType(event_type)) {
                 std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -234,7 +233,7 @@ public:
         signal_event.do_add_task_on_event(t);
     }
 
-    void del_task_on_event(const std::type_info & event_type, LocalTask* t) override {
+    void del_task_on_event(const std::type_info & event_type, BaseLocalTask* t) override {
         if (event_type != typeid(TaskEvent_Any)) {
             if (! acceptEventType(event_type)) {
                 std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
@@ -255,8 +254,8 @@ private:
 
 namespace assist {
 
-template<class T>
-using SignalIn=core::SignalIn<T>;
+// template<class T>
+// using SignalIn=core::SignalIn<T>;
 
 template<class T>
 using SignalOut=core::SignalOut<T>;

@@ -12,8 +12,9 @@
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/model/TaskEvent.h>
-#include <assist/core/model/LocalTask.h>
+#include <assist/core/model/tasks/TaskEvent.h>
+#include <assist/core/model/tasks/LocalTask.h>
+#include <assist/core/model/tasks/TaskInputs.h>
 #include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
@@ -53,9 +54,9 @@ public:
         return getObjectFromName(name,m_links_inoutput);
     }
 
-    inline BaseSignalIn* getInputSignal(const std::string & name) {
-        return getObjectFromName(name,m_links_signal_in);
-    }
+    // inline BaseSignalIn* getInputSignal(const std::string & name) {
+    //     return getObjectFromName(name,m_links_signal_in);
+    // }
 
     inline BaseSignalOut* getOutputSignal(const std::string & name) {
         return getObjectFromName(name,m_signals_out);

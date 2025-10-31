@@ -1,4 +1,4 @@
-#include <assist/core/model/LocalTask.h>
+#include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/nodes/TaskNode.h>
 
 namespace assist::core {
@@ -12,9 +12,9 @@ namespace assist::core {
 //    m_owner->signal_task_validation.notify_event(this);
 //}
 
-std::string TaskInputs::getClassName() {
-    return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
-}
+// std::string TaskInputs::getClassName() {
+//     return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
+// }
 
 std::string TaskRequirements::getClassName() {
     return core::helper::NameDecoder::decodeFullClassName(typeid(*this));

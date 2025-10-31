@@ -11,7 +11,7 @@
 
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
-#include <assist/core/model/TaskPolicy.h>
+#include <assist/core/model/tasks/TaskPolicy.h>
 
 namespace assist::core {
 
@@ -325,7 +325,7 @@ public:
 
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
-
+#ifdef NOINPUT
         m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
             m_link_valid = true;
             this->signal_modification.notify((core::TaskEvent_Modification*)ev);
@@ -340,7 +340,7 @@ public:
             m_link_valid = true;
             this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
-
+#endif
         update_validity();
 
         this->signal_modification.notify_event(this);
@@ -361,10 +361,11 @@ public:
 
             m_cast_offset = 0;
 
+#ifdef NOINPUT
             m_link->signal_modification.listen_stop(&m_task_forward);
             m_link->signal_validation.listen_stop(&m_task_forward);
             m_link->signal_invalidation.listen_stop(&m_task_forward);
-
+#endif
 
             m_link = NULL;
             c->delOutput(this);
@@ -514,8 +515,9 @@ private:
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
+#ifdef NOINPUT
     TaskInputs_Forward m_task_forward;
-
+#endif
     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 

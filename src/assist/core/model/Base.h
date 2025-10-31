@@ -4,7 +4,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
 #include <assist/core/model/Allocator.h>
-#include <assist/core/model/TaskEvent.h>
+#include <assist/core/model/tasks/TaskEvent.h>
 #include <vector>
 #include <memory>
 
@@ -142,7 +142,7 @@ protected:
     std::vector<BaseDataLinkOut* > m_links_output;
     std::vector<BaseDataLinkInOut* > m_links_inoutput;
     std::vector<BaseDataListInput* > m_links_listinput;
-    std::vector<BaseSignalIn* > m_links_signal_in;
+    // std::vector<BaseSignalIn* > m_links_signal_in;
     std::vector<BaseSignalOut*> m_signals_out;
 
 
@@ -177,7 +177,7 @@ public:
 
     const std::vector<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
 
-    const std::vector<BaseSignalIn*> & getInputSignals() const { return m_links_signal_in; }
+    // const std::vector<BaseSignalIn*> & getInputSignals() const { return m_links_signal_in; }
 
     const std::vector<BaseDataListInput*> & getDataListInputs() const { return m_links_listinput; }
 
@@ -199,17 +199,17 @@ public:
     void registerListInput(BaseDataListInput* d) { doRegister(m_links_listinput, d); }
     void unregisterListInput(BaseDataListInput* d) { doUnregister(m_links_listinput, d); }
 
-    void registerSignalIn(BaseSignalIn* d)       { doRegister(m_links_signal_in, d); }
-    void unregisterSignalIn(BaseSignalIn* d)     { doUnregister(m_links_signal_in, d); }
+    // void registerSignalIn(BaseSignalIn* d)       { doRegister(m_links_signal_in, d); }
+    // void unregisterSignalIn(BaseSignalIn* d)     { doUnregister(m_links_signal_in, d); }
 
     void registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
     void unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
     ConnectableIterator::SPtr getConnectableIterator();
 
-    inline BaseInitLink initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
+    // inline BaseInitLink initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
+    //     return BaseInitLink(name,help,this);
+    // }
 
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -262,14 +262,14 @@ class DataTaskInstaller {
 public:
 
     template<class EVENT>
-    inline void add_task_on_event(LocalTask* t) { add_task_on_event(typeid(EVENT),t); }
+    inline void add_task_on_event(BaseLocalTask* t) { add_task_on_event(typeid(EVENT),t); }
 
     template<class EVENT>
-    inline void del_task_on_event(LocalTask* t) { del_task_on_event(typeid(EVENT),t); }
+    inline void del_task_on_event(BaseLocalTask* t) { del_task_on_event(typeid(EVENT),t); }
 
-    virtual void add_task_on_event(const std::type_info & info, LocalTask* t) = 0;
+    virtual void add_task_on_event(const std::type_info & info, BaseLocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & info, LocalTask* t) = 0;
+    virtual void del_task_on_event(const std::type_info & info, BaseLocalTask* t) = 0;
 
 };
 
@@ -277,20 +277,75 @@ class BaseLocalTask : public virtual NamedObject {
 public:
     virtual void updateValidity() = 0;
 
-    virtual void execute(TaskEvent * ev) = 0;
+    // virtual void execute(TaskEvent * ev) = 0;
 
     virtual unsigned getExecId() const = 0;
 
     virtual unsigned long getNbExec() const = 0;
+
+    virtual void invalidate() = 0;
+
+    virtual void setExecId(unsigned i) = 0;
+
+    virtual unsigned long getNumberOfExecution() const = 0;
+
+    virtual bool isValid() = 0;
+
+    virtual const std::vector<std::shared_ptr<TaskRequirements> > & getRequirements()  = 0;
+};
+
+class TaskContainer : public virtual Base, public virtual Initializer {
+public:
+    typedef std::shared_ptr<TaskContainer> SPtr;
+
+    virtual ~TaskContainer() {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            m_tasks[i]->invalidate();
+        }
+    }
+
+    void uninstallTask(BaseLocalTask* t) {
+        for (int i=m_tasks.size()-1;i>=0;i--) {
+            if (m_tasks[i] == t) {
+                m_tasks.erase(m_tasks.cbegin()+i);
+
+                //rebuild exec id
+                //removing tasks perserve sorting.
+                //Therefore it's not necessary to resort tasks in links
+                for (unsigned j=0;j<m_tasks.size();j++) {
+                    m_tasks[i]->setExecId(j);
+                }
+
+                //uninstall task from links
+                t->invalidate();
+            }
+        }
+    }
+
+    const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
+
+    void register_task(BaseLocalTask *t) {
+        m_tasks.push_back(t);
+    }
+
+    void unregister_task(BaseLocalTask *t) {
+        // std::cout << "delete_Params_callback" << std::endl;
+        for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
+            if (*it == t) {
+                m_tasks.erase(it);
+                return;
+            }
+        }
+    }
+
+protected:
+    std::vector<BaseLocalTask*> m_tasks;
 };
 
 class BaseSignal {
 public:
     //For print debug
     virtual std::set<TaskRequirements*> getRequirements() = 0;
-
-    //For print debug
-    virtual std::set<TaskInputs*> getTaskInputs() = 0;
 
     virtual unsigned getNbEvent() const = 0;
 
@@ -316,6 +371,7 @@ public:
         m_signal_requirements.erase(req);
     }
 
+#ifdef NOINPUT
     inline void listen_start(TaskInputs * req, std::function<void(EV *)> f) {
         m_signal_inputs[req] = f;
     }
@@ -323,7 +379,7 @@ public:
     inline void listen_stop(TaskInputs * req) {
         m_signal_inputs.erase(req);
     }
-
+#endif
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
         EV ev(args...);
@@ -345,12 +401,12 @@ public:
                 (*it)->updateValidity();
             }
         }
-
+#ifdef NOINPUT
         //now we notify inputs
         for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
             it->second(ev);
         }
-
+#endif
         //new we execute tasks
         if (m_tasks_exec.size()) {//TASKS
             //Warning !!! during execution of tasks
@@ -359,7 +415,9 @@ public:
             while(it1 != m_tasks_exec.cend()) {
                 auto current = it1++;
                 auto & task_to_execute = (*current);
+#ifdef NOINPUT
                 task_to_execute->execute(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+#endif
             }
         }
 
@@ -373,15 +431,6 @@ public:
     inline std::set<TaskRequirements*> getRequirements() override {
         std::set<TaskRequirements*> res;
         for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-            res.insert(it->first);
-        }
-        return res;
-    }
-
-    //For print debug
-    inline std::set<TaskInputs*> getTaskInputs() override {
-        std::set<TaskInputs*> res;
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
             res.insert(it->first);
         }
         return res;
@@ -472,7 +521,6 @@ public:
 
 private:
     std::map<TaskRequirements*,std::function<bool(EV*)>> m_signal_requirements;
-    std::map<TaskInputs*,std::function<void(EV*)>> m_signal_inputs;
     std::vector<BaseLocalTask*> m_tasks_exec;
     std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };

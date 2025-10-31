@@ -2,15 +2,15 @@
 
 #include <map>
 #include <cmath>
-#include <iostream>
 #include <functional>
+#include <string>
 
 namespace assist::core {
 
 // Forward declarations
 
 class TaskRequirements;
-class TaskInputs;
+// class TaskInputs;
 
 class InternalDataContainer;
 class BaseDataLinkIn;
@@ -19,7 +19,6 @@ class BaseDataLinkInOut;
 class BaseDataSignal;
 class BaseDataListInput;
 class BaseConnectable;
-class LocalTask;
 class TaskEvent;
 class BaseDataOut;
 class InternalDataOwner;
@@ -30,7 +29,7 @@ class ParamsContainer;
 class BaseDataNode;
 class BaseData;
 class BaseLink;
-class BaseSignalIn;
+// class BaseSignalIn;
 class BaseSignalOut;
 
 class BaseLocalTask;
@@ -185,13 +184,11 @@ public:
     const char * m_name;
     const char * m_help;
     TaskContainer * m_owner;
-    std::function<void(TaskEvent *)> function;
 
-    BaseInitTask(const char * name, const char * help, std::function<void(TaskEvent *)> c, TaskContainer * o)
+    BaseInitTask(const char * name, const char * help, TaskContainer * o)
         : m_name(name)
         , m_help(help)
-        , m_owner(o)
-        , function(c) {}
+        , m_owner(o) {}
 };
 
 
@@ -223,6 +220,10 @@ public:
         inline operator InitDataOutDefault<T>() const {
             return InitDataOutDefault<T>(name,help,owner->as_link_container());
         }
+
+        inline operator BaseInitTask() const {
+            return BaseInitTask(name, help, owner->as_task_container());
+        }
     };
 
     template<class T>
@@ -245,16 +246,6 @@ public:
         }
     };
 
-    struct InitTaskFromNode {
-        std::function<void(core::TaskEvent*)> function;
-        Initializer * owner;
-        const char* name;
-        const char* help;
-
-        inline operator BaseInitTask() const {
-            return BaseInitTask(name, help, function, owner->as_task_container());
-        }
-    };
 
     inline InitFromNodeDefault _init(const char* name, const char* help) {
         return InitFromNodeDefault{this, name, help};
@@ -263,16 +254,6 @@ public:
     template<class T>
     inline InitFromNodeValue<T> _init(const T & v,const char* name, const char* help) {
         return InitFromNodeValue<T>{v, this, name, help};
-    }
-
-    template<typename OWNER>
-    inline InitTaskFromNode _init(void (OWNER::*method)(core::TaskEvent* ), const char* name, const char* help) {
-        auto fct = std::bind(method,dynamic_cast<OWNER*>(this),std::placeholders::_1);
-        return InitTaskFromNode{fct, this, name, help};
-    }
-
-    inline InitTaskFromNode _init(std::function<void(core::TaskEvent*)> fct, const char* name, const char* help) {
-        return InitTaskFromNode{fct, this, name, help};
     }
 
 private:

@@ -50,7 +50,7 @@ ConnectableIterator::SPtr BaseLinkContainer::getConnectableIterator() {
                                                               ConnectableIterator::create_container(m_links_output),
                                                               ConnectableIterator::create_container(m_links_inoutput),
                                                               ConnectableIterator::create_container(m_links_listinput),
-                                                              ConnectableIterator::create_container(m_links_signal_in),
+                                                              // ConnectableIterator::create_container(m_links_signal_in),
                                                               ConnectableIterator::create_container(m_signals_out)}));
 }
 
