@@ -50,3 +50,11 @@ public:
 };
 
 }
+
+namespace assist {
+
+typedef core::TaskInput_OnModification TaskInput_OnModification;
+typedef core::TaskInput_OnTaskValidation TaskInput_OnTaskValidation;
+typedef core::TaskInput_OnAnySignal TaskInput_OnAnySignal;
+
+}

@@ -73,6 +73,9 @@ class LocalTask : public virtual Ts... { // héritage multiple sur le pack Ts
     friend class BaseAllocator;
 public:
 
+    using ThisType = LocalTask<Ts...>; // alias propre et générique
+    using LocalTaskType = ThisType;    // alias alternatif si tu veux garder le nom "LocalTask"
+
     class TaskConstructor {
     public:
         TaskConstructor(LocalTask * t)
@@ -101,6 +104,7 @@ public:
     : m_owner(init.m_owner)
     , m_sub_task_name(init.m_name)
     , m_sub_task_desc(init.m_help)
+    , m_internal_data(this)
     , m_numberOfExecution(0)
     , m_valid(false)
     , m_executing(false) {
@@ -126,9 +130,11 @@ public:
         return true;
     }
 
-    void setExecId(unsigned i) override {
-        m_exec_id = i;
-    }
+    InternalDataContainer & internalData() override { return m_internal_data; }
+
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
+
+    void setExecId(unsigned i) override { m_exec_id = i; }
 
     void updateValidity() override {
         bool prev_valid = isValid();
@@ -184,6 +190,7 @@ private:
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
     std::vector<TaskRequirements::SPtr > m_requirements;
+    InternalDataContainer m_internal_data;
 
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;

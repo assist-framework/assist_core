@@ -273,7 +273,7 @@ public:
 
 };
 
-class BaseLocalTask : public virtual NamedObject {
+class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
 public:
     virtual void updateValidity() = 0;
 
