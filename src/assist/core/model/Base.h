@@ -279,6 +279,8 @@ public:
 
     // virtual void execute(TaskEvent * ev) = 0;
 
+    virtual const char * getHelp() const = 0;
+
     virtual unsigned getExecId() const = 0;
 
     virtual unsigned long getNbExec() const = 0;

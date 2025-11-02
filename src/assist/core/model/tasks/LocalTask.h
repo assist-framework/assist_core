@@ -166,6 +166,8 @@ public:
 
     const char * getName() const override { return m_sub_task_name; }
 
+    const char * getHelp() const override { return m_help; }
+
     unsigned getExecId() const override { return m_exec_id; }
 
     unsigned long getNbExec() const override { return m_numberOfExecution; }
@@ -189,6 +191,7 @@ private:
     TaskContainer * m_owner;
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
+    const char * m_help;
     std::vector<TaskRequirements::SPtr > m_requirements;
     InternalDataContainer m_internal_data;
 
