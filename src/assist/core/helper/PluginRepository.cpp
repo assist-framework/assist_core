@@ -163,10 +163,14 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
         lib_info.path = std::string(abs_path);
     }
 
-    lib_info.name = os_independent_plugin_name(lib_info.path);
+    lib_info.name = os_independent_plugin_name(lib_info.path);    
     lib_info.isPlugin = isPlugin(lib_info.name);
     lib_info.isAutoload = isAutoload(lib_info.name);
     lib_info.isAutoloaded = s_autoloading;
+
+    if (lib_info.name=="assist_core") {
+        s_plugin_dir = lib_info.path.substr(0, lib_info.path.find_last_of('/')); // directory
+    }
 
     // Vérifie si le chemin de la lib commence par le dossier plugin_root
     auto mismatch = std::mismatch(s_plugin_dir.begin(), s_plugin_dir.end(), lib_info.path.begin());
@@ -340,25 +344,40 @@ static void parse_autoload_map_file(const std::string& file) {
 //    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
 }
 
-std::string getBinaryDir() {
-    char buf[PATH_MAX];
-    ssize_t len = ::readlink("/proc/self/exe", buf, sizeof(buf)-1);
-    if (len == -1) return "";
-    buf[len] = '\0';
-    std::string exe_path(buf);
-    return exe_path.substr(0, exe_path.find_last_of('/')); // directory
+//std::string getBinaryDir() {
+//    char buf[PATH_MAX];
+//    ssize_t len = ::readlink("/proc/self/exe", buf, sizeof(buf)-1);
+//    if (len == -1) return "";
+//    buf[len] = '\0';
+//    std::string exe_path(buf);
+//    return exe_path.substr(0, exe_path.find_last_of('/')); // directory
+//}
+
+static int callback_init(struct dl_phdr_info *info, size_t , void * ) {
+    if (!info->dlpi_name) return 1;
+
+    std::string path(info->dlpi_name);
+    std::string lib_name = os_independent_plugin_name(path);
+    if (lib_name=="assist_core") {
+        s_plugin_dir = path.substr(0, path.find_last_of('/')); // directory
+        return 1;
+    }
+
+    return 0;
 }
 
 static int initModule() {
-    // Compute plugin directory relative to binary
-    char abs_path[PATH_MAX];
-    std::string plugin_dir = getBinaryDir() + "/../lib";
-    if (realpath(plugin_dir.c_str(), abs_path)) {
-        s_plugin_dir = abs_path; // canonical absolute path
-    } else {
-        std::cerr << "[PLUGIN ERROR] Could not resolve plugin directory: " << plugin_dir << std::endl;
-        s_plugin_dir = plugin_dir; // fallback
-    }
+//    // Compute plugin directory relative to binary
+//    char abs_path[PATH_MAX];
+//    std::string plugin_dir = getBinaryDir() + "/../lib";
+//    if (realpath(plugin_dir.c_str(), abs_path)) {
+//        s_plugin_dir = abs_path; // canonical absolute path
+//    } else {
+//        std::cerr << "[PLUGIN ERROR] Could not resolve plugin directory: " << plugin_dir << std::endl;
+//        s_plugin_dir = plugin_dir; // fallback
+//    }
+
+    dl_iterate_phdr(callback_init, NULL); // associate library name to creator functions;
 
     // Step 2: Parse _plugins file
     parse_plugin_set();
@@ -368,7 +387,8 @@ static int initModule() {
     parse_autoload_map_file(autoload_file);
 
 //    std::cout << "[PLUGIN] Initialization done. Plugin dir: " << s_plugin_dir << std::endl;
-//    update_libraries();
+//    PluginRepository::update_libraries();
+//    autoload();
 
     return 0;
 }
