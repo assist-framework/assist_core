@@ -65,9 +65,31 @@ protected:
     BaseLocalTask * m_task;
 };
 
+class InstallableTask {
+public:
+
+    virtual void intall_inputs_on_links() = 0;
+
+    virtual void unintall_inputs_on_links() = 0;
+
+//#ifdef NOINPUT
+//        for (unsigned i=0;i<m_inputs.size();i++) {
+//            m_inputs[i]->install();
+//        }
+//#endif
+//    }
+
+//#ifdef NOINPUT
+//        for (unsigned i=0;i<getInputs().size();i++) {
+//            m_inputs[i]->uninstall();
+//        }
+//#endif
+//    }
+};
+
 // Classe locale avec variadic template
 template <class OWNER>
-class LocalTask : public core::BaseLocalTask { // héritage multiple sur le pack Ts
+class LocalTask : public core::BaseLocalTask, public virtual InstallableTask { // héritage multiple sur le pack Ts
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
@@ -195,21 +217,7 @@ protected:
         r->setTask(this);
         m_requirements.push_back(r);
     }
-    inline void intall_inputs_on_links() {
-#ifdef NOINPUT
-        for (unsigned i=0;i<m_inputs.size();i++) {
-            m_inputs[i]->install();
-        }
-#endif
-    }
 
-    inline void unintall_inputs_on_links() {
-#ifdef NOINPUT
-        for (unsigned i=0;i<getInputs().size();i++) {
-            m_inputs[i]->uninstall();
-        }
-#endif
-    }
     void notify_task_invalidate() {
         signal_task_invalidation.notify_event(this);
     }

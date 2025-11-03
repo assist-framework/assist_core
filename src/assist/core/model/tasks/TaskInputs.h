@@ -29,6 +29,14 @@ public:
     }
 
     virtual void on_modification(core::TaskEvent_Modification * ) = 0;
+
+    void install() {
+        std::cout << "TaskInput_OnModification install" << std::endl;
+    }
+
+    void uninstall() {
+
+    }
 };
 
 
@@ -38,6 +46,14 @@ public:
     virtual ~TaskInput_OnTaskValidation() {}
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
+
+    void install() {
+        std::cout << "TaskInput_OnTaskValidation install" << std::endl;
+    }
+
+    void uninstall() {
+
+    }
 };
 
 
@@ -47,6 +63,13 @@ public:
 
     virtual void on_signal(T * ) = 0;
 
+    void install() {
+        std::cout << "TaskInput_OnSignal install" << std::endl;
+    }
+
+    void uninstall() {
+
+    }
 };
 
 class TaskInput_OnAnySignal : public BaseTaskInput {
@@ -54,15 +77,31 @@ public:
 
     virtual void on_signal() = 0;
 
+    void install() {
+        std::cout << "TaskInput_OnAnySignal install" << std::endl;
+    }
+
+    void uninstall() {
+
+    }
 };
 
 
 template <typename... Ts>
-class TaskInput : public Ts... { // héritage multiple sur le pack Ts
+class TaskInput : public virtual InstallableTask, public Ts... { // héritage multiple sur le pack Ts
 public:
 
     virtual ~TaskInput() {}
 
+    void intall_inputs_on_links() override {
+        // Appelle TS::install() pour chaque type dans Ts...
+        (Ts::install(), ...);
+    }
+
+    void unintall_inputs_on_links() {
+        // Appelle TS::uninstall() pour chaque type dans Ts...
+        (Ts::uninstall(), ...);
+    }
 };
 
 
