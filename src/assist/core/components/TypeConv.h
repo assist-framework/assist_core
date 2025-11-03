@@ -239,30 +239,29 @@ public:
     TypeConvLinkIn d_conv_in;
     TypeConvLinkOut d_conv_out;
 
-    class TaskConversion : public LocalTask<TaskInput_OnModification,TaskInput_OnTaskValidation> {
+    class TaskConversion : public LocalTask<TypeConv>,
+                           public TaskInput<TaskInput_OnModification,TaskInput_OnTaskValidation> {
     public:
 
         TaskConversion(const BaseInitTask & init)
-        : LocalTask(init) {
-            m_owner = dynamic_cast<TypeConv *>(init.m_owner);
-        }
+        : LocalTask(init) {}
 
         void on_modification(core::TaskEvent_Modification * ) override {
-            if (m_owner->m_conv_entries.empty()) return;
+            if (owner()->m_conv_entries.empty()) return;
 
             const void * in = m_owner->d_conv_in.getLinked()->getValueVoid();
             void * out = m_owner->d_conv_out.getLinked()->beginEditVoid();
 
-            m_owner->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
+            owner()->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
                                              m_owner->d_conv_out.getLinked()->getTypeInfo(),out);
 
-            m_owner->d_conv_out.getLinked()->endEdit();
+            owner()->d_conv_out.getLinked()->endEdit();
             // d_conv_out.endEdit();
         }
 
         void on_validation(core::TaskEvent_TaskValidation *) override {
-            if (m_owner->d_conv_in.getLinked()==NULL) return;
-            if (m_owner->d_conv_out.getLinked()==NULL) return;
+            if (owner()->d_conv_in.getLinked()==NULL) return;
+            if (owner()->d_conv_out.getLinked()==NULL) return;
             TypeConvFactory::getEntries(m_owner->m_conv_entries,
                                         m_owner->d_conv_in.getLinked()->getTypeInfo(),
                                         m_owner->d_conv_out.getLinked()->getTypeInfo());
@@ -281,14 +280,11 @@ public:
             const void * in = m_owner->d_conv_in.getLinked()->getValueVoid();
             void * out = m_owner->d_conv_out.getLinked()->beginEditVoid();
 
-            m_owner->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
+            owner()->m_conv_entries[0]->conv(m_owner->d_conv_in.getLinked()->getTypeInfo(),in,
                                              m_owner->d_conv_out.getLinked()->getTypeInfo(),out);
 
-            m_owner->d_conv_out.getLinked()->endEdit();
+            owner()->d_conv_out.getLinked()->endEdit();
         }
-
-    private:
-        TypeConv * m_owner;
     };
 
     TaskConversion task_conversion;

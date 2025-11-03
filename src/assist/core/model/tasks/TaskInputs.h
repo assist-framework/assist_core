@@ -12,7 +12,14 @@
 
 namespace assist::core {
 
-class TaskInput_OnModification : public virtual BaseLocalTask {
+class BaseTaskInput {
+public:
+
+    virtual ~BaseTaskInput() {}
+
+};
+
+class TaskInput_OnModification : public BaseTaskInput {
 public:
 
     virtual ~TaskInput_OnModification() {}
@@ -25,7 +32,7 @@ public:
 };
 
 
-class TaskInput_OnTaskValidation : public virtual BaseLocalTask {
+class TaskInput_OnTaskValidation : public BaseTaskInput {
 public:
 
     virtual ~TaskInput_OnTaskValidation() {}
@@ -35,19 +42,29 @@ public:
 
 
 template<class T>
-class TaskInput_OnSignal : public virtual BaseLocalTask {
+class TaskInput_OnSignal : public BaseTaskInput {
 public:
 
     virtual void on_signal(T * ) = 0;
 
 };
 
-class TaskInput_OnAnySignal : public virtual BaseLocalTask {
+class TaskInput_OnAnySignal : public BaseTaskInput {
 public:
 
     virtual void on_signal() = 0;
 
 };
+
+
+template <typename... Ts>
+class TaskInput : public Ts... { // héritage multiple sur le pack Ts
+public:
+
+    virtual ~TaskInput() {}
+
+};
+
 
 }
 

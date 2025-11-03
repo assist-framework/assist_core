@@ -18,13 +18,13 @@ namespace assist::core {
 class FrequencySignal : public core::TaskNode {
 public:
 
-    class TaskUpdateFrequecy : public LocalTask<TaskInput_OnAnySignal> {
+    class TaskUpdateFrequecy : public LocalTask<FrequencySignal>,
+                               public TaskInput<TaskInput_OnAnySignal> {
     public:
 
         TaskUpdateFrequecy(const BaseInitTask & init)
         : LocalTask(init) {
             m_initialized = false;
-            m_owner = dynamic_cast<FrequencySignal *>(init.m_owner);
         }
 
         void on_signal() override {
@@ -33,9 +33,9 @@ public:
             if (m_initialized) {
                 auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - m_time_point).count() / 1000.0;
                 // Begin editing the frequency data.
-                m_owner->d_frequency.beginEdit().insert(diff);
+                owner()->d_frequency.beginEdit().insert(diff);
                 // End editing the frequency data and commit the changes.
-                m_owner->d_frequency.endEdit();
+                owner()->d_frequency.endEdit();
             }
 
             m_initialized = true;
@@ -45,7 +45,6 @@ public:
     private:
         bool m_initialized;
         std::chrono::high_resolution_clock::time_point m_time_point;
-        FrequencySignal * m_owner;
     };
 
 

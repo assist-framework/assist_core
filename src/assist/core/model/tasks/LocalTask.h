@@ -66,42 +66,21 @@ protected:
 };
 
 // Classe locale avec variadic template
-template <typename... Ts>
-class LocalTask : public virtual Ts... { // héritage multiple sur le pack Ts
+template <class OWNER>
+class LocalTask : public core::BaseLocalTask { // héritage multiple sur le pack Ts
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
 public:
 
-    using ThisType = LocalTask<Ts...>; // alias propre et générique
+    using ThisType = LocalTask<OWNER>; // alias propre et générique
     using LocalTaskType = ThisType;    // alias alternatif si tu veux garder le nom "LocalTask"
-
-    class TaskConstructor {
-    public:
-        TaskConstructor(LocalTask * t)
-        : m_task(t) {
-            t->invalidate();
-        }
-
-        //At the end of construction we need to install task that have no requirements
-        virtual ~TaskConstructor() {
-            m_task->updateValidity();
-        }
-
-        const TaskConstructor & addRequirements(std::shared_ptr<TaskRequirements> sptr) const {
-            m_task->doAddRequirements(sptr);
-            return *this;
-        }
-
-    private:
-        LocalTask * m_task;
-    };
 
     Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
     Signal<TaskEvent_TaskValidation> signal_task_validation;
 
     LocalTask(const BaseInitTask & init)
-    : m_owner(init.m_owner)
+    : m_owner(dynamic_cast<OWNER*>(init.m_owner))
     , m_sub_task_name(init.m_name)
     , m_sub_task_desc(init.m_help)
     , m_internal_data(this)
@@ -117,7 +96,7 @@ public:
 
     virtual ~LocalTask() {}
 
-    TaskContainer * getOwner() { return m_owner;}
+    inline OWNER * owner() { return m_owner;}
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
@@ -176,9 +155,9 @@ public:
 
     const char * getDescription() { return m_sub_task_desc; }
 
-    inline const TaskConstructor addRequirements(std::shared_ptr<TaskRequirements> sptr) {
+    inline LocalTask & addRequirements(std::shared_ptr<TaskRequirements> sptr) {
         doAddRequirements(sptr);
-        return TaskConstructor(this);
+        return *this;
     }
 
     void invalidate() override {
@@ -187,8 +166,8 @@ public:
         unintall_inputs_on_links();
     }
 
-private:
-    TaskContainer * m_owner;
+protected:
+    OWNER * m_owner;
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
     const char * m_help;
@@ -240,8 +219,8 @@ private:
     }
 
     void init_task() {
-        setExecId(m_owner->getTasks().size());
-        m_owner->register_task(this);
+        setExecId(owner()->getTasks().size());
+        owner()->register_task(this);
     }
 
     void destroy_task() {
@@ -251,7 +230,7 @@ private:
         for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
             (*it)->uninstall();
 #endif
-        m_owner->unregister_task(this);
+        owner()->unregister_task(this);
     }
 
 private:
