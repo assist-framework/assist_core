@@ -222,25 +222,11 @@ public:
         return res;
     }
 
-    void add_task_on_event(const std::type_info & event_type, BaseLocalTask* t) override {
-        if (event_type != typeid(TaskEvent_Any)) {
-            if (! acceptEventType(event_type)) {
-                std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
-                    core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
-                return;
-            }
-        }
+    void add_task_on_event(BaseLocalTask* t) override {
         signal_event.do_add_task_on_event(t);
     }
 
-    void del_task_on_event(const std::type_info & event_type, BaseLocalTask* t) override {
-        if (event_type != typeid(TaskEvent_Any)) {
-            if (! acceptEventType(event_type)) {
-                std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
-                    core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
-                return;
-            }
-        }
+    void del_task_on_event(BaseLocalTask* t) override {
         signal_event.do_del_task_on_event(t);
     }
 

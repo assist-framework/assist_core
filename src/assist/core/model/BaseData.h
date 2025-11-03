@@ -109,50 +109,15 @@ public:
 class SignalContainer : public virtual ConnectableInputTask {
 public:
 
-    void add_task_on_event(const std::type_info & info, BaseLocalTask* t) override {
-        // if (info == typeid(TaskEvent_Modification)) signal_modification.do_add_task_on_event(t);
-        // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_add_task_on_event(t);
-        // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_add_task_on_event(t);
-        // else if (info == typeid(TaskEvent_Any)) {
-        //     signal_modification.do_add_task_on_event(t);
-        //     signal_validation.do_add_task_on_event(t);
-        //     signal_invalidation.do_add_task_on_event(t);
-        // }
-
-        if (info == typeid(TaskEvent_Any)) {
-            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                (*it)->do_add_task_on_event(t);
-            }
-        } else {
-            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                if (info == (*it)->getTypeInfo()) {
-                    (*it)->do_add_task_on_event(t);
-                }
-            }
+    inline void add_task_on_event(BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->do_add_task_on_event(t);
         }
     }
 
-    void del_task_on_event(const std::type_info & info, BaseLocalTask* t) override {
-        // if (info == typeid(TaskEvent_Modification)) signal_modification.do_del_task_on_event(t);
-        // else if (info == typeid(TaskEvent_DataValidation)) signal_validation.do_del_task_on_event(t);
-        // else if (info == typeid(TaskEvent_DataInvalidation)) signal_invalidation.do_del_task_on_event(t);
-        // else if (info == typeid(TaskEvent_Any)) {
-        //     signal_modification.do_del_task_on_event(t);
-        //     signal_validation.do_del_task_on_event(t);
-        //     signal_invalidation.do_del_task_on_event(t);
-        // }
-
-
-        if (info == typeid(TaskEvent_Any)) {
-            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                (*it)->do_del_task_on_event(t);
-            }
-        } else {
-            for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-                if (info == (*it)->getTypeInfo()) {
-                    (*it)->do_del_task_on_event(t);
-                }
-            }
+    inline void del_task_on_event(BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->do_del_task_on_event(t);
         }
     }
 
