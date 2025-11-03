@@ -72,6 +72,8 @@ public:
 
     virtual void unintall_inputs_on_links() = 0;
 
+    virtual void setInputTask(BaseLocalTask * task) = 0;
+
 //#ifdef NOINPUT
 //        for (unsigned i=0;i<m_inputs.size();i++) {
 //            m_inputs[i]->install();
@@ -114,9 +116,13 @@ public:
         m_deallocator.add_delete_callback(this,[this]() {
             destroy_task();
         });
+
+//        setInputTask(this);
     }
 
     virtual ~LocalTask() {}
+
+    BaseLocalTask * getTask() { return this; }
 
     inline OWNER * owner() { return m_owner;}
 
