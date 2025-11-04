@@ -223,11 +223,11 @@ public:
     }
 
     void add_task_on_event(BaseLocalTask* t) override {
-        signal_event.do_add_task_on_event(t);
+        signal_event.add_task_on_event(t);
     }
 
     void del_task_on_event(BaseLocalTask* t) override {
-        signal_event.do_del_task_on_event(t);
+        signal_event.del_task_on_event(t);
     }
 
     Allocator * allocator() override { return &m_deallocator; }

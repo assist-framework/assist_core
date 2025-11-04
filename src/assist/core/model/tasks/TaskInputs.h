@@ -20,7 +20,9 @@ public:
     inline void call_task(core::TaskEvent_Connection * ev) override { on_connection(ev); }
 };
 
-class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modification> {
+class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modification>,
+                                 public virtual TaskInput_onEvent<TaskEvent_Connection>,
+                                 public virtual TaskInput_onEvent<TaskEvent_Disconnection> {
 public:
 
     virtual ~TaskInput_OnModification() {}
@@ -45,7 +47,8 @@ public:
 //        LocalTask * task = getTask();
        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
            (*it)->add_task_on_event(this);
-
+           (*it)->signal_connection.add_task_on_event(this);
+           (*it)->signal_disconnection.add_task_on_event(this);
 //            (*it)->signal_connection.listen_start(this,
 //                                                  std::bind(&TaskInput_OnModification::notify_connection,this,std::placeholders::_1));
 
@@ -55,7 +58,17 @@ public:
     }
 
     void uninstall() {
+        std::cout << "TaskInput_OnModification uninstall" << std::endl;
+        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            (*it)->del_task_on_event(this);
+            (*it)->signal_connection.del_task_on_event(this);
+            (*it)->signal_disconnection.del_task_on_event(this);
+ //            (*it)->signal_connection.listen_start(this,
+ //                                                  std::bind(&TaskInput_OnModification::notify_connection,this,std::placeholders::_1));
 
+ //            (*it)->signal_disconnection.listen_start(this,
+ //                                                     std::bind(&TaskInput_OnModification::notify_disconnection,this,std::placeholders::_1));
+        }
     }
 
 //    void notify_connection(TaskEvent_Connection * ev) {
@@ -96,6 +109,26 @@ public:
 //    }
 
     inline void call_task(core::TaskEvent_Modification * ev) override { on_modification(ev); }
+
+    inline void call_task(core::TaskEvent_Disconnection * ev) override {
+        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
+        if (!link) return;
+
+        auto it = m_inputs_data_link.find(link);
+        if (it==m_inputs_data_link.cend()) return;
+
+        ev->getDst()->del_task_on_event(this);
+    }
+
+    inline void call_task(core::TaskEvent_Connection * ev) override {
+        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
+        if (!link) return;
+
+        auto it = m_inputs_data_link.find(link);
+        if (it==m_inputs_data_link.cend()) return;
+
+        ev->getDst()->add_task_on_event(this);
+    }
 
 protected:
     std::set<ConnectableInputTask*> m_inputs_data_link;

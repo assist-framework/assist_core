@@ -291,7 +291,7 @@ public:
 };
 
 template<class EVENT>
-class TaskInput_onEvent :public virtual BaseLocalTask {
+class TaskInput_onEvent : public virtual BaseLocalTask {
 public:
 
     virtual ~TaskInput_onEvent() {}
@@ -358,9 +358,9 @@ public:
 
     virtual void getExecMap(std::vector<BaseLocalTask*> & ) const = 0;
 
-    virtual void do_add_task_on_event(BaseLocalTask* t) = 0;
+    virtual void add_task_on_event(BaseLocalTask* t) = 0;
 
-    virtual void do_del_task_on_event(BaseLocalTask* t) = 0;
+    virtual void del_task_on_event(BaseLocalTask* t) = 0;
 };
 
 template<class EV>
@@ -456,7 +456,7 @@ public:
         }
     }
 
-    void do_add_task_on_event(BaseLocalTask* t) override {
+    void add_task_on_event(BaseLocalTask* t) override {
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
             auto & installed_tasks = m_tasks_exec;
 
@@ -488,11 +488,13 @@ public:
         }
     }
 
-    void do_del_task_on_event(BaseLocalTask* t) override {
-        //remove the task sptr
-        for (int i=m_tasks_exec.size()-1;i>=0;i--) {
-            if (m_tasks_exec[i] == t) {
-                m_tasks_exec.erase(m_tasks_exec.cbegin()+i);
+    void del_task_on_event(BaseLocalTask* t) override {
+        if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
+            //remove the task sptr
+            for (int i=m_tasks_exec.size()-1;i>=0;i--) {
+                if (m_tasks_exec[i] == ev_handler) {
+                    m_tasks_exec.erase(m_tasks_exec.cbegin()+i);
+                }
             }
         }
     }

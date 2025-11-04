@@ -111,13 +111,13 @@ public:
 
     inline void add_task_on_event(BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->do_add_task_on_event(t);
+            (*it)->add_task_on_event(t);
         }
     }
 
     inline void del_task_on_event(BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->do_del_task_on_event(t);
+            (*it)->del_task_on_event(t);
         }
     }
 
