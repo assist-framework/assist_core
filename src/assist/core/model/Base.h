@@ -290,6 +290,15 @@ public:
     virtual const std::vector<std::shared_ptr<TaskRequirements> > & getRequirements()  = 0;
 };
 
+template<class EVENT>
+class TaskInput_onEvent :public virtual BaseLocalTask {
+public:
+
+    virtual ~TaskInput_onEvent() {}
+
+    virtual void call_task(EVENT * ev) = 0;
+};
+
 class TaskContainer : public virtual Base, public virtual Initializer {
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
@@ -347,7 +356,7 @@ public:
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual const std::vector<BaseLocalTask*> & getExecMap() const = 0;
+    virtual void getExecMap(std::vector<BaseLocalTask*> & ) const = 0;
 
     virtual void do_add_task_on_event(BaseLocalTask* t) = 0;
 
@@ -410,9 +419,7 @@ public:
             while(it1 != m_tasks_exec.cend()) {
                 auto current = it1++;
                 auto & task_to_execute = (*current);
-#ifdef NOINPUT
-                task_to_execute->execute(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-#endif
+                task_to_execute->call_task(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
             }
         }
 
@@ -443,62 +450,49 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(EV); }
 
-    inline const std::vector<BaseLocalTask*> & getExecMap() const override { return m_tasks_exec; }
+    void getExecMap(std::vector<BaseLocalTask*> & tasks) const override {
+        for (unsigned i=0;i<m_tasks_exec.size();i++) {
+            tasks.push_back(m_tasks_exec[i]);
+        }
+    }
 
     void do_add_task_on_event(BaseLocalTask* t) override {
-        // if (event_type != typeid(TaskEvent_Any)) {
-        //     if (! acceptEventType(event_type)) {
-        //         std::cerr << "Cannot add signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
-        //             (std::string(getOwner()->getName()) + ":" + this->getName() + ":"+ core::helper::NameDecoder::decodeFullName(getTypeInfo())) <<
-        //             " for task " << t->getName() << std::endl;
-        //         return;
-        //     }
-        // }
+        if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
+            auto & installed_tasks = m_tasks_exec;
 
-        auto & installed_tasks = m_tasks_exec;
+            //test if the tasks already exist
+            for (unsigned i=0;i<installed_tasks.size();i++) {
+                if (installed_tasks[i]==ev_handler) return;
+            }
 
-        //test if the tasks already exist
-        for (unsigned i=0;i<installed_tasks.size();i++) {
-            if (installed_tasks[i]==t) return;
+            //add the task in the correct order
+            unsigned pos_id = 0;
+            //search for the if where to put the task
+            while (pos_id<installed_tasks.size()) {
+                if (installed_tasks[pos_id]->getExecId() > t->getExecId())
+                    break;
+                pos_id++;
+            }
+
+            //reserve space for task
+            installed_tasks.push_back(NULL);
+
+            //shift all tasks right in the vector
+            //note that this loop is not executed if the task is the last one
+            for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
+                installed_tasks[i]=installed_tasks[i-1];
+            }
+
+            //add the task at the correct location
+            installed_tasks[pos_id] = ev_handler;
         }
-
-        //add the task in the correct order
-        unsigned pos_id = 0;
-        //search for the if where to put the task
-        while (pos_id<installed_tasks.size()) {
-            if (installed_tasks[pos_id]->getExecId() > t->getExecId())
-                break;
-            pos_id++;
-        }
-
-        //reserve space for task
-        installed_tasks.push_back(NULL);
-
-        //shift all tasks right in the vector
-        //note that this loop is not executed if the task is the last one
-        for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
-            installed_tasks[i]=installed_tasks[i-1];
-        }
-
-        //add the task at the correct location
-        installed_tasks[pos_id] = t;
     }
 
     void do_del_task_on_event(BaseLocalTask* t) override {
-        // if (event_type != typeid(TaskEvent_Any)) {
-        //     if (! acceptEventType(event_type)) {
-        //         std::cerr << "Cannot del signal " << core::helper::NameDecoder::decodeFullName(event_type) << " on signal " <<
-        //             core::helper::NameDecoder::decodeFullName(getTypeInfo()) << std::endl;
-        //         return;
-        //     }
-        // }
-
-        std::vector<BaseLocalTask*> & installed_tasks = m_tasks_exec;
-
         //remove the task sptr
-        for (int i=installed_tasks.size()-1;i>=0;i--) {
-            if (installed_tasks[i] == t) {
-                installed_tasks.erase(installed_tasks.cbegin()+i);
+        for (int i=m_tasks_exec.size()-1;i>=0;i--) {
+            if (m_tasks_exec[i] == t) {
+                m_tasks_exec.erase(m_tasks_exec.cbegin()+i);
             }
         }
     }
@@ -516,9 +510,11 @@ public:
 
 private:
     std::map<TaskRequirements*,std::function<bool(EV*)>> m_signal_requirements;
-    std::vector<BaseLocalTask*> m_tasks_exec;
+    std::vector<core::TaskInput_onEvent<EV>*> m_tasks_exec;
     std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
+
+
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {

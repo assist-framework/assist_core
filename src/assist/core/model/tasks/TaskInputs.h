@@ -7,25 +7,20 @@
 #include <memory>
 #include <list>
 
-#include <assist/core/model/tasks/LocalTask.h>
-#include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/tasks/TaskEvent.h>
+#include <assist/core/model/Base.h>
 
 namespace assist::core {
 
-class BaseTaskInput {
+class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection> {
 public:
 
-    virtual ~BaseTaskInput() {}
+    virtual void on_connection(core::TaskEvent_Connection * ) = 0;
 
-    BaseLocalTask * getTask() { return m_task; }
-
-    void setTask(BaseLocalTask * t) { m_task = t; }
-
-protected:
-    BaseLocalTask * m_task;
+    inline void call_task(core::TaskEvent_Connection * ev) override { on_connection(ev); }
 };
 
-class TaskInput_OnModification : public virtual BaseTaskInput {
+class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modification> {
 public:
 
     virtual ~TaskInput_OnModification() {}
@@ -48,15 +43,15 @@ public:
     void install() {
         std::cout << "TaskInput_OnModification install" << std::endl;
 //        LocalTask * task = getTask();
-//        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-//            (*it)->add_task_on_event(t);
+       for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+           (*it)->add_task_on_event(this);
 
 //            (*it)->signal_connection.listen_start(this,
 //                                                  std::bind(&TaskInput_OnModification::notify_connection,this,std::placeholders::_1));
 
 //            (*it)->signal_disconnection.listen_start(this,
 //                                                     std::bind(&TaskInput_OnModification::notify_disconnection,this,std::placeholders::_1));
-//        }
+       }
     }
 
     void uninstall() {
@@ -100,12 +95,14 @@ public:
 //        return res;
 //    }
 
+    inline void call_task(core::TaskEvent_Modification * ev) override { on_modification(ev); }
+
 protected:
     std::set<ConnectableInputTask*> m_inputs_data_link;
 };
 
 
-class TaskInput_OnTaskValidation : public virtual BaseTaskInput {
+class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
 
     virtual ~TaskInput_OnTaskValidation() {}
@@ -119,9 +116,11 @@ public:
     void uninstall() {
 
     }
+
+    inline void call_task(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
 };
 
-class TaskInput_OnSignalModification : public virtual BaseTaskInput {
+class TaskInput_OnSignalModification : public virtual TaskInput_onEvent<TaskEvent_Modification> {
 public:
 
     virtual void on_signal(core::TaskEvent_Modification * ) = 0;
@@ -133,12 +132,14 @@ public:
     void uninstall() {
 
     }
+
+    inline void call_task(core::TaskEvent_Modification * ev) override { on_signal(ev); }
 };
 
 
 
 template<class T>
-class TaskInput_OnSignal : public virtual BaseTaskInput {
+class TaskInput_OnSignal : public virtual TaskInput_onEvent<T> {
 public:
 
     virtual void on_signal(T * ) = 0;
@@ -150,9 +151,11 @@ public:
     void uninstall() {
 
     }
+
+    inline void call_task(T * ev) override { on_signal(ev); }
 };
 
-class TaskInput_OnAnySignal : public virtual BaseTaskInput {
+class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent> {
 public:
 
     virtual void on_signal() = 0;
@@ -164,6 +167,8 @@ public:
     void uninstall() {
 
     }
+
+    inline void call_task(core::TaskEvent * ) override { on_signal(); }
 };
 
 
@@ -183,9 +188,6 @@ public:
         (Ts::uninstall(), ...);
     }
 
-    void setInputTask(BaseLocalTask * task) override {
-        this->setTask(task);
-    }
 };
 
 

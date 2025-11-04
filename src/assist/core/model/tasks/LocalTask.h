@@ -72,8 +72,6 @@ public:
 
     virtual void unintall_inputs_on_links() = 0;
 
-    virtual void setInputTask(BaseLocalTask * task) = 0;
-
 //#ifdef NOINPUT
 //        for (unsigned i=0;i<m_inputs.size();i++) {
 //            m_inputs[i]->install();
@@ -91,7 +89,7 @@ public:
 
 // Classe locale avec variadic template
 template <class OWNER>
-class LocalTask : public core::BaseLocalTask, public virtual InstallableTask { // héritage multiple sur le pack Ts
+class LocalTask : public virtual core::BaseLocalTask, public virtual InstallableTask { // héritage multiple sur le pack Ts
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
