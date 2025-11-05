@@ -78,9 +78,9 @@ public:
         if (m_link == c) {
             m_cast_offset = 0;
 
-            m_link = NULL;
             c->delOutput(this);
             doDelInput(c);
+            m_link = NULL;
         }
     }
 

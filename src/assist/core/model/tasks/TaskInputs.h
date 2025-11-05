@@ -9,21 +9,29 @@
 
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/Base.h>
+#include <assist/core/helper/AdvancedTimer.h>
 
 namespace assist::core {
 
-class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection> {
+class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection>{
 public:
 
     virtual void on_connection(core::TaskEvent_Connection * ) = 0;
 
     inline void call_input(core::TaskEvent_Connection * ev) override { on_connection(ev); }
+
+    const std::type_info & inputType() const { return typeid(TaskInput_OnConnection); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
 class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modification>,
                                  public virtual TaskInput_onEvent<TaskEvent_Connection>,
                                  public virtual TaskInput_onEvent<TaskEvent_Disconnection> {
 public:
+
+    TaskInput_OnModification()
+    : m_executing(false) {}
 
     virtual ~TaskInput_OnModification() {}
 
@@ -58,17 +66,18 @@ public:
         }
     }
 
-    std::string toString() {
-        std::string res;
-        for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            if (it!=m_inputs_data_link.cbegin()) res+=", ";
-            // res+="@";
-            res+=(*it)->getName();
+    inline void call_input(core::TaskEvent_Modification * ev) override {
+        if (m_executing) {
+            std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+            return;
         }
-        return res;
+        auto r = helper::AdvancedTimer::stepBegin(getName());
+        m_executing = true;
+        stepExecCount();
+        on_modification(ev);
+        m_executing = false;
+        helper::AdvancedTimer::stepEnd(r);
     }
-
-    inline void call_input(core::TaskEvent_Modification * ev) override { on_modification(ev); }
 
     inline void call_input(core::TaskEvent_Disconnection * ev) override {
         ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
@@ -90,8 +99,21 @@ public:
         ev->getDst()->add_task_on_event(this);
     }
 
+    const std::type_info & inputType() const { return typeid(TaskInput_OnModification); }
+
+    std::string toString() const {
+        std::string res;
+        for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
+            if (it!=m_inputs_data_link.cbegin()) res+=", ";
+            // res+="@";
+            res+=(*it)->getName();
+        }
+        return res;
+    }
+
 protected:
     std::set<ConnectableInputTask*> m_inputs_data_link;
+    bool m_executing;
 };
 
 
@@ -111,6 +133,10 @@ public:
     }
 
     inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
+
+    const std::type_info & inputType() const { return typeid(TaskInput_OnTaskValidation); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
 class TaskInput_OnSignalModification : public virtual TaskInput_onEvent<TaskEvent_Modification> {
@@ -127,6 +153,10 @@ public:
     }
 
     inline void call_input(core::TaskEvent_Modification * ev) override { on_signal(ev); }
+
+    const std::type_info & inputType() const { return typeid(TaskInput_OnSignalModification); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
 
@@ -146,6 +176,10 @@ public:
     }
 
     inline void call_input(T * ev) override { on_signal(ev); }
+
+    const std::type_info & inputType() const { return typeid(TaskInput_OnSignal<T>); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
 class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent> {
@@ -162,11 +196,15 @@ public:
     }
 
     inline void call_input(core::TaskEvent * ) override { on_signal(); }
+
+    inline const std::type_info & inputType() const { return typeid(TaskInput_OnAnySignal); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
 
 template <typename... Ts>
-class TaskInput : public virtual InstallableTask, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskInput : public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     virtual ~TaskInput() {}
@@ -181,6 +219,27 @@ public:
         (Ts::uninstall(), ...);
     }
 
+    unsigned get_input_size() const override { return sizeof...(Ts); }
+
+    BaseTaskInput * asInput() override { return this; }
+
+    const std::type_info& get_input_type(unsigned i) const override {
+        const std::type_info* result = nullptr;
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = &static_cast<const Ts*>(this)->inputType(), void()) : void(), ++index), ...);
+        return result ? *result : typeid(void);
+    }
+
+    std::string get_input_string(unsigned i) const override {
+        std::size_t index = 0;
+        std::string result = "???";  // default
+        (([&]{
+            if (index == i) result = static_cast<const Ts*>(this)->toString();
+            ++index;
+        }()), ...);
+        return result;
+    }
 };
 
 

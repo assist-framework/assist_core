@@ -268,6 +268,9 @@ public:
 
 };
 
+class BaseTaskInput;
+class BaseTaskRequirement;
+
 class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
 public:
     virtual void updateValidity() = 0;
@@ -283,10 +286,44 @@ public:
     virtual unsigned long getNumberOfExecution() const = 0;
 
     virtual void setExecId(unsigned i) = 0;
+
+    virtual void stepExecCount() = 0;
+
+    virtual BaseTaskInput * asInput() = 0;
+
+    virtual BaseTaskRequirement * asRequirement() = 0;
+};
+
+class BaseTaskInput : public virtual BaseLocalTask {
+public:
+    virtual void intall_inputs_on_links() = 0;
+
+    virtual void unintall_inputs_on_links() = 0;
+
+    virtual unsigned get_input_size() const = 0;
+
+    virtual const std::type_info & get_input_type(unsigned i) const = 0;
+
+    virtual std::string get_input_string(unsigned i) const = 0;
+
+};
+
+class BaseTaskRequirement : public virtual BaseLocalTask {
+public:
+    virtual void unintall_requirements_on_links() = 0;
+
+    virtual bool is_requirement_met() = 0;
+
+    virtual unsigned get_requirement_size() const = 0;
+
+    virtual const std::type_info & get_requirement_type(unsigned i) const = 0;
+
+    virtual std::string get_requirement_string(unsigned i) const = 0;
+
 };
 
 template<class EVENT>
-class TaskInput_onEvent : public virtual BaseLocalTask {
+class TaskInput_onEvent : public virtual BaseTaskInput {
 public:
 
     virtual ~TaskInput_onEvent() {}
@@ -295,7 +332,7 @@ public:
 };
 
 template<class EVENT>
-class TaskRequirement_onEvent : public virtual BaseLocalTask {
+class TaskRequirement_onEvent : public virtual BaseTaskRequirement {
 public:
 
     virtual ~TaskRequirement_onEvent() {}
@@ -390,11 +427,6 @@ public:
         //execute ALL requirements update
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
             (*it)->call_requirement(ev);
-        }
-
-        //now we test the validity of tasks whth a requirement changed
-        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            (*it)->updateValidity();
         }
 
         //new we execute tasks

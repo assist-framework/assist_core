@@ -71,6 +71,8 @@ public:
         if (! (*it)->hasInput() && ! (*it)->hasOutput()) return;
 
         m_to_connect.erase(*it);
+
+        updateValidity();
     }
 
     void call_requirement(TaskEvent_Disconnection * ev) override {
@@ -81,25 +83,29 @@ public:
         if (it==m_links.cend()) return;
 
         m_to_connect.insert(*it);
+
+        updateValidity();
     }
 
     bool canExecute() {
         return m_to_connect.empty();
     }
 
-    std::string toString() {
+    void addRequirementsConnected(const std::list<BaseLink*> & l) {
+        for (auto it=l.cbegin();it!=l.cend();it++) {
+            addLink(*it);
+        }
+    }
+
+    const std::type_info & requirementType() const { return typeid(TaskRequirement_Connected); }
+
+    std::string toString() const {
         std::string res;
         for (auto it = m_to_connect.cbegin();it!=m_to_connect.cend();it++) {
             if (it!=m_to_connect.cbegin())  res+=", ";
             res+=(*it)->getName();
         }
         return res;
-    }
-
-    void addRequirementsConnected(const std::list<BaseLink*> & l) {
-        for (auto it=l.cbegin();it!=l.cend();it++) {
-            addLink(*it);
-        }
     }
 
 private:
@@ -254,7 +260,7 @@ private:
 */
 
 template <typename... Ts>
-class TaskRequirement : public virtual ConditionalTask, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskRequirement : public virtual BaseTaskRequirement, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     virtual ~TaskRequirement() {}
@@ -266,6 +272,28 @@ public:
     bool is_requirement_met() override {
         // Fold expression with &&: stops at first false
         return (Ts::canExecute() && ...);
+    }
+
+    BaseTaskRequirement * asRequirement() override { return this; }
+
+    unsigned get_requirement_size() const override { return sizeof...(Ts); }
+
+    const std::type_info& get_requirement_type(unsigned i) const override {
+        const std::type_info* result = nullptr;
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = &static_cast<const Ts*>(this)->requirementType(), void()) : void(), ++index), ...);
+        return result ? *result : typeid(void);
+    }
+
+    std::string get_requirement_string(unsigned i) const override {
+        std::size_t index = 0;
+        std::string result = "???";  // default
+        (([&]{
+            if (index == i) result = static_cast<const Ts*>(this)->toString();
+            ++index;
+        }()), ...);
+        return result;
     }
 
 };

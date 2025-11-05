@@ -19,27 +19,11 @@ class Base;
 class TaskNode;
 class BaseLink;
 
-class ConditionalTask {
-public:
-    virtual void unintall_requirements_on_links() = 0;
-
-    virtual bool is_requirement_met() = 0;
-
-};
-
-class InstallableTask {
-public:
-    virtual void intall_inputs_on_links() = 0;
-
-    virtual void unintall_inputs_on_links() = 0;
-
-};
-
 // Classe locale avec variadic template
 template <class OWNER>
-class LocalTask : public virtual core::BaseLocalTask,
-                  public virtual ConditionalTask,
-                  public virtual InstallableTask { // héritage multiple sur le pack Ts
+class LocalTask : public virtual BaseLocalTask,
+                  public virtual BaseTaskRequirement,
+                  public virtual BaseTaskInput { // héritage multiple sur le pack Ts
 
     friend class TaskConstructor;
     friend class TaskContainer;
@@ -58,8 +42,7 @@ public:
     , m_sub_task_desc(init.m_help)
     , m_internal_data(this)
     , m_numberOfExecution(0)
-    , m_valid(false)
-    , m_executing(false) {
+    , m_valid(false) {
         init_task();
 
         m_deallocator.add_delete_callback(this,[this]() {
@@ -75,14 +58,7 @@ public:
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
-//    const std::vector<TaskRequirements::SPtr > & getRequirements() override { return m_requirements; }
-
-//    inline bool isRequirementMet() {
-//        for (unsigned i=0;i<m_requirements.size();i++)
-//            if (! m_requirements[i]->canExecute())
-//                return false;
-//        return true;
-//    }
+    void stepExecCount() override { m_numberOfExecution++; }
 
     InternalDataContainer & internalData() override { return m_internal_data; }
 
@@ -99,24 +75,11 @@ public:
             intall_inputs_on_links();
             notify_task_validate();
         } else if (prev_valid && !isValid()) {
+            std::cout << "NOT VALID ==> UNINSTALL" << std::endl;
             notify_task_invalidate();
             unintall_inputs_on_links();
         }
     }
-
-    // inline void execute(TaskEvent * ev) override {
-    //     if (m_executing) {
-    //         std::cerr << "The task " << m_sub_task_name << " is already in execution. It seems that you have a cycle dependency. I will not execute the task since it will result in infinite loop ..." << std::endl;
-    //         return;
-    //     }
-
-    //     auto r = helper::AdvancedTimer::stepBegin(m_sub_task_name);
-    //     m_executing = true;
-    //     m_task_function(ev);
-    //     m_executing = false;
-    //     m_numberOfExecution++;
-    //     helper::AdvancedTimer::stepEnd(r);
-    // }
 
     const char * getName() const override { return m_sub_task_name; }
 
@@ -143,7 +106,6 @@ protected:
     unsigned long m_numberOfExecution;
     unsigned m_exec_id;
     bool m_valid;
-    bool m_executing;
 
     inline void checkValidity() {
         m_valid = is_requirement_met();
