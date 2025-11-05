@@ -9,9 +9,6 @@ namespace assist::core {
 
 // Forward declarations
 
-class TaskRequirements;
-// class TaskInputs;
-
 class InternalDataContainer;
 class BaseDataLinkIn;
 class BaseDataLinkOut;

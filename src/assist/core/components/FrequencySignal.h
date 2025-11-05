@@ -19,6 +19,7 @@ class FrequencySignal : public core::TaskNode {
 public:
 
     class TaskUpdateFrequecy : public LocalTask<FrequencySignal>,
+                               public TaskRequirement<>,
                                public TaskInput<TaskInput_OnAnySignal> {
     public:
 

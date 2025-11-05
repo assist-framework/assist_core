@@ -11,8 +11,6 @@
 
 namespace assist::core {
 
-class TaskRequirements;
-
 class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:

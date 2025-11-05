@@ -18,78 +18,29 @@ namespace assist::core {
 class Base;
 class TaskNode;
 class BaseLink;
-class TaskRequirements;
 
-// //This class should install the task on links on which the task will listen for events
-// //When you install a task on a link you will need to provide the class type (see taskpolicy.h)
-// class TaskInputs {
-//     friend class LocalTask;
-// public:
-//     typedef std::shared_ptr<TaskInputs> SPtr;
-
-//     virtual std::string getClassName();
-
-//     inline LocalTask*  getTask() { return m_task; }
-
-//     virtual void install() = 0;
-
-//     virtual void uninstall() = 0;
-
-//     virtual std::string toString() = 0;
-
-// protected:
-//     LocalTask * m_task;
-// };
-
-
-//This requirements are tested for each new connection/deconnection
-//No task will be registered until all the requirements are met
-class TaskRequirements {
+class ConditionalTask {
 public:
+    virtual void unintall_requirements_on_links() = 0;
 
-    TaskRequirements()
-    : m_task(NULL) {}
+    virtual bool is_requirement_met() = 0;
 
-    typedef std::shared_ptr<TaskRequirements> SPtr;
-
-    virtual std::string getClassName();
-
-    inline BaseLocalTask * getTask() { return m_task; }
-
-    virtual bool canExecute() = 0;
-
-    virtual std::string toString() = 0;
-
-    void setTask(BaseLocalTask * t) { m_task = t; }
-protected:
-    BaseLocalTask * m_task;
 };
 
 class InstallableTask {
 public:
-
     virtual void intall_inputs_on_links() = 0;
 
     virtual void unintall_inputs_on_links() = 0;
 
-//#ifdef NOINPUT
-//        for (unsigned i=0;i<m_inputs.size();i++) {
-//            m_inputs[i]->install();
-//        }
-//#endif
-//    }
-
-//#ifdef NOINPUT
-//        for (unsigned i=0;i<getInputs().size();i++) {
-//            m_inputs[i]->uninstall();
-//        }
-//#endif
-//    }
 };
 
 // Classe locale avec variadic template
 template <class OWNER>
-class LocalTask : public virtual core::BaseLocalTask, public virtual InstallableTask { // héritage multiple sur le pack Ts
+class LocalTask : public virtual core::BaseLocalTask,
+                  public virtual ConditionalTask,
+                  public virtual InstallableTask { // héritage multiple sur le pack Ts
+
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
@@ -114,8 +65,6 @@ public:
         m_deallocator.add_delete_callback(this,[this]() {
             destroy_task();
         });
-
-//        setInputTask(this);
     }
 
     virtual ~LocalTask() {}
@@ -126,14 +75,14 @@ public:
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
-    const std::vector<TaskRequirements::SPtr > & getRequirements() override { return m_requirements; }
+//    const std::vector<TaskRequirements::SPtr > & getRequirements() override { return m_requirements; }
 
-    inline bool isRequirementMet() {
-        for (unsigned i=0;i<m_requirements.size();i++)
-            if (! m_requirements[i]->canExecute())
-                return false;
-        return true;
-    }
+//    inline bool isRequirementMet() {
+//        for (unsigned i=0;i<m_requirements.size();i++)
+//            if (! m_requirements[i]->canExecute())
+//                return false;
+//        return true;
+//    }
 
     InternalDataContainer & internalData() override { return m_internal_data; }
 
@@ -171,22 +120,15 @@ public:
 
     const char * getName() const override { return m_sub_task_name; }
 
-    const char * getHelp() const override { return m_help; }
+    const char * getHelp() const override { return m_sub_task_desc; }
 
     unsigned getExecId() const override { return m_exec_id; }
 
     unsigned long getNbExec() const override { return m_numberOfExecution; }
 
-    bool isValid() { return m_valid; }
+    bool isValid() override { return m_valid; }
 
-    const char * getDescription() { return m_sub_task_desc; }
-
-    inline LocalTask & addRequirements(std::shared_ptr<TaskRequirements> sptr) {
-        doAddRequirements(sptr);
-        return *this;
-    }
-
-    void invalidate() override {
+    void invalidate() {
         if (isValid()) notify_task_invalidate();
         m_valid = false;
         unintall_inputs_on_links();
@@ -196,8 +138,6 @@ protected:
     OWNER * m_owner;
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
-    const char * m_help;
-    std::vector<TaskRequirements::SPtr > m_requirements;
     InternalDataContainer m_internal_data;
 
     unsigned long m_numberOfExecution;
@@ -206,20 +146,7 @@ protected:
     bool m_executing;
 
     inline void checkValidity() {
-        for (unsigned i=0;i<m_requirements.size();i++) {
-            if (! m_requirements[i]->canExecute()) {
-                m_valid = false;
-                return;
-            }
-        }
-
-        m_valid = true;
-        return;
-    }
-
-    void doAddRequirements(std::shared_ptr<TaskRequirements> r){
-        r->setTask(this);
-        m_requirements.push_back(r);
+        m_valid = is_requirement_met();
     }
 
     void notify_task_invalidate() {
@@ -236,12 +163,8 @@ protected:
     }
 
     void destroy_task() {
+        unintall_requirements_on_links();
         unintall_inputs_on_links();
-
-#ifdef NOINPUT
-        for (auto it=m_inputs.cbegin();it!=m_inputs.cend();it++)
-            (*it)->uninstall();
-#endif
         owner()->unregister_task(this);
     }
 

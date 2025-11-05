@@ -240,6 +240,7 @@ public:
     TypeConvLinkOut d_conv_out;
 
     class TaskConversion : public LocalTask<TypeConv>,
+                           public TaskRequirement<TaskRequirement_Connected>,
                            public TaskInput<TaskInput_OnModification,TaskInput_OnTaskValidation> {
     public:
 
@@ -295,7 +296,7 @@ public:
     , task_conversion(_init("Conversion", "Task conversion"))
     {
         task_conversion
-            .addRequirements(TaskRequirement_Connected::create({&d_conv_in,&d_conv_out}));
+            .addRequirementsConnected({&d_conv_in,&d_conv_out});
 
         task_conversion
             .addInputModification({&d_conv_in});

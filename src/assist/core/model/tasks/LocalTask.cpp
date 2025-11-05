@@ -16,9 +16,9 @@ namespace assist::core {
 //     return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
 // }
 
-std::string TaskRequirements::getClassName() {
-    return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
-}
+//std::string TaskRequirements::getClassName() {
+//    return core::helper::NameDecoder::decodeFullClassName(typeid(*this));
+//}
 //std::string TaskCondition::getClassName() {
 //    std::string res = core::helper::NameDecoder::decodeFullClassName(typeid(*this)) + "::";
 

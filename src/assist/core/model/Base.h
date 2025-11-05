@@ -7,6 +7,7 @@
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <vector>
 #include <memory>
+#include <list>
 
 namespace assist::core {
 
@@ -271,7 +272,7 @@ class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
 public:
     virtual void updateValidity() = 0;
 
-    // virtual void execute(TaskEvent * ev) = 0;
+    virtual bool isValid() = 0;
 
     virtual const char * getHelp() const = 0;
 
@@ -279,15 +280,9 @@ public:
 
     virtual unsigned long getNbExec() const = 0;
 
-    virtual void invalidate() = 0;
-
-    virtual void setExecId(unsigned i) = 0;
-
     virtual unsigned long getNumberOfExecution() const = 0;
 
-    virtual bool isValid() = 0;
-
-    virtual const std::vector<std::shared_ptr<TaskRequirements> > & getRequirements()  = 0;
+    virtual void setExecId(unsigned i) = 0;
 };
 
 template<class EVENT>
@@ -296,40 +291,50 @@ public:
 
     virtual ~TaskInput_onEvent() {}
 
-    virtual void call_task(EVENT * ev) = 0;
+    virtual void call_input(EVENT * ev) = 0;
+};
+
+template<class EVENT>
+class TaskRequirement_onEvent : public virtual BaseLocalTask {
+public:
+
+    virtual ~TaskRequirement_onEvent() {}
+
+    virtual void call_requirement(EVENT * ev) = 0;
 };
 
 class TaskContainer : public virtual Base, public virtual Initializer {
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
 
-    virtual ~TaskContainer() {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            m_tasks[i]->invalidate();
-        }
-    }
+//    virtual ~TaskContainer() {
+//        for (unsigned i=0;i<m_tasks.size();i++) {
+//            m_tasks[i]->invalidate();
+//        }
+//    }
 
-    void uninstallTask(BaseLocalTask* t) {
-        for (int i=m_tasks.size()-1;i>=0;i--) {
-            if (m_tasks[i] == t) {
-                m_tasks.erase(m_tasks.cbegin()+i);
+//    void uninstallTask(BaseLocalTask* t) {
+//        for (int i=m_tasks.size()-1;i>=0;i--) {
+//            if (m_tasks[i] == t) {
+//                m_tasks.erase(m_tasks.cbegin()+i);
 
-                //rebuild exec id
-                //removing tasks perserve sorting.
-                //Therefore it's not necessary to resort tasks in links
-                for (unsigned j=0;j<m_tasks.size();j++) {
-                    m_tasks[i]->setExecId(j);
-                }
+//                //rebuild exec id
+//                //removing tasks perserve sorting.
+//                //Therefore it's not necessary to resort tasks in links
+//                for (unsigned j=0;j<m_tasks.size();j++) {
+//                    m_tasks[i]->setExecId(j);
+//                }
 
-                //uninstall task from links
-                t->invalidate();
-            }
-        }
-    }
+//                //uninstall task from links
+//                t->invalidate();
+//            }
+//        }
+//    }
 
     const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
 
     void register_task(BaseLocalTask *t) {
+        t->setExecId(m_tasks.size());
         m_tasks.push_back(t);
     }
 
@@ -349,41 +354,32 @@ protected:
 
 class BaseSignal {
 public:
-    //For print debug
-    virtual std::set<TaskRequirements*> getRequirements() = 0;
-
-    virtual unsigned getNbEvent() const = 0;
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual void getExecMap(std::vector<BaseLocalTask*> & ) const = 0;
+    virtual void add_requirement_on_event(BaseLocalTask* t) = 0;
+
+    virtual void del_requirement_on_event(BaseLocalTask* t) = 0;
+
 
     virtual void add_task_on_event(BaseLocalTask* t) = 0;
 
     virtual void del_task_on_event(BaseLocalTask* t) = 0;
+
+
+    //For print debug
+    virtual unsigned getNbEvent() const = 0;
+
+    virtual void getInstalledInputsTasks(std::vector<BaseLocalTask*> & tasks) const = 0;
+
+    virtual void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const = 0;
+
 };
 
 template<class EV>
 class Signal : public BaseSignal {
 public:
 
-    inline void listen_start(TaskRequirements * req, std::function<bool(EV *)> f) {
-        m_signal_requirements[req] = f;
-    }
-
-    inline void listen_stop(TaskRequirements * req) {
-        m_signal_requirements.erase(req);
-    }
-
-#ifdef NOINPUT
-    inline void listen_start(TaskInputs * req, std::function<void(EV *)> f) {
-        m_signal_inputs[req] = f;
-    }
-
-    inline void listen_stop(TaskInputs * req) {
-        m_signal_inputs.erase(req);
-    }
-#endif
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
         EV ev(args...);
@@ -391,36 +387,23 @@ public:
     }
 
     inline void notify(EV * ev) const {
-        //execute requirements update
-        if (m_signal_requirements.size()) {
-            std::set<BaseLocalTask*> tasks;
-            for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-                if (it->second(ev) == true) { //if requirement need update validity
-                    tasks.insert(it->first->getTask());
-                }
-            }
+        //execute ALL requirements update
+        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
+            (*it)->call_requirement(ev);
+        }
 
-            //now we test the validity of tasks whth a requirement changed
-            for (auto it=tasks.cbegin();it!=tasks.cend();it++) {
-                (*it)->updateValidity();
-            }
+        //now we test the validity of tasks whth a requirement changed
+        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
+            (*it)->updateValidity();
         }
-#ifdef NOINPUT
-        //now we notify inputs
-        for (auto it=m_signal_inputs.cbegin();it!=m_signal_inputs.cend();it++) {
-            it->second(ev);
-        }
-#endif
+
         //new we execute tasks
-        if (m_tasks_exec.size()) {//TASKS
-            //Warning !!! during execution of tasks
-            //the following tasks may be uninstalled !
-            auto it1=m_tasks_exec.cbegin();
-            while(it1 != m_tasks_exec.cend()) {
-                auto current = it1++;
-                auto & task_to_execute = (*current);
-                task_to_execute->call_task(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-            }
+        //Warning !!! during execution of tasks
+        //the following tasks may be uninstalled !
+        auto it1=m_tasks_inputs.cbegin();
+        while(it1 != m_tasks_inputs.cend()) {
+            auto current = it1++;
+            (*current)->call_input(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
         //Finally we run callbacks
@@ -429,20 +412,11 @@ public:
         }
     }
 
-    //For print debug
-    inline std::set<TaskRequirements*> getRequirements() override {
-        std::set<TaskRequirements*> res;
-        for (auto it=m_signal_requirements.cbegin();it!=m_signal_requirements.cend();it++) {
-            res.insert(it->first);
-        }
-        return res;
-    }
-
     inline unsigned getNbEvent() const override {
         unsigned res = 0;
 
-        for (unsigned i=0;i<m_tasks_exec.size();i++) {
-            res += m_tasks_exec[i]->getNbExec();
+        for (auto it=m_tasks_inputs.cbegin();it!=m_tasks_inputs.cend();it++) {
+            res += (*it)->getNbExec();
         }
 
         return res;
@@ -450,50 +424,85 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(EV); }
 
-    void getExecMap(std::vector<BaseLocalTask*> & tasks) const override {
-        for (unsigned i=0;i<m_tasks_exec.size();i++) {
-            tasks.push_back(m_tasks_exec[i]);
+    void getInstalledInputsTasks(std::vector<BaseLocalTask*> & tasks) const override {
+        for (auto it=m_tasks_inputs.cbegin();it!=m_tasks_inputs.cend();it++) {
+            tasks.push_back(*it);
+        }
+    }
+
+    //For print debug
+    void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const override {
+        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
+            req.push_back(*it);
         }
     }
 
     void add_task_on_event(BaseLocalTask* t) override {
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
-            auto & installed_tasks = m_tasks_exec;
+            auto& installed_tasks = m_tasks_inputs;
 
-            //test if the tasks already exist
-            for (unsigned i=0;i<installed_tasks.size();i++) {
-                if (installed_tasks[i]==ev_handler) return;
-            }
+            // 1 Check if the task is already in the list (ensure uniqueness)
+            auto already = std::find(installed_tasks.begin(), installed_tasks.end(), ev_handler);
+            if (already != installed_tasks.end())
+                return; // Task already registered
 
-            //add the task in the correct order
-            unsigned pos_id = 0;
-            //search for the if where to put the task
-            while (pos_id<installed_tasks.size()) {
-                if (installed_tasks[pos_id]->getExecId() > t->getExecId())
-                    break;
-                pos_id++;
-            }
+            // 2 Find the correct insertion position (keep sorted by ExecId)
+            auto insert_pos = std::find_if(
+                installed_tasks.begin(), installed_tasks.end(),
+                [t](const core::TaskInput_onEvent<EV>* other) {
+                    return other->getExecId() > t->getExecId();
+                });
 
-            //reserve space for task
-            installed_tasks.push_back(NULL);
-
-            //shift all tasks right in the vector
-            //note that this loop is not executed if the task is the last one
-            for (unsigned i=installed_tasks.size()-1;i>pos_id;i--) {
-                installed_tasks[i]=installed_tasks[i-1];
-            }
-
-            //add the task at the correct location
-            installed_tasks[pos_id] = ev_handler;
+            // 3 Insert the task in the correct sorted position
+            installed_tasks.insert(insert_pos, ev_handler);
         }
     }
 
     void del_task_on_event(BaseLocalTask* t) override {
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
-            //remove the task sptr
-            for (int i=m_tasks_exec.size()-1;i>=0;i--) {
-                if (m_tasks_exec[i] == ev_handler) {
-                    m_tasks_exec.erase(m_tasks_exec.cbegin()+i);
+            // Remove all occurrences of the task from the list
+            auto it = m_tasks_inputs.begin();
+            while (it != m_tasks_inputs.end()) {
+                if (*it == ev_handler) {
+                    it = m_tasks_inputs.erase(it); // erase returns the next iterator
+                } else {
+                    ++it;
+                }
+            }
+        }
+    }
+
+
+    void add_requirement_on_event(BaseLocalTask* t) override {
+        if (auto ev_handler = dynamic_cast<TaskRequirement_onEvent<EV>*>(t)) {
+            auto& installed_tasks = m_tasks_requirements;
+
+            // 1 Check if the task is already in the list (ensure uniqueness)
+            auto already = std::find(installed_tasks.begin(), installed_tasks.end(), ev_handler);
+            if (already != installed_tasks.end())
+                return; // Task already registered
+
+            // 2 Find the correct insertion position (keep sorted by ExecId)
+            auto insert_pos = std::find_if(
+                installed_tasks.begin(), installed_tasks.end(),
+                [t](const core::TaskRequirement_onEvent<EV>* other) {
+                    return other->getExecId() > t->getExecId();
+                });
+
+            // 3 Insert the task in the correct sorted position
+            installed_tasks.insert(insert_pos, ev_handler);
+        }
+    }
+
+    void del_requirement_on_event(BaseLocalTask* t) override {
+        if (auto ev_handler = dynamic_cast<TaskRequirement_onEvent<EV>*>(t)) {
+            // Remove all occurrences of the task from the list
+            auto it = m_tasks_requirements.begin();
+            while (it != m_tasks_requirements.end()) {
+                if (*it == ev_handler) {
+                    it = m_tasks_requirements.erase(it); // erase returns the next iterator
+                } else {
+                    ++it;
                 }
             }
         }
@@ -511,8 +520,8 @@ public:
     }
 
 private:
-    std::map<TaskRequirements*,std::function<bool(EV*)>> m_signal_requirements;
-    std::vector<core::TaskInput_onEvent<EV>*> m_tasks_exec;
+    std::list<TaskRequirement_onEvent<EV>*> m_tasks_requirements;
+    std::list<TaskInput_onEvent<EV>*> m_tasks_inputs;
     std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
 
