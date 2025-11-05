@@ -694,14 +694,18 @@ function(assist_build_tree)
         endforeach()
     endwhile()
 
+    assist_set_global_property(${OTHER_TARGET} ACTIVATED_TARGETS "${ACTIVATED_TARGETS}")
+
     ##All the target that were not activated are ignored
     list(APPEND IGNORE_TARGETS "${ACTIVABLE_TARGETS}")
     list(REMOVE_ITEM IGNORE_TARGETS "")
 
+    set(IGNORE_FILES)
     foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
         if (NOT "${TARGET_NAME}" STREQUAL "")
             assist_get_target_property("${TARGET_NAME}" MISSING_DEPENDENCIES)
             file(WRITE "${CMAKE_BINARY_DIR}/lib/disable_targets/${TARGET_NAME}_Disable.cpp" "//The target ${TARGET_NAME} is disabled due to missing dependencies :\n")
+            list(APPEND IGNORE_FILES ${CMAKE_BINARY_DIR}/lib/disable_targets/${TARGET_NAME}_Disable.cpp)
             foreach(DEP IN LISTS MISSING_DEPENDENCIES)
                 file(APPEND "${CMAKE_BINARY_DIR}/lib/disable_targets/${TARGET_NAME}_Disable.cpp" "//   - ${DEP}\n")
             endforeach()
@@ -713,6 +717,12 @@ function(assist_build_tree)
             # set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER "${CMAKE_BINARY_DIR}/lib/disable_targets")
         endif()
     endforeach()
+
+    if (NOT "${IGNORE_FILES}" STREQUAL "")
+        # Crée une target CUSTOM visible dans Qt Creator
+        add_custom_target(Assist_Disable SOURCES ${IGNORE_FILES})
+    endif()
+
             
     # ------------------------------------------------------------
     # Clean libraries/plugins qui ne sont pas activées
