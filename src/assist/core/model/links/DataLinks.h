@@ -11,7 +11,7 @@
 
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
-#include <assist/core/model/tasks/TaskPolicy.h>
+#include <assist/core/model/tasks/TaskRequirements.h>
 
 namespace assist::core {
 

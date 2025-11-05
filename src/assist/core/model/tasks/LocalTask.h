@@ -45,9 +45,9 @@ public:
     , m_valid(false) {
         init_task();
 
-        m_deallocator.add_delete_callback(this,[this]() {
-            destroy_task();
-        });
+        // m_deallocator.add_delete_callback(this,[this]() {
+        //     destroy_task();
+        // });
     }
 
     virtual ~LocalTask() {}
@@ -125,13 +125,13 @@ protected:
     }
 
     void destroy_task() {
-        unintall_requirements_on_links();
-        unintall_inputs_on_links();
+        // unintall_requirements_on_links();
+        // unintall_inputs_on_links();
         owner()->unregister_task(this);
     }
 
-private:
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
+// private:
+    // Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

@@ -5,7 +5,7 @@
 #include <chrono>
 
 #include <assist/core/model/nodes/TaskNode.h>
-#include <assist/core/model/tasks/TaskPolicy.h>
+#include <assist/core/model/tasks/TaskRequirements.h>
 
 namespace assist::core {
 

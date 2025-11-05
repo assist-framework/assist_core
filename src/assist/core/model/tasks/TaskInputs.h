@@ -207,7 +207,9 @@ template <typename... Ts>
 class TaskInput : public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
-    virtual ~TaskInput() {}
+    virtual ~TaskInput() {
+        unintall_inputs_on_links();
+    }
 
     void intall_inputs_on_links() override {
         // Appelle TS::install() pour chaque type dans Ts...
