@@ -204,7 +204,7 @@ public:
 
 
 template <typename... Ts>
-class TaskInput : public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskInput : public virtual BaseLocalTask, public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     virtual ~TaskInput() {
@@ -221,11 +221,11 @@ public:
         (Ts::uninstall(), ...);
     }
 
-    unsigned get_input_size() const override { return sizeof...(Ts); }
-
     BaseTaskInput * asInput() override { return this; }
 
-    const std::type_info& get_input_type(unsigned i) const override {
+    unsigned size() const override { return sizeof...(Ts); }
+
+    const std::type_info& type(unsigned i) const override {
         const std::type_info* result = nullptr;
         std::size_t index = 0;
         // Fold over pack using comma operator, with if inside
@@ -233,7 +233,7 @@ public:
         return result ? *result : typeid(void);
     }
 
-    std::string get_input_string(unsigned i) const override {
+    std::string toString(unsigned i) const override {
         std::size_t index = 0;
         std::string result = "???";  // default
         (([&]{

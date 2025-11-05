@@ -43,14 +43,13 @@ public:
     , m_internal_data(this)
     , m_numberOfExecution(0)
     , m_valid(false) {
-        init_task();
-
-        // m_deallocator.add_delete_callback(this,[this]() {
-        //     destroy_task();
-        // });
+        setExecId(owner()->getTasks().size());
+        owner()->register_task(this);
     }
 
-    virtual ~LocalTask() {}
+    virtual ~LocalTask() {
+        owner()->unregister_task(this);
+    }
 
     BaseLocalTask * getTask() { return this; }
 
@@ -75,7 +74,6 @@ public:
             intall_inputs_on_links();
             notify_task_validate();
         } else if (prev_valid && !isValid()) {
-            std::cout << "NOT VALID ==> UNINSTALL" << std::endl;
             notify_task_invalidate();
             unintall_inputs_on_links();
         }
@@ -118,20 +116,6 @@ protected:
     void notify_task_validate() {
         signal_task_validation.notify_event(this);
     }
-
-    void init_task() {
-        setExecId(owner()->getTasks().size());
-        owner()->register_task(this);
-    }
-
-    void destroy_task() {
-        // unintall_requirements_on_links();
-        // unintall_inputs_on_links();
-        owner()->unregister_task(this);
-    }
-
-// private:
-    // Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

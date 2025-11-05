@@ -268,8 +268,28 @@ public:
 
 };
 
-class BaseTaskInput;
-class BaseTaskRequirement;
+
+class BaseTaskInput {
+public:
+
+    virtual unsigned size() const = 0;
+
+    virtual const std::type_info & type(unsigned i) const = 0;
+
+    virtual std::string toString(unsigned i) const = 0;
+
+};
+
+class BaseTaskRequirement {
+public:
+
+    virtual unsigned size() const = 0;
+
+    virtual const std::type_info & type(unsigned i) const = 0;
+
+    virtual std::string toString(unsigned i) const = 0;
+
+};
 
 class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
 public:
@@ -289,56 +309,33 @@ public:
 
     virtual void stepExecCount() = 0;
 
+    virtual void intall_inputs_on_links() = 0;
+
+    virtual void unintall_inputs_on_links() = 0;
+
+    virtual void unintall_requirements_on_links() = 0;
+
+    virtual bool is_requirement_met() = 0;
+
     virtual BaseTaskInput * asInput() = 0;
 
     virtual BaseTaskRequirement * asRequirement() = 0;
 };
 
-class BaseTaskInput : public virtual BaseLocalTask {
-public:
-    virtual void intall_inputs_on_links() = 0;
-
-    virtual void unintall_inputs_on_links() = 0;
-
-    virtual unsigned get_input_size() const = 0;
-
-    virtual const std::type_info & get_input_type(unsigned i) const = 0;
-
-    virtual std::string get_input_string(unsigned i) const = 0;
-
-};
-
-class BaseTaskRequirement : public virtual BaseLocalTask {
-public:
-    virtual void unintall_requirements_on_links() = 0;
-
-    virtual bool is_requirement_met() = 0;
-
-    virtual unsigned get_requirement_size() const = 0;
-
-    virtual const std::type_info & get_requirement_type(unsigned i) const = 0;
-
-    virtual std::string get_requirement_string(unsigned i) const = 0;
-
-};
-
 template<class EVENT>
-class TaskInput_onEvent : public virtual BaseTaskInput {
+class TaskInput_onEvent : public virtual BaseLocalTask {
 public:
-
-    virtual ~TaskInput_onEvent() {}
 
     virtual void call_input(EVENT * ev) = 0;
 };
 
 template<class EVENT>
-class TaskRequirement_onEvent : public virtual BaseTaskRequirement {
+class TaskRequirement_onEvent : public virtual BaseLocalTask {
 public:
-
-    virtual ~TaskRequirement_onEvent() {}
 
     virtual void call_requirement(EVENT * ev) = 0;
 };
+
 
 class TaskContainer : public virtual Base, public virtual Initializer {
 public:

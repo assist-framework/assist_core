@@ -158,7 +158,7 @@ public:
 
     }
 
-    void call_requirement(TaskEvent_Connection * ev) override {
+    void call_requirement(TaskEvent_Connection * /*ev*/) override {
 #ifdef NOINPUT
         auto it = m_links.find(ev->getSrc());
         if (it == m_links.cend()) return; //connection to a link that is not listen
@@ -190,7 +190,7 @@ public:
 #endif
     }
 
-    void call_requirement(TaskEvent_Disconnection * ev) {
+    void call_requirement(TaskEvent_Disconnection * /*ev*/) {
 #ifdef NOINPUT
         auto it = m_links.find(ev->getSrc());
         if (it == m_links.cend()) return false; //connection to a link that is not listen
@@ -260,7 +260,7 @@ private:
 
 
 template <typename... Ts>
-class TaskRequirement : public virtual BaseTaskRequirement, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskRequirement : public virtual BaseLocalTask, public virtual BaseTaskRequirement, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     virtual ~TaskRequirement() {
@@ -278,9 +278,9 @@ public:
 
     BaseTaskRequirement * asRequirement() override { return this; }
 
-    unsigned get_requirement_size() const override { return sizeof...(Ts); }
+    unsigned size() const override { return sizeof...(Ts); }
 
-    const std::type_info& get_requirement_type(unsigned i) const override {
+    const std::type_info& type(unsigned i) const override {
         const std::type_info* result = nullptr;
         std::size_t index = 0;
         // Fold over pack using comma operator, with if inside
@@ -288,7 +288,7 @@ public:
         return result ? *result : typeid(void);
     }
 
-    std::string get_requirement_string(unsigned i) const override {
+    std::string toString(unsigned i) const override {
         std::size_t index = 0;
         std::string result = "???";  // default
         (([&]{
