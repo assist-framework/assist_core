@@ -27,7 +27,7 @@ public:
         delInput(m_link);
     }
 
-    bool canAddInput(BaseConnectable * c) {
+    bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
@@ -45,7 +45,7 @@ public:
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    void addInput(BaseConnectable * c) {
+    void addInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
@@ -91,7 +91,7 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void delInput(BaseConnectable * c) {
+    void delInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 

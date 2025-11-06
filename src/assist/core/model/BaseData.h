@@ -74,6 +74,9 @@ public:
 
     //This method can be overrided if data is linked to an input
     virtual BaseData * getInput() { return NULL; }
+    virtual bool canAddInput([[maybe_unused]] BaseConnectable * c) { return false; };
+    virtual void addInput([[maybe_unused]] BaseConnectable * c) {};
+    virtual void delInput([[maybe_unused]] BaseConnectable * c) {};
 
 private:
     int m_flag;

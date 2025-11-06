@@ -39,7 +39,10 @@ public:
     }
 
     //for link we can kno if it is connected or not with this function
-    virtual bool isConnected() = 0;
+    virtual bool isConnected() const = 0;
+    virtual bool canConnect([[maybe_unused]]BaseConnectable * c) const { return false; }
+    virtual void connect([[maybe_unused]]BaseConnectable * c) {}
+    virtual void disconnect([[maybe_unused]]BaseConnectable * c) {}
 
 protected:
     const char * m_name;
@@ -74,7 +77,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    bool isConnected() override { return getLinked() != NULL; }
+    bool isConnected() const override { return getLinked() != NULL; }
 };
 
 class BaseDataLinkOut : public BaseLink, public virtual SignalContainer {
@@ -96,7 +99,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    bool isConnected() override { return getLinked() != NULL; }
+    bool isConnected() const override { return getLinked() != NULL; }
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
@@ -121,7 +124,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    bool isConnected() override { return true; } //always valid as we have internal data
+    bool isConnected() const override { return true; } //always valid as we have internal data
 
 protected:
 
@@ -157,7 +160,7 @@ public:
 
     virtual bool isConnected(BaseDataSignal * l) = 0;
 
-    bool isConnected() override { return getLinked().size(); }
+    bool isConnected() const override { return getLinked().size(); }
 };
 
 

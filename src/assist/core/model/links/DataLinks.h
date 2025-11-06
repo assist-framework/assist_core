@@ -25,7 +25,7 @@ public:
     , m_cast_offset(0) {}
 
     virtual ~DataLinkIn() {
-        delInput(m_link);
+        disconnect(m_link);
     }
 
     bool isValid() const {
@@ -39,17 +39,17 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    bool canAddInput(BaseConnectable * c) {
+    bool canConnect(BaseConnectable * c) const override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void addInput(BaseConnectable * c) {
+    void connect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
-        if (!canAddInput(l)) return;
-        if (m_link) delInput(m_link);
+        if (!canConnect(l)) return;
+        if (m_link) disconnect(m_link);
 
         m_link = l;
 
@@ -63,11 +63,11 @@ public:
 
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            m_link->allocator()->add_delete_callback(this,[this](){ delInput(m_link); });
+            m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
         }
     }
 
-    void delInput(BaseConnectable * c) {
+    void disconnect(BaseConnectable * c) override {
         if (c == NULL) return;
 
         if (m_link == c) {
@@ -103,8 +103,6 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    bool isConnected() const { return m_link != NULL; }
-
     Allocator * allocator() override { return &m_deallocator; }
 
 private:
@@ -126,22 +124,22 @@ public:
     , m_nbevent(0) {}
 
     virtual ~DataLinkOut() {
-        delOutput(m_link);
+        disconnect(m_link);
     }
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
-    bool canAddOutput(BaseConnectable * c) {
+    bool canConnect(BaseConnectable * c) const override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void addOutput(BaseConnectable * c) {
+    void connect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return ;
-        if (!canAddOutput(l)) return;
-        delOutput(m_link);
+        if (!canConnect(l)) return;
+        disconnect(m_link);
 
         m_link = l;
 
@@ -154,11 +152,11 @@ public:
             }
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            m_link->allocator()->add_delete_callback(this,[this](){ delOutput(m_link); });
+            m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
         }
     }
 
-    void delOutput(BaseConnectable* l) {
+    void disconnect(BaseConnectable* l) override {
         if (l==NULL) return;
         if (m_link == l) {
             m_cast_offset = 0;
@@ -198,8 +196,6 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    bool isConnected() const { return m_link != NULL; }
-
     unsigned getNbEvent() const override {
         return m_nbevent;
     }
@@ -235,7 +231,7 @@ public:
     {}
 
     virtual ~DataLinkInOut() {
-        delInput(m_link);
+        disconnect(m_link);
     }
 
     const char * getName() const override {
@@ -251,27 +247,23 @@ public:
         return this->m_modifications;
     }
 
-    bool isConnected() const {
-        return m_link != NULL;
-    }
-
     BaseDataSignal* getLinked() const override {
         return m_link;
     }
 
     BaseData * getInput() override { return m_link; }
 
-    bool canAddInput(BaseConnectable * c) {
+    bool canConnect(BaseConnectable * c) const override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    void addInput(BaseConnectable * c) {
+    void connect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
-        if (!canAddInput(l)) return;
-        if (m_link) delInput(m_link);
+        if (!canConnect(l)) return;
+        if (m_link) disconnect(m_link);
 
         m_link = l;
 
@@ -303,14 +295,14 @@ public:
              this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
 
-        m_link->allocator()->add_delete_callback(this,[this](){ delInput(m_link); });
+        m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
 
         update_validity();
 
         this->signal_modification.notify_event(this);
     }
 
-    void delInput(BaseConnectable * c) {
+    void disconnect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -508,10 +500,10 @@ public:
 
     const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
 
-    void addInput(BaseConnectable * c) {
+    void connect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
-        if(!canAddInput(l)) return;
+        if(!canConnect(l)) return;
         if (isConnected(l)) return;
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
@@ -524,10 +516,10 @@ public:
         m_connectedLinks.push_back(l);
         m_castOffset.push_back(cast_offset);
 
-        l->allocator()->add_delete_callback(this,[this,l]() { delInput(l); });
+        l->allocator()->add_delete_callback(this,[this,l]() { disconnect(l); });
     }
 
-    void delInput(BaseConnectable * c) {
+    void disconnect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -543,7 +535,7 @@ public:
         }
     }
 
-    bool canAddInput(BaseConnectable * c) {
+    bool canConnect(BaseConnectable * c) const override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
