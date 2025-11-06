@@ -564,17 +564,17 @@ public:
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
-    virtual bool canAddInput(BaseConnectable * ) = 0;
+    // virtual bool canAddInput(BaseConnectable * ) = 0;
 
-    virtual bool canAddOutput(BaseConnectable * ) = 0;
+    // virtual bool canAddOutput(BaseConnectable * ) = 0;
 
-    virtual void addInput(BaseConnectable * ) = 0;
+    // virtual void addInput(BaseConnectable * ) = 0;
 
-    virtual void addOutput(BaseConnectable * ) = 0;
+    // virtual void addOutput(BaseConnectable * ) = 0;
 
-    virtual void delInput(BaseConnectable * ) = 0;
+    // virtual void delInput(BaseConnectable * ) = 0;
 
-    virtual void delOutput(BaseConnectable * ) = 0;
+    // virtual void delOutput(BaseConnectable * ) = 0;
 
     virtual const char * getName() const = 0;
 
@@ -588,35 +588,31 @@ public:
 
 protected:
 
-    void clear_input_output() {
-        auto inputs = m_inputs;
-        auto outputs = m_outputs;
+    // void clear_input_output() {
+    //     auto inputs = m_inputs;
+    //     auto outputs = m_outputs;
 
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            delInput(*it);
-            (*it)->delOutput(this);
+    //     for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+    //         (*it)->doDelOutput(this);
+    //         doDelInput(*it);
+    //     }
 
-            doDelInput(*it);
-        }
+    //     for (auto it=outputs.cbegin();it!=outputs.cend();it++) {
+    //         (*it)->doDelInput(this);
+    //         doDelOutput(*it);
+    //     }
 
-        for (auto it=outputs.cbegin();it!=outputs.cend();it++) {
-            delOutput(*it);
-            (*it)->delInput(this);
+    //     m_outputs.clear();
+    //     m_inputs.clear();
+    // }
 
-            doDelOutput(*it);
-        }
+    // void doAddInput(BaseConnectable*c);
 
-        m_outputs.clear();
-        m_inputs.clear();
-    }
+    // void doAddOutput(BaseConnectable*c);
 
-    void doAddInput(BaseConnectable*c);
+    // void doDelInput(BaseConnectable*c);
 
-    void doAddOutput(BaseConnectable*c);
-
-    void doDelInput(BaseConnectable*c);
-
-    void doDelOutput(BaseConnectable*c);
+    // void doDelOutput(BaseConnectable*c);
 
 private:
     std::set<BaseConnectable*> m_inputs;

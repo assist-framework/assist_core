@@ -21,10 +21,10 @@ public:
         : BaseDataLinkIn(init)
         , m_internalData(this)
         , m_conv_owner(o)
-        , m_link_in(NULL) {
-            m_deallocator.add_delete_callback(this,[this]() {
-                clear_input_output();
-            });
+        , m_link_in(NULL) {}
+
+        virtual ~TypeConvLinkIn() {
+            delInput(m_link_in);
         }
 
         BaseDataSignal * in_getLinked() const {
@@ -35,9 +35,8 @@ public:
             if (m_link_in==NULL) return;
 
             if (m_link_in == l) {
+                m_link_in->allocator()->del_delete_callback(this);
                 m_link_in = NULL;
-                l->delOutput(this);
-                doDelInput(l);
             }
         }
 
@@ -60,27 +59,20 @@ public:
             m_link_in = l;
 
             if (m_link_in) {
-                l->addOutput(this);
-                doAddInput(l);
+                m_link_in->allocator()->add_delete_callback(this,[this]{ delInput(m_link_in); });
             }
         }
 
-        void addInput(BaseConnectable * c) override {
+        void addInput(BaseConnectable * c) {
             auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return;
             in_connect(l);
         }
 
-        void addOutput(BaseConnectable * ) override {}
-
-        void delInput(BaseConnectable * c) override {
+        void delInput(BaseConnectable * c) {
             auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return;
             in_disconnect(l);
-        }
-
-        void delOutput(BaseConnectable * l) override {
-            doDelOutput(l);
         }
 
         long getNbModification() const { return 0; }
@@ -89,13 +81,11 @@ public:
 
         bool isConnected() const { return getLinked()!=NULL; }
 
-        bool canAddInput(BaseConnectable * c) override {
+        bool canAddInput(BaseConnectable * c) {
             auto l = dynamic_cast<BaseDataSignal*>(c);
             if (l==NULL) return false;
             return in_canConnect(l);
         }
-
-        bool canAddOutput(BaseConnectable * ) override { return false; }
 
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkIn); }
 
@@ -127,27 +117,20 @@ public:
         , m_internalData(this)
         , m_conv_owner(o)
         , nb_event(0)
-        , m_link_out(NULL) {
-            m_deallocator.add_delete_callback(this,[this](){
-                clear_input_output();
-            });
+        , m_link_out(NULL) {}
+
+        virtual ~TypeConvLinkOut() {
+            delOutput(m_link_out);
         }
 
-        void addInput(BaseConnectable * ) override {}
-
-        void addOutput(BaseConnectable * c) override {
+        void addOutput(BaseConnectable * c) {
            auto l = dynamic_cast<BaseDataSignal*>(c);
            if (l==NULL) return;
-
-           l->addInput(this);
-           doAddOutput(l);
 
            out_connect(l);
         }
 
-        void delInput(BaseConnectable * ) override {}
-
-        void delOutput(BaseConnectable * c) override {
+        void delOutput(BaseConnectable * c) {
            auto l = dynamic_cast<BaseDataSignal*>(c);
            if (l==NULL) return;
 
@@ -162,9 +145,8 @@ public:
             if (m_link_out==NULL) return;
 
             if (m_link_out == l) {
+                m_link_out->allocator()->del_delete_callback(this);
                 m_link_out = NULL;
-                l->delInput(this);
-                doDelOutput(l);
             }
         }
 
@@ -186,7 +168,8 @@ public:
 
             m_link_out = l;
 
-            doAddOutput(l);
+            if (m_link_out)
+                m_link_out->allocator()->add_delete_callback(this,[this]() { delOutput(m_link_out); });
         }
 
         long getNbModification() const { return 0; }
@@ -195,9 +178,7 @@ public:
 
         bool isConnected() const { return getLinked()!=NULL; }
 
-        bool canAddInput(BaseConnectable * ) override { return false; }
-
-        bool canAddOutput(BaseConnectable * t) override {
+        bool canAddOutput(BaseConnectable * t) {
            return out_canConnect(t);
         }
 

@@ -22,10 +22,10 @@ public:
     : BaseDataLinkIn(init)
     , m_link(NULL)
     , m_internalData(this)
-    , m_cast_offset(0) {
-        m_deallocator.add_delete_callback(this, [this]() {
-            clear_input_output();
-        });
+    , m_cast_offset(0) {}
+
+    virtual ~DataLinkIn() {
+        delInput(m_link);
     }
 
     bool isValid() const {
@@ -39,15 +39,13 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    bool canAddInput(BaseConnectable * c) override {
+    bool canAddInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    bool canAddOutput(BaseConnectable * ) override { return false; }
-
-    void addInput(BaseConnectable * c) override {
+    void addInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
@@ -65,27 +63,19 @@ public:
 
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            m_link->addOutput(this);
-            doAddInput(m_link);
+            m_link->allocator()->add_delete_callback(this,[this](){ delInput(m_link); });
         }
     }
 
-    void addOutput(BaseConnectable * ) override {}
-
-    void delInput(BaseConnectable * c) override {
+    void delInput(BaseConnectable * c) {
         if (c == NULL) return;
 
         if (m_link == c) {
             m_cast_offset = 0;
 
-            c->delOutput(this);
-            doDelInput(c);
+            m_link->allocator()->del_delete_callback(this);
             m_link = NULL;
         }
-    }
-
-    void delOutput(BaseConnectable * l) override {
-        doDelOutput(l);
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
@@ -133,25 +123,21 @@ public:
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
-    , m_nbevent(0) {
-        m_deallocator.add_delete_callback(this, [this]() {
-            clear_input_output();
-        });
+    , m_nbevent(0) {}
+
+    virtual ~DataLinkOut() {
+        delOutput(m_link);
     }
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
-    bool canAddInput(BaseConnectable * ) override { return false; }
-
-    bool canAddOutput(BaseConnectable * c) override {
+    bool canAddOutput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void addInput(BaseConnectable * ) override {}
-
-    void addOutput(BaseConnectable * c) override {
+    void addOutput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return ;
         if (!canAddOutput(l)) return;
@@ -168,23 +154,18 @@ public:
             }
             m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
-            l->addInput(this);
-            doAddOutput(l);
+            m_link->allocator()->add_delete_callback(this,[this](){ delOutput(m_link); });
         }
     }
 
-    void delInput(BaseConnectable * l) override {
-        doDelInput(l);
-    }
-
-    void delOutput(BaseConnectable* l) override {
+    void delOutput(BaseConnectable* l) {
         if (l==NULL) return;
         if (m_link == l) {
             m_cast_offset = 0;
 
+            m_link->allocator()->del_delete_callback(this);
+
             m_link = NULL;
-            l->delInput(this);
-            doDelOutput(l);
         }
     }
 
@@ -197,15 +178,13 @@ public:
     }
 
     inline const T & getValue() const {
-//        return *(reinterpret_cast<const T*>(m_link->getValueVoid()));
         return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
-//    inline const T * getValuePtr() const {
-//        if (m_link == NULL) return NULL;
-////        return reinterpret_cast<const T*>(m_link->getValueVoid());
-//        return ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
-//    }
+   inline const T * getValuePtr() const {
+       if (m_link == NULL) return NULL;
+       return ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+   }
 
     void setValue(const T & v) {
         beginEdit() = v;
@@ -245,11 +224,7 @@ public:
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    {
-        m_deallocator.add_delete_callback(this, [this]() {
-            clear_input_output();
-        });
-    }
+    {}
 
     DataLinkInOut(const InitLinkValue<T> & init)
     : BaseDataLinkInOut(init)
@@ -257,10 +232,10 @@ public:
     , m_internalData(this)
     , m_cast_offset(0)
     , m_value(init.m_value)
-    {
-        m_deallocator.add_delete_callback(this, [this]() {
-            clear_input_output();
-        });
+    {}
+
+    virtual ~DataLinkInOut() {
+        delInput(m_link);
     }
 
     const char * getName() const override {
@@ -286,17 +261,13 @@ public:
 
     BaseData * getInput() override { return m_link; }
 
-    bool canAddInput(BaseConnectable * c) override {
+    bool canAddInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    bool canAddOutput(BaseConnectable * ) override { return false; }
-
-    void addOutput(BaseConnectable * ) override {}
-
-    void addInput(BaseConnectable * c) override {
+    void addInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
@@ -332,15 +303,14 @@ public:
              this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
 
+        m_link->allocator()->add_delete_callback(this,[this](){ delInput(m_link); });
+
         update_validity();
 
         this->signal_modification.notify_event(this);
-
-        m_link->addOutput(this);
-        doAddInput(m_link);
     }
 
-    void delInput(BaseConnectable * c) override {
+    void delInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -356,16 +326,11 @@ public:
             m_link->signal_validation.del_callback(m_fwd_validation);
             m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
+            m_link->allocator()->del_delete_callback(this);
             m_link = NULL;
-            c->delOutput(this);
-            doDelInput(c);
 
             update_validity();
         }
-    }
-
-    void delOutput(BaseConnectable * l) override {
-        doDelOutput(l);
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
@@ -525,17 +490,13 @@ public:
     DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
     , m_internalData(this)
-    {
-        m_deallocator.add_delete_callback(this, [this]() {
-            clear_input_output();
-        });
-    }
+    {}
 
-    bool hasInput() const override {
-        return m_connectedLinks.size();
+    virtual ~DataListInput() {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            m_connectedLinks[i]->allocator()->del_delete_callback(this);
+        }
     }
-
-    bool hasOutput() const override { return false; }
 
     bool isConnected(BaseDataSignal * l) override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -547,7 +508,7 @@ public:
 
     const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
 
-    void addInput(BaseConnectable * c) override {
+    void addInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if(!canAddInput(l)) return;
@@ -563,13 +524,10 @@ public:
         m_connectedLinks.push_back(l);
         m_castOffset.push_back(cast_offset);
 
-        l->addOutput(this);
-        doAddInput(l);
+        l->allocator()->add_delete_callback(this,[this,l]() { delInput(l); });
     }
 
-    void addOutput(BaseConnectable * ) override {}
-
-    void delInput(BaseConnectable * c) override {
+    void delInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -578,26 +536,17 @@ public:
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 m_castOffset.erase(m_castOffset.begin()+i);
 
-                l->delOutput(this);
-                doDelInput(l);
+                l->allocator()->del_delete_callback(this);
 
                 return;
             }
         }
     }
 
-    void delOutput(BaseConnectable * l) override {
-        doDelOutput(l);
-    }
-
-    bool canAddInput(BaseConnectable * c) override {
+    bool canAddInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
-    }
-
-    bool canAddOutput(BaseConnectable * ) override {
-        return false;
     }
 
     inline InternalDataContainer & internalData() override { return m_internalData; }

@@ -21,13 +21,13 @@ public:
     : m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
-    , m_value(T()) {
-        m_deallocator.add_delete_callback(this,[this]() {
-            clear_input_output();
-        });
+    , m_value(T()) {}
+
+    virtual ~DataNode() {
+        delInput(m_link);
     }
 
-    bool canAddInput(BaseConnectable * c) override {
+    bool canAddInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
@@ -45,9 +45,7 @@ public:
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    bool canAddOutput(BaseConnectable * ) override { return false; }
-
-    void addInput(BaseConnectable * c) override {
+    void addInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canAddInput(l)) return;
@@ -82,9 +80,9 @@ public:
              this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
 
-        notify_connection(this,m_link);
+        m_link->allocator()->add_delete_callback(this,[this]() { delInput(m_link);});
 
-        doAddInput(m_link);
+        notify_connection(this,m_link);
 
         endEdit();
     }
@@ -93,9 +91,7 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void addOutput(BaseConnectable * ) override {}
-
-    void delInput(BaseConnectable * c) override {
+    void delInput(BaseConnectable * c) {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -115,8 +111,8 @@ public:
             m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
             m_link = NULL;
-            c->delOutput(this);
-            doDelInput(c);
+
+            m_link->allocator()->del_delete_callback(this);
 
             endEdit();
 
@@ -124,8 +120,6 @@ public:
 
         }
     }
-
-    void delOutput(BaseConnectable * ) override {}
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 

@@ -53,10 +53,6 @@ public:
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        m_deallocator.add_delete_callback(this,[this]() {
-            clear_input_output();
-        });
     }
 
     DataOut(const InitDataOutValue<T> & init)
@@ -67,23 +63,7 @@ public:
         std::ostringstream ss;
         ss << this->getValue();
         m_default_value = ss.str();
-
-        m_deallocator.add_delete_callback(this,[this]() {
-            clear_input_output();
-        });
     }
-
-    bool canAddInput(BaseConnectable * ) override { return false; }
-
-    bool canAddOutput(BaseConnectable * ) override { return false; }
-
-    void addInput(BaseConnectable * ) override {}
-
-    void addOutput(BaseConnectable * ) override {}
-
-    void delInput(BaseConnectable * l) override { doDelInput(l); }
-
-    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
     const char * getName() const override { return BaseDataOut::getName(); }
 

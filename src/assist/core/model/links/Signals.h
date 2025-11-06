@@ -27,17 +27,17 @@ public:
         m_owner->unregisterSignalOut(this);
     }
 
-    bool canAddInput(BaseConnectable *) override { return false; }
+    // bool canAddInput(BaseConnectable *) { return false; }
 
-    bool canAddOutput(BaseConnectable *) override { return false; }
+    // bool canAddOutput(BaseConnectable *) { return false; }
 
-    void addInput(BaseConnectable * ) override {}
+    // void addInput(BaseConnectable * ) {}
 
-    void addOutput(BaseConnectable * ) override {}
+    // void addOutput(BaseConnectable * ) {}
 
-    void delInput(BaseConnectable * l) override { doDelInput(l); }
+    // void delInput(BaseConnectable * l) { doDelInput(l); }
 
-    void delOutput(BaseConnectable * l) override { doDelOutput(l); }
+    // void delOutput(BaseConnectable * l) { doDelOutput(l); }
 
     // bool hasInput() const override { return false; }
 
@@ -190,9 +190,9 @@ public:
 
     SignalOut(const BaseInitLink & init)
     : BaseSignalOut(init) {
-        m_deallocator.add_delete_callback(this,[this]() {
-            clear_input_output();
-        });
+        // m_deallocator.add_delete_callback(this,[this]() {
+            // clear_input_output();
+        // });
     }
 
     const std::type_info& getTypeInfo() const override { return typeid(EV); }
