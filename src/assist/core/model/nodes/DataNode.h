@@ -31,18 +31,8 @@ public:
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
-#ifdef NOINPUT
-        // prevent infinite loop
-        core::BaseConnectable* incoming = c;
-        while(incoming->hasInput()) {
-            // only one input possible
-            incoming = *incoming->getInputs().begin();
-            if(incoming == this)
-                return false;
-        }
-#endif
-
-        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T))
+            && BaseData::canAddInput(c);
     }
 
     void addInput(BaseConnectable * c) override {

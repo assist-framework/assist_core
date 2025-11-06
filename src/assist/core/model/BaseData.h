@@ -74,7 +74,17 @@ public:
 
     //This method can be overrided if data is linked to an input
     virtual BaseData * getInput() { return NULL; }
-    virtual bool canAddInput([[maybe_unused]] BaseConnectable * c) { return false; };
+    /// Check for cycle in the graph, should be use in a logical and
+    virtual bool canAddInput([[maybe_unused]] BaseConnectable * c) { 
+        core::BaseData * incoming = dynamic_cast<BaseData*>(c);
+
+        while(incoming) {
+            if(incoming == this)
+                return false;
+            incoming = incoming->getInput();
+        }
+        return true;
+    };
     virtual void addInput([[maybe_unused]] BaseConnectable * c) {};
     virtual void delInput([[maybe_unused]] BaseConnectable * c) {};
 
