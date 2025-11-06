@@ -11,6 +11,7 @@ class BaseConnectable;
 class Base;
 class BaseData;
 class BaseLocalTask;
+class BaseParams;
 
 class TaskEvent {
 public:
@@ -81,6 +82,19 @@ public:
 
 private:
     BaseData * m_data;
+};
+
+class TaskEvent_ParamModification : public TaskEvent {
+public:
+    typedef std::shared_ptr<TaskEvent_ParamModification> SPtr;
+
+    TaskEvent_ParamModification(BaseParams * d = NULL)
+    : m_data(d) {}
+
+    BaseParams * getParam() { return m_data;}
+
+private:
+    BaseParams * m_data;
 };
 
 class TaskEvent_TaskInvalidation : public TaskEvent {

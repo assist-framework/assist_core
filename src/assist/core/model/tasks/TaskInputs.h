@@ -48,7 +48,9 @@ public:
         });
     }
 
-    virtual void on_modification(core::TaskEvent_Modification * ) = 0;
+    virtual void on_modification() {}
+
+    virtual void on_modification(core::TaskEvent_Modification * ) { on_modification(); }
 
     void install() {
        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
@@ -117,12 +119,52 @@ protected:
 };
 
 
+class TaskInput_OnParamModification : public virtual TaskInput_onEvent<TaskEvent_ParamModification> {
+public:
+
+    virtual void on_modification(TaskEvent_ParamModification * ) = 0;
+
+    void install() {
+        std::cout << "TaskInput_OnParamModification install" << std::endl;
+    }
+
+    void uninstall() {
+
+    }
+
+    void addInputsParamsModification(const std::list<BaseParams *>& inputs) {
+        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
+            addInput(*it);
+        }
+    }
+
+    void addInput(BaseParams * /*in*/) {
+
+    }
+
+
+
+
+    inline void call_input(core::TaskEvent_ParamModification * p) override { on_modification(p); }
+
+    inline const std::type_info & inputType() const { return typeid(TaskInput_OnParamModification); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
+
+protected:
+    std::set<BaseParams*> m_params;
+    bool m_executing;
+};
+
+
 class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
 
     virtual ~TaskInput_OnTaskValidation() {}
 
-    virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
+    virtual void on_validation() {}
+
+    virtual void on_validation(core::TaskEvent_TaskValidation * ) { on_validation(); }
 
     void install() {
         std::cout << "TaskInput_OnTaskValidation install" << std::endl;
