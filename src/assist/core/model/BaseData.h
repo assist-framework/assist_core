@@ -72,6 +72,9 @@ public:
         m_callbacks.erase(key);
     }
 
+    //This method can be overrided if data is linked to an input
+    virtual BaseData * getInput() { return NULL; }
+
 private:
     int m_flag;
 

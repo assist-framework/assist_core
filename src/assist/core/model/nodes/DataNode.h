@@ -89,6 +89,8 @@ public:
         endEdit();
     }
 
+    BaseData * getInput() override { return m_link; }
+
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
     void addOutput(BaseConnectable * ) override {}

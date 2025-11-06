@@ -296,6 +296,8 @@ public:
         return m_link;
     }
 
+    BaseData * getInput() override { return m_link; }
+
     bool canAddInput(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
@@ -325,22 +327,23 @@ public:
 
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
-#ifdef NOINPUT
-        m_link->signal_modification.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
+
+
+        m_fwd_modification = m_link->signal_modification.add_callback([this](core::TaskEvent* ev){
             m_link_valid = true;
             this->signal_modification.notify((core::TaskEvent_Modification*)ev);
         });
 
-        m_link->signal_validation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-            m_link_valid = true;
-            this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
+        m_fwd_validation = m_link->signal_validation.add_callback([this](core::TaskEvent* ev){
+             m_link_valid = true;
+             this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
         });
 
-        m_link->signal_invalidation.listen_start(&m_task_forward,[this](core::TaskEvent* ev){
-            m_link_valid = true;
-            this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
+        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](core::TaskEvent* ev){
+             m_link_valid = true;
+             this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
         });
-#endif
+
         update_validity();
 
         this->signal_modification.notify_event(this);
@@ -361,11 +364,9 @@ public:
 
             m_cast_offset = 0;
 
-#ifdef NOINPUT
-            m_link->signal_modification.listen_stop(&m_task_forward);
-            m_link->signal_validation.listen_stop(&m_task_forward);
-            m_link->signal_invalidation.listen_stop(&m_task_forward);
-#endif
+            m_link->signal_modification.del_callback(m_fwd_modification);
+            m_link->signal_validation.del_callback(m_fwd_validation);
+            m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
             m_link = NULL;
             c->delOutput(this);
@@ -515,9 +516,7 @@ private:
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
-#ifdef NOINPUT
-    TaskInputs_Forward m_task_forward;
-#endif
+    size_t m_fwd_modification,m_fwd_validation,m_fwd_invalidation;
     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
