@@ -44,7 +44,7 @@ public:
         if (it != m_links.cend()) return; // the link is already there
 
         m_links.insert(link);
-        if (! link->hasInput() && ! link->hasOutput()) {//check is the link is already connected
+        if (! link->isConnected()) {//check is the link is already connected
             m_to_connect.insert(link);
         }
 
@@ -67,7 +67,7 @@ public:
         auto it = m_links.find(link);
         if (it==m_links.cend()) return;
 
-        if (! (*it)->hasInput() && ! (*it)->hasOutput()) return;
+        if (! (*it)->isConnected()) return;
 
         m_to_connect.erase(*it);
 

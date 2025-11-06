@@ -88,12 +88,6 @@ public:
         doDelOutput(l);
     }
 
-    inline bool hasInput() const override {
-        return (getLinked() != NULL);
-    }
-
-    inline bool hasOutput() const override { return false; }
-
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     const void * getValueVoid() {
@@ -192,12 +186,6 @@ public:
             l->delInput(this);
             doDelOutput(l);
         }
-    }
-
-    bool hasInput() const override { return false; }
-
-    bool hasOutput() const override {
-        return getLinked() != NULL;
     }
 
     BaseDataSignal * getLinked() const override { return m_link; }
@@ -378,12 +366,6 @@ public:
 
     void delOutput(BaseConnectable * l) override {
         doDelOutput(l);
-    }
-
-    bool hasOutput() const override { return false; }
-
-    bool hasInput() const override {
-        return m_link != NULL;
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(T); }

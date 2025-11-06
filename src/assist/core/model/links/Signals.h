@@ -39,9 +39,9 @@ public:
 
     void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
-    bool hasInput() const override { return false; }
+    // bool hasInput() const override { return false; }
 
-    bool hasOutput() const override { return false; }
+    // bool hasOutput() const override { return false; }
 
     virtual bool acceptEventType(const std::type_info & event_type) = 0;
 

@@ -576,19 +576,11 @@ public:
 
     virtual void delOutput(BaseConnectable * ) = 0;
 
-    virtual bool hasInput() const = 0;
-
-    virtual bool hasOutput() const = 0;
-
     virtual const char * getName() const = 0;
 
     virtual const std::string getOwnerPath() const = 0;
 
     virtual const char * getHelp() const = 0;
-
-    // virtual const std::set<BaseConnectable *> & getInputs() const { return m_inputs; }
-
-    // virtual const std::set<BaseConnectable *> & getOutputs() const { return m_outputs; }
 
     virtual unsigned getNbEvent() const { return 0; }
 

@@ -127,10 +127,6 @@ public:
 
     void delOutput(BaseConnectable * ) override {}
 
-    bool hasInput() const override { return m_link!=NULL; }
-
-    bool hasOutput() const override { return false; }
-
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }

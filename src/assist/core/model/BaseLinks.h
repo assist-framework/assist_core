@@ -38,6 +38,9 @@ public:
         return m_owner->getPath();
     }
 
+    //for link we can kno if it is connected or not with this function
+    virtual bool isConnected() = 0;
+
 protected:
     const char * m_name;
     const char * m_help;
@@ -70,6 +73,8 @@ public:
     virtual const char * getType() { return "in"; }
 
     virtual BaseDataSignal * getLinked() const = 0;
+
+    bool isConnected() override { return getLinked() != NULL; }
 };
 
 class BaseDataLinkOut : public BaseLink, public virtual SignalContainer {
@@ -91,6 +96,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
+    bool isConnected() override { return getLinked() != NULL; }
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
@@ -107,13 +113,15 @@ public:
 
     const char * getHelp() const override { return m_help; }
 
-    inline bool isLocalValid() { return hasInput() && m_link_valid; }
+    inline bool isLocalValid() { return getLinked() && m_link_valid; }
 
     const char * getName() const override { return m_name; }
 
     virtual const char * getType() { return "inout"; }
 
     virtual BaseDataSignal * getLinked() const = 0;
+
+    bool isConnected() override { return true; } //always valid as we have internal data
 
 protected:
 
@@ -149,6 +157,7 @@ public:
 
     virtual bool isConnected(BaseDataSignal * l) = 0;
 
+    bool isConnected() override { return getLinked().size(); }
 };
 
 

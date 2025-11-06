@@ -85,10 +85,6 @@ public:
 
     void delOutput(BaseConnectable * l) override { doDelOutput(l); }
 
-    bool hasInput() const override { return false; }
-
-    bool hasOutput() const override { return false; }
-
     const char * getName() const override { return BaseDataOut::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }

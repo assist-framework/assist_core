@@ -83,10 +83,6 @@ public:
             doDelOutput(l);
         }
 
-        bool hasInput() const override { return in_isConnected(); }
-
-        bool hasOutput() const override { return false; }
-
         long getNbModification() const { return 0; }
 
         BaseDataSignal * getLinked() const override { return m_link_in; }
@@ -192,10 +188,6 @@ public:
 
             doAddOutput(l);
         }
-
-        bool hasInput() const override { return false; }
-
-        bool hasOutput() const override { return out_isConnected(); }
 
         long getNbModification() const { return 0; }
 
