@@ -31,6 +31,7 @@ public:
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
+#ifdef NOINPUT
         // prevent infinite loop
         core::BaseConnectable* incoming = c;
         while(incoming->hasInput()) {
@@ -38,8 +39,9 @@ public:
             incoming = *incoming->getInputs().begin();
             if(incoming == this)
                 return false;
-        } 
-        
+        }
+#endif
+
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 

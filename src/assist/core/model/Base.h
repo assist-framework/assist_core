@@ -586,9 +586,9 @@ public:
 
     virtual const char * getHelp() const = 0;
 
-    virtual const std::set<BaseConnectable *> & getInputs() const { return m_inputs; }
+    // virtual const std::set<BaseConnectable *> & getInputs() const { return m_inputs; }
 
-    virtual const std::set<BaseConnectable *> & getOutputs() const { return m_outputs; }
+    // virtual const std::set<BaseConnectable *> & getOutputs() const { return m_outputs; }
 
     virtual unsigned getNbEvent() const { return 0; }
 

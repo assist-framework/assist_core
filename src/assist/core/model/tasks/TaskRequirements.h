@@ -223,6 +223,7 @@ public:
     }
 
     bool canExecute() {
+#ifdef NOINPUT
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
             auto & input = (*it)->getInputs();
             auto & output = (*it)->getOutputs();
@@ -239,6 +240,7 @@ public:
                 }
             }
         }
+#endif
         return true;
     }
 
