@@ -100,9 +100,10 @@ public:
             m_link->signal_validation.del_callback(m_fwd_validation);
             m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
+            m_link->allocator()->del_delete_callback(this);
+            
             m_link = NULL;
 
-            m_link->allocator()->del_delete_callback(this);
 
             endEdit();
 
