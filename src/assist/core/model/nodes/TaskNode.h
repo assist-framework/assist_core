@@ -33,12 +33,12 @@ public:
     }
 
     core::BaseConnectable * getConnectable(const std::string & name) override {
-        auto it = getConnectableIterator();
-        while (!it->end()) {
-            core::BaseConnectable * pin = it->get();
-            if (pin->getName() == name) return pin;
-            it->next();
-        }
+        if (auto res = getInputLink(name)) return res;
+        if (auto res = getOutputLink(name)) return res;
+        if (auto res = getInOutputLink(name)) return res;
+        if (auto res = getOutputSignal(name)) return res;
+        if (auto res = getDataListInput(name)) return res;
+        if (auto res = getDataOut(name)) return res;
         return NULL;
     }
 

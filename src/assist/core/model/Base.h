@@ -31,111 +31,6 @@ public:
 
 };
 
-class ConnectableIterator {
-public:
-    typedef std::shared_ptr<ConnectableIterator> SPtr;
-
-    class BaseConectableContainer {
-    public:
-        typedef std::shared_ptr<BaseConectableContainer> SPtr;
-
-        virtual BaseConnectable * get() = 0;
-
-        virtual bool end() = 0;
-
-        virtual void next() = 0;
-    };
-
-    template<class T>
-    class ConectableContainerVec : public BaseConectableContainer {
-    public:
-
-        ConectableContainerVec(std::vector<T*> & vec)
-        : m_data(vec)
-        , m_id(0) {}
-
-        BaseConnectable * get() override { return m_data[m_id]; }
-
-        bool end() override { return m_id>=m_data.size(); }
-
-        void next() { m_id++; }
-
-    private:
-        std::vector<T*> & m_data;
-        unsigned m_id;
-    };
-
-    template<class T>
-    class ConectableContainerSet : public BaseConectableContainer {
-    public:
-
-        ConectableContainerSet(std::set<T*> & vec)
-        : m_data(vec) {
-            m_it = m_data.cbegin();
-        }
-
-        BaseConnectable * get() override { return (*m_it); }
-
-        bool end() override { return m_it == m_data.cend(); }
-
-        void next() override { m_it++; }
-
-    private:
-        typename std::set<T*> & m_data;
-        typename std::set<T*>::const_iterator m_it;
-    };
-
-    ConnectableIterator(std::vector<BaseConectableContainer::SPtr> c)
-    : m_containers(c) {
-        //Point to the first container not empty
-        m_container_id=0;
-        while(m_container_id<m_containers.size() && m_containers[m_container_id]->end()) {
-            m_container_id++;
-        }
-    }
-
-    template<class T>
-    static BaseConectableContainer::SPtr create_container(std::set<T*> & vec) {
-        return BaseConectableContainer::SPtr(new ConectableContainerSet<T>(vec));
-    }
-
-    template<class T>
-    static BaseConectableContainer::SPtr create_container(std::vector<T*> & vec) {
-        return BaseConectableContainer::SPtr(new ConectableContainerVec<T>(vec));
-    }
-
-    BaseConnectable * get() {
-        return m_containers[m_container_id]->get();
-    }
-
-    bool end() {
-        if (m_container_id>=m_containers.size()) return true;
-        if (m_container_id<m_containers.size()-1) return false;
-        const auto& current_container = m_containers[m_container_id];
-        return current_container->end();
-    }
-
-    void next() {
-        if (m_container_id>=m_containers.size()) return;
-
-        const auto& current_container = m_containers[m_container_id];
-        current_container->next();
-
-        if (current_container->end()) {
-            m_container_id++;
-            while(m_container_id<m_containers.size() && m_containers[m_container_id]->end()) {
-                m_container_id++;
-            }
-        }
-    }
-
-    const std::vector<BaseConectableContainer::SPtr> & getContainers() { return m_containers; }
-
-private:
-    std::vector<BaseConectableContainer::SPtr> m_containers;
-    unsigned m_container_id;
-};
-
 class BaseLinkContainer : public virtual NamedObject, public virtual Initializer {
 protected:
     std::vector<BaseDataOut* > m_data_out;
@@ -200,17 +95,8 @@ public:
     void registerListInput(BaseDataListInput* d) { doRegister(m_links_listinput, d); }
     void unregisterListInput(BaseDataListInput* d) { doUnregister(m_links_listinput, d); }
 
-    // void registerSignalIn(BaseSignalIn* d)       { doRegister(m_links_signal_in, d); }
-    // void unregisterSignalIn(BaseSignalIn* d)     { doUnregister(m_links_signal_in, d); }
-
     void registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
     void unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
-
-    ConnectableIterator::SPtr getConnectableIterator();
-
-    // inline BaseInitLink initSignal(BaseSignalIn * /*l*/, const char * name, const char * help) {
-    //     return BaseInitLink(name,help,this);
-    // }
 
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -395,7 +281,6 @@ public:
 
     virtual void del_requirement_on_event(BaseLocalTask* t) = 0;
 
-
     virtual void add_task_on_event(BaseLocalTask* t) = 0;
 
     virtual void del_task_on_event(BaseLocalTask* t) = 0;
@@ -422,9 +307,19 @@ public:
 
     inline void notify(EV * ev) const {
         //execute ALL requirements update
+//        std::set<BaseLocalTask*> update;
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
             (*it)->call_requirement(ev);
+
+//            if ((*it)->call_requirement(ev)) {
+//                update.insert(*it);
+//            }
         }
+
+        //update validity for all tasks aking update
+//        for (auto it=update.cbegin();it!=update.cend();it++) {
+//            (*it)->updateValidity();
+//        }
 
         //new we execute tasks
         //Warning !!! during execution of tasks
@@ -564,18 +459,6 @@ public:
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
-    // virtual bool canAddInput(BaseConnectable * ) = 0;
-
-    // virtual bool canAddOutput(BaseConnectable * ) = 0;
-
-    // virtual void addInput(BaseConnectable * ) = 0;
-
-    // virtual void addOutput(BaseConnectable * ) = 0;
-
-    // virtual void delInput(BaseConnectable * ) = 0;
-
-    // virtual void delOutput(BaseConnectable * ) = 0;
-
     virtual const char * getName() const = 0;
 
     virtual const std::string getOwnerPath() const = 0;
@@ -585,34 +468,6 @@ public:
     virtual unsigned getNbEvent() const { return 0; }
 
     virtual Allocator * allocator() = 0;
-
-protected:
-
-    // void clear_input_output() {
-    //     auto inputs = m_inputs;
-    //     auto outputs = m_outputs;
-
-    //     for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-    //         (*it)->doDelOutput(this);
-    //         doDelInput(*it);
-    //     }
-
-    //     for (auto it=outputs.cbegin();it!=outputs.cend();it++) {
-    //         (*it)->doDelInput(this);
-    //         doDelOutput(*it);
-    //     }
-
-    //     m_outputs.clear();
-    //     m_inputs.clear();
-    // }
-
-    // void doAddInput(BaseConnectable*c);
-
-    // void doAddOutput(BaseConnectable*c);
-
-    // void doDelInput(BaseConnectable*c);
-
-    // void doDelOutput(BaseConnectable*c);
 
 private:
     std::set<BaseConnectable*> m_inputs;
