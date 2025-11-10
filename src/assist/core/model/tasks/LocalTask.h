@@ -23,8 +23,7 @@ class BaseLink;
 template <class OWNER>
 class LocalTask : public virtual BaseLocalTask,
                   public virtual BaseTaskRequirement,
-                  public virtual BaseTaskInput,
-                  public SignalContainer { // héritage multiple sur le pack Ts
+                  public virtual BaseTaskInput { // héritage multiple sur le pack Ts
 
     friend class TaskConstructor;
     friend class TaskContainer;
@@ -34,9 +33,6 @@ public:
     using ThisType = LocalTask<OWNER>; // alias propre et générique
     using LocalTaskType = ThisType;    // alias alternatif si tu veux garder le nom "LocalTask"
 
-    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
-    Signal<TaskEvent_TaskValidation> signal_task_validation;
-
     LocalTask(const BaseInitTask & init)
     : m_owner(dynamic_cast<OWNER*>(init.m_owner))
     , m_sub_task_name(init.m_name)
@@ -44,8 +40,7 @@ public:
     , m_internal_data(this)
     , m_numberOfExecution(0)
     , m_valid(false) {
-        addSignal(&signal_task_validation);
-        addSignal(&signal_task_invalidation);
+
 
         setExecId(owner()->getTasks().size());
         owner()->register_task(this);
@@ -74,13 +69,8 @@ public:
 
         checkValidity();
 
-        if (!prev_valid && isValid()) {
-            intall_inputs_on_links();
-            notify_task_validate();
-        } else if (prev_valid && !isValid()) {
-            notify_task_invalidate();
-            unintall_inputs_on_links();
-        }
+        if (!prev_valid && isValid()) intall_inputs_on_links();
+        else if (prev_valid && !isValid()) unintall_inputs_on_links();
     }
 
     const char * getName() const override { return m_sub_task_name; }
@@ -94,7 +84,7 @@ public:
     bool isValid() override { return m_valid; }
 
     void invalidate() {
-        if (isValid()) notify_task_invalidate();
+//        if (isValid()) notify_task_invalidate();
         m_valid = false;
         unintall_inputs_on_links();
     }
@@ -111,14 +101,6 @@ protected:
 
     inline void checkValidity() {
         m_valid = is_requirement_met();
-    }
-
-    void notify_task_invalidate() {
-        signal_task_invalidation.notify_event(this);
-    }
-
-    void notify_task_validate() {
-        signal_task_validation.notify_event(this);
     }
 };
 

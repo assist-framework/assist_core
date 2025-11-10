@@ -31,7 +31,11 @@ public:
     TaskInput_OnModification()
     : m_executing(false) {}
 
-    virtual ~TaskInput_OnModification() {}
+    virtual ~TaskInput_OnModification() {
+        auto input = m_inputs_data_link;
+        for(auto it=input.cbegin();it!=input.cend();it++)
+            delInput(*it);
+    }
 
     void addInputModification(const std::list<BaseConnectable *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
@@ -41,18 +45,19 @@ public:
 
     void addInput(BaseConnectable * in) {
         m_inputs_data_link.insert(in);
-        in->allocator()->add_delete_callback(this,[this,in](){
-            m_inputs_data_link.erase(in);
-        });
+        in->allocator()->add_delete_callback(this,[this,in](){ delInput(in); });
     }
 
-    virtual void on_modification() {}
+    void delInput(BaseConnectable * in) {
+        in->del_task_on_event(typeid(TaskEvent_Modification), this);
+        m_inputs_data_link.erase(in);
+    }
 
-    virtual void on_modification(core::TaskEvent_Modification * ) { on_modification(); }
+    virtual void on_modification(core::TaskEvent_Modification * ) = 0;
 
     void install() {
        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-           (*it)->add_task_on_event(this);
+           (*it)->add_task_on_event(typeid(TaskEvent_Modification), this);
            (*it)->signal_connection.add_task_on_event(this);
            (*it)->signal_disconnection.add_task_on_event(this);
        }
@@ -60,7 +65,7 @@ public:
 
     void uninstall() {
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->del_task_on_event(this);
+            (*it)->del_task_on_event(typeid(TaskEvent_Modification), this);
             (*it)->signal_connection.del_task_on_event(this);
             (*it)->signal_disconnection.del_task_on_event(this);
         }
@@ -86,7 +91,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->del_task_on_event(this);
+        ev->getDst()->del_task_on_event(typeid(TaskEvent_Modification), this);
     }
 
     inline void call_input(core::TaskEvent_Connection * ev) override {
@@ -96,7 +101,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->add_task_on_event(this);
+        ev->getDst()->add_task_on_event(typeid(TaskEvent_Modification), this);
     }
 
     std::string toString() const {
@@ -150,25 +155,48 @@ protected:
     bool m_executing;
 };
 
-
-class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
+class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation>,
+                                   public SignalContainer  {
 public:
+
+    Signal<TaskEvent_TaskValidation> signal_task_validation;
+
+    TaskInput_OnTaskValidation() {
+        addSignal(&signal_task_validation);
+    }
 
     virtual ~TaskInput_OnTaskValidation() {}
 
-    virtual void on_validation() {}
+    virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
 
-    virtual void on_validation(core::TaskEvent_TaskValidation * ) { on_validation(); }
+    void install() { signal_task_validation.notify_event(this); }
 
-    void install() {
-        std::cout << "TaskInput_OnTaskValidation install" << std::endl;
-    }
-
-    void uninstall() {
-
-    }
+    void uninstall() {}
 
     inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
+
+    std::string toString() const { return "NO IMPLEMENTED"; }
+};
+
+class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation>,
+                                     public SignalContainer  {
+public:
+
+    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
+
+    TaskInput_OnTaskInvalidation() {
+        addSignal(&signal_task_invalidation);
+    }
+
+    virtual ~TaskInput_OnTaskInvalidation() {}
+
+    virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
+
+    void install() {}
+
+    void uninstall() { signal_task_invalidation.notify_event(this); }
+
+    inline void call_input(core::TaskEvent_TaskInvalidation * ev) override { on_invalidation(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 };

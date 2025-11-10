@@ -61,15 +61,15 @@ public:
         m_owner->unregisterLinkIn(this);
     }
 
-    void add_task_on_event(BaseLocalTask* t) override {
+    void add_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         if (getLinked()) {
-            getLinked()->add_task_on_event(t);
+            getLinked()->add_task_on_event(type,t);
         }
     }
 
-    void del_task_on_event(BaseLocalTask* t) override {
+    void del_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         if (getLinked()) {
-            getLinked()->del_task_on_event(t);
+            getLinked()->del_task_on_event(type,t);
         }
     }
 
@@ -154,15 +154,15 @@ public:
         m_owner->unregisterListInput(this);
     }
 
-    void add_task_on_event(BaseLocalTask* t) override {
+    void add_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->add_task_on_event(t);
+            (*it)->add_task_on_event(type,t);
         }
     }
 
-    void del_task_on_event(BaseLocalTask* t) override {
+    void del_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->del_task_on_event(t);
+            (*it)->del_task_on_event(type,t);
         }
     }
 

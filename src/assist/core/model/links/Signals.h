@@ -221,12 +221,14 @@ public:
         return res;
     }
 
-    void add_task_on_event(BaseLocalTask* t) override {
-        signal_event.add_task_on_event(t);
+    void add_task_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+        if (typeid(EV) == ev)
+            signal_event.add_task_on_event(t);
     }
 
-    void del_task_on_event(BaseLocalTask* t) override {
-        signal_event.del_task_on_event(t);
+    void del_task_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+        if (typeid(EV) == ev)
+            signal_event.del_task_on_event(t);
     }
 
     Allocator * allocator() override { return &m_deallocator; }

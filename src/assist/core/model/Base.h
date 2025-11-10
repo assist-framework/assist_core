@@ -147,10 +147,15 @@ public:
 ///It is mainly used to install tasks on connected data
 class DataTaskInstaller {
 public:
+    template<class T>
+    inline void add_task_on_event(BaseLocalTask* t) { this->add_task_on_event(typeid(T),t); }
 
-    virtual void add_task_on_event(BaseLocalTask* t) = 0;
+    template<class T>
+    inline void del_task_on_event(BaseLocalTask* t) { this->del_task_on_event(typeid(T),t); }
 
-    virtual void del_task_on_event(BaseLocalTask* t) = 0;
+    virtual void add_task_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
+
+    virtual void del_task_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
 
 };
 
@@ -183,8 +188,6 @@ public:
 
 class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
 public:
-    virtual void updateValidity() = 0;
-
     virtual bool isValid() = 0;
 
     virtual const char * getHelp() const = 0;
@@ -210,6 +213,9 @@ public:
     virtual BaseTaskInput * asInput() = 0;
 
     virtual BaseTaskRequirement * asRequirement() = 0;
+
+protected:
+    virtual void updateValidity() = 0;
 };
 
 template<class EVENT>
@@ -458,15 +464,17 @@ private:
 class SignalContainer : public virtual DataTaskInstaller {
 public:
 
-    inline void add_task_on_event(BaseLocalTask* t) override {
+    inline void add_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->add_task_on_event(t);
+            if (type == (*it)->getTypeInfo() )
+                (*it)->add_task_on_event(t);
         }
     }
 
-    inline void del_task_on_event(BaseLocalTask* t) override {
+    inline void del_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->del_task_on_event(t);
+            if (type == (*it)->getTypeInfo() )
+                (*it)->del_task_on_event(t);
         }
     }
 

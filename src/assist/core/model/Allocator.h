@@ -62,12 +62,15 @@ public :
 
     inline void del_delete_callback(void * key) { m_delete_callback.erase(key); }
 
+    const std::map<void*,std::function<void()>> & getAllocatorMap() const { return m_delete_callback; }
+
 private:
     std::map<void*,std::function<void()>> m_delete_callback;
 
     inline void notify_delete_to_listeners() {
-        for (auto it=m_delete_callback.cbegin();it!=m_delete_callback.cend();it++)
-            it->second();
+        auto dealocate = m_delete_callback;
+        for (auto it=dealocate.cbegin();it!=dealocate.cend();it++) it->second();
+        m_delete_callback.clear();
     }
 };
 

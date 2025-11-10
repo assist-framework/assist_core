@@ -20,20 +20,28 @@ public:
     typedef std::shared_ptr<TaskRequirement_Connected> SPtr;
 
     virtual ~TaskRequirement_Connected() {
-        unintall_requirements();
+        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
+            (*it)->signal_connection.del_requirement_on_event(this);
+            (*it)->signal_disconnection.del_requirement_on_event(this);
+            (*it)->allocator()->del_delete_callback(this);
+        }
+
     }
 
     void unintall_requirements() {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            delLink(*it);
+            (*it)->signal_connection.del_requirement_on_event(this);
+            (*it)->signal_disconnection.del_requirement_on_event(this);
+            (*it)->allocator()->del_delete_callback(this);
         }
+        updateValidity();
     }
 
     void delLink(BaseLink* link) {
         link->signal_connection.del_requirement_on_event(this);
         link->signal_disconnection.del_requirement_on_event(this);
         link->allocator()->del_delete_callback(this);
-
+        m_links.erase(link);
         updateValidity();
     }
 
@@ -262,10 +270,6 @@ private:
 template <typename... Ts>
 class TaskRequirement : public virtual BaseLocalTask, public virtual BaseTaskRequirement, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
-
-    virtual ~TaskRequirement() {
-        unintall_requirements_on_links();
-    }
 
     void unintall_requirements_on_links() override {
         (Ts::unintall_requirements(), ...);
