@@ -53,18 +53,16 @@ public:
 
         m_link = l;
 
-        if (m_link) {
-            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
-            if (! value) {
-                std::cerr << "[DataLinkIn] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
-                m_link = NULL;
-                return;
-            }
-
-            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-
-            m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "[DataLinkIn] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            m_link = NULL;
+            return;
         }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+        m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        signal_connection.notify_event(this,m_link);
     }
 
     void disconnect(BaseConnectable * c) override {
@@ -74,7 +72,11 @@ public:
             m_cast_offset = 0;
 
             m_link->allocator()->del_delete_callback(this);
+            auto prev = m_link;
             m_link = NULL;
+            signal_disconnection.notify_event(this,prev);
+        } else {
+            std::cerr << "[DataLinkIn] Disconnection to a link that is not connected " << c->getName() << std::endl;
         }
     }
 
@@ -91,15 +93,13 @@ public:
     }
 
     inline const T & getValue() const {
-//        return (*reinterpret_cast<const T*>(m_link->getValueVoid()));*
         return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
     }
 
-//    inline const T * getValuePtr() const {
-//        if (m_link == NULL) return NULL;
-////        return reinterpret_cast<const T*>(m_link->getValueVoid());
-//        return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
-//    }
+    inline const T * getValuePtr() const {
+        if (m_link == NULL) return NULL;
+        return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
+    }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -143,17 +143,16 @@ public:
 
         m_link = l;
 
-        if (m_link) {
-            const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
-            if (! value) {
-                std::cerr << "[DataLinkOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
-                m_link = NULL;
-                return;
-            }
-            m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-
-            m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "[DataLinkOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            m_link = NULL;
+            return;
         }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+        m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        signal_connection.notify_event(this,m_link);
     }
 
     void disconnect(BaseConnectable* l) override {
@@ -162,8 +161,11 @@ public:
             m_cast_offset = 0;
 
             m_link->allocator()->del_delete_callback(this);
-
+            auto prev= m_link;
             m_link = NULL;
+            signal_disconnection.notify_event(this,prev);
+        } else {
+            std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << l->getName() << std::endl;
         }
     }
 
@@ -247,11 +249,7 @@ public:
         return this->m_modifications;
     }
 
-    BaseDataSignal* getLinked() const override {
-        return m_link;
-    }
-
-    BaseData * getInput() override { return m_link; }
+    BaseData * getLinked() const override { return m_link; }
 
     bool canConnect(BaseConnectable * c) const override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
@@ -280,26 +278,30 @@ public:
         this->m_modifications = m_link->getNbModification();
 
 
-        m_fwd_modification = m_link->signal_modification.add_callback([this](core::TaskEvent* ev){
+        m_fwd_modification = m_link->add_callback([this](){
             m_link_valid = true;
-            this->signal_modification.notify((core::TaskEvent_Modification*)ev);
+            core::TaskEvent_Modification m(this);
+            this->signal_modification.notify(&m);
         });
 
-        m_fwd_validation = m_link->signal_validation.add_callback([this](core::TaskEvent* ev){
+        m_fwd_validation = m_link->add_callback([this](){
              m_link_valid = true;
-             this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
+             core::TaskEvent_DataValidation m(this);
+             this->signal_validation.notify(&m);
         });
 
-        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](core::TaskEvent* ev){
+        m_fwd_invalidation = m_link->add_callback([this](){
              m_link_valid = true;
-             this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
+            core::TaskEvent_DataInvalidation m(this);
+             this->signal_invalidation.notify(&m);
         });
 
         m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
 
         update_validity();
 
-        this->signal_modification.notify_event(this);
+        signal_modification.notify_event(this);
+        signal_connection.notify_event(this,m_link);
     }
 
     void disconnect(BaseConnectable * c) override {
@@ -314,14 +316,18 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.del_callback(m_fwd_modification);
-            m_link->signal_validation.del_callback(m_fwd_validation);
-            m_link->signal_invalidation.del_callback(m_fwd_invalidation);
+            m_link->del_callback(m_fwd_modification);
+            m_link->del_callback(m_fwd_validation);
+            m_link->del_callback(m_fwd_invalidation);
 
             m_link->allocator()->del_delete_callback(this);
+            auto prev = m_link;
             m_link = NULL;
-
             update_validity();
+
+            signal_disconnection.notify_event(this,prev);
+        } else {
+            std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << c->getName() << std::endl;
         }
     }
 
@@ -451,7 +457,7 @@ public:
     Allocator * allocator() override { return &m_deallocator; }
 
 private:
-    BaseDataSignal* m_link;
+    BaseData * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
@@ -517,6 +523,8 @@ public:
         m_castOffset.push_back(cast_offset);
 
         l->allocator()->add_delete_callback(this,[this,l]() { disconnect(l); });
+
+        signal_connection.notify_event(this,l);
     }
 
     void disconnect(BaseConnectable * c) override {
@@ -529,10 +537,12 @@ public:
                 m_castOffset.erase(m_castOffset.begin()+i);
 
                 l->allocator()->del_delete_callback(this);
-
+                signal_disconnection.notify_event(this,l);
                 return;
             }
         }
+
+        std::cerr << "[DataListInput] Disconnection to a link that is not connected " << l->getName() << std::endl;
     }
 
     bool canConnect(BaseConnectable * c) const override {

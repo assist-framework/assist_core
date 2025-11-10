@@ -334,10 +334,10 @@ public:
             (*current)->call_input(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
-        //Finally we run callbacks
-        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-            it->second(ev);
-        }
+//        //Finally we run callbacks
+//        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+//            it->second(ev);
+//        }
     }
 
     inline unsigned getNbEvent() const override {
@@ -436,21 +436,21 @@ public:
         }
     }
 
-    inline size_t add_callback(std::function<void(EV*)> f) {
-        size_t key = m_callbacks.size();
-        while (m_callbacks.find(key) != m_callbacks.end()) key++;
-        m_callbacks[key] = f;
-        return key;
-    }
+//    inline size_t add_callback(std::function<void(EV*)> f) {
+//        size_t key = m_callbacks.size();
+//        while (m_callbacks.find(key) != m_callbacks.end()) key++;
+//        m_callbacks[key] = f;
+//        return key;
+//    }
 
-    inline void del_callback(size_t key) {
-        m_callbacks.erase(key);
-    }
+//    inline void del_callback(size_t key) {
+//        m_callbacks.erase(key);
+//    }
 
 private:
     std::list<TaskRequirement_onEvent<EV>*> m_tasks_requirements;
     std::list<TaskInput_onEvent<EV>*> m_tasks_inputs;
-    std::map<size_t,std::function<void(EV*)> > m_callbacks;
+//    std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
 
 
@@ -473,9 +473,7 @@ public:
 
     virtual Allocator * allocator() = 0;
 
-private:
-    std::set<BaseConnectable*> m_inputs;
-    std::set<BaseConnectable*> m_outputs;
+
 };
 
 

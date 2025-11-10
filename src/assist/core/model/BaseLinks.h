@@ -18,6 +18,10 @@ namespace assist::core {
 class BaseLink : public virtual InternalDataOwner, public virtual ConnectableInputTask {
     friend class BaseLinkContainer;
 public:
+
+    Signal<TaskEvent_Connection> signal_connection;
+    Signal<TaskEvent_Disconnection> signal_disconnection;
+
     BaseLink(const BaseInitLink & init)
     : InternalDataOwner()    
     , m_name(init.m_name)
@@ -40,9 +44,6 @@ public:
 
     //for link we can kno if it is connected or not with this function
     virtual bool isConnected() const = 0;
-    virtual bool canConnect([[maybe_unused]]BaseConnectable * c) const { return false; }
-    virtual void connect([[maybe_unused]]BaseConnectable * c) {}
-    virtual void disconnect([[maybe_unused]]BaseConnectable * c) {}
 
 protected:
     const char * m_name;
@@ -52,6 +53,8 @@ protected:
 
 class BaseDataLinkIn : public BaseLink {
 public:
+
+
     BaseDataLinkIn(const BaseInitLink & init)
     : BaseLink(init) {
         m_owner->registerLinkIn(this);
@@ -73,9 +76,13 @@ public:
         }
     }
 
-    virtual const char * getType() { return "in"; }
-
     virtual BaseDataSignal * getLinked() const = 0;
+
+    virtual bool canConnect(BaseDataSignal * ) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return getLinked() != NULL; }
 };
@@ -94,8 +101,6 @@ public:
     const char * getHelp() const override { return m_help; }
 
     const char * getName() const override { return m_name; }
-
-    virtual const char * getType() { return "out"; }
 
     virtual BaseDataSignal * getLinked() const = 0;
 
@@ -120,9 +125,7 @@ public:
 
     const char * getName() const override { return m_name; }
 
-    virtual const char * getType() { return "inout"; }
-
-    virtual BaseDataSignal * getLinked() const = 0;
+    virtual BaseData * getLinked() const = 0;
 
     bool isConnected() const override { return true; } //always valid as we have internal data
 
@@ -155,8 +158,6 @@ public:
     }
 
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
-
-    virtual const char * getType() { return "list"; }
 
     virtual bool isConnected(BaseDataSignal * l) = 0;
 

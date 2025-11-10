@@ -32,7 +32,7 @@ public:
         if (l==NULL) return false;
 
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T))
-            && BaseData::canAddInput(c);
+            && BaseDataSignal::canAddInput(c);
     }
 
     void addInput(BaseConnectable * c) override {
@@ -55,19 +55,22 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_fwd_modification = m_link->signal_modification.add_callback([this](core::TaskEvent* ev){
+        m_fwd_modification = m_link->add_callback([this](){
             m_link_valid = true;
-            this->signal_modification.notify((core::TaskEvent_Modification*)ev);
+            core::TaskEvent_Modification m(this);
+            this->signal_modification.notify(&m);
         });
 
-        m_fwd_validation = m_link->signal_validation.add_callback([this](core::TaskEvent* ev){
+        m_fwd_validation = m_link->add_callback([this](){
              m_link_valid = true;
-             this->signal_validation.notify((core::TaskEvent_DataValidation*)ev);
+             core::TaskEvent_DataValidation m(this);
+             this->signal_validation.notify(&m);
         });
 
-        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](core::TaskEvent* ev){
+        m_fwd_invalidation = m_link->add_callback([this](){
              m_link_valid = true;
-             this->signal_invalidation.notify((core::TaskEvent_DataInvalidation*)ev);
+             core::TaskEvent_DataInvalidation m(this);
+             this->signal_invalidation.notify(&m);
         });
 
         m_link->allocator()->add_delete_callback(this,[this]() { delInput(m_link);});
@@ -77,7 +80,7 @@ public:
         endEdit();
     }
 
-    BaseData * getInput() override { return m_link; }
+    BaseDataSignal * getInput() override { return m_link; }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
@@ -96,9 +99,9 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.del_callback(m_fwd_modification);
-            m_link->signal_validation.del_callback(m_fwd_validation);
-            m_link->signal_invalidation.del_callback(m_fwd_invalidation);
+            m_link->del_callback(m_fwd_modification);
+            m_link->del_callback(m_fwd_validation);
+            m_link->del_callback(m_fwd_invalidation);
 
             m_link->allocator()->del_delete_callback(this);
             
@@ -263,7 +266,7 @@ public:
     Allocator * allocator() override { return &m_deallocator; }
 
 private:
-    BaseDataSignal* m_link;
+    BaseData * m_link;
     int m_cast_offset;
     bool m_link_valid;
 

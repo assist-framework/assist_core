@@ -70,7 +70,6 @@ public:
 
         checkValidity();
 
-        std::cout << "UPDATE VALIDITY = " << prev_valid << " => " << isValid() << std::endl;
         if (!prev_valid && isValid()) {
             intall_inputs_on_links();
             notify_task_validate();

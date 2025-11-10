@@ -72,21 +72,7 @@ public:
         m_callbacks.erase(key);
     }
 
-    //This method can be overrided if data is linked to an input
-    virtual BaseData * getInput() { return NULL; }
-    /// Check for cycle in the graph, should be use in a logical and
-    virtual bool canAddInput([[maybe_unused]] BaseConnectable * c) { 
-        core::BaseData * incoming = dynamic_cast<BaseData*>(c);
-
-        while(incoming) {
-            if(incoming == this)
-                return false;
-            incoming = incoming->getInput();
-        }
-        return true;
-    };
-    virtual void addInput([[maybe_unused]] BaseConnectable * c) {};
-    virtual void delInput([[maybe_unused]] BaseConnectable * c) {};
+    virtual Allocator * allocator() = 0;
 
 private:
     int m_flag;
@@ -169,14 +155,16 @@ public:
     Signal<TaskEvent_DataInvalidation> signal_invalidation;
 
     BaseDataSignal() {
-        addSignal(&signal_modification);
-        addSignal(&signal_validation);
-        addSignal(&signal_invalidation);
+//        addSignal(&signal_modification);
+//        addSignal(&signal_validation);
+//        addSignal(&signal_invalidation);
     }
 
     virtual const char * getName() const override = 0;
 
     virtual const char * getHelp() const = 0;
+
+    virtual Allocator * allocator() = 0;
 
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
 
@@ -189,6 +177,26 @@ public:
 
         this->signal_modification.notify_event(this);
     }
+
+
+    //This method can be overrided if data is linked to an input
+    virtual BaseDataSignal * getInput() { return NULL; }
+
+    /// Check for cycle in the graph, should be use in a logical and
+    virtual bool canAddInput(BaseConnectable * c) {
+        core::BaseDataSignal * incoming = dynamic_cast<BaseDataSignal*>(c);
+
+        while(incoming) {
+            if(incoming == this)
+                return false;
+            incoming = incoming->getInput();
+        }
+        return true;
+    }
+
+    virtual void addInput(BaseConnectable * ) {}
+
+    virtual void delInput(BaseConnectable * ) {}
 
 };
 

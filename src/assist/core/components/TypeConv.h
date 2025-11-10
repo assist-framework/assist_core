@@ -36,7 +36,9 @@ public:
 
             if (m_link_in == l) {
                 m_link_in->allocator()->del_delete_callback(this);
+                auto prev = m_link_in;
                 m_link_in = NULL;
+                signal_disconnection.notify_event(this,prev);
             }
         }
 
@@ -60,6 +62,7 @@ public:
 
             if (m_link_in) {
                 m_link_in->allocator()->add_delete_callback(this,[this]{ delInput(m_link_in); });
+                signal_connection.notify_event(this,m_link_in);
             }
         }
 
@@ -90,8 +93,6 @@ public:
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkIn); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
-
-        const char * getType() override { return "in"; }
 
         unsigned getNbEvent() const override {
             unsigned res = 0;
@@ -146,7 +147,9 @@ public:
 
             if (m_link_out == l) {
                 m_link_out->allocator()->del_delete_callback(this);
+                auto prev = m_link_out;
                 m_link_out = NULL;
+                signal_disconnection.notify_event(this,prev);
             }
         }
 
@@ -168,8 +171,10 @@ public:
 
             m_link_out = l;
 
-            if (m_link_out)
+            if (m_link_out) {
                 m_link_out->allocator()->add_delete_callback(this,[this]() { delOutput(m_link_out); });
+                signal_connection.notify_event(this,m_link_out);
+            }
         }
 
         long getNbModification() const { return 0; }
@@ -185,8 +190,6 @@ public:
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
-
-        const char * getType() override { return "out"; }
 
         unsigned getNbEvent() const override {
             unsigned res = 0;
