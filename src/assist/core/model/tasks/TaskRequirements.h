@@ -96,8 +96,6 @@ public:
         }
     }
 
-    const std::type_info & requirementType() const { return typeid(TaskRequirement_Connected); }
-
     std::string toString() const {
         std::string res;
         for (auto it = m_to_connect.cbegin();it!=m_to_connect.cend();it++) {
@@ -282,21 +280,27 @@ public:
 
     unsigned size() const override { return sizeof...(Ts); }
 
-    const std::type_info& type(unsigned i) const override {
-        const std::type_info* result = nullptr;
+    const void * ptr(unsigned i) const override {
+        const void * result = nullptr;
         std::size_t index = 0;
         // Fold over pack using comma operator, with if inside
-        ((index == i ? (result = &static_cast<const Ts*>(this)->requirementType(), void()) : void(), ++index), ...);
-        return result ? *result : typeid(void);
+        ((index == i ? (result = static_cast<const Ts*>(this), void()) : void(), ++index), ...);
+        return result;
+    }
+
+    const std::type_info& type(unsigned i) const override {
+        const std::type_info* result = &typeid(void);
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = &typeid(Ts), void()) : void(), ++index), ...);
+        return *result;
     }
 
     std::string toString(unsigned i) const override {
-        std::size_t index = 0;
         std::string result = "???";  // default
-        (([&]{
-            if (index == i) result = static_cast<const Ts*>(this)->toString();
-            ++index;
-        }()), ...);
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = static_cast<const Ts*>(this)->toString(), void()) : void(), ++index), ...);
         return result;
     }
 

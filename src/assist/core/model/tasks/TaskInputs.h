@@ -20,8 +20,6 @@ public:
 
     inline void call_input(core::TaskEvent_Connection * ev) override { on_connection(ev); }
 
-    const std::type_info & inputType() const { return typeid(TaskInput_OnConnection); }
-
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
@@ -101,8 +99,6 @@ public:
         ev->getDst()->add_task_on_event(this);
     }
 
-    const std::type_info & inputType() const { return typeid(TaskInput_OnModification); }
-
     std::string toString() const {
         std::string res;
         for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
@@ -147,8 +143,6 @@ public:
 
     inline void call_input(core::TaskEvent_ParamModification * p) override { on_modification(p); }
 
-    inline const std::type_info & inputType() const { return typeid(TaskInput_OnParamModification); }
-
     std::string toString() const { return "NO IMPLEMENTED"; }
 
 protected:
@@ -176,8 +170,6 @@ public:
 
     inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
 
-    const std::type_info & inputType() const { return typeid(TaskInput_OnTaskValidation); }
-
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
@@ -195,8 +187,6 @@ public:
     }
 
     inline void call_input(core::TaskEvent_Modification * ev) override { on_signal(ev); }
-
-    const std::type_info & inputType() const { return typeid(TaskInput_OnSignalModification); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
@@ -219,8 +209,6 @@ public:
 
     inline void call_input(T * ev) override { on_signal(ev); }
 
-    const std::type_info & inputType() const { return typeid(TaskInput_OnSignal<T>); }
-
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
 
@@ -238,8 +226,6 @@ public:
     }
 
     inline void call_input(core::TaskEvent * ) override { on_signal(); }
-
-    inline const std::type_info & inputType() const { return typeid(TaskInput_OnAnySignal); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
@@ -268,20 +254,26 @@ public:
     unsigned size() const override { return sizeof...(Ts); }
 
     const std::type_info& type(unsigned i) const override {
-        const std::type_info* result = nullptr;
+        const std::type_info* result = &typeid(void);
         std::size_t index = 0;
         // Fold over pack using comma operator, with if inside
-        ((index == i ? (result = &static_cast<const Ts*>(this)->inputType(), void()) : void(), ++index), ...);
-        return result ? *result : typeid(void);
+        ((index == i ? (result = &typeid(Ts), void()) : void(), ++index), ...);
+        return *result;
     }
 
     std::string toString(unsigned i) const override {
-        std::size_t index = 0;
         std::string result = "???";  // default
-        (([&]{
-            if (index == i) result = static_cast<const Ts*>(this)->toString();
-            ++index;
-        }()), ...);
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = static_cast<const Ts*>(this)->toString(), void()) : void(), ++index), ...);
+        return result;
+    }
+
+    const void * ptr(unsigned i) const override {
+        const void * result = nullptr;
+        std::size_t index = 0;
+        // Fold over pack using comma operator, with if inside
+        ((index == i ? (result = static_cast<const Ts*>(this), void()) : void(), ++index), ...);
         return result;
     }
 };

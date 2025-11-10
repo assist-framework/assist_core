@@ -176,6 +176,8 @@ public:
 
     virtual const char * getName() const override = 0;
 
+    virtual const char * getHelp() const = 0;
+
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
 
     void update_validity() override {

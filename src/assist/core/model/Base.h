@@ -162,6 +162,8 @@ public:
 
     virtual const std::type_info & type(unsigned i) const = 0;
 
+    virtual const void * ptr(unsigned i) const = 0;
+
     virtual std::string toString(unsigned i) const = 0;
 
 };
@@ -172,6 +174,8 @@ public:
     virtual unsigned size() const = 0;
 
     virtual const std::type_info & type(unsigned i) const = 0;
+
+    virtual const void * ptr(unsigned i) const = 0;
 
     virtual std::string toString(unsigned i) const = 0;
 
