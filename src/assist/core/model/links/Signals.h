@@ -190,6 +190,7 @@ public:
 
     SignalOut(const BaseInitLink & init)
     : BaseSignalOut(init) {
+        addSignal(&signal_event);
         // m_deallocator.add_delete_callback(this,[this]() {
             // clear_input_output();
         // });

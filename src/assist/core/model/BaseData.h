@@ -106,48 +106,12 @@ public:
 
 };
 
-/// This is a generic class from which inherits all classes that own data (params, datanode,...)
-/// This is essentially to get a common parent type in order to create component from the factory
-class SignalContainer : public virtual ConnectableInputTask {
-public:
 
-    inline void add_task_on_event(BaseLocalTask* t) override {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->add_task_on_event(t);
-        }
-    }
-
-    inline void del_task_on_event(BaseLocalTask* t) override {
-        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-            (*it)->del_task_on_event(t);
-        }
-    }
-
-    unsigned getNbEvent() const override {
-        unsigned res = 0;
-        for (auto it = m_signals.cbegin();it!=m_signals.cend();it++) {
-            res+=(*it)->getNbEvent();
-        }
-        return res;
-    }
-
-
-    void addSignal(BaseSignal * s) {
-        m_signals.insert(s);
-    }
-
-    const std::set<BaseSignal *> & getSignals() {
-        return m_signals;
-    }
-
-protected:
-    std::set<BaseSignal *> m_signals;
-};
 
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataSignal : public BaseData, public virtual SignalContainer {
+class BaseDataSignal : public BaseData, public virtual BaseConnectable {
 public:
 
     Signal<TaskEvent_Modification> signal_modification;
@@ -155,9 +119,9 @@ public:
     Signal<TaskEvent_DataInvalidation> signal_invalidation;
 
     BaseDataSignal() {
-//        addSignal(&signal_modification);
-//        addSignal(&signal_validation);
-//        addSignal(&signal_invalidation);
+        addSignal(&signal_modification);
+        addSignal(&signal_validation);
+        addSignal(&signal_invalidation);
     }
 
     virtual const char * getName() const override = 0;

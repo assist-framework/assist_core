@@ -33,13 +33,13 @@ public:
 
     virtual ~TaskInput_OnModification() {}
 
-    void addInputModification(const std::list<ConnectableInputTask *>& inputs) {
+    void addInputModification(const std::list<BaseConnectable *>& inputs) {
         for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
             addInput(*it);
         }
     }
 
-    void addInput(ConnectableInputTask * in) {
+    void addInput(BaseConnectable * in) {
         m_inputs_data_link.insert(in);
         in->allocator()->add_delete_callback(this,[this,in](){
             m_inputs_data_link.erase(in);
@@ -80,7 +80,7 @@ public:
     }
 
     inline void call_input(core::TaskEvent_Disconnection * ev) override {
-        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
@@ -90,7 +90,7 @@ public:
     }
 
     inline void call_input(core::TaskEvent_Connection * ev) override {
-        ConnectableInputTask * link = dynamic_cast<ConnectableInputTask*>(ev->getSrc());
+        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
         if (!link) return;
 
         auto it = m_inputs_data_link.find(link);
@@ -110,7 +110,7 @@ public:
     }
 
 protected:
-    std::set<ConnectableInputTask*> m_inputs_data_link;
+    std::set<BaseConnectable*> m_inputs_data_link;
     bool m_executing;
 };
 

@@ -23,7 +23,8 @@ class BaseLink;
 template <class OWNER>
 class LocalTask : public virtual BaseLocalTask,
                   public virtual BaseTaskRequirement,
-                  public virtual BaseTaskInput { // héritage multiple sur le pack Ts
+                  public virtual BaseTaskInput,
+                  public SignalContainer { // héritage multiple sur le pack Ts
 
     friend class TaskConstructor;
     friend class TaskContainer;
@@ -43,6 +44,9 @@ public:
     , m_internal_data(this)
     , m_numberOfExecution(0)
     , m_valid(false) {
+        addSignal(&signal_task_validation);
+        addSignal(&signal_task_invalidation);
+
         setExecId(owner()->getTasks().size());
         owner()->register_task(this);
     }

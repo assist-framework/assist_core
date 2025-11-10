@@ -453,15 +453,57 @@ private:
 //    std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
 
+/// This is a generic class from which inherits all classes that own data (params, datanode,...)
+/// This is essentially to get a common parent type in order to create component from the factory
+class SignalContainer : public virtual DataTaskInstaller {
+public:
+
+    inline void add_task_on_event(BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->add_task_on_event(t);
+        }
+    }
+
+    inline void del_task_on_event(BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            (*it)->del_task_on_event(t);
+        }
+    }
+
+//    unsigned getNbEvent() const override {
+//        unsigned res = 0;
+//        for (auto it = m_signals.cbegin();it!=m_signals.cend();it++) {
+//            res+=(*it)->getNbEvent();
+//        }
+//        return res;
+//    }
+
+
+    void addSignal(BaseSignal * s) {
+        m_signals.insert(s);
+    }
+
+    const std::set<BaseSignal *> & getSignals() {
+        return m_signals;
+    }
+
+protected:
+    std::set<BaseSignal *> m_signals;
+};
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner {
+class BaseConnectable : public virtual Base, public virtual DataTaskInstaller, public virtual InternalDataOwner, public virtual SignalContainer {
     friend class BaseAllocator;
 public:
 
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
+
+    BaseConnectable() {
+        addSignal(&signal_connection);
+        addSignal(&signal_disconnection);
+    }
 
     virtual const char * getName() const = 0;
 
@@ -475,14 +517,5 @@ public:
 
 
 };
-
-
-class ConnectableInputTask : public virtual BaseConnectable {
-public:
-
-    virtual ~ConnectableInputTask() {}
-
-};
-
 
 }
