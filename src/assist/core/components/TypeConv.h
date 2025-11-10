@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assist/core/model/BaseData.h"
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/factory/TypeConvFactory.h>
@@ -82,7 +83,10 @@ public:
 
         BaseDataSignal * getLinked() const override { return m_link_in; }
 
-        bool isConnected() const { return getLinked()!=NULL; }
+        bool isConnected() const override { return getLinked()!=NULL; }
+        bool canConnect(BaseDataSignal*) const override { return false; }
+        void connect(BaseDataSignal*) override {}
+        void disconnect(BaseDataSignal*) override {}
 
         bool canAddInput(BaseConnectable * c) {
             auto l = dynamic_cast<BaseDataSignal*>(c);
@@ -181,7 +185,10 @@ public:
 
         BaseDataSignal * getLinked() const override { return m_link_out; }
 
-        bool isConnected() const { return getLinked()!=NULL; }
+        bool isConnected() const override { return getLinked()!=NULL; }
+        bool canConnect(BaseDataSignal*) const override { return false; }
+        void connect(BaseDataSignal*) override {}
+        void disconnect(BaseDataSignal*) override {}
 
         bool canAddOutput(BaseConnectable * t) {
            return out_canConnect(t);

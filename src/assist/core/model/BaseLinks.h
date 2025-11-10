@@ -104,6 +104,12 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
+    virtual bool canConnect(BaseDataSignal * ) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
+
     bool isConnected() const override { return getLinked() != NULL; }
 };
 
@@ -126,6 +132,12 @@ public:
     const char * getName() const override { return m_name; }
 
     virtual BaseData * getLinked() const = 0;
+    
+    virtual bool canConnect(BaseDataSignal * ) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return true; } //always valid as we have internal data
 
@@ -160,6 +172,12 @@ public:
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
 
     virtual bool isConnected(BaseDataSignal * l) = 0;
+
+    virtual bool canConnect(BaseDataSignal * ) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return getLinked().size(); }
 };

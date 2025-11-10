@@ -39,14 +39,12 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    bool canConnect(BaseConnectable * c) const override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void connect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void connect(BaseDataSignal * l) override {
         if (l==NULL) return;
         if (!canConnect(l)) return;
         if (m_link) disconnect(m_link);
@@ -65,10 +63,10 @@ public:
         signal_connection.notify_event(this,m_link);
     }
 
-    void disconnect(BaseConnectable * c) override {
-        if (c == NULL) return;
+    void disconnect(BaseDataSignal * l) override {
+        if (l == NULL) return;
 
-        if (m_link == c) {
+        if (m_link == l) {
             m_cast_offset = 0;
 
             m_link->allocator()->del_delete_callback(this);
@@ -76,7 +74,7 @@ public:
             m_link = NULL;
             signal_disconnection.notify_event(this,prev);
         } else {
-            std::cerr << "[DataLinkIn] Disconnection to a link that is not connected " << c->getName() << std::endl;
+            std::cerr << "[DataLinkIn] Disconnection to a link that is not connected " << l->getName() << std::endl;
         }
     }
 
@@ -129,14 +127,12 @@ public:
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
-    bool canConnect(BaseConnectable * c) const override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
-    void connect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void connect(BaseDataSignal * l) override {
         if (l==NULL) return ;
         if (!canConnect(l)) return;
         disconnect(m_link);
@@ -155,7 +151,7 @@ public:
         signal_connection.notify_event(this,m_link);
     }
 
-    void disconnect(BaseConnectable* l) override {
+    void disconnect(BaseDataSignal* l) override {
         if (l==NULL) return;
         if (m_link == l) {
             m_cast_offset = 0;
@@ -251,14 +247,12 @@ public:
 
     BaseData * getLinked() const override { return m_link; }
 
-    bool canConnect(BaseConnectable * c) const override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    void connect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void connect(BaseDataSignal * l) override {
         if (l==NULL) return;
         if (!canConnect(l)) return;
         if (m_link) disconnect(m_link);
@@ -304,8 +298,7 @@ public:
         signal_connection.notify_event(this,m_link);
     }
 
-    void disconnect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void disconnect(BaseDataSignal * l) override {
         if (l==NULL) return;
 
         if (m_link==l) {
@@ -327,7 +320,7 @@ public:
 
             signal_disconnection.notify_event(this,prev);
         } else {
-            std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << c->getName() << std::endl;
+            std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << l->getName() << std::endl;
         }
     }
 
@@ -457,7 +450,7 @@ public:
     Allocator * allocator() override { return &m_deallocator; }
 
 private:
-    BaseData * m_link;
+    BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
     T m_value;
@@ -506,8 +499,7 @@ public:
 
     const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
 
-    void connect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void connect(BaseDataSignal * l) override {
         if (l==NULL) return;
         if(!canConnect(l)) return;
         if (isConnected(l)) return;
@@ -527,8 +519,7 @@ public:
         signal_connection.notify_event(this,l);
     }
 
-    void disconnect(BaseConnectable * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void disconnect(BaseDataSignal * l) override {
         if (l==NULL) return;
 
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
@@ -545,8 +536,7 @@ public:
         std::cerr << "[DataListInput] Disconnection to a link that is not connected " << l->getName() << std::endl;
     }
 
-    bool canConnect(BaseConnectable * c) const override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }

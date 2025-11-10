@@ -266,7 +266,7 @@ public:
     Allocator * allocator() override { return &m_deallocator; }
 
 private:
-    BaseData * m_link;
+    BaseDataSignal * m_link;
     int m_cast_offset;
     bool m_link_valid;
 
