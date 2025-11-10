@@ -4,7 +4,7 @@
 namespace assist::core {
 
 int TypeConvClass = RegisterObject("TypeConv")
-.add_task<TypeConv>("Description of typeconv");
+.add_task<TypeConv>();
 
 int conv_types = TypeConvFactory::RegisterConversion("")
 .add<int,std::string>([](const int * res,std::string * data){

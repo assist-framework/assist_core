@@ -71,6 +71,12 @@ public:
     , m_task_update_frequency(_init("update_frequency", "Fill the data 'frequency' with the duration between a signal is received on 'signal'"))
     {}
 
+    const char * getHelp() const override {
+        return R"(* The `d_frequency` parameter holds a `VectorGraph<double>` that stores
+                  * the elapsed times between events. This data is updated in real-time and can
+                  * be used for performance analysis or adjustments based on event timing.)";
+    }
+
 };
 
 }  // namespace assist::core

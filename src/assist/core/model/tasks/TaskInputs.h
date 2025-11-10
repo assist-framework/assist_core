@@ -163,19 +163,23 @@ public:
 
     TaskInput_OnTaskValidation() {
         addSignal(&signal_task_validation);
+        add_task_on_event(typeid(TaskEvent_TaskValidation),this);
     }
 
-    virtual ~TaskInput_OnTaskValidation() {}
+    virtual ~TaskInput_OnTaskValidation() {
+        del_task_on_event(typeid(TaskEvent_TaskValidation),this);
+    }
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
 
-    void install() { signal_task_validation.notify_event(this); }
+    void install() {
+        signal_task_validation.notify_event(this); }
 
     void uninstall() {}
 
     inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
 
-    std::string toString() const { return "NO IMPLEMENTED"; }
+    std::string toString() const { return "TaskInput_OnTaskValidation"; }
 };
 
 class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation>,
@@ -186,9 +190,12 @@ public:
 
     TaskInput_OnTaskInvalidation() {
         addSignal(&signal_task_invalidation);
+        add_task_on_event(typeid(TaskEvent_TaskInvalidation),this);
     }
 
-    virtual ~TaskInput_OnTaskInvalidation() {}
+    virtual ~TaskInput_OnTaskInvalidation() {
+        del_task_on_event(typeid(TaskEvent_TaskInvalidation),this);
+    }
 
     virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
 
