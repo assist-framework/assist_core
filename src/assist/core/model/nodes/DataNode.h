@@ -80,6 +80,8 @@ public:
         endEdit();
     }
 
+    bool isValid() const override { return m_link ? m_link->isValid() : BaseData::isValid(); }
+
     BaseDataSignal * getInput() override { return m_link; }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }

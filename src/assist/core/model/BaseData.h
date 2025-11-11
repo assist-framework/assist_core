@@ -130,6 +130,8 @@ public:
 
     virtual Allocator * allocator() = 0;
 
+    virtual bool isValid() const { return BaseData::isValid(); }
+
     virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
 
     void update_validity() override {

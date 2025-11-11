@@ -209,6 +209,8 @@ public:
         signal_event.notify(ev);
     }
 
+    bool isValid() const override { return false; }
+
     bool acceptEventType(const std::type_info & event_type) override {
         return event_type == typeid(EV);
     }

@@ -231,7 +231,7 @@ public:
 
     bool canExecute() {
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            // if (! (*it)->isValid()) return false;
+            if (! (*it)->isValid()) return false;
         }
         return true;
     }

@@ -517,6 +517,8 @@ public:
 
     virtual unsigned getNbEvent() const { return 0; }
 
+    virtual bool isValid() const = 0;
+
     virtual Allocator * allocator() = 0;
 
 };
