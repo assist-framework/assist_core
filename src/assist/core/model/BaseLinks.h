@@ -42,6 +42,9 @@ public:
     //for link we can kno if it is connected or not with this function
     virtual bool isConnected() const = 0;
 
+    //for link we can kno if it is connected or not with this function
+    virtual bool isValid() const = 0;
+
 protected:
     const char * m_name;
     const char * m_help;
@@ -95,6 +98,8 @@ public:
     virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return getLinked() != NULL; }
+
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
 class BaseDataLinkOut : public BaseLink, public virtual SignalContainer {
@@ -121,6 +126,8 @@ public:
     virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return getLinked() != NULL; }
+
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
@@ -150,6 +157,8 @@ public:
     virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return true; } //always valid as we have internal data
+
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
 protected:
 
@@ -203,6 +212,16 @@ public:
     virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return getLinked().size(); }
+
+
+    bool isValid() const override {
+        if (getLinked().empty()) return false;
+
+        for (unsigned i=0;i<getLinked().size();i++) {
+            if (! getLinked()[i]->isValid()) return false;
+        }
+        return true;
+    }
 };
 
 
