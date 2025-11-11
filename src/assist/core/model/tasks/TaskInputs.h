@@ -49,7 +49,7 @@ public:
     }
 
     void delInput(BaseConnectable * in) {
-        in->del_task_on_event(typeid(TaskEvent_Modification), this);
+        in->del_input_on_event(typeid(TaskEvent_Modification), this);
         m_inputs_data_link.erase(in);
     }
 
@@ -57,17 +57,17 @@ public:
 
     void install() {
        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-           (*it)->add_task_on_event(typeid(TaskEvent_Modification), this);
-           (*it)->signal_connection.add_task_on_event(this);
-           (*it)->signal_disconnection.add_task_on_event(this);
+           (*it)->add_input_on_event(typeid(TaskEvent_Modification), this);
+           (*it)->signal_connection.add_input_on_event(this);
+           (*it)->signal_disconnection.add_input_on_event(this);
        }
     }
 
     void uninstall() {
         for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->del_task_on_event(typeid(TaskEvent_Modification), this);
-            (*it)->signal_connection.del_task_on_event(this);
-            (*it)->signal_disconnection.del_task_on_event(this);
+            (*it)->del_input_on_event(typeid(TaskEvent_Modification), this);
+            (*it)->signal_connection.del_input_on_event(this);
+            (*it)->signal_disconnection.del_input_on_event(this);
         }
     }
 
@@ -91,7 +91,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->del_task_on_event(typeid(TaskEvent_Modification), this);
+        ev->getDst()->del_input_on_event(typeid(TaskEvent_Modification), this);
     }
 
     inline void call_input(core::TaskEvent_Connection * ev) override {
@@ -101,7 +101,7 @@ public:
         auto it = m_inputs_data_link.find(link);
         if (it==m_inputs_data_link.cend()) return;
 
-        ev->getDst()->add_task_on_event(typeid(TaskEvent_Modification), this);
+        ev->getDst()->add_input_on_event(typeid(TaskEvent_Modification), this);
     }
 
     std::string toString() const {
@@ -163,11 +163,11 @@ public:
 
     TaskInput_OnTaskValidation() {
         addSignal(&signal_task_validation);
-        add_task_on_event(typeid(TaskEvent_TaskValidation),this);
+        add_input_on_event(typeid(TaskEvent_TaskValidation),this);
     }
 
     virtual ~TaskInput_OnTaskValidation() {
-        del_task_on_event(typeid(TaskEvent_TaskValidation),this);
+        del_input_on_event(typeid(TaskEvent_TaskValidation),this);
     }
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
@@ -190,11 +190,11 @@ public:
 
     TaskInput_OnTaskInvalidation() {
         addSignal(&signal_task_invalidation);
-        add_task_on_event(typeid(TaskEvent_TaskInvalidation),this);
+        add_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
     }
 
     virtual ~TaskInput_OnTaskInvalidation() {
-        del_task_on_event(typeid(TaskEvent_TaskInvalidation),this);
+        del_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
     }
 
     virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
@@ -348,7 +348,7 @@ public:
                 LocalTask * task = getTask();
                 if (!task) return;
 
-                t->del_task_on_event(typeid(T), task);
+                t->del_input_on_event(typeid(T), task);
             });
         }
     }

@@ -147,15 +147,19 @@ public:
 ///It is mainly used to install tasks on connected data
 class DataTaskInstaller {
 public:
-    template<class T>
-    inline void add_task_on_event(BaseLocalTask* t) { this->add_task_on_event(typeid(T),t); }
+    // template<class T>
+    // inline void add_input_on_event(BaseLocalTask* t) { this->add_input_on_event(typeid(T),t); }
 
-    template<class T>
-    inline void del_task_on_event(BaseLocalTask* t) { this->del_task_on_event(typeid(T),t); }
+    // template<class T>
+    // inline void del_input_on_event(BaseLocalTask* t) { this->del_input_on_event(typeid(T),t); }
 
-    virtual void add_task_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
+    virtual void add_input_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
 
-    virtual void del_task_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
+    virtual void del_input_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
+
+    virtual void add_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
+
+    virtual void del_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
 
 };
 
@@ -269,9 +273,9 @@ public:
 
     virtual void del_requirement_on_event(BaseLocalTask* t) = 0;
 
-    virtual void add_task_on_event(BaseLocalTask* t) = 0;
+    virtual void add_input_on_event(BaseLocalTask* t) = 0;
 
-    virtual void del_task_on_event(BaseLocalTask* t) = 0;
+    virtual void del_input_on_event(BaseLocalTask* t) = 0;
 
 
     //For print debug
@@ -349,7 +353,7 @@ public:
         }
     }
 
-    void add_task_on_event(BaseLocalTask* t) override {
+    void add_input_on_event(BaseLocalTask* t) override {
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
             auto& installed_tasks = m_tasks_inputs;
 
@@ -370,7 +374,7 @@ public:
         }
     }
 
-    void del_task_on_event(BaseLocalTask* t) override {
+    void del_input_on_event(BaseLocalTask* t) override {
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
             // Remove all occurrences of the task from the list
             auto it = m_tasks_inputs.begin();
@@ -442,17 +446,31 @@ private:
 class SignalContainer : public virtual DataTaskInstaller {
 public:
 
-    inline void add_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
+    inline void add_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             if (type == (*it)->getTypeInfo() )
-                (*it)->add_task_on_event(t);
+                (*it)->add_input_on_event(t);
         }
     }
 
-    inline void del_task_on_event(const std::type_info & type, BaseLocalTask* t) override {
+    inline void del_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
         for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
             if (type == (*it)->getTypeInfo() )
-                (*it)->del_task_on_event(t);
+                (*it)->del_input_on_event(t);
+        }
+    }
+
+    inline void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if (type == (*it)->getTypeInfo() )
+                (*it)->add_requirement_on_event(t);
+        }
+    }
+
+    inline void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
+        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
+            if (type == (*it)->getTypeInfo() )
+                (*it)->del_requirement_on_event(t);
         }
     }
 
@@ -500,7 +518,6 @@ public:
     virtual unsigned getNbEvent() const { return 0; }
 
     virtual Allocator * allocator() = 0;
-
 
 };
 

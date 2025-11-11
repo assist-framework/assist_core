@@ -52,50 +52,53 @@ public:
         if (it != m_links.cend()) return; // the link is already there
 
         m_links.insert(link);
-        if (! link->isConnected()) {//check is the link is already connected
-            m_to_connect.insert(link);
-        }
+        // if (! link->isConnected()) {//check is the link is already connected
+        //     m_to_connect.insert(link);
+        // }
 
         link->signal_connection.add_requirement_on_event(this);
         link->signal_disconnection.add_requirement_on_event(this);
 
         link->allocator()->add_delete_callback(this,[this,link](){
             m_links.erase(link);
-            m_to_connect.erase(link);
+            // m_to_connect.erase(link);
             updateValidity();
         });
 
         updateValidity();
     }
 
-    void call_requirement(TaskEvent_Connection * ev) override {
-        BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
-        if (!link) return;
+    void call_requirement(TaskEvent_Connection * /*ev*/) override {
+        // BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
+        // if (!link) return;
 
-        auto it = m_links.find(link);
-        if (it==m_links.cend()) return;
+        // auto it = m_links.find(link);
+        // if (it==m_links.cend()) return;
 
-        if (! (*it)->isConnected()) return;
+        // if (! (*it)->isConnected()) return;
 
-        m_to_connect.erase(*it);
+        // m_to_connect.erase(*it);
 
         updateValidity();
     }
 
-    void call_requirement(TaskEvent_Disconnection * ev) override {
-        BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
-        if (!link) return;
+    void call_requirement(TaskEvent_Disconnection * /*ev*/) override {
+        // BaseLink * link = dynamic_cast<BaseLink*>(ev->getSrc());
+        // if (!link) return;
 
-        auto it = m_links.find(link);
-        if (it==m_links.cend()) return;
+        // auto it = m_links.find(link);
+        // if (it==m_links.cend()) return;
 
-        m_to_connect.insert(*it);
+        // m_to_connect.insert(*it);
 
         updateValidity();
     }
 
     bool canExecute() {
-        return m_to_connect.empty();
+        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
+            if (! (*it)->isConnected()) return false;
+        }
+        return true;
     }
 
     void addRequirementsConnected(const std::list<BaseLink*> & l) {
@@ -106,8 +109,9 @@ public:
 
     std::string toString() const {
         std::string res;
-        for (auto it = m_to_connect.cbegin();it!=m_to_connect.cend();it++) {
-            if (it!=m_to_connect.cbegin())  res+=", ";
+        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
+            if ((*it)->isConnected()) continue;
+            if (it!=m_links.cbegin())  res+=", ";
             res+=(*it)->getName();
         }
         return res;
@@ -115,12 +119,14 @@ public:
 
 private:
     std::set<BaseLink*> m_links;
-    std::set<BaseLink*> m_to_connect;
+    // std::set<BaseLink*> m_to_connect;
 };
 
 //This task policy will execute as soon as all required connection are
 class TaskRequirement_DataValid : public virtual TaskRequirement_onEvent<TaskEvent_Connection>
-                                , public virtual TaskRequirement_onEvent<TaskEvent_Disconnection> {
+                                , public virtual TaskRequirement_onEvent<TaskEvent_Disconnection>
+                                , public virtual TaskRequirement_onEvent<TaskEvent_DataValidation>
+                                , public virtual TaskRequirement_onEvent<TaskEvent_DataInvalidation> {
 public:
 
     typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
@@ -137,13 +143,10 @@ public:
         c->signal_connection.add_requirement_on_event(this);
         c->signal_disconnection.add_requirement_on_event(this);
 
-        c->allocator()->add_delete_callback(this,[this,c]() {
-            if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(c)) {
-                m_installed_signals.erase(data);
-            }
-            m_links.erase(c);
-            updateValidity();
-        });
+        c->add_requirement_on_event(typeid(core::TaskEvent_DataValidation),this);
+        c->add_requirement_on_event(typeid(core::TaskEvent_DataInvalidation),this);
+
+        c->allocator()->add_delete_callback(this,[this,c]() { delLink(c); });
 
         updateValidity();
     }
@@ -152,9 +155,13 @@ public:
         c->allocator()->del_delete_callback(this);
         c->signal_connection.del_requirement_on_event(this);
         c->signal_disconnection.del_requirement_on_event(this);
-        if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(c)) {
-            m_installed_signals.erase(data);
-        }
+
+        c->del_requirement_on_event(typeid(core::TaskEvent_DataValidation),this);
+        c->del_requirement_on_event(typeid(core::TaskEvent_DataInvalidation),this);
+
+        m_links.erase(c);
+
+        updateValidity();
     }
 
     virtual ~TaskRequirement_DataValid() {
@@ -164,92 +171,70 @@ public:
 
     }
 
-    void call_requirement(TaskEvent_Connection * /*ev*/) override {
-#ifdef NOINPUT
+    void call_requirement(TaskEvent_Connection * ev) override {
         auto it = m_links.find(ev->getSrc());
         if (it == m_links.cend()) return; //connection to a link that is not listen
 
-        if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
-            data->signal_validation.listen_start(this,
-                                                 std::bind(&TaskRequirement_DataValid::data_validation,this,std::placeholders::_1));
+        (*it)->add_requirement_on_event(typeid(TaskEvent_DataValidation),this);
+        (*it)->add_requirement_on_event(typeid(TaskEvent_DataInvalidation),this);
 
-            data->signal_invalidation.listen_start(this,
-                                                   std::bind(&TaskRequirement_DataValid::data_invalidation,this,std::placeholders::_1));
+        // if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
+        //     data->signal_validation.add_requirement_on_event(this);
+        //     data->signal_invalidation.add_requirement_on_event(this);
 
-            m_installed_signals.insert(data);
+        //     m_installed_signals.insert(data);
 
-            data->allocator()->add_delete_callback(this,[this,data](){
-                m_links.erase(data);
-                data->signal_connection.listen_stop(this);
-                data->signal_disconnection.listen_stop(this);
+        //     data->allocator()->add_delete_callback(this,[this,data](){
+        //         m_links.erase(data);
+        //         data->signal_connection.listen_stop(this);
+        //         data->signal_disconnection.listen_stop(this);
 
-                auto isig=m_installed_signals.find(data);
-                if (isig != m_installed_signals.cend()) {
-                    m_installed_signals.erase(isig);
-                    (*isig)->signal_validation.listen_stop(this);
-                    (*isig)->signal_invalidation.listen_stop(this);
-                }
-            });
-        } else {
-            getTask()->invalidate();
-        }
-#endif
+        //         auto isig=m_installed_signals.find(data);
+        //         if (isig != m_installed_signals.cend()) {
+        //             m_installed_signals.erase(isig);
+        //             (*isig)->signal_validation.listen_stop(this);
+        //             (*isig)->signal_invalidation.listen_stop(this);
+        //         }
+        //     });
+        // } else {
+        //     getTask()->invalidate();
+        // }
+        updateValidity();
     }
 
-    void call_requirement(TaskEvent_Disconnection * /*ev*/) {
-#ifdef NOINPUT
+    void call_requirement(TaskEvent_Disconnection * ev) {
         auto it = m_links.find(ev->getSrc());
-        if (it == m_links.cend()) return false; //connection to a link that is not listen
+        if (it == m_links.cend()) return; //connection to a link that is not listen
 
-        if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
-            data->signal_validation.listen_stop(this);
-            data->signal_invalidation.listen_stop(this);
-            getTask()->invalidate();
-
-            data->allocator()->del_delete_callback(this);
-
-            m_installed_signals.erase(data);            
-
-        } else {
-            getTask()->invalidate();
-        }
-#endif
+        (*it)->del_requirement_on_event(typeid(TaskEvent_DataValidation),this);
+        (*it)->del_requirement_on_event(typeid(TaskEvent_DataInvalidation),this);
+        // if (BaseDataSignal* data = dynamic_cast<BaseDataSignal*>(ev->getDst())) {
+        //     data->signal_validation.del_requirement_on_event(this);
+        //     data->signal_invalidation.del_requirement_on_event(this);
+        //     data->allocator()->del_delete_callback(this);
+        //     m_installed_signals.erase(data);
+        // }
+        updateValidity();
     }
 
     //Nothing to do when the validation of the data will be called.
     //The requirements will be tested afterward
-    bool data_validation(TaskEvent_DataValidation * ) {
-        return true;
+    void call_requirement(TaskEvent_DataValidation * /*ev*/) override {
+        updateValidity();
     }
 
     //Nothing to do when the validation of the data will be called.
     //The requirements will be tested afterward
-    bool data_invalidation(TaskEvent_DataInvalidation * ) {
-        return true;
+    void call_requirement(TaskEvent_DataInvalidation * /*ev*/) override {
+        updateValidity();
     }
 
     bool canExecute() {
-#ifdef NOINPUT
         for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            auto & input = (*it)->getInputs();
-            auto & output = (*it)->getOutputs();
-
-            if (input.empty() && output.empty()) return false;//no connected
-            for (auto it_in=input.cbegin();it_in!=input.cend();it_in++) {
-                if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_in)) {
-                    if (!data->isValid()) return false;
-                }
-            }
-            for (auto it_out=output.cbegin();it_out!=output.cend();it_out++) {
-                if (BaseDataSignal * data = dynamic_cast<BaseDataSignal *>(*it_out)) {
-                    if (!data->isValid()) return false;
-                }
-            }
+            // if (! (*it)->isValid()) return false;
         }
-#endif
         return true;
     }
-
 
     std::string toString() const {
         std::string res;
@@ -263,7 +248,7 @@ public:
 
 private:
     std::set<BaseConnectable*> m_links;
-    std::set<BaseDataSignal*> m_installed_signals;
+    // std::set<BaseDataSignal*> m_installed_signals;
 };
 
 
