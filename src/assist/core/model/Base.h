@@ -196,10 +196,6 @@ public:
 
     virtual unsigned long getNbExec() const = 0;
 
-    virtual unsigned long getNumberOfExecution() const = 0;
-
-    virtual void setExecId(unsigned i) = 0;
-
     virtual void stepExecCount() = 0;
 
     virtual void intall_inputs_on_links() = 0;
@@ -237,45 +233,27 @@ class TaskContainer : public virtual Base, public virtual Initializer {
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
 
-//    virtual ~TaskContainer() {
-//        for (unsigned i=0;i<m_tasks.size();i++) {
-//            m_tasks[i]->invalidate();
-//        }
-//    }
-
-//    void uninstallTask(BaseLocalTask* t) {
-//        for (int i=m_tasks.size()-1;i>=0;i--) {
-//            if (m_tasks[i] == t) {
-//                m_tasks.erase(m_tasks.cbegin()+i);
-
-//                //rebuild exec id
-//                //removing tasks perserve sorting.
-//                //Therefore it's not necessary to resort tasks in links
-//                for (unsigned j=0;j<m_tasks.size();j++) {
-//                    m_tasks[i]->setExecId(j);
-//                }
-
-//                //uninstall task from links
-//                t->invalidate();
-//            }
-//        }
-//    }
-
     const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
 
     void register_task(BaseLocalTask *t) {
-        t->setExecId(m_tasks.size());
         m_tasks.push_back(t);
     }
 
     void unregister_task(BaseLocalTask *t) {
-        // std::cout << "delete_Params_callback" << std::endl;
         for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
             if (*it == t) {
                 m_tasks.erase(it);
                 return;
             }
         }
+    }
+
+    unsigned getExecId(const BaseLocalTask *t) const {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            if (m_tasks[i] == t) return i;
+        }
+        std::cerr << "[WARNING] task " << t->getName() << " not found while searching for id" << std::endl;
+        return m_tasks.size();
     }
 
 protected:

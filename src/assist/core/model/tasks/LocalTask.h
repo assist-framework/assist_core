@@ -40,9 +40,6 @@ public:
     , m_internal_data(this)
     , m_numberOfExecution(0)
     , m_valid(false) {
-
-
-        setExecId(owner()->getTasks().size());
         owner()->register_task(this);
     }
 
@@ -54,6 +51,8 @@ public:
 
     inline OWNER * owner() { return m_owner;}
 
+    inline const OWNER * owner() const { return m_owner;}
+
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
     void stepExecCount() override { m_numberOfExecution++; }
@@ -62,12 +61,10 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    void setExecId(unsigned i) override { m_exec_id = i; }
-
     void updateValidity() override {
         bool prev_valid = isValid();
 
-        checkValidity();
+        m_valid = is_requirement_met();
 
         if (!prev_valid && isValid()) intall_inputs_on_links();
         else if (prev_valid && !isValid()) unintall_inputs_on_links();
@@ -77,14 +74,13 @@ public:
 
     const char * getHelp() const override { return m_sub_task_desc; }
 
-    unsigned getExecId() const override { return m_exec_id; }
+    unsigned getExecId() const override { return m_owner->getExecId(this); }
 
     unsigned long getNbExec() const override { return m_numberOfExecution; }
 
     bool isValid() override { return m_valid; }
 
     void invalidate() {
-//        if (isValid()) notify_task_invalidate();
         m_valid = false;
         unintall_inputs_on_links();
     }
@@ -96,12 +92,7 @@ protected:
     InternalDataContainer m_internal_data;
 
     unsigned long m_numberOfExecution;
-    unsigned m_exec_id;
     bool m_valid;
-
-    inline void checkValidity() {
-        m_valid = is_requirement_met();
-    }
 };
 
 }
