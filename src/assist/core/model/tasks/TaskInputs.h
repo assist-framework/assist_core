@@ -106,6 +106,8 @@ public:
 
     void install() {
        for(auto link : m_inputs_data_link_in) {
+           link->signal_connection.add_input_on_event(this);
+           link->signal_disconnection.add_input_on_event(this);
            install_input(link,link->getLinked());
        }
        for(auto link : m_inputs_data_link_inout) {
@@ -209,10 +211,7 @@ protected:
     bool m_executing;
 
 
-    inline void install_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-        link->signal_connection.add_input_on_event(this);
-        link->signal_disconnection.add_input_on_event(this);
-
+    inline void install_input(BaseDataLinkIn * /*link*/, BaseConnectable * linked) {
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
@@ -222,8 +221,10 @@ protected:
     }
 
     inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-        link->signal_connection.del_input_on_event(this);
-        link->signal_disconnection.del_input_on_event(this);
+        if (!isValid()) {
+            link->signal_connection.del_input_on_event(this);
+            link->signal_disconnection.del_input_on_event(this);
+        }
 
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
