@@ -217,7 +217,19 @@ template<class EVENT>
 class TaskRequirement_onEvent : public virtual BaseLocalTask {
 public:
 
-    virtual void call_requirement(EVENT * ev) = 0;
+    inline void call_requirement(EVENT * ev) {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            m_requirements[i](ev);
+        }
+    }
+
+protected:
+    void add_callback(std::function<void(EVENT *)> f) {
+        m_requirements.push_back(f);
+    }
+
+private:
+    std::vector<std::function<void(EVENT *)>> m_requirements;
 };
 
 class BaseSignal {

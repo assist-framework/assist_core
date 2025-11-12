@@ -10,6 +10,7 @@
 
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/links/DataOut.h>
 
 namespace assist::core {
 
@@ -19,6 +20,11 @@ class TaskRequirement_Connected : public virtual TaskRequirement_onEvent<TaskEve
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkOut*, BaseDataListInput*>;
+
+    TaskRequirement_Connected() {
+        TaskRequirement_onEvent<TaskEvent_Connection>::add_callback(std::bind(&TaskRequirement_Connected::on_connection,this,std::placeholders::_1));
+        TaskRequirement_onEvent<TaskEvent_Disconnection>::add_callback(std::bind(&TaskRequirement_Connected::on_disconnection,this,std::placeholders::_1));
+    }
 
     virtual ~TaskRequirement_Connected() {
         unintall_requirements_t(m_links_in);
@@ -40,16 +46,6 @@ public:
     void addLink(BaseDataLinkIn* link) { addLink_t(link,m_links_in);  }
     void addLink(BaseDataLinkOut* link) { addLink_t(link,m_links_out);  }
     void addLink(BaseDataListInput* link) { addLink_t(link,m_links_list);  }
-
-    void call_requirement(TaskEvent_Connection * ev) override {
-        if (isRequired(ev->getSrc())) updateValidity();
-        if (isRequired(ev->getDst())) updateValidity();
-    }
-
-    void call_requirement(TaskEvent_Disconnection * ev) override {
-        if (isRequired(ev->getSrc())) updateValidity();
-        if (isRequired(ev->getDst())) updateValidity();
-    }
 
     bool canExecute() {
         for (auto it = m_links_in.cbegin();it!=m_links_in.cend();it++) {
@@ -121,115 +117,298 @@ private:
         if (! link->isConnected()) updateValidity();
     }
 
+    void on_connection(TaskEvent_Connection * ev) {
+        if (isRequired(ev->getSrc())) updateValidity();
+        if (isRequired(ev->getDst())) updateValidity();
+    }
+
+    void on_disconnection(TaskEvent_Disconnection * ev) {
+        if (isRequired(ev->getSrc())) updateValidity();
+        if (isRequired(ev->getDst())) updateValidity();
+    }
 };
 
 //This task policy will execute as soon as all required connection are
-class TaskRequirement_DataValid : public virtual TaskRequirement_onEvent<TaskEvent_Connection>
-                                , public virtual TaskRequirement_onEvent<TaskEvent_Disconnection>
-                                , public virtual TaskRequirement_onEvent<TaskEvent_DataValidation>
-                                , public virtual TaskRequirement_onEvent<TaskEvent_DataInvalidation> {
+// ---------------------------------------------------------------------------
+// TaskRequirement_DataValid
+// ---------------------------------------------------------------------------
+// Vérifie la validité des données pointées par des liens ou des sources locales.
+// - pour BaseDataLinkIn* : le link doit être connecté (getLinked()!=NULL) et la
+//   cible doit émettre DataValidation/DataInvalidation et être "isValid()".
+// - pour BaseDataLinkInOut*, BaseDataOut* : vérifie isValid() sur l'objet local.
+// - pour BaseParams* : vérifie isValid() sur les params.
+// ---------------------------------------------------------------------------
+
+class TaskRequirement_DataValid
+    : public virtual TaskRequirement_onEvent<TaskEvent_Connection>,
+      public virtual TaskRequirement_onEvent<TaskEvent_Disconnection>,
+      public virtual TaskRequirement_onEvent<TaskEvent_DataValidation>,
+      public virtual TaskRequirement_onEvent<TaskEvent_DataInvalidation>
+{
 public:
+    using SPtr = std::shared_ptr<TaskRequirement_DataValid>;
 
-    typedef std::shared_ptr<TaskRequirement_DataValid> SPtr;
+    // accepter la même forme que TaskRequirement_Connected
+    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*/*, BaseParams**/>;
 
-    void addRequirementsDataValid(const std::list<BaseConnectable*> & l) {
-        for (auto it=l.cbegin();it!=l.cend();it++) {
-            addLink(*it);
-        }
-    }
-
-    void addLink(BaseConnectable * c) {
-        m_links.insert(c);
-
-        c->signal_connection.add_requirement_on_event(this);
-        c->signal_disconnection.add_requirement_on_event(this);
-
-//        c->add_requirement_on_event(typeid(core::TaskEvent_DataValidation),this);
-//        c->add_requirement_on_event(typeid(core::TaskEvent_DataInvalidation),this);
-
-        c->allocator()->add_delete_callback(this,[this,c]() { delLink(c); });
-
-        updateValidity();
-    }
-
-    void delLink(BaseConnectable * c) {
-        c->allocator()->del_delete_callback(this);
-        c->signal_connection.del_requirement_on_event(this);
-        c->signal_disconnection.del_requirement_on_event(this);
-
-//        c->del_requirement_on_event(typeid(core::TaskEvent_DataValidation),this);
-//        c->del_requirement_on_event(typeid(core::TaskEvent_DataInvalidation),this);
-
-        m_links.erase(c);
-
-        updateValidity();
+    TaskRequirement_DataValid() {
+        TaskRequirement_onEvent<TaskEvent_Connection>::add_callback(std::bind(&TaskRequirement_DataValid::on_connection,this,std::placeholders::_1));
+        TaskRequirement_onEvent<TaskEvent_Disconnection>::add_callback(std::bind(&TaskRequirement_DataValid::on_disconnection,this,std::placeholders::_1));
+        TaskRequirement_onEvent<TaskEvent_DataValidation>::add_callback(std::bind(&TaskRequirement_DataValid::on_data_validation,this,std::placeholders::_1));
+        TaskRequirement_onEvent<TaskEvent_DataInvalidation>::add_callback(std::bind(&TaskRequirement_DataValid::on_data_invalidation,this,std::placeholders::_1));
     }
 
     virtual ~TaskRequirement_DataValid() {
-        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-            delLink(*it);
+        // désinscription propre
+        unintall_requirements_t(m_inputs_data_link_in);
+        unintall_requirements_t(m_inputs_data_link_inout);
+        unintall_requirements_t(m_inputs_data_out);
+        // for (auto &p : m_inputs_params) {
+        //     unintall_requirements_params(p.first, p.second);
+        // }
+    }
+
+    // Add many via variant list (comme Connected)
+    void addRequirementsDataValid(const std::list<LinkVariant> & links) {
+        for (const auto & v : links) {
+            std::visit([this](auto* link){ addLink(link); }, v);
+        }
+    }
+
+    // Surcharge addLink par type (API publique identique au style Connected)
+    void addLink(BaseDataLinkIn* link) {
+        addLink_t(link, m_inputs_data_link_in);
+        // si déjà connecté -> installer la surveillance des signals de la cible
+        if (link->getLinked() != NULL) install_data_signals_on(link->getLinked());
+    }
+
+    void addLink(BaseDataLinkInOut* link) {
+        addLink_t(link, m_inputs_data_link_inout);
+        // link local : installer directement les signaux locaux (DataValidation/DataInvalidation)
+        install_data_signals_on(link);
+    }
+
+    void addLink(BaseDataOut* link) {
+        addLink_t(link, m_inputs_data_out);
+        install_data_signals_on(link);
+    }
+
+    // void addLink(BaseParams* params) {
+    //     // store index 0 by default (comme TaskInput_OnModification)
+    //     if (m_inputs_params.find(params) != m_inputs_params.cend()) return;
+    //     m_inputs_params[params] = 0;
+    //     // signaux connection/disconnection (si pertinents)
+    //     params->allocator()->add_delete_callback(this, [this, params]() { delLink(params); });
+    //     // installer signaux locaux
+    //     install_data_signals_on(params);
+    //     updateValidity();
+    // }
+
+    // remove helpers (surcharge)
+    void delLink(BaseDataLinkIn* link)  { delLink_t(link, m_inputs_data_link_in); }
+    void delLink(BaseDataLinkInOut* link){ delLink_t(link, m_inputs_data_link_inout); }
+    void delLink(BaseDataOut* link)     { delLink_t(link, m_inputs_data_out); }
+    // void delLink(BaseParams* params)    {
+    //     auto it = m_inputs_params.find(params);
+    //     if (it == m_inputs_params.end()) return;
+    //     // cleanup callbacks and signals
+    //     params->allocator()->del_delete_callback(this);
+    //     uninstall_data_signals_on(params);
+    //     m_inputs_params.erase(it);
+    //     updateValidity();
+    // }
+
+    void unintall_requirements() {
+        unintall_requirements_t(m_inputs_data_link_in);
+        unintall_requirements_t(m_inputs_data_link_inout);
+        unintall_requirements_t(m_inputs_data_out);
+        updateValidity();
+    }
+
+    // -----------------------------------------------------------------------
+    // Event callbacks (called by the framework)
+    // -----------------------------------------------------------------------
+
+    void on_connection(TaskEvent_Connection * ev) {
+        // Si un BaseDataLinkIn de nos listes est impliqué, installer signaux sur la cible
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_data_signals_on(ev->getDst());
+            }
+        }
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_data_signals_on(ev->getSrc());
+            }
+        }
+        updateValidity();
+    }
+
+    void on_disconnection(TaskEvent_Disconnection * ev) {
+        // Si un BaseDataLinkIn de nos listes est impliqué, désinstaller signaux de la cible
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_data_signals_on(ev->getDst());
+            }
+        }
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_data_signals_on(ev->getSrc());
+            }
+        }
+        updateValidity();
+    }
+
+    // validation/invalidation reçues -> re-évaluer
+    void on_data_validation(TaskEvent_DataValidation * /*ev*/) {
+        updateValidity();
+    }
+
+    void on_data_invalidation(TaskEvent_DataInvalidation * /*ev*/) {
+        updateValidity();
+    }
+
+    // -----------------------------------------------------------------------
+    // Can execute : stricte selon ton cahier des charges
+    // -----------------------------------------------------------------------
+    bool canExecute() {
+        // 1) DataLinkIn : doit être connecté ET la cible (remote) doit être valide
+        for (auto* link : m_inputs_data_link_in) {
+            if (!link) continue;
+            if (link->getLinked() == NULL) return false;
+
+            // obtenir la cible (type concret inconnu ici) et vérifier la validité
+            auto target = link->getLinked();
+            // on suppose que la cible expose isValid()
+            if (!target) return false;
+            if (! target->isValid()) return false;
         }
 
-    }
+        // 2) DataLinkInOut : objets locaux doivent être valides
+        for (auto* link : m_inputs_data_link_inout) {
+            if (!link) continue;
+            if (! link->isValid()) return false;
+        }
 
-    void call_requirement(TaskEvent_Connection * ev) override {
-        auto it = m_links.find(ev->getSrc());
-        if (it == m_links.cend()) return; //connection to a link that is not listen
+        // 3) DataOut : locaux, doivent être valides
+        for (auto* out : m_inputs_data_out) {
+            if (!out) continue;
+            if (! out->isValid()) return false;
+        }
 
-//        (*it)->add_requirement_on_event(typeid(TaskEvent_DataValidation),this);
-//        (*it)->add_requirement_on_event(typeid(TaskEvent_DataInvalidation),this);
+        // // 4) Params : doivent être valides (isValid)
+        // for (auto & pr : m_inputs_params) {
+        //     BaseParams* p = pr.first;
+        //     if (!p) continue;
+        //     if (! p->isValid()) return false;
+        // }
 
-        updateValidity();
-    }
-
-    void call_requirement(TaskEvent_Disconnection * ev) {
-        auto it = m_links.find(ev->getSrc());
-        if (it == m_links.cend()) return; //connection to a link that is not listen
-
-//        (*it)->del_requirement_on_event(typeid(TaskEvent_DataValidation),this);
-//        (*it)->del_requirement_on_event(typeid(TaskEvent_DataInvalidation),this);
-
-        updateValidity();
-    }
-
-    //Nothing to do when the validation of the data will be called.
-    //The requirements will be tested afterward
-    void call_requirement(TaskEvent_DataValidation * /*ev*/) override {
-        updateValidity();
-    }
-
-    //Nothing to do when the validation of the data will be called.
-    //The requirements will be tested afterward
-    void call_requirement(TaskEvent_DataInvalidation * /*ev*/) override {
-        updateValidity();
-    }
-
-    bool canExecute() {
-//        for (auto it=m_links.cbegin();it!=m_links.cend();it++) {
-//            if (! (*it)->isValid()) return false;
-//        }
         return true;
     }
 
     std::string toString() const {
-        std::string res;
-        for (auto it = m_links.cbegin();it!=m_links.cend();it++) {
-            if (it!=m_links.cbegin())  res+=", ";
-            // res+="@";
-            res+=(*it)->getName();
-        }
+        std::string res = "[";
+        for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
+        for (auto* link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
+        for (auto* link : m_inputs_data_out) res += std::string(link->getName()) + " ";
+        // for (auto & pr : m_inputs_params) res += std::string(pr.first->getName()) + " ";
+        res += "]";
         return res;
     }
 
 private:
-    std::set<BaseConnectable*> m_links;
-    // std::set<BaseDataSignal*> m_installed_signals;
+    // -----------------------------------------------------------------------
+    // Conteneurs spécialisés (comme tu l'as demandé)
+    // -----------------------------------------------------------------------
+    std::set<BaseDataLinkIn*>    m_inputs_data_link_in;
+    std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
+    std::set<BaseDataOut*>       m_inputs_data_out;
+    // std::map<BaseParams*, size_t> m_inputs_params;
+
+    // -----------------------------------------------------------------------
+    // Helpers : add/del template sur le pattern de TaskRequirement_Connected
+    // -----------------------------------------------------------------------
+    template<class T>
+    inline void unintall_requirements_t(std::set<T*> & list) {
+        for (auto it = list.cbegin(); it != list.cend(); ++it) {
+            // se désabonner des events de connection/disconnection
+            (*it)->signal_connection.del_requirement_on_event(this);
+            (*it)->signal_disconnection.del_requirement_on_event(this);
+            // supprimer callback d'allocation
+            (*it)->allocator()->del_delete_callback(this);
+            // si local, aussi désinstaller les signaux de data
+            uninstall_data_signals_on(*it);
+        }
+        list.clear();
+    }
+
+    // inline void unintall_requirements_params(BaseParams* p, size_t /*idx*/) {
+    //     if (!p) return;
+    //     // enlever delete callback et signaux de data
+    //     p->allocator()->del_delete_callback(this);
+    //     uninstall_data_signals_on(p);
+    // }
+
+    template<class T>
+    inline void delLink_t(T* link, std::set<T*> & list) {
+        link->signal_connection.del_requirement_on_event(this);
+        link->signal_disconnection.del_requirement_on_event(this);
+        link->allocator()->del_delete_callback(this);
+        // si local type, désinstaller signaux localement
+        uninstall_data_signals_on(link);
+        list.erase(link);
+        updateValidity();
+    }
+
+    template<class T>
+    inline void addLink_t(T* link, std::set<T*> & list) {
+        auto it = list.find(link);
+        if (it != list.cend()) return; // déjà
+        list.insert(link);
+        // écouter connections/disconnections sur ce link (pour DataLinkIn ça permet d'installer signaux sur la cible)
+        link->signal_connection.add_requirement_on_event(this);
+        link->signal_disconnection.add_requirement_on_event(this);
+        // callback pour la destruction du link
+        link->allocator()->add_delete_callback(this, [this,link]() { delLink(link); });
+        // si local (inout/out) on installe de suite la surveillance des signaux data
+        // (pour BaseDataLinkIn, on attend la connexion pour s'abonner à la cible)
+        updateValidity();
+    }
+
+
+    template<typename ObjT>
+    inline void install_data_signals_on(ObjT* obj) {
+        if (!obj) return;
+        for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
+            if ((*it)->getTypeInfo() == typeid(TaskEvent_DataValidation) ||
+                (*it)->getTypeInfo() == typeid(TaskEvent_DataInvalidation)) {
+                (*it)->add_requirement_on_event(this);
+            }
+        }
+    }
+
+    template<typename ObjT>
+    inline void uninstall_data_signals_on(ObjT* obj) {
+        if (!obj) return;
+        for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
+            if ((*it)->getTypeInfo() == typeid(TaskEvent_DataValidation) ||
+                (*it)->getTypeInfo() == typeid(TaskEvent_DataInvalidation)) {
+                (*it)->del_requirement_on_event(this);
+            }
+        }
+    }
 };
 
 
+
 template <typename... Ts>
-class TaskRequirement : public virtual BaseLocalTask, public virtual BaseTaskRequirement, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskRequirement : public virtual BaseLocalTask, public virtual BaseTaskRequirement, public Ts... { // héritage multiple sur le pack Ts
 public:
+
+    TaskRequirement()
+    : BaseLocalTask()
+    , Ts()...
+    {}
 
     void unintall_requirements_on_links() override {
         (Ts::unintall_requirements(), ...);
