@@ -209,7 +209,7 @@ public:
         signal_event.notify(ev);
     }
 
-    bool isValid() const override { return false; }
+//    bool isValid() const override { return false; }
 
     bool acceptEventType(const std::type_info & event_type) override {
         return event_type == typeid(EV);
@@ -223,25 +223,25 @@ public:
         return res;
     }
 
-    void add_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-        if (typeid(EV) == ev)
-            signal_event.add_input_on_event(t);
-    }
+//    void add_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+//        if (typeid(EV) == ev)
+//            signal_event.add_input_on_event(t);
+//    }
 
-    void del_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-        if (typeid(EV) == ev)
-            signal_event.del_input_on_event(t);
-    }
+//    void del_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+//        if (typeid(EV) == ev)
+//            signal_event.del_input_on_event(t);
+//    }
 
-    void add_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-        if (typeid(EV) == ev)
-            signal_event.add_requirement_on_event(t);
-    }
+//    void add_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+//        if (typeid(EV) == ev)
+//            signal_event.add_requirement_on_event(t);
+//    }
 
-    void del_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-        if (typeid(EV) == ev)
-            signal_event.del_requirement_on_event(t);
-    }
+//    void del_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
+//        if (typeid(EV) == ev)
+//            signal_event.del_requirement_on_event(t);
+//    }
 
     Allocator * allocator() override { return &m_deallocator; }
 

@@ -6,7 +6,10 @@
 #include <functional>
 #include <memory>
 #include <list>
+#include <variant>
 
+#include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/AdvancedTimer.h>
@@ -28,46 +31,90 @@ class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modi
                                  public virtual TaskInput_onEvent<TaskEvent_Disconnection> {
 public:
 
+    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*>;
+
     TaskInput_OnModification()
     : m_executing(false) {}
 
     virtual ~TaskInput_OnModification() {
-        auto input = m_inputs_data_link;
-        for(auto it=input.cbegin();it!=input.cend();it++)
-            delInput(*it);
+        auto in = m_inputs_data_link_in;
+        for (auto* link : in) delInput(link);
+
+        auto inout = m_inputs_data_link_inout;
+        for (auto* link : inout) delInput(link);
+
+        auto data = m_inputs_data_out;
+        for (auto* link : data) delInput(link);
     }
 
-    void addInputModification(const std::list<BaseConnectable *>& inputs) {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            addInput(*it);
-        }
-    }
-
-    void addInput(BaseConnectable * in) {
-        m_inputs_data_link.insert(in);
-        in->allocator()->add_delete_callback(this,[this,in](){ delInput(in); });
-    }
-
-    void delInput(BaseConnectable * in) {
-        in->del_input_on_event(typeid(TaskEvent_Modification), this);
-        m_inputs_data_link.erase(in);
-    }
 
     virtual void on_modification(core::TaskEvent_Modification * ) = 0;
 
+    void addInputModification(const std::list<LinkVariant> & links) {
+        for (const auto& v : links) {
+            std::visit([this](auto* link) { addInput(link); }, v);
+        }
+    }
+
+    void addInput(BaseDataLinkIn * link) {
+        m_inputs_data_link_in.insert(link);
+        link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+    }
+
+    void addInput(BaseDataLinkInOut * link) {
+        m_inputs_data_link_inout.insert(link);
+        link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+    }
+
+    void addInput(BaseDataOut * link) {
+        m_inputs_data_out.insert(link);
+        link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+    }
+
+    void delInput(BaseDataLinkIn * link) {
+        link->allocator()->del_delete_callback(this);
+        m_inputs_data_link_in.erase(link);
+        link->signal_connection.add_input_on_event(this);
+        link->signal_disconnection.add_input_on_event(this);
+        uninstall_input(link,link->getLinked());
+    }
+
+    void delInput(BaseDataLinkInOut * link) {
+        link->allocator()->del_delete_callback(this);
+        m_inputs_data_link_inout.erase(link);
+        uninstall_input(link);
+    }
+
+    void delInput(BaseDataOut * link) {
+        link->allocator()->del_delete_callback(this);
+        m_inputs_data_out.erase(link);
+        uninstall_input(link);
+    }
+
     void install() {
-       for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-           (*it)->add_input_on_event(typeid(TaskEvent_Modification), this);
-           (*it)->signal_connection.add_input_on_event(this);
-           (*it)->signal_disconnection.add_input_on_event(this);
+       for(auto link : m_inputs_data_link_in) {
+           install_input(link,link->getLinked());
+       }
+       for(auto link : m_inputs_data_link_inout) {
+           install_input(link);
+       }
+       for(auto link : m_inputs_data_out) {
+           install_input(link);
        }
     }
 
     void uninstall() {
-        for(auto it=m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            (*it)->del_input_on_event(typeid(TaskEvent_Modification), this);
-            (*it)->signal_connection.del_input_on_event(this);
-            (*it)->signal_disconnection.del_input_on_event(this);
+        //Warning ! uninstall is called after requirement ==> this means that the input link is not anymore connected
+        //The following loop will not uninstall the signal since link->getLinked() = NULL (It's juste here for consistency)
+        //That means that the input is still listening for connections. Therefore we will be notifyed opf disconnections and we can get the disonnected pin from the event
+        for(auto link : m_inputs_data_link_in) {
+            uninstall_input(link,link->getLinked());
+        }
+        for(auto link : m_inputs_data_link_inout) {
+            uninstall_input(link);
+        }
+        for(auto link : m_inputs_data_out) {
+            uninstall_input(link);
         }
     }
 
@@ -85,38 +132,95 @@ public:
     }
 
     inline void call_input(core::TaskEvent_Disconnection * ev) override {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
-        if (!link) return;
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_input(link,ev->getDst());
+                return;
+            }
+        }
 
-        auto it = m_inputs_data_link.find(link);
-        if (it==m_inputs_data_link.cend()) return;
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_input(link,ev->getSrc());
+                return;
+            }
+        }
 
-        ev->getDst()->del_input_on_event(typeid(TaskEvent_Modification), this);
     }
 
     inline void call_input(core::TaskEvent_Connection * ev) override {
-        BaseConnectable * link = dynamic_cast<BaseConnectable*>(ev->getSrc());
-        if (!link) return;
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_input(link,ev->getDst());
+                return;
+            }
+        }
 
-        auto it = m_inputs_data_link.find(link);
-        if (it==m_inputs_data_link.cend()) return;
-
-        ev->getDst()->add_input_on_event(typeid(TaskEvent_Modification), this);
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_input(link,ev->getSrc());
+                return;
+            }
+        }
     }
 
     std::string toString() const {
-        std::string res;
-        for (auto it = m_inputs_data_link.cbegin();it!=m_inputs_data_link.cend();it++) {
-            if (it!=m_inputs_data_link.cbegin()) res+=", ";
-            // res+="@";
-            res+=(*it)->getName();
-        }
+        std::string res = "[";
+        for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
+        for (auto* link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
+        for (auto* link : m_inputs_data_out) res += std::string(link->getName()) + " ";
+        res += "]";
         return res;
     }
 
 protected:
-    std::set<BaseConnectable*> m_inputs_data_link;
+    std::set<BaseDataLinkIn*> m_inputs_data_link_in;
+    std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
+    std::set<BaseDataOut*> m_inputs_data_out;
     bool m_executing;
+
+
+    inline void install_input(BaseDataLinkIn * link, BaseConnectable * linked) {
+        if (linked==NULL) return;
+
+        link->signal_connection.add_input_on_event(this);
+        link->signal_disconnection.add_input_on_event(this);
+
+        for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
+            if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
+                (*it)->add_input_on_event(this);
+            }
+        }
+    }
+
+    inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
+        if (linked==NULL) return;
+
+        link->signal_connection.del_input_on_event(this);
+        link->signal_disconnection.del_input_on_event(this);
+
+        for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
+            if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
+                (*it)->del_input_on_event(this);
+            }
+        }
+    }
+
+    inline void install_input(BaseDataLinkInOut * link) {
+        link->signal_modification.add_input_on_event(this);
+    }
+
+    inline void uninstall_input(BaseDataLinkInOut * link) {
+        link->signal_modification.del_input_on_event(this);
+    }
+
+    inline void install_input(BaseDataOut * link) {
+        link->signal_modification.add_input_on_event(this);
+    }
+
+    inline void uninstall_input(BaseDataOut * link) {
+        link->signal_modification.del_input_on_event(this);
+    }
 };
 
 
@@ -155,25 +259,26 @@ protected:
     bool m_executing;
 };
 
-class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation>,
-                                   public SignalContainer  {
+class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
 
-    Signal<TaskEvent_TaskValidation> signal_task_validation;
+//    Signal<TaskEvent_TaskValidation> signal_task_validation;
 
     TaskInput_OnTaskValidation() {
-        addSignal(&signal_task_validation);
-        add_input_on_event(typeid(TaskEvent_TaskValidation),this);
+//        addSignal(&signal_task_validation);
+//        add_input_on_event(typeid(TaskEvent_TaskValidation),this);
     }
 
     virtual ~TaskInput_OnTaskValidation() {
-        del_input_on_event(typeid(TaskEvent_TaskValidation),this);
+//        del_input_on_event(typeid(TaskEvent_TaskValidation),this);
     }
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
 
     void install() {
-        signal_task_validation.notify_event(this); }
+        TaskEvent_TaskValidation ev(this);
+        on_validation(&ev);
+    }
 
     void uninstall() {}
 
@@ -182,26 +287,28 @@ public:
     std::string toString() const { return "TaskInput_OnTaskValidation"; }
 };
 
-class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation>,
-                                     public SignalContainer  {
+class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation> {
 public:
 
-    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
+//    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
 
     TaskInput_OnTaskInvalidation() {
-        addSignal(&signal_task_invalidation);
-        add_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
+//        addSignal(&signal_task_invalidation);
+//        add_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
     }
 
     virtual ~TaskInput_OnTaskInvalidation() {
-        del_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
+//        del_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
     }
 
     virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
 
     void install() {}
 
-    void uninstall() { signal_task_invalidation.notify_event(this); }
+    void uninstall() {
+        TaskEvent_TaskInvalidation ev(this);
+        on_invalidation(&ev);
+    }
 
     inline void call_input(core::TaskEvent_TaskInvalidation * ev) override { on_invalidation(ev); }
 

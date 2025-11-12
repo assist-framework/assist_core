@@ -64,29 +64,29 @@ public:
         m_owner->unregisterLinkIn(this);
     }
 
-    void add_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        if (getLinked()) {
-            getLinked()->add_input_on_event(type,t);
-        }
-    }
+//    void add_input_on_event(const std::type_info & type, BaseLocalTask* t) {
+//        if (getLinked()) {
+//            getLinked()->add_input_on_event(type,t);
+//        }
+//    }
 
-    void del_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        if (getLinked()) {
-            getLinked()->del_input_on_event(type,t);
-        }
-    }
+//    void del_input_on_event(const std::type_info & type, BaseLocalTask* t) {
+//        if (getLinked()) {
+//            getLinked()->del_input_on_event(type,t);
+//        }
+//    }
 
-    void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        if (getLinked()) {
-            getLinked()->add_requirement_on_event(type,t);
-        }
-    }
+//    void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) {
+//        if (getLinked()) {
+//            getLinked()->add_requirement_on_event(type,t);
+//        }
+//    }
 
-    void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        if (getLinked()) {
-            getLinked()->del_requirement_on_event(type,t);
-        }
-    }
+//    void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) {
+//        if (getLinked()) {
+//            getLinked()->del_requirement_on_event(type,t);
+//        }
+//    }
 
 
     virtual BaseDataSignal * getLinked() const = 0;
@@ -176,29 +176,29 @@ public:
         m_owner->unregisterListInput(this);
     }
 
-    void add_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->add_input_on_event(type,t);
-        }
-    }
+//    void add_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
+//        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+//            (*it)->add_input_on_event(type,t);
+//        }
+//    }
 
-    void del_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->del_input_on_event(type,t);
-        }
-    }
+//    void del_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
+//        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+//            (*it)->del_input_on_event(type,t);
+//        }
+//    }
 
-    void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->add_requirement_on_event(type,t);
-        }
-    }
+//    void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
+//        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+//            (*it)->add_requirement_on_event(type,t);
+//        }
+//    }
 
-    void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
-            (*it)->del_requirement_on_event(type,t);
-        }
-    }
+//    void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
+//        for (auto it = getLinked().cbegin();it!=getLinked().cend();it++) {
+//            (*it)->del_requirement_on_event(type,t);
+//        }
+//    }
 
 
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
