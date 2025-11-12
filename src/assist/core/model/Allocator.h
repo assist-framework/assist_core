@@ -26,12 +26,9 @@ class ParamsContainer;
 class BaseDataNode;
 class BaseData;
 class BaseLink;
-// class BaseSignalIn;
 class BaseSignalOut;
 
 class BaseLocalTask;
-
-class TaskContainer;
 
 template<class T>
 class DataLinkIn;
@@ -183,9 +180,9 @@ public:
 
     const char * m_name;
     const char * m_help;
-    TaskContainer * m_owner;
+    BaseLinkContainer * m_owner;
 
-    BaseInitTask(const char * name, const char * help, TaskContainer * o)
+    BaseInitTask(const char * name, const char * help, BaseLinkContainer * o)
         : m_name(name)
         , m_help(help)
         , m_owner(o) {}
@@ -222,7 +219,7 @@ public:
         }
 
         inline operator BaseInitTask() const {
-            return BaseInitTask(name, help, owner->as_task_container());
+            return BaseInitTask(name, help, owner->as_link_container());
         }
     };
 
@@ -260,8 +257,6 @@ private:
     ParamsContainer* as_params_container();
 
     BaseLinkContainer * as_link_container();
-
-    TaskContainer * as_task_container();
 };
 
 

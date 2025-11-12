@@ -19,7 +19,7 @@
 
 namespace assist::core {
 
-class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer {
+class TaskNode : public virtual BaseNode, public virtual BaseLinkContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;
@@ -35,59 +35,9 @@ public:
     }
 
     core::BaseConnectable * getConnectable(const std::string & name) override {
-        if (auto res = getInputLink(name)) return res;
-        if (auto res = getOutputLink(name)) return res;
-        if (auto res = getInOutputLink(name)) return res;
-        if (auto res = getOutputSignal(name)) return res;
-        if (auto res = getDataListInput(name)) return res;
-        if (auto res = getDataOut(name)) return res;
-        return NULL;
+        return BaseLinkContainer::getConnectable(name);
     }
 
-    inline BaseDataLinkIn* getInputLink(const std::string & name) {
-        return getObjectFromName(name,m_links_input);
-    }
-
-    inline BaseDataLinkOut* getOutputLink(const std::string & name) {
-        return getObjectFromName(name,m_links_output);
-    }
-
-    inline BaseDataLinkInOut* getInOutputLink(const std::string & name) {
-        return getObjectFromName(name,m_links_inoutput);
-    }
-
-    // inline BaseSignalIn* getInputSignal(const std::string & name) {
-    //     return getObjectFromName(name,m_links_signal_in);
-    // }
-
-    inline BaseSignalOut* getOutputSignal(const std::string & name) {
-        return getObjectFromName(name,m_signals_out);
-    }
-
-    inline BaseDataListInput* getDataListInput(const std::string & name) {
-        return getObjectFromName(name,m_links_listinput);
-    }
-
-    inline BaseDataOut* getDataOut(const std::string & name) {
-        return getObjectFromName(name,m_data_out);
-    }
-
-    template<class T>
-    inline T* getObjectFromName(std::string name,const std::vector<T* > & ctx) const {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return NULL;
-    }
-
-
-    template<class T>
-    inline T* getObjectFromName(std::string name,const std::set<T* > & ctx) const {
-        for (auto it=ctx.cbegin();it!=ctx.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return NULL;
-    }
 
 };
 

@@ -31,139 +31,6 @@ public:
 
 };
 
-class BaseLinkContainer {
-protected:
-    std::vector<BaseDataOut* > m_data_out;
-    std::vector<BaseDataLinkIn* > m_links_input;
-    std::vector<BaseDataLinkOut* > m_links_output;
-    std::vector<BaseDataLinkInOut* > m_links_inoutput;
-    std::vector<BaseDataListInput* > m_links_listinput;
-    // std::vector<BaseSignalIn* > m_links_signal_in;
-    std::vector<BaseSignalOut*> m_signals_out;
-
-
-    template <typename VEC, typename T>
-    void doRegister(VEC& vec, T* d) {
-        auto it = std::find(vec.begin(), vec.end(), d);
-        if (it == vec.end()) {
-            vec.push_back(d);
-        }
-    }
-
-    template <typename VEC, typename T>
-    void doUnregister(VEC& vec, T* d) {
-        auto it = std::find(vec.begin(), vec.end(), d);
-        if (it != vec.end()) {
-            vec.erase(it);
-        }
-    }
-
-
-public:
-
-    virtual const char * getName() const = 0;
-
-    virtual const std::string getPath() const = 0;
-
-    const std::vector<BaseDataOut*> & getDataOuts() const { return m_data_out; }
-
-    const std::vector<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
-
-    const std::vector<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
-
-    const std::vector<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
-
-    // const std::vector<BaseSignalIn*> & getInputSignals() const { return m_links_signal_in; }
-
-    const std::vector<BaseDataListInput*> & getDataListInputs() const { return m_links_listinput; }
-
-    const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
-
-    // wrappers
-    void registerDataOut(BaseDataOut* d)         { doRegister(m_data_out, d); }
-    void unregisterDataOut(BaseDataOut* d)       { doUnregister(m_data_out, d); }
-
-    void registerLinkIn(BaseDataLinkIn* d)       { doRegister(m_links_input, d); }
-    void unregisterLinkIn(BaseDataLinkIn* d)     { doUnregister(m_links_input, d); }
-
-    void registerLinkOut(BaseDataLinkOut* d)     { doRegister(m_links_output, d); }
-    void unregisterLinkOut(BaseDataLinkOut* d)   { doUnregister(m_links_output, d); }
-
-    void registerLinkInOut(BaseDataLinkInOut* d) { doRegister(m_links_inoutput, d); }
-    void unregisterLinkInOut(BaseDataLinkInOut* d) { doUnregister(m_links_inoutput, d); }
-
-    void registerListInput(BaseDataListInput* d) { doRegister(m_links_listinput, d); }
-    void unregisterListInput(BaseDataListInput* d) { doUnregister(m_links_listinput, d); }
-
-    void registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
-    void unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
-
-    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline InitLinkValue<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
-        return InitLinkValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitLinkDefault<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
-        return InitLinkDefault<T>(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
-        return InitDataOutValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOutDefault<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
-        return InitDataOutDefault<T>(name,help,this);
-    }
-
-    inline BaseInitLink initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-};
-
-///This class is a common class between BaseDataLink and TParams
-///It is mainly used to install tasks on connected data
-//class DataTaskInstaller {
-//public:
-    // template<class T>
-    // inline void add_input_on_event(BaseLocalTask* t) { this->add_input_on_event(typeid(T),t); }
-
-    // template<class T>
-    // inline void del_input_on_event(BaseLocalTask* t) { this->del_input_on_event(typeid(T),t); }
-
-//    virtual void add_input_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
-
-//    virtual void del_input_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
-
-//    virtual void add_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
-
-//    virtual void del_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) = 0;
-
-//};
-
-
 class BaseTaskInput {
 public:
 
@@ -218,6 +85,125 @@ protected:
     virtual void updateValidity() = 0;
 };
 
+
+class BaseLinkContainer {
+protected:
+    std::vector<BaseDataOut* > m_data_out;
+    std::vector<BaseDataLinkIn* > m_links_input;
+    std::vector<BaseDataLinkOut* > m_links_output;
+    std::vector<BaseDataLinkInOut* > m_links_inoutput;
+    std::vector<BaseDataListInput* > m_links_listinput;
+    std::vector<BaseSignalOut*> m_signals_out;
+    std::vector<BaseLocalTask*> m_tasks;
+
+public:
+
+    virtual const std::string getPath() const = 0;
+
+    core::BaseConnectable * getConnectable(const std::string & name);
+
+    BaseDataLinkIn* getInputLink(const std::string & name);
+
+    BaseDataLinkOut* getOutputLink(const std::string & name);
+
+    BaseDataLinkInOut* getInOutputLink(const std::string & name);
+
+    BaseSignalOut* getOutputSignal(const std::string & name);
+
+    BaseDataListInput* getDataListInput(const std::string & name);
+
+    BaseDataOut* getDataOut(const std::string & name);
+
+    const std::vector<BaseDataOut*> & getDataOuts() const { return m_data_out; }
+
+    const std::vector<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
+
+    const std::vector<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
+
+    const std::vector<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
+
+    const std::vector<BaseDataListInput*> & getDataListInputs() const { return m_links_listinput; }
+
+    const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
+
+    const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
+
+    // wrappers
+    void registerDataOut(BaseDataOut* d);
+    void unregisterDataOut(BaseDataOut* d);
+
+    void registerLinkIn(BaseDataLinkIn* d);
+    void unregisterLinkIn(BaseDataLinkIn* d);
+
+    void registerLinkOut(BaseDataLinkOut* d);
+    void unregisterLinkOut(BaseDataLinkOut* d);
+
+    void registerLinkInOut(BaseDataLinkInOut* d);
+    void unregisterLinkInOut(BaseDataLinkInOut* d);
+
+    void registerListInput(BaseDataListInput* d);
+    void unregisterListInput(BaseDataListInput* d);
+
+    void registerSignalOut(BaseSignalOut* d);
+    void unregisterSignalOut(BaseSignalOut* d);
+
+    void register_task(BaseLocalTask *t);
+    void unregister_task(BaseLocalTask *t);
+
+    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline InitLinkValue<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
+        return InitLinkValue<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline InitLinkDefault<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
+        return InitLinkDefault<T>(name,help,this);
+    }
+
+    template<class T>
+    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+    template<class T>
+    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
+        return InitDataOutValue<T>(v,name,help,this);
+    }
+
+    template<class T>
+    inline InitDataOutDefault<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
+        return InitDataOutDefault<T>(name,help,this);
+    }
+
+    inline BaseInitLink initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
+        return BaseInitLink(name,help,this);
+    }
+
+
+    unsigned getExecId(const BaseLocalTask *t) const {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            if (m_tasks[i] == t) return i;
+        }
+        std::cerr << "[WARNING] task " << t->getName() << " not found while searching for id" << std::endl;
+        return m_tasks.size();
+    }
+};
+
+
 template<class EVENT>
 class TaskInput_onEvent : public virtual BaseLocalTask {
 public:
@@ -230,40 +216,6 @@ class TaskRequirement_onEvent : public virtual BaseLocalTask {
 public:
 
     virtual void call_requirement(EVENT * ev) = 0;
-};
-
-
-class TaskContainer {
-public:
-    typedef std::shared_ptr<TaskContainer> SPtr;
-
-    virtual ~TaskContainer() {}
-
-    const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
-
-    void register_task(BaseLocalTask *t) {
-        m_tasks.push_back(t);
-    }
-
-    void unregister_task(BaseLocalTask *t) {
-        for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
-            if (*it == t) {
-                m_tasks.erase(it);
-                return;
-            }
-        }
-    }
-
-    unsigned getExecId(const BaseLocalTask *t) const {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            if (m_tasks[i] == t) return i;
-        }
-        std::cerr << "[WARNING] task " << t->getName() << " not found while searching for id" << std::endl;
-        return m_tasks.size();
-    }
-
-protected:
-    std::vector<BaseLocalTask*> m_tasks;
 };
 
 class BaseSignal {
