@@ -4,11 +4,32 @@
 
 namespace assist::core::helper {
 
-inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from, const __cxxabiv1::__class_type_info* to, void** ptr) {
-    struct FriendlyClass : public __cxxabiv1::__class_type_info {
-        using __cxxabiv1::__class_type_info::__do_upcast;
-    };
-    return static_cast<const FriendlyClass*>(from)->__do_upcast(to, ptr);
+//inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from, const __cxxabiv1::__class_type_info* to, void** ptr) {
+//    struct FriendlyClass : public __cxxabiv1::__class_type_info {
+//        using __cxxabiv1::__class_type_info::__do_upcast;
+//    };
+//    return static_cast<const FriendlyClass*>(from)->__do_upcast(to, ptr);
+//}
+
+inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from,
+                           const __cxxabiv1::__class_type_info* to,
+                           void** ptr) {
+    // Si l'objet RTTI est réellement un vmi_class_type_info, on peut appeler __do_upcast.
+    if (auto * si_from = dynamic_cast<const __cxxabiv1::__si_class_type_info*>(from)) {
+        struct FriendlyClass : public __cxxabiv1::__si_class_type_info {
+            using __cxxabiv1::__class_type_info::__do_upcast;
+        };
+        return static_cast<const FriendlyClass*>(si_from)->__do_upcast(to, ptr);
+    }
+
+    if (auto * vmi_from = dynamic_cast<const __cxxabiv1::__vmi_class_type_info*>(from)) {
+        struct FriendlyClass : public __cxxabiv1::__vmi_class_type_info {
+            using __cxxabiv1::__class_type_info::__do_upcast;
+        };
+        return static_cast<const FriendlyClass*>(vmi_from)->__do_upcast(to, ptr);
+    }
+
+    return false;
 }
 
 void * AbiCast::abi_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to) {
@@ -23,8 +44,7 @@ void * AbiCast::abi_dynamic_cast(void* basePtr, const std::type_info& from, cons
     if (! abi_from) return nullptr;
 
     //downcast =+> dynamic_cast
-    void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1);
-    if (res) return res;
+    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1)) return res;
 
     void * buffer = basePtr;
     if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;
@@ -44,8 +64,7 @@ const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info
     if (! abi_from) return nullptr;
 
     //downcast =+> dynamic_cast
-    void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1);
-    if (res) return res;
+    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1)) return res;
 
     void * buffer = (void*) basePtr;
     if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;

@@ -31,7 +31,7 @@ class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modi
                                  public virtual TaskInput_onEvent<TaskEvent_Disconnection> {
 public:
 
-    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*>;
+    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
 
     TaskInput_OnModification()
     : m_executing(false) {}
@@ -61,6 +61,11 @@ public:
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
     }
 
+    void addInput(BaseParams * link) {
+        m_inputs_params[link] = 0;
+        link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+    }
+
     void addInput(BaseDataLinkInOut * link) {
         m_inputs_data_link_inout.insert(link);
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
@@ -78,6 +83,14 @@ public:
         link->signal_disconnection.add_input_on_event(this);
         uninstall_input(link,link->getLinked());
     }
+
+    void delInput(BaseParams * link) {
+        link->allocator()->del_delete_callback(this);
+        if (m_inputs_params[link])
+            link->del_callback(m_inputs_params[link]);
+        m_inputs_params.erase(link);
+    }
+
 
     void delInput(BaseDataLinkInOut * link) {
         link->allocator()->del_delete_callback(this);
@@ -101,6 +114,15 @@ public:
        for(auto link : m_inputs_data_out) {
            install_input(link);
        }
+       for(auto it = m_inputs_params.begin();it!=m_inputs_params.end();it++) {
+           BaseParams * param = it->first;
+           size_t cb = param->add_callback([this,param]() {
+               TaskEvent_Modification ev(param);
+               call_input(&ev);
+           });
+
+           it->second = cb;
+        }
     }
 
     void uninstall() {
@@ -115,6 +137,10 @@ public:
         }
         for(auto link : m_inputs_data_out) {
             uninstall_input(link);
+        }
+        for(auto it = m_inputs_params.begin();it!=m_inputs_params.end();it++) {
+            it->first->del_callback(it->second);
+            it->second = 0;
         }
     }
 
@@ -177,6 +203,7 @@ protected:
     std::set<BaseDataLinkIn*> m_inputs_data_link_in;
     std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
     std::set<BaseDataOut*> m_inputs_data_out;
+    std::map<BaseParams*,size_t> m_inputs_params;
     bool m_executing;
 
 
@@ -223,55 +250,8 @@ protected:
     }
 };
 
-
-class TaskInput_OnParamModification : public virtual TaskInput_onEvent<TaskEvent_ParamModification> {
-public:
-
-    virtual void on_modification(TaskEvent_ParamModification * ) = 0;
-
-    void install() {
-        std::cout << "TaskInput_OnParamModification install" << std::endl;
-    }
-
-    void uninstall() {
-
-    }
-
-    void addInputsParamsModification(const std::list<BaseParams *>& inputs) {
-        for (auto it=inputs.cbegin();it!=inputs.cend();it++) {
-            addInput(*it);
-        }
-    }
-
-    void addInput(BaseParams * /*in*/) {
-
-    }
-
-
-
-
-    inline void call_input(core::TaskEvent_ParamModification * p) override { on_modification(p); }
-
-    std::string toString() const { return "NO IMPLEMENTED"; }
-
-protected:
-    std::set<BaseParams*> m_params;
-    bool m_executing;
-};
-
 class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
-
-//    Signal<TaskEvent_TaskValidation> signal_task_validation;
-
-    TaskInput_OnTaskValidation() {
-//        addSignal(&signal_task_validation);
-//        add_input_on_event(typeid(TaskEvent_TaskValidation),this);
-    }
-
-    virtual ~TaskInput_OnTaskValidation() {
-//        del_input_on_event(typeid(TaskEvent_TaskValidation),this);
-    }
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
 
@@ -290,17 +270,6 @@ public:
 class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation> {
 public:
 
-//    Signal<TaskEvent_TaskInvalidation> signal_task_invalidation;
-
-    TaskInput_OnTaskInvalidation() {
-//        addSignal(&signal_task_invalidation);
-//        add_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
-    }
-
-    virtual ~TaskInput_OnTaskInvalidation() {
-//        del_input_on_event(typeid(TaskEvent_TaskInvalidation),this);
-    }
-
     virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
 
     void install() {}
@@ -314,26 +283,6 @@ public:
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 };
-
-class TaskInput_OnSignalModification : public virtual TaskInput_onEvent<TaskEvent_Modification> {
-public:
-
-    virtual void on_signal(core::TaskEvent_Modification * ) = 0;
-
-    void install() {
-        std::cout << "TaskInput_OnSignalModification install" << std::endl;
-    }
-
-    void uninstall() {
-
-    }
-
-    inline void call_input(core::TaskEvent_Modification * ev) override { on_signal(ev); }
-
-    std::string toString() const { return "NO IMPLEMENTED"; }
-};
-
-
 
 template<class T>
 class TaskInput_OnSignal : public virtual TaskInput_onEvent<T> {

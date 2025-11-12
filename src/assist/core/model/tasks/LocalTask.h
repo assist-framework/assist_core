@@ -22,6 +22,7 @@ class BaseLink;
 // Classe locale avec variadic template
 template <class OWNER>
 class LocalTask : public virtual BaseLocalTask,
+                  public virtual InternalDataOwner,
                   public virtual BaseTaskRequirement,
                   public virtual BaseTaskInput { // héritage multiple sur le pack Ts
 

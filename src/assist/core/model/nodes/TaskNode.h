@@ -19,7 +19,7 @@
 
 namespace assist::core {
 
-class TaskNode : public BaseNode, public TaskContainer, public BaseLinkContainer {
+class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;

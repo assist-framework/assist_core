@@ -31,7 +31,7 @@ public:
 
 };
 
-class BaseLinkContainer : public virtual NamedObject, public virtual Initializer {
+class BaseLinkContainer {
 protected:
     std::vector<BaseDataOut* > m_data_out;
     std::vector<BaseDataLinkIn* > m_links_input;
@@ -190,7 +190,7 @@ public:
 
 };
 
-class BaseLocalTask : public InternalDataOwner, public virtual NamedObject {
+class BaseLocalTask : public virtual InternalDataOwner, public virtual NamedObject {
 public:
     virtual bool isValid() = 0;
 
@@ -233,9 +233,11 @@ public:
 };
 
 
-class TaskContainer : public virtual Base, public virtual Initializer {
+class TaskContainer {
 public:
     typedef std::shared_ptr<TaskContainer> SPtr;
+
+    virtual ~TaskContainer() {}
 
     const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
 
