@@ -241,7 +241,7 @@ public:
 
     virtual void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
 
-    virtual core::BaseConnectable * getConnectable(const std::string & name) override {
+    virtual core::NamedObject * getNamedObject(const std::string & name) override {
         if (name == "value") return this;
         if (name == getName()) return this;
         return NULL;

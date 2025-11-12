@@ -17,7 +17,9 @@ public:
     typedef std::shared_ptr<SimpleTaskNode> SPtr;
     typedef std::weak_ptr<SimpleTaskNode> WPtr;
 
-    SimpleTaskNode() {
+    SimpleTaskNode()
+    : m_numberOfExecution(0)
+    , m_valid(true) {
         register_task(this);
     }
 

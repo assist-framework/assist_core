@@ -34,8 +34,8 @@ public:
         return typeid(*this);
     }
 
-    core::BaseConnectable * getConnectable(const std::string & name) override {
-        return BaseLinkContainer::getConnectable(name);
+    core::NamedObject * getNamedObject(const std::string & name) override {
+        return BaseLinkContainer::getNamedObject(name);
     }
 
 

@@ -157,7 +157,7 @@ public:
         return d_name.getValue().getName().c_str();
     }
 
-    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
+    virtual core::NamedObject * getNamedObject(const std::string & name) = 0;
 
     inline const char * getClassName() const { return m_className; }
 

@@ -42,6 +42,8 @@ public:
 
     virtual std::string toString(unsigned i) const = 0;
 
+    virtual NamedObject * getFromName(const std::string & name) = 0;
+
 };
 
 class BaseTaskRequirement {
@@ -100,7 +102,7 @@ public:
 
     virtual const std::string getPath() const = 0;
 
-    core::BaseConnectable * getConnectable(const std::string & name);
+    core::NamedObject * getNamedObject(const std::string & name);
 
     BaseDataLinkIn* getInputLink(const std::string & name);
 
@@ -491,7 +493,7 @@ protected:
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer {
+class BaseConnectable : public virtual Base, public virtual NamedObject, public virtual InternalDataOwner, public virtual SignalContainer {
     friend class BaseAllocator;
 public:
 

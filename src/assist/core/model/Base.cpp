@@ -62,13 +62,19 @@ BaseDataOut* BaseLinkContainer::getDataOut(const std::string & name) {
     return getObjectFromName(name,m_data_out);
 }
 
-core::BaseConnectable * BaseLinkContainer::getConnectable(const std::string & name) {
+core::NamedObject * BaseLinkContainer::getNamedObject(const std::string & name) {
     if (auto res = getInputLink(name)) return res;
     if (auto res = getOutputLink(name)) return res;
     if (auto res = getInOutputLink(name)) return res;
     if (auto res = getOutputSignal(name)) return res;
     if (auto res = getDataListInput(name)) return res;
     if (auto res = getDataOut(name)) return res;
+
+    for (unsigned i=0;i<m_tasks.size();i++) {
+        NamedObject * input = m_tasks[i]->asInput()->getFromName(name);
+        if (input) return input;
+    }
+
     return NULL;
 }
 

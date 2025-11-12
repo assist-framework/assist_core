@@ -199,6 +199,8 @@ public:
         return res;
     }
 
+    const char * getInputName() const { return "modification"; }
+
 protected:
     std::set<BaseDataLinkIn*> m_inputs_data_link_in;
     std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
@@ -208,11 +210,10 @@ protected:
 
 
     inline void install_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-        if (linked==NULL) return;
-
         link->signal_connection.add_input_on_event(this);
         link->signal_disconnection.add_input_on_event(this);
 
+        if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
                 (*it)->add_input_on_event(this);
@@ -221,11 +222,10 @@ protected:
     }
 
     inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-        if (linked==NULL) return;
-
         link->signal_connection.del_input_on_event(this);
         link->signal_disconnection.del_input_on_event(this);
 
+        if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
                 (*it)->del_input_on_event(this);
@@ -248,6 +248,8 @@ protected:
     inline void uninstall_input(BaseDataOut * link) {
         link->signal_modification.del_input_on_event(this);
     }
+
+
 };
 
 class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
@@ -265,6 +267,8 @@ public:
     inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
 
     std::string toString() const { return "TaskInput_OnTaskValidation"; }
+
+    const char * getInputName() const { return "task_validation"; }
 };
 
 class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation> {
@@ -282,6 +286,8 @@ public:
     inline void call_input(core::TaskEvent_TaskInvalidation * ev) override { on_invalidation(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
+
+    const char * getInputName() const { return "task_invalidation"; }
 };
 
 template<class T>
@@ -313,6 +319,8 @@ public:
     inline void call_input(T * ev) override { on_signal(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
+
+    const char * getInputName() const { return "signal"; }
 };
 
 class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent> {
@@ -342,6 +350,8 @@ public:
     inline void call_input(core::TaskEvent * ) override { on_signal(); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
+
+    const char * getInputName() const { return "any"; }
 };
 
 
@@ -388,6 +398,14 @@ public:
         std::size_t index = 0;
         // Fold over pack using comma operator, with if inside
         ((index == i ? (result = static_cast<const Ts*>(this), void()) : void(), ++index), ...);
+        return result;
+    }
+
+    NamedObject * getFromName(const std::string & name) override {
+        NamedObject * result = nullptr;
+        ((name == static_cast<Ts*>(this)->getInputName()
+            ? (result = static_cast<Ts*>(this), void())
+            : void()), ...);
         return result;
     }
 };
