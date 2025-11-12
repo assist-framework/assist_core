@@ -298,6 +298,18 @@ public:
 
     }
 
+    template<typename T_>
+    inline bool canConnect(Signal<T_>* /*sig*/) {
+        return std::is_same_v<T, T_>;
+    }
+    void connect(Signal<T>* sig) {
+        if(canConnect(sig))
+            sig->add_task_on_event(this);
+    }
+    void disconnect(Signal<T>* sig) {
+        sig->del_task_on_event(this);
+    }
+
     inline void call_input(T * ev) override { on_signal(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
@@ -314,6 +326,17 @@ public:
 
     void uninstall() {
 
+    }
+
+    inline bool canConnect(BaseSignal* /*sig*/) {
+        return true;
+    }
+    void connect(BaseSignal* sig) {
+        if(canConnect(sig))
+            sig->add_input_on_event(this);
+    }
+    void disconnect(BaseSignal* sig) {
+        sig->del_input_on_event(this);
     }
 
     inline void call_input(core::TaskEvent * ) override { on_signal(); }

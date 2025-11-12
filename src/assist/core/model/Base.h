@@ -324,7 +324,13 @@ public:
             (*current)->call_input(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
-//        //Finally we run callbacks
+        auto it2=m_tasks_inputs_any_signal.cbegin();
+        while(it2 != m_tasks_inputs_any_signal.cend()) {
+            auto current = it2++;
+            (*current)->call_input(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+        }
+
+        //        //Finally we run callbacks
 //        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
 //            it->second(ev);
 //        }
@@ -346,6 +352,9 @@ public:
         for (auto it=m_tasks_inputs.cbegin();it!=m_tasks_inputs.cend();it++) {
             tasks.push_back(*it);
         }
+        for (auto it=m_tasks_inputs_any_signal.cbegin();it!=m_tasks_inputs_any_signal.cend();it++) {
+            tasks.push_back(*it);
+        }
     }
 
     //For print debug
@@ -356,6 +365,7 @@ public:
     }
 
     void add_input_on_event(BaseLocalTask* t) override {
+        // TODO : Order is not guarenteed if AnySignals are added with other kind of Event
         if (auto ev_handler = dynamic_cast<TaskInput_onEvent<EV>*>(t)) {
             auto& installed_tasks = m_tasks_inputs;
 
@@ -373,6 +383,23 @@ public:
 
             // 3 Insert the task in the correct sorted position
             installed_tasks.insert(insert_pos, ev_handler);
+        } else if(auto ev_handler = dynamic_cast<TaskInput_onEvent<TaskEvent>*>(t)) {
+            auto& installed_tasks = m_tasks_inputs_any_signal;
+
+            // 1 Check if the task is already in the list (ensure uniqueness)
+            auto already = std::find(installed_tasks.begin(), installed_tasks.end(), ev_handler);
+            if (already != installed_tasks.end())
+                return; // Task already registered
+
+            // 2 Find the correct insertion position (keep sorted by ExecId)
+            auto insert_pos = std::find_if(
+                installed_tasks.begin(), installed_tasks.end(),
+                [t](const core::TaskInput_onEvent<TaskEvent>* other) {
+                    return other->getExecId() > t->getExecId();
+                });
+
+            // 3 Insert the task in the correct sorted position
+            installed_tasks.insert(insert_pos, ev_handler);
         }
     }
 
@@ -383,6 +410,16 @@ public:
             while (it != m_tasks_inputs.end()) {
                 if (*it == ev_handler) {
                     it = m_tasks_inputs.erase(it); // erase returns the next iterator
+                } else {
+                    ++it;
+                }
+            }
+        } else if (auto ev_handler = dynamic_cast<TaskInput_onEvent<TaskEvent>*>(t)) {
+            // Remove all occurrences of the task from the list
+            auto it = m_tasks_inputs_any_signal.begin();
+            while (it != m_tasks_inputs_any_signal.end()) {
+                if (*it == ev_handler) {
+                    it = m_tasks_inputs_any_signal.erase(it); // erase returns the next iterator
                 } else {
                     ++it;
                 }
@@ -440,6 +477,7 @@ public:
 private:
     std::list<TaskRequirement_onEvent<EV>*> m_tasks_requirements;
     std::list<TaskInput_onEvent<EV>*> m_tasks_inputs;
+    std::list<TaskInput_onEvent<TaskEvent>*> m_tasks_inputs_any_signal; // temporary ? since m_tasks_inputs cannot store them.
 //    std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
 
