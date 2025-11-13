@@ -34,11 +34,6 @@ public:
         return typeid(*this);
     }
 
-    core::NamedObject * getNamedObject(const std::string & name) override {
-        return BaseLinkContainer::getNamedObject(name);
-    }
-
-
 };
 
 

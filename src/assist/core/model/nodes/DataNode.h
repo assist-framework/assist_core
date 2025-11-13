@@ -24,22 +24,22 @@ public:
     , m_value(T()) {}
 
     virtual ~DataNode() {
-        delInput(m_link);
+        disconnect(m_link);
     }
 
-    bool canAddInput(BaseConnectable * c) override {
+    bool canConnect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T))
-            && BaseDataSignal::canAddInput(c);
+            && BaseDataSignal::canConnect(c);
     }
 
-    void addInput(BaseConnectable * c) override {
+    void connect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
-        if (!canAddInput(l)) return;
-        delInput(m_link);
+        if (!canConnect(l)) return;
+        disconnect(m_link);
 
         m_link = l;
 
@@ -73,7 +73,7 @@ public:
              this->signal_invalidation.notify(&m);
         });
 
-        m_link->allocator()->add_delete_callback(this,[this]() { delInput(m_link);});
+        m_link->allocator()->add_delete_callback(this,[this]() { disconnect(m_link);});
 
         notify_connection(this,m_link);
 
@@ -82,11 +82,11 @@ public:
 
     bool isValid() const override { return m_link ? m_link->isValid() : BaseData::isValid(); }
 
-    BaseDataSignal * getInput() override { return m_link; }
+    BaseDataSignal * getLinked() override { return m_link; }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void delInput(BaseConnectable * c) override {
+    void disconnect(BaseConnectable * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
@@ -240,12 +240,6 @@ public:
     virtual void notify_connection(BaseConnectable * ,BaseConnectable * ) {}
 
     virtual void notify_disconnection(BaseConnectable * ,BaseConnectable * ) {}
-
-    virtual core::NamedObject * getNamedObject(const std::string & name) override {
-        if (name == "value") return this;
-        if (name == getName()) return this;
-        return NULL;
-    }
 
     const std::string & getLoadedStringValue() const override { return m_loaded_value; }
 

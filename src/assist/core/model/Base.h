@@ -102,8 +102,6 @@ public:
 
     virtual const std::string getPath() const = 0;
 
-    core::NamedObject * getNamedObject(const std::string & name);
-
     BaseDataLinkIn* getInputLink(const std::string & name);
 
     BaseDataLinkOut* getOutputLink(const std::string & name);
