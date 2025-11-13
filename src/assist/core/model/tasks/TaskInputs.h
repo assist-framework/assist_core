@@ -20,13 +20,8 @@ namespace assist::core {
 class Connectable_TaskInput {
 public:
     virtual bool canConnect(SignalContainer* sig) const = 0;
-    void connect(SignalContainer* sig) {
-        if(canConnect(sig))
-            m_links.insert(sig);
-    }
-    void disconnect(SignalContainer* sig) {
-        m_links.erase(sig);
-    }
+    virtual void connect(SignalContainer* sig) = 0;
+    virtual void disconnect(SignalContainer* sig) = 0;
 
     std::unordered_set<SignalContainer*> const& get_connection() const {
         return m_links;
@@ -375,6 +370,21 @@ public:
 
     bool canConnect(SignalContainer* /*sig*/) const override {
         return true;
+    }
+
+    void connect(SignalContainer* sig) override {
+        if(canConnect(sig)) {
+            m_links.insert(sig);
+            if(isValid())
+                for(BaseSignal* s : sig->getSignals())
+                    s->add_input_on_event(this);
+        }
+    }
+
+    void disconnect(SignalContainer* sig) override {
+        m_links.erase(sig);
+        for(BaseSignal* s : sig->getSignals())
+            s->del_input_on_event(this);
     }
 
     inline void call_input(core::TaskEvent * ) override { on_signal(); }
