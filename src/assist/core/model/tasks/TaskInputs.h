@@ -276,7 +276,7 @@ protected:
 class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
 
-    virtual void on_validation(core::TaskEvent_TaskValidation * ) = 0;
+    virtual void on_validation(core::TaskEvent_TaskValidation * ) {};
 
     void install() {
         TaskEvent_TaskValidation ev(this);
@@ -389,16 +389,25 @@ template <typename... Ts>
 class TaskInput : public virtual BaseLocalTask, public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
-    virtual ~TaskInput() {
-        unintall_inputs_on_links();
+    TaskInput()
+    : BaseLocalTask()
+    , Ts()... 
+    {
+        if(isValid())
+            install_inputs_on_links();
     }
 
-    void intall_inputs_on_links() override {
+    virtual ~TaskInput() {
+        uninstall_inputs_on_links();
+    }
+
+    
+    void install_inputs_on_links() override {
         // Appelle TS::install() pour chaque type dans Ts...
         (Ts::install(), ...);
     }
 
-    void unintall_inputs_on_links() override {
+    void uninstall_inputs_on_links() override {
         // Appelle TS::uninstall() pour chaque type dans Ts...
         (Ts::uninstall(), ...);
     }

@@ -408,13 +408,15 @@ public:
     TaskRequirement()
     : BaseLocalTask()
     , Ts()...
-    {}
-
-    void unintall_requirements_on_links() override {
-        (Ts::unintall_requirements(), ...);
+    {
+        m_valid = is_requirement_met();
     }
 
-    bool is_requirement_met() override {
+    // void unintall_requirements_on_links() override {
+    //     (Ts::unintall_requirements(), ...);
+    // }
+
+    bool is_requirement_met() {
         // Fold expression with &&: stops at first false
         return (Ts::canExecute() && ...);
     }
@@ -447,6 +449,20 @@ public:
         return result;
     }
 
+    void invalidate() {
+        m_valid = false;
+        asInput()->uninstall_inputs_on_links();
+    }
+
+    void updateValidity() override {
+        bool prev_valid = isValid();
+
+        m_valid = is_requirement_met();
+
+        if (!prev_valid && isValid()) asInput()->install_inputs_on_links();
+        else if (prev_valid && !isValid()) asInput()->uninstall_inputs_on_links();
+    }
+    
 };
 
 }

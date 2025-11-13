@@ -40,7 +40,7 @@ public:
     , m_sub_task_desc(init.m_help)
     , m_internal_data(this)
     , m_numberOfExecution(0)
-    , m_valid(false) {
+    {
         owner()->register_task(this);
     }
 
@@ -62,15 +62,6 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    void updateValidity() override {
-        bool prev_valid = isValid();
-
-        m_valid = is_requirement_met();
-
-        if (!prev_valid && isValid()) intall_inputs_on_links();
-        else if (prev_valid && !isValid()) unintall_inputs_on_links();
-    }
-
     const char * getName() const override { return m_sub_task_name; }
 
     const char * getHelp() const override { return m_sub_task_desc; }
@@ -79,13 +70,6 @@ public:
 
     unsigned long getNbExec() const override { return m_numberOfExecution; }
 
-    bool isValid() override { return m_valid; }
-
-    void invalidate() {
-        m_valid = false;
-        unintall_inputs_on_links();
-    }
-
 protected:
     OWNER * m_owner;
     const char * m_sub_task_name;
@@ -93,7 +77,6 @@ protected:
     InternalDataContainer m_internal_data;
 
     unsigned long m_numberOfExecution;
-    bool m_valid;
 };
 
 }

@@ -38,6 +38,10 @@ public:
 
     virtual BaseLocalTask * getFromName(const std::string & name) = 0;
 
+    virtual void install_inputs_on_links() = 0;
+    
+    virtual void uninstall_inputs_on_links() = 0;
+
 };
 
 class BaseTaskRequirement {
@@ -55,7 +59,11 @@ public:
 
 class BaseLocalTask : public virtual InternalDataOwner {
 public:
-    virtual bool isValid() = 0;
+    BaseLocalTask() :
+        m_valid(false)
+    {}
+
+    inline bool isValid() { return m_valid; };
 
     virtual const char * getHelp() const = 0;
 
@@ -65,13 +73,7 @@ public:
 
     virtual void stepExecCount() = 0;
 
-    virtual void intall_inputs_on_links() = 0;
-
-    virtual void unintall_inputs_on_links() = 0;
-
-    virtual void unintall_requirements_on_links() = 0;
-
-    virtual bool is_requirement_met() = 0;
+    // virtual void unintall_requirements_on_links() = 0;
 
     virtual BaseTaskInput * asInput() = 0;
 
@@ -80,6 +82,7 @@ public:
     virtual const char * getName() const = 0;
 protected:
     virtual void updateValidity() = 0;
+    bool m_valid;
 };
 
 
