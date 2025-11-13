@@ -7,6 +7,7 @@
 #include <memory>
 #include <list>
 #include <variant>
+#include <unordered_set>
 
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
@@ -15,6 +16,25 @@
 #include <assist/core/helper/AdvancedTimer.h>
 
 namespace assist::core {
+
+class Connectable_TaskInput {
+public:
+    virtual bool canConnect(SignalContainer* sig) const = 0;
+    void connect(SignalContainer* sig) {
+        if(canConnect(sig))
+            m_links.insert(sig);
+    }
+    void disconnect(SignalContainer* sig) {
+        m_links.erase(sig);
+    }
+
+    std::unordered_set<SignalContainer*> const& get_connection() const {
+        return m_links;
+    }
+
+protected:
+    std::unordered_set<SignalContainer*> m_links;
+};
 
 class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection>{
 public:
@@ -292,29 +312,36 @@ public:
 };
 
 template<class T>
-class TaskInput_OnSignal : public virtual TaskInput_onEvent<T> {
+class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public Connectable_TaskInput {
 public:
 
     virtual void on_signal(T * ) = 0;
 
     void install() {
         std::cout << "TaskInput_OnSignal install" << std::endl;
+        for(SignalContainer* link : m_links) {
+            for(BaseSignal* sig : link->getSignals()) {
+                if(sig->getTypeInfo() == typeid(TaskInput_onEvent<T>))
+                    sig->add_input_on_event(this);
+            }
+        }
     }
 
     void uninstall() {
-
+        for(SignalContainer* link : m_links) {
+            for(BaseSignal* sig : link->getSignals()) {
+                if(sig->getTypeInfo() == typeid(TaskInput_onEvent<T>))
+                    sig->del_input_on_event(this);
+            }
+        }
     }
 
-    template<typename T_>
-    inline bool canConnect(Signal<T_>* /*sig*/) {
-        return std::is_same_v<T, T_>;
-    }
-    void connect(Signal<T>* sig) {
-        if(canConnect(sig))
-            sig->add_task_on_event(this);
-    }
-    void disconnect(Signal<T>* sig) {
-        sig->del_task_on_event(this);
+    bool canConnect(SignalContainer * obj) const override {
+        for(auto * sig : obj->getSignals()) {
+            if(dynamic_cast<Signal<T>*>(sig))
+                return true;
+        }
+        return false;
     }
 
     inline void call_input(T * ev) override { on_signal(ev); }
@@ -324,28 +351,30 @@ public:
     const char * getInputName() const { return "signal"; }
 };
 
-class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent> {
+class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent>, public Connectable_TaskInput {
 public:
 
     virtual void on_signal() = 0;
 
     void install() {
         std::cout << "TaskInput_OnAnySignal install" << std::endl;
+        for(SignalContainer* link : m_links) {
+            for(BaseSignal* sig : link->getSignals()) {
+                sig->add_input_on_event(this);
+            }
+        }
     }
 
     void uninstall() {
-
+        for(SignalContainer* link : m_links) {
+            for(BaseSignal* sig : link->getSignals()) {
+                sig->del_input_on_event(this);
+            }
+        }
     }
 
-    inline bool canConnect(BaseSignal* /*sig*/) {
+    bool canConnect(SignalContainer* /*sig*/) const override {
         return true;
-    }
-    void connect(BaseSignal* sig) {
-        if(canConnect(sig))
-            sig->add_input_on_event(this);
-    }
-    void disconnect(BaseSignal* sig) {
-        sig->del_input_on_event(this);
     }
 
     inline void call_input(core::TaskEvent * ) override { on_signal(); }
