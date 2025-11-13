@@ -271,7 +271,7 @@ protected:
 class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
 public:
 
-    virtual void on_validation(core::TaskEvent_TaskValidation * ) {};
+    virtual void on_validation(core::TaskEvent_TaskValidation * ) {}
 
     void install() {
         TaskEvent_TaskValidation ev(this);
@@ -311,6 +311,10 @@ class TaskInput_OnBaseSignal {};
 template<class T>
 class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public Connectable_TaskInput, public TaskInput_OnBaseSignal {
 public:
+
+    TaskInput_OnSignal() {
+        m_signal_name = "signal";
+    }
 
     virtual void on_signal(T * ) = 0;
 
@@ -362,13 +366,22 @@ public:
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 
-    const char * getInputName() const { return "signal"; }
+    const char * getInputName() const { return m_signal_name.c_str(); }
+
+    void setSignalName(const std::string & name) { m_signal_name = name; }
+
+private:
+    std::string m_signal_name;
 };
 
 class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent>, public Connectable_TaskInput {
 public:
 
-    virtual void on_signal() = 0;
+    TaskInput_OnAnySignal() {
+        m_any_signal_name = "any_signal";
+    }
+
+    virtual void on_any_signal() = 0;
 
     void install() {
         std::cout << "TaskInput_OnAnySignal install" << std::endl;
@@ -406,11 +419,16 @@ public:
             s->del_input_on_event(this);
     }
 
-    inline void call_input(core::TaskEvent * ) override { on_signal(); }
+    inline void call_input(core::TaskEvent * ) override { on_any_signal(); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 
-    const char * getInputName() const { return "any"; }
+    const char * getInputName() const { return m_any_signal_name.c_str(); }
+
+    void setAnySignalName(const std::string & name) { m_any_signal_name = name; }
+
+private:
+    std::string m_any_signal_name;
 };
 
 

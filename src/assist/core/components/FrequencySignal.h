@@ -28,7 +28,7 @@ public:
             m_initialized = false;
         }
 
-        void on_signal() override {
+        void on_any_signal() override {
             auto now = std::chrono::high_resolution_clock::now();
 
             if (m_initialized) {
