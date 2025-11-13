@@ -107,7 +107,7 @@ public:
 
         Allocator * allocator() override { return &m_deallocator; }
 
-        bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
+        bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
     private:
         InternalDataContainer m_internalData;
@@ -187,7 +187,7 @@ public:
 
         BaseDataSignal * getLinked() const override { return m_link_out; }
 
-        bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
+        bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
         bool isConnected() const override { return getLinked()!=NULL; }
         bool canConnect(BaseDataSignal*) const override { return false; }

@@ -27,7 +27,7 @@ public:
         disconnect(m_link);
     }
 
-    bool canConnect(BaseConnectable * c) override {
+    bool canConnect(BaseDataSignal * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return false;
 
@@ -35,7 +35,7 @@ public:
             && BaseDataSignal::canConnect(c);
     }
 
-    void connect(BaseConnectable * c) override {
+    void connect(BaseDataSignal * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canConnect(l)) return;
@@ -84,9 +84,11 @@ public:
 
     BaseDataSignal * getLinked() override { return m_link; }
 
+    inline bool isConnected(BaseDataSignal * s) { return m_link == s; }
+
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void disconnect(BaseConnectable * c) override {
+    void disconnect(BaseDataSignal * c) override {
         auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 

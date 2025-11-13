@@ -245,7 +245,7 @@ public:
         return this->m_modifications;
     }
 
-    BaseData * getLinked() const override { return m_link; }
+    BaseDataSignal * getLinked() override { return m_link; }
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;

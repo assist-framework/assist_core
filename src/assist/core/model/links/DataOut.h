@@ -35,6 +35,14 @@ public:
         return m_owner->getPath();
     }
 
+    BaseDataSignal * getLinked() override { return NULL; }
+
+    bool canConnect(BaseDataSignal * ) override { return false; }
+
+    void connect(BaseDataSignal * ) override {}
+
+    void disconnect(BaseDataSignal * ) override {}
+
 protected:
     const char * m_name;
     const char * m_help;

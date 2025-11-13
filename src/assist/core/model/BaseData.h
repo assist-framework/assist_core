@@ -146,12 +146,12 @@ public:
 
 
     //This method can be overrided if data is linked to an input
-    virtual BaseDataSignal * getLinked() { return NULL; }
+    virtual BaseDataSignal * getLinked() = 0;
+
+    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
 
     /// Check for cycle in the graph, should be use in a logical and
-    virtual bool canConnect(BaseConnectable * c) {
-        core::BaseDataSignal * incoming = dynamic_cast<BaseDataSignal*>(c);
-
+    virtual bool canConnect(BaseDataSignal * incoming) {
         while(incoming) {
             if(incoming == this)
                 return false;
@@ -160,9 +160,9 @@ public:
         return true;
     }
 
-    virtual void connect(BaseConnectable * ) {}
+    virtual void connect(BaseDataSignal * ) = 0;
 
-    virtual void disconnect(BaseConnectable * ) {}
+    virtual void disconnect(BaseDataSignal * ) = 0;
 
 };
 

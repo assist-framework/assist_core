@@ -43,7 +43,7 @@ public:
     virtual bool isConnected() const = 0;
 
     //for link we can kno if it is connected or not with this function
-    virtual bool isValid() const = 0;
+    virtual bool isValid() = 0;
 
 protected:
     const char * m_name;
@@ -88,6 +88,7 @@ public:
 //        }
 //    }
 
+    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
 
     virtual BaseDataSignal * getLinked() const = 0;
 
@@ -99,7 +100,7 @@ public:
 
     bool isConnected() const override { return getLinked() != NULL; }
 
-    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
+    bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -119,6 +120,8 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
+    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 
     virtual void connect(BaseDataSignal * ) = 0;
@@ -127,7 +130,7 @@ public:
 
     bool isConnected() const override { return getLinked() != NULL; }
 
-    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
+    bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
 class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
@@ -148,8 +151,10 @@ public:
 
     const char * getName() const override { return m_name; }
 
-    virtual BaseData * getLinked() const = 0;
-    
+    virtual BaseDataSignal * getLinked() = 0;
+
+    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 
     virtual void connect(BaseDataSignal * ) = 0;
@@ -158,7 +163,7 @@ public:
 
     bool isConnected() const override { return true; } //always valid as we have internal data
 
-    bool isValid() const override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
+    bool isValid() override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
 protected:
 
@@ -188,7 +193,7 @@ public:
 
     bool isConnected() const override { return getLinked().size(); }
 
-    bool isValid() const override {
+    bool isValid() override {
         if (getLinked().empty()) return false;
 
         for (unsigned i=0;i<getLinked().size();i++) {
