@@ -431,8 +431,8 @@ public:
         return result;
     }
 
-    NamedObject * getFromName(const std::string & name) override {
-        NamedObject * result = nullptr;
+    BaseLocalTask * getFromName(const std::string & name) override {
+        BaseLocalTask * result = nullptr;
         ((name == static_cast<Ts*>(this)->getInputName()
             ? (result = static_cast<Ts*>(this), void())
             : void()), ...);

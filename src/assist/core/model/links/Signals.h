@@ -45,7 +45,7 @@ public:
 
     virtual bool acceptEventType(const std::type_info & event_type) = 0;
 
-    const char * getName() const override  { return m_name; }
+    const char * getName() const  { return m_name; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

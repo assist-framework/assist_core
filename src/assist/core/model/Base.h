@@ -25,12 +25,6 @@ public:
     virtual InternalDataContainer & internalData() = 0;
 };
 
-class NamedObject {
-public:
-    virtual const char * getName() const = 0;
-
-};
-
 class BaseTaskInput {
 public:
 
@@ -42,7 +36,7 @@ public:
 
     virtual std::string toString(unsigned i) const = 0;
 
-    virtual NamedObject * getFromName(const std::string & name) = 0;
+    virtual BaseLocalTask * getFromName(const std::string & name) = 0;
 
 };
 
@@ -59,7 +53,7 @@ public:
 
 };
 
-class BaseLocalTask : public virtual InternalDataOwner, public virtual NamedObject {
+class BaseLocalTask : public virtual InternalDataOwner {
 public:
     virtual bool isValid() = 0;
 
@@ -83,6 +77,7 @@ public:
 
     virtual BaseTaskRequirement * asRequirement() = 0;
 
+    virtual const char * getName() const = 0;
 protected:
     virtual void updateValidity() = 0;
 };
@@ -265,21 +260,11 @@ public:
 
     inline void notify(EV * ev) const {
         //execute ALL requirements update
-//        std::set<BaseLocalTask*> update;
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
             (*it)->call_requirement(ev);
-
-//            if ((*it)->call_requirement(ev)) {
-//                update.insert(*it);
-//            }
         }
 
-        //update validity for all tasks aking update
-//        for (auto it=update.cbegin();it!=update.cend();it++) {
-//            (*it)->updateValidity();
-//        }
-
-        //new we execute tasks
+        //now we execute tasks
         //Warning !!! during execution of tasks
         //the following tasks may be uninstalled !
         auto it1=m_tasks_inputs.cbegin();
@@ -293,11 +278,6 @@ public:
             auto current = it2++;
             (*current)->call_input(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
-
-        //        //Finally we run callbacks
-//        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-//            it->second(ev);
-//        }
     }
 
     inline unsigned getNbEvent() const override {
@@ -427,22 +407,10 @@ public:
         }
     }
 
-//    inline size_t add_callback(std::function<void(EV*)> f) {
-//        size_t key = m_callbacks.size();
-//        while (m_callbacks.find(key) != m_callbacks.end()) key++;
-//        m_callbacks[key] = f;
-//        return key;
-//    }
-
-//    inline void del_callback(size_t key) {
-//        m_callbacks.erase(key);
-//    }
-
 private:
     std::list<TaskRequirement_onEvent<EV>*> m_tasks_requirements;
     std::list<TaskInput_onEvent<EV>*> m_tasks_inputs;
     std::list<TaskInput_onEvent<TaskEvent>*> m_tasks_inputs_any_signal; // temporary ? since m_tasks_inputs cannot store them.
-//    std::map<size_t,std::function<void(EV*)> > m_callbacks;
 };
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -466,7 +434,7 @@ protected:
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual NamedObject, public virtual SignalContainer {
+class BaseConnectable : public virtual Base, public virtual SignalContainer {
     friend class BaseAllocator;
 public:
 
@@ -479,6 +447,8 @@ public:
     }
 
     virtual const std::string getOwnerPath() const = 0;
+
+    virtual const char * getName() const = 0;
 
     virtual const char * getHelp() const = 0;
 
