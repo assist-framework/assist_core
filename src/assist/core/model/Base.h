@@ -449,47 +449,10 @@ private:
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class SignalContainer {
+class SignalContainer : public virtual InternalDataOwner {
 public:
 
     virtual ~SignalContainer() {}
-
-//    inline void add_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-//        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-//            if (type == (*it)->getTypeInfo() )
-//                (*it)->add_input_on_event(t);
-//        }
-//    }
-
-//    inline void del_input_on_event(const std::type_info & type, BaseLocalTask* t) override {
-//        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-//            if (type == (*it)->getTypeInfo() )
-//                (*it)->del_input_on_event(t);
-//        }
-//    }
-
-//    inline void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-//        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-//            if (type == (*it)->getTypeInfo() )
-//                (*it)->add_requirement_on_event(t);
-//        }
-//    }
-
-//    inline void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) override {
-//        for (auto it=m_signals.cbegin();it!=m_signals.cend();it++) {
-//            if (type == (*it)->getTypeInfo() )
-//                (*it)->del_requirement_on_event(t);
-//        }
-//    }
-
-//    unsigned getNbEvent() const override {
-//        unsigned res = 0;
-//        for (auto it = m_signals.cbegin();it!=m_signals.cend();it++) {
-//            res+=(*it)->getNbEvent();
-//        }
-//        return res;
-//    }
-
 
     void addSignal(BaseSignal * s) {
         m_signals.insert(s);
@@ -505,7 +468,7 @@ protected:
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual NamedObject, public virtual InternalDataOwner, public virtual SignalContainer {
+class BaseConnectable : public virtual Base, public virtual NamedObject, public virtual SignalContainer {
     friend class BaseAllocator;
 public:
 
@@ -517,15 +480,11 @@ public:
         addSignal(&signal_disconnection);
     }
 
-    virtual const char * getName() const = 0;
-
     virtual const std::string getOwnerPath() const = 0;
 
     virtual const char * getHelp() const = 0;
 
     virtual unsigned getNbEvent() const { return 0; }
-
-//    virtual bool isValid() const = 0;
 
     virtual Allocator * allocator() = 0;
 

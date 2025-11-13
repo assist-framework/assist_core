@@ -102,7 +102,7 @@ public:
     bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
-class BaseDataLinkOut : public BaseLink, public virtual SignalContainer {
+class BaseDataLinkOut : public BaseLink {
 public:
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {
