@@ -306,8 +306,10 @@ public:
     const char * getInputName() const { return "task_invalidation"; }
 };
 
+class TaskInput_OnBaseSignal {};
+
 template<class T>
-class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public Connectable_TaskInput {
+class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public Connectable_TaskInput, public TaskInput_OnBaseSignal {
 public:
 
     virtual void on_signal(T * ) = 0;
@@ -332,11 +334,28 @@ public:
     }
 
     bool canConnect(SignalContainer * obj) const override {
-        for(auto * sig : obj->getSignals()) {
+        for(auto * sig : obj->getSignals()) 
             if(dynamic_cast<Signal<T>*>(sig))
                 return true;
-        }
+        
         return false;
+    }
+
+    void connect(SignalContainer* sig) override {
+        if(canConnect(sig)) {
+            m_links.insert(sig);
+            if(BaseLocalTask::isValid())
+                for(BaseSignal* s : sig->getSignals())
+                    if(dynamic_cast<Signal<T>*>(s))
+                        s->add_input_on_event(this);
+        }
+    }
+
+    void disconnect(SignalContainer* sig) override {
+        m_links.erase(sig);
+        for(BaseSignal* s : sig->getSignals())
+            if(dynamic_cast<Signal<T>*>(s))
+                s->del_input_on_event(this);
     }
 
     inline void call_input(T * ev) override { on_signal(ev); }
