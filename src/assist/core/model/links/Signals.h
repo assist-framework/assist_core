@@ -189,8 +189,8 @@ public:
     Signal<EV> signal_event;
 
     SignalOut(const BaseInitLink & init)
-    : BaseSignalOut(init) {
-        addSignal(&signal_event);
+    : BaseSignalOut(init)
+    , signal_event(this) {
         // m_deallocator.add_delete_callback(this,[this]() {
             // clear_input_output();
         // });

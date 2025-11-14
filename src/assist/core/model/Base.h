@@ -228,6 +228,27 @@ private:
     std::vector<std::function<void(EVENT *)>> m_requirements;
 };
 
+class BaseSignal;
+
+/// This is a generic class from which inherits all classes that own data (params, datanode,...)
+/// This is essentially to get a common parent type in order to create component from the factory
+class SignalContainer : public virtual InternalDataOwner {
+public:
+
+    virtual ~SignalContainer() {}
+
+    void addSignal(BaseSignal * s) {
+        m_signals.insert(s);
+    }
+
+    const std::set<BaseSignal *> & getSignals() {
+        return m_signals;
+    }
+
+protected:
+    std::set<BaseSignal *> m_signals;
+};
+
 class BaseSignal {
 public:
 
@@ -249,11 +270,18 @@ public:
 
     virtual void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const = 0;
 
+    virtual SignalContainer* getOwner() const = 0;
+
 };
 
 template<class EV>
 class Signal : public BaseSignal {
 public:
+    Signal(SignalContainer* owner) :
+        m_owner(owner) 
+    {
+        owner->addSignal(this);
+    }
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
@@ -410,29 +438,15 @@ public:
         }
     }
 
+    inline SignalContainer* getOwner() const override {
+        return m_owner;
+    }
+
 private:
     std::list<TaskRequirement_onEvent<EV>*> m_tasks_requirements;
     std::list<TaskInput_onEvent<EV>*> m_tasks_inputs;
     std::list<TaskInput_onEvent<TaskEvent>*> m_tasks_inputs_any_signal; // temporary ? since m_tasks_inputs cannot store them.
-};
-
-/// This is a generic class from which inherits all classes that own data (params, datanode,...)
-/// This is essentially to get a common parent type in order to create component from the factory
-class SignalContainer : public virtual InternalDataOwner {
-public:
-
-    virtual ~SignalContainer() {}
-
-    void addSignal(BaseSignal * s) {
-        m_signals.insert(s);
-    }
-
-    const std::set<BaseSignal *> & getSignals() {
-        return m_signals;
-    }
-
-protected:
-    std::set<BaseSignal *> m_signals;
+    SignalContainer* m_owner;
 };
 
 
@@ -444,10 +458,10 @@ public:
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
-    BaseConnectable() {
-        addSignal(&signal_connection);
-        addSignal(&signal_disconnection);
-    }
+    BaseConnectable() :
+        signal_connection(this),
+        signal_disconnection(this)
+    {}
 
     virtual const std::string getOwnerPath() const = 0;
 

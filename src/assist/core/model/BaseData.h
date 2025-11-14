@@ -118,11 +118,11 @@ public:
     Signal<TaskEvent_DataValidation> signal_validation;
     Signal<TaskEvent_DataInvalidation> signal_invalidation;
 
-    BaseDataSignal() {
-        addSignal(&signal_modification);
-        addSignal(&signal_validation);
-        addSignal(&signal_invalidation);
-    }
+    BaseDataSignal() :
+        signal_modification(this),
+        signal_validation(this),
+        signal_invalidation(this)
+    {}
 
     virtual const char * getName() const override = 0;
 

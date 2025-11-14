@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assist/core/helper/Cast.h"
 #include <set>
 #include <string>
 #include <cmath>
@@ -19,9 +20,20 @@ namespace assist::core {
 
 class Connectable_TaskInput {
 public:
-    virtual bool canConnect(SignalContainer* sig) const = 0;
-    virtual void connect(SignalContainer* sig) = 0;
-    virtual void disconnect(SignalContainer* sig) = 0;
+    inline bool canConnect(BaseSignal* sig) const {
+        for(auto const& func : m_can_connect_callbacks) 
+            if(std::invoke(func, sig))
+                return true;
+        return false;
+    }
+    inline void connect(BaseSignal* sig) {
+        for(auto const& func : m_connect_callbacks)
+            std::invoke(func, sig);
+    }
+    inline void disconnect(BaseSignal* sig) {
+        for(auto const& func : m_disconnect_callbacks)
+            std::invoke(func, sig);
+    }
 
     std::unordered_set<SignalContainer*> const& get_connection() const {
         return m_links;
@@ -29,6 +41,22 @@ public:
 
 protected:
     std::unordered_set<SignalContainer*> m_links;
+
+    inline void registerCanConnect(std::function<bool(BaseSignal*)> && can_connect) {
+        m_can_connect_callbacks.push_back(can_connect);
+    }
+    inline void registerConnect(std::function<void(BaseSignal*)> && connect) {
+        m_connect_callbacks.push_back(connect);
+    }
+    inline void registerDisconnect(std::function<void(BaseSignal*)> && disconnect) {
+        m_disconnect_callbacks.push_back(disconnect);
+    }
+
+private:
+    /// Callback system to avoid compilation problem due to diamond inheritance when one task listen to multiple signal
+    std::vector<std::function<bool(BaseSignal*)>> m_can_connect_callbacks;
+    std::vector<std::function<void(BaseSignal*)>> m_connect_callbacks;
+    std::vector<std::function<void(BaseSignal*)>> m_disconnect_callbacks;
 };
 
 class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection>{
@@ -309,11 +337,28 @@ public:
 class TaskInput_OnBaseSignal {};
 
 template<class T>
-class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public Connectable_TaskInput, public TaskInput_OnBaseSignal {
+class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public virtual Connectable_TaskInput, public TaskInput_OnBaseSignal {
 public:
 
     TaskInput_OnSignal() {
         m_signal_name = "signal";
+
+        registerCanConnect([](BaseSignal* sig){
+            return dynamic_cast<Signal<T>*>(sig);
+        });
+
+        registerConnect([this](BaseSignal* sig) {
+            if(canConnect(sig)) {
+                m_links.insert(sig->getOwner());
+                if(BaseLocalTask::isValid())
+                    sig->add_input_on_event(this);
+            }
+        });
+
+        registerDisconnect([this](BaseSignal* sig) {
+            m_links.erase(sig->getOwner());
+            sig->del_input_on_event(this);
+        });
     }
 
     virtual void on_signal(T * ) = 0;
@@ -337,31 +382,6 @@ public:
         }
     }
 
-    bool canConnect(SignalContainer * obj) const override {
-        for(auto * sig : obj->getSignals()) 
-            if(dynamic_cast<Signal<T>*>(sig))
-                return true;
-        
-        return false;
-    }
-
-    void connect(SignalContainer* sig) override {
-        if(canConnect(sig)) {
-            m_links.insert(sig);
-            if(BaseLocalTask::isValid())
-                for(BaseSignal* s : sig->getSignals())
-                    if(dynamic_cast<Signal<T>*>(s))
-                        s->add_input_on_event(this);
-        }
-    }
-
-    void disconnect(SignalContainer* sig) override {
-        m_links.erase(sig);
-        for(BaseSignal* s : sig->getSignals())
-            if(dynamic_cast<Signal<T>*>(s))
-                s->del_input_on_event(this);
-    }
-
     inline void call_input(T * ev) override { on_signal(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
@@ -374,11 +394,26 @@ private:
     std::string m_signal_name;
 };
 
-class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent>, public Connectable_TaskInput {
+class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent>, public virtual Connectable_TaskInput {
 public:
 
     TaskInput_OnAnySignal() {
         m_any_signal_name = "any_signal";
+
+        registerCanConnect([](BaseSignal* /*sig*/) {
+            return true;
+        });
+
+        registerConnect([this](BaseSignal* sig){
+            m_links.insert(sig->getOwner());
+            if(isValid())
+                sig->add_input_on_event(this);
+        });
+        
+        registerDisconnect([this](BaseSignal* sig) {
+            m_links.erase(sig->getOwner());
+            sig->del_input_on_event(this);
+        });
     }
 
     virtual void on_any_signal() = 0;
@@ -398,25 +433,6 @@ public:
                 sig->del_input_on_event(this);
             }
         }
-    }
-
-    bool canConnect(SignalContainer* /*sig*/) const override {
-        return true;
-    }
-
-    void connect(SignalContainer* sig) override {
-        if(canConnect(sig)) {
-            m_links.insert(sig);
-            if(isValid())
-                for(BaseSignal* s : sig->getSignals())
-                    s->add_input_on_event(this);
-        }
-    }
-
-    void disconnect(SignalContainer* sig) override {
-        m_links.erase(sig);
-        for(BaseSignal* s : sig->getSignals())
-            s->del_input_on_event(this);
     }
 
     inline void call_input(core::TaskEvent * ) override { on_any_signal(); }
@@ -470,7 +486,7 @@ public:
         ((index == i ? (result = &typeid(Ts), void()) : void(), ++index), ...);
         return *result;
     }
-
+    
     std::string toString(unsigned i) const override {
         std::string result = "???";  // default
         std::size_t index = 0;
