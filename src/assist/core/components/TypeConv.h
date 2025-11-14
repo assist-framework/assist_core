@@ -297,10 +297,6 @@ public:
         return BaseInitLink(name,help,this);
     }
 
-    const char * getHelp() const override {
-        return "Description of typeconv";
-    }
-
 private:
     std::vector<TypeConvFactory::TypeConvEntry::SPtr> m_conv_entries;
 };

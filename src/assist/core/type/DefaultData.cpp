@@ -13,7 +13,7 @@
 namespace assist::core {
     using visual_index_type = unsigned int;
 
-int DataBoolClass = RegisterObject("DataContainer")
+int DataBoolClass = RegisterObject()
     .add_data<bool>("Boolean data type for true/false values")
     .add_data<int>("Integer data type for whole numbers")
     .add_data<unsigned>("Unsigned integer data type for non-negative values")

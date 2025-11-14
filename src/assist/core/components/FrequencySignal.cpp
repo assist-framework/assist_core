@@ -3,7 +3,7 @@
 
 namespace assist::core {
 
-int FrequencySignalClass = core::RegisterObject("FrequencySignal")
+int FrequencySignalClass = core::RegisterObject()
 .add_task<FrequencySignal>(R"(
 **FrequencySignal** is a real-time component for tracking the elapsed time between events and updating frequency data for performance monitoring and analysis.
 

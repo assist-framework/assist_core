@@ -25,6 +25,8 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
+    const char * getHelp() const override { return BaseNode::getDescription(); }
+
     core::BaseLocalTask * getTask() { return this; }
 
     unsigned long getNumberOfExecution() const { return m_numberOfExecution; }

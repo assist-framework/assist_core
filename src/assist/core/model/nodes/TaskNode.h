@@ -26,8 +26,6 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    virtual const char * getHelp() const = 0;
-
     const std::string getPath() const override { return getName(); }
 
     const std::type_info& getTypeInfo() const override {

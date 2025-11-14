@@ -63,7 +63,7 @@ public:
         m_valid(false)
     {}
 
-    inline bool isValid() { return m_valid; };
+    inline bool isValid() { return m_valid; }
 
     virtual const char * getHelp() const = 0;
 
