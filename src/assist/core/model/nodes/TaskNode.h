@@ -34,5 +34,7 @@ public:
 
 };
 
+using AssistNode=TaskNode;
+
 
 }
