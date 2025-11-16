@@ -24,7 +24,8 @@ public:
     public:
 
         TaskUpdateFrequecy(const BaseInitTask & init)
-        : LocalTask(init) {
+        : TaskInput_OnAnySignal("signal")
+        , LocalTask(init) {
             m_initialized = false;
         }
 

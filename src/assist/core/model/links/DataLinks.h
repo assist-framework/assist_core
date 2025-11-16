@@ -119,7 +119,7 @@ public:
     , m_link(NULL)
     , m_internalData(this)
     , m_cast_offset(0)
-    , m_nbevent(0) {}
+    {}
 
     virtual ~DataLinkOut() {
         disconnect(m_link);
@@ -188,15 +188,10 @@ public:
     }
 
     void endEdit() {
-        m_nbevent++;
         return m_link->endEdit();
     }
 
     InternalDataContainer & internalData() override { return m_internalData; }
-
-    unsigned getNbEvent() const override {
-        return m_nbevent;
-    }
 
     Allocator * allocator() override { return &m_deallocator; }
 
@@ -204,7 +199,6 @@ private:
     BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
-    unsigned m_nbevent;
 
     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
@@ -399,16 +393,6 @@ public:
             m_link_valid=false;
         }
         return this->m_value;
-    }
-
-    unsigned getNbEvent() const override {
-        unsigned res = 0;
-        res+=signal_modification.getNbEvent();
-        res+=signal_validation.getNbEvent();
-        res+=signal_invalidation.getNbEvent();
-        res+=signal_connection.getNbEvent();
-        res+=signal_disconnection.getNbEvent();
-        return res;
     }
 
     inline void setValue(const T & v) {

@@ -98,13 +98,6 @@ public:
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
-        unsigned getNbEvent() const override {
-            unsigned res = 0;
-            res += signal_connection.getNbEvent();
-            res += signal_disconnection.getNbEvent();
-            return res;
-        }
-
         Allocator * allocator() override { return &m_deallocator; }
 
         bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
@@ -201,14 +194,6 @@ public:
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
-
-        unsigned getNbEvent() const override {
-            unsigned res = 0;
-            res += signal_connection.getNbEvent();
-            res += signal_disconnection.getNbEvent();
-            res += nb_event;
-            return res;
-        }
 
         void endEdit() { nb_event++; }
 

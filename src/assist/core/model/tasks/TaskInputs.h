@@ -18,60 +18,30 @@
 
 namespace assist::core {
 
-class Connectable_TaskInput {
-public:
-    inline bool canConnect(BaseSignal* sig) const {
-        for(auto const& func : m_can_connect_callbacks) 
-            if(std::invoke(func, sig))
-                return true;
-        return false;
-    }
-    inline void connect(BaseSignal* sig) {
-        for(auto const& func : m_connect_callbacks)
-            std::invoke(func, sig);
-    }
-    inline void disconnect(BaseSignal* sig) {
-        for(auto const& func : m_disconnect_callbacks)
-            std::invoke(func, sig);
-    }
+template<typename T>
+struct member_traits;
 
-    std::unordered_set<SignalContainer*> const& get_connection() const {
-        return m_links;
-    }
-
-protected:
-    std::unordered_set<SignalContainer*> m_links;
-
-    inline void registerCanConnect(std::function<bool(BaseSignal*)> && can_connect) {
-        m_can_connect_callbacks.push_back(can_connect);
-    }
-    inline void registerConnect(std::function<void(BaseSignal*)> && connect) {
-        m_connect_callbacks.push_back(connect);
-    }
-    inline void registerDisconnect(std::function<void(BaseSignal*)> && disconnect) {
-        m_disconnect_callbacks.push_back(disconnect);
-    }
-
-private:
-    /// Callback system to avoid compilation problem due to diamond inheritance when one task listen to multiple signal
-    std::vector<std::function<bool(BaseSignal*)>> m_can_connect_callbacks;
-    std::vector<std::function<void(BaseSignal*)>> m_connect_callbacks;
-    std::vector<std::function<void(BaseSignal*)>> m_disconnect_callbacks;
+// spécialisation pour méthode membre
+template<typename C, typename R, typename Arg>
+struct member_traits<R(C::*)(Arg*)> {
+    using class_type = C;
+    using arg_type = Arg;
 };
 
-class TaskInput_OnConnection : public virtual TaskInput_onEvent<TaskEvent_Connection>{
-public:
+template<auto Method>
+constexpr auto make_trampoline() {
+    using Traits = member_traits<decltype(Method)>;
+    using T = typename Traits::class_type;
+    using EV = typename Traits::arg_type;
 
-    virtual void on_connection(core::TaskEvent_Connection * ) = 0;
+    return [](void* obj, EV* ev) {
+        (static_cast<T*>(obj)->*Method)(ev);
+    };
+}
 
-    inline void call_input(core::TaskEvent_Connection * ev) override { on_connection(ev); }
-
-    std::string toString() const { return "NO IMPLEMENTED"; }
-};
-
-class TaskInput_OnModification : public virtual TaskInput_onEvent<TaskEvent_Modification>,
-                                 public virtual TaskInput_onEvent<TaskEvent_Connection>,
-                                 public virtual TaskInput_onEvent<TaskEvent_Disconnection> {
+class TaskInput_OnModification {
+    template <typename... Ts>
+    friend class TaskInput;
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
@@ -122,8 +92,8 @@ public:
     void delInput(BaseDataLinkIn * link) {
         link->allocator()->del_delete_callback(this);
         m_inputs_data_link_in.erase(link);
-        link->signal_connection.add_input_on_event(this);
-        link->signal_disconnection.add_input_on_event(this);
+        link->signal_connection.del_input_on_event(this);
+        link->signal_disconnection.del_input_on_event(this);
         uninstall_input(link,link->getLinked());
     }
 
@@ -149,8 +119,8 @@ public:
 
     void install() {
        for(auto link : m_inputs_data_link_in) {
-           link->signal_connection.add_input_on_event(this);
-           link->signal_disconnection.add_input_on_event(this);
+           link->signal_connection.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::connection>());
+           link->signal_disconnection.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::disconnection>());
            install_input(link,link->getLinked());
        }
        for(auto link : m_inputs_data_link_inout) {
@@ -163,7 +133,7 @@ public:
            BaseParams * param = it->first;
            size_t cb = param->add_callback([this,param]() {
                TaskEvent_Modification ev(param);
-               call_input(&ev);
+               modification(&ev);
            });
 
            it->second = cb;
@@ -174,9 +144,9 @@ public:
         //Warning ! uninstall is called after requirement ==> this means that the input link is not anymore connected
         //The following loop will not uninstall the signal since link->getLinked() = NULL (It's juste here for consistency)
         //That means that the input is still listening for connections. Therefore we will be notifyed opf disconnections and we can get the disonnected pin from the event
-        for(auto link : m_inputs_data_link_in) {
-            uninstall_input(link,link->getLinked());
-        }
+        // for(auto link : m_inputs_data_link_in) {
+        //     uninstall_input(link,link->getLinked());
+        // }
         for(auto link : m_inputs_data_link_inout) {
             uninstall_input(link);
         }
@@ -186,52 +156,6 @@ public:
         for(auto it = m_inputs_params.begin();it!=m_inputs_params.end();it++) {
             it->first->del_callback(it->second);
             it->second = 0;
-        }
-    }
-
-    inline void call_input(core::TaskEvent_Modification * ev) override {
-        if (m_executing) {
-            std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
-            return;
-        }
-        auto r = helper::AdvancedTimer::stepBegin(getName());
-        m_executing = true;
-        stepExecCount();
-        on_modification(ev);
-        m_executing = false;
-        helper::AdvancedTimer::stepEnd(r);
-    }
-
-    inline void call_input(core::TaskEvent_Disconnection * ev) override {
-        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
-            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
-                uninstall_input(link,ev->getDst());
-                return;
-            }
-        }
-
-        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
-            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
-                uninstall_input(link,ev->getSrc());
-                return;
-            }
-        }
-
-    }
-
-    inline void call_input(core::TaskEvent_Connection * ev) override {
-        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
-            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
-                install_input(link,ev->getDst());
-                return;
-            }
-        }
-
-        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
-            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
-                install_input(link,ev->getSrc());
-                return;
-            }
         }
     }
 
@@ -257,28 +181,28 @@ protected:
     inline void install_input(BaseDataLinkIn * /*link*/, BaseConnectable * linked) {
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-            if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
-                (*it)->add_input_on_event(this);
+            if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
+                sig->add_input_on_event(this,make_trampoline<&TaskInput_OnModification::modification>());
             }
         }
     }
 
     inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-        if (!isValid()) {
+        if (!m_task->isValid()) {
             link->signal_connection.del_input_on_event(this);
             link->signal_disconnection.del_input_on_event(this);
         }
 
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-            if ((*it)->getTypeInfo() == typeid(TaskEvent_Modification)) {
-                (*it)->del_input_on_event(this);
+            if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
+                sig->del_input_on_event(this);
             }
         }
     }
 
     inline void install_input(BaseDataLinkInOut * link) {
-        link->signal_modification.add_input_on_event(this);
+        link->signal_modification.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::modification>());
     }
 
     inline void uninstall_input(BaseDataLinkInOut * link) {
@@ -286,7 +210,7 @@ protected:
     }
 
     inline void install_input(BaseDataOut * link) {
-        link->signal_modification.add_input_on_event(this);
+        link->signal_modification.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::modification>());
     }
 
     inline void uninstall_input(BaseDataOut * link) {
@@ -294,28 +218,80 @@ protected:
     }
 
 
+    void modification(core::TaskEvent_Modification * ev) {
+        if (m_executing) {
+            std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+            return;
+        }
+        auto r = helper::AdvancedTimer::stepBegin(m_task->getName());
+        m_executing = true;
+        m_task->stepExecCount();
+        on_modification(ev);
+        m_executing = false;
+        helper::AdvancedTimer::stepEnd(r);
+    }
+
+    void disconnection(core::TaskEvent_Disconnection * ev) {
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_input(link,ev->getDst());
+                return;
+            }
+        }
+
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                uninstall_input(link,ev->getSrc());
+                return;
+            }
+        }
+    }
+
+    void connection(core::TaskEvent_Connection * ev) {
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_input(link,ev->getDst());
+                return;
+            }
+        }
+
+        if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getDst())) {
+            if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
+                install_input(link,ev->getSrc());
+                return;
+            }
+        }
+    }
+
+private:
+    BaseLocalTask * m_task;
 };
 
-class TaskInput_OnTaskValidation : public virtual TaskInput_onEvent<TaskEvent_TaskValidation> {
+class TaskInput_OnTaskValidation {
+    template <typename... Ts>
+    friend class TaskInput;
 public:
 
     virtual void on_validation(core::TaskEvent_TaskValidation * ) {}
 
     void install() {
-        TaskEvent_TaskValidation ev(this);
+        TaskEvent_TaskValidation ev(m_task);
         on_validation(&ev);
     }
 
     void uninstall() {}
 
-    inline void call_input(core::TaskEvent_TaskValidation * ev) override { on_validation(ev); }
-
     std::string toString() const { return "TaskInput_OnTaskValidation"; }
 
     const char * getInputName() const { return "task_validation"; }
+
+private:
+    BaseLocalTask * m_task;
 };
 
-class TaskInput_OnTaskInvalidation : public virtual TaskInput_onEvent<TaskEvent_TaskInvalidation> {
+class TaskInput_OnTaskInvalidation {
+    template <typename... Ts>
+    friend class TaskInput;
 public:
 
     virtual void on_invalidation(core::TaskEvent_TaskInvalidation * ) = 0;
@@ -323,66 +299,65 @@ public:
     void install() {}
 
     void uninstall() {
-        TaskEvent_TaskInvalidation ev(this);
+        TaskEvent_TaskInvalidation ev(m_task);
         on_invalidation(&ev);
     }
-
-    inline void call_input(core::TaskEvent_TaskInvalidation * ev) override { on_invalidation(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 
     const char * getInputName() const { return "task_invalidation"; }
+
+private:
+    BaseLocalTask * m_task;
 };
 
-class TaskInput_OnBaseSignal {};
-
-template<class T>
-class TaskInput_OnSignal : public virtual TaskInput_onEvent<T>, public virtual Connectable_TaskInput, public TaskInput_OnBaseSignal {
+class TaskInput_OnBaseSignal {
 public:
 
-    TaskInput_OnSignal() {
-        m_signal_name = "signal";
+    virtual ~TaskInput_OnBaseSignal() {}
+};
 
-        registerCanConnect([](BaseSignal* sig){
-            return dynamic_cast<Signal<T>*>(sig);
+template<class T>
+class TaskInput_OnSignal : public TaskInput_OnBaseSignal {
+    template <typename... Ts>
+    friend class TaskInput;
+public:
+
+    TaskInput_OnSignal(const char * name) {
+        m_signal_name = name;
+    }
+
+    void connect(Signal<T> * sig) {
+        m_links.insert(sig);
+        sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+            std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
         });
 
-        registerConnect([this](BaseSignal* sig) {
-            if(canConnect(sig)) {
-                m_links.insert(sig->getOwner());
-                if(BaseLocalTask::isValid())
-                    sig->add_input_on_event(this);
-            }
-        });
+        if(m_task->isValid())
+            sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
+    }
 
-        registerDisconnect([this](BaseSignal* sig) {
-            m_links.erase(sig->getOwner());
-            sig->del_input_on_event(this);
-        });
+    void disconnect(Signal<T> * sig) {
+        m_links.erase(sig);
+        sig->getOwner()->allocator()->del_delete_callback(this);
+        sig->del_input_on_event(this);
     }
 
     virtual void on_signal(T * ) = 0;
 
     void install() {
-        std::cout << "TaskInput_OnSignal install" << std::endl;
-        for(SignalContainer* link : m_links) {
-            for(BaseSignal* sig : link->getSignals()) {
-                if(sig->getTypeInfo() == typeid(TaskInput_onEvent<T>))
-                    sig->add_input_on_event(this);
-            }
+        for(auto sig : m_links) {
+            sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
         }
     }
 
     void uninstall() {
-        for(SignalContainer* link : m_links) {
-            for(BaseSignal* sig : link->getSignals()) {
-                if(sig->getTypeInfo() == typeid(TaskInput_onEvent<T>))
-                    sig->del_input_on_event(this);
-            }
+        for(auto sig : m_links) {
+            sig->del_input_on_event(this);
         }
     }
 
-    inline void call_input(T * ev) override { on_signal(ev); }
+    inline void on_signal_event(T * ev) { on_signal(ev); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 
@@ -391,51 +366,55 @@ public:
     void setSignalName(const std::string & name) { m_signal_name = name; }
 
 private:
+    std::unordered_set<Signal<T> *> m_links;
     std::string m_signal_name;
+    BaseLocalTask * m_task;
 };
 
-class TaskInput_OnAnySignal : public virtual TaskInput_onEvent<TaskEvent>, public virtual Connectable_TaskInput {
+class TaskInput_OnAnySignal : public TaskInput_OnBaseSignal {
+    template <typename... Ts>
+    friend class TaskInput;
 public:
 
-    TaskInput_OnAnySignal() {
-        m_any_signal_name = "any_signal";
+    TaskInput_OnAnySignal(const char * name) {
+        m_any_signal_name = name;
+    }
 
-        registerCanConnect([](BaseSignal* /*sig*/) {
-            return true;
+    // registerCanConnect([](BaseSignal* /*sig*/) {
+    //     return true;
+    // });
+
+    void connect(BaseSignal* sig){
+        m_links.insert(sig);
+        sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+            std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
         });
 
-        registerConnect([this](BaseSignal* sig){
-            m_links.insert(sig->getOwner());
-            if(isValid())
-                sig->add_input_on_event(this);
-        });
-        
-        registerDisconnect([this](BaseSignal* sig) {
-            m_links.erase(sig->getOwner());
-            sig->del_input_on_event(this);
-        });
+        if(m_task->isValid())
+            sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
+    }
+
+    void disconnect(BaseSignal* sig) {
+        m_links.erase(sig);
+        sig->getOwner()->allocator()->del_delete_callback(this);
+        sig->del_input_on_event(this);
     }
 
     virtual void on_any_signal() = 0;
 
     void install() {
         std::cout << "TaskInput_OnAnySignal install" << std::endl;
-        for(SignalContainer* link : m_links) {
-            for(BaseSignal* sig : link->getSignals()) {
-                sig->add_input_on_event(this);
-            }
+        for(BaseSignal* sig : m_links) {
+            sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
         }
     }
 
     void uninstall() {
-        for(SignalContainer* link : m_links) {
-            for(BaseSignal* sig : link->getSignals()) {
-                sig->del_input_on_event(this);
-            }
+        for(BaseSignal* sig : m_links) {
+            sig->del_input_on_event(this);
         }
     }
 
-    inline void call_input(core::TaskEvent * ) override { on_any_signal(); }
 
     std::string toString() const { return "NO IMPLEMENTED"; }
 
@@ -444,18 +423,24 @@ public:
     void setAnySignalName(const std::string & name) { m_any_signal_name = name; }
 
 private:
+    std::unordered_set<BaseSignal*> m_links;
     std::string m_any_signal_name;
+    BaseLocalTask * m_task;
+
+    void on_any_event(core::TaskEvent * ) { on_any_signal(); }
 };
 
 
 template <typename... Ts>
-class TaskInput : public virtual BaseLocalTask, public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskInput : public virtual BaseTaskInput, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     TaskInput()
     : BaseLocalTask()
-    , Ts()... 
     {
+        // Affecte 'this' à mTask de chaque Ts
+        (void)std::initializer_list<int>{ (Ts::m_task = this, 0)... };
+
         if(isValid())
             install_inputs_on_links();
     }
@@ -503,13 +488,13 @@ public:
         return result;
     }
 
-    BaseLocalTask * getFromName(const std::string & name) override {
-        BaseLocalTask * result = nullptr;
-        ((name == static_cast<Ts*>(this)->getInputName()
-            ? (result = static_cast<Ts*>(this), void())
-            : void()), ...);
-        return result;
-    }
+    // BaseLocalTask * getFromName(const std::string & name) override {
+    //     BaseLocalTask * result = nullptr;
+    //     ((name == static_cast<Ts*>(this)->getInputName()
+    //         ? (result = static_cast<Ts*>(this), void())
+    //         : void()), ...);
+    //     return result;
+    // }
 };
 
 
