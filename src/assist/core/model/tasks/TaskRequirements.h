@@ -90,16 +90,16 @@ private:
     template<class T>
     inline void unintall_requirements_t(std::set<T*> & list) {
         for (auto it=list.cbegin();it!=list.cend();it++) {
-            (*it)->signal_connection.del_requirement_on_event(this);
-            (*it)->signal_disconnection.del_requirement_on_event(this);
+            (*it)->signal_connection.del_requirement_on_event(getTask());
+            (*it)->signal_disconnection.del_requirement_on_event(getTask());
             (*it)->allocator()->del_delete_callback(this);
         }
     }
 
     template<class T>
     inline void delLink_t(T* link, std::set<T*> & list) {
-        link->signal_connection.del_requirement_on_event(this);
-        link->signal_disconnection.del_requirement_on_event(this);
+        link->signal_connection.del_requirement_on_event(getTask());
+        link->signal_disconnection.del_requirement_on_event(getTask());
         link->allocator()->del_delete_callback(this);
         list.erase(link);
         m_task->updateValidity();
@@ -111,8 +111,8 @@ private:
         if (it != list.cend()) return; // the link is already there
 
         list.insert(link);
-        link->signal_connection.add_requirement_on_event(this,make_callback<&TaskRequirement_Connected::on_connection>());
-        link->signal_disconnection.add_requirement_on_event(this,make_callback<&TaskRequirement_Connected::on_disconnection>());
+        link->signal_connection.add_requirement_on_event(getTask(),make_callback<&TaskRequirement_Connected::on_connection>());
+        link->signal_disconnection.add_requirement_on_event(getTask(),make_callback<&TaskRequirement_Connected::on_disconnection>());
         link->allocator()->add_delete_callback(this,[this,link](){ delLink(link); });
         if (! link->isConnected()) m_task->updateValidity();
     }
@@ -325,8 +325,8 @@ private:
     inline void unintall_requirements_t(std::set<T*> & list) {
         for (auto it = list.cbegin(); it != list.cend(); ++it) {
             // se désabonner des events de connection/disconnection
-            (*it)->signal_connection.del_requirement_on_event(this);
-            (*it)->signal_disconnection.del_requirement_on_event(this);
+            (*it)->signal_connection.del_requirement_on_event(getTask());
+            (*it)->signal_disconnection.del_requirement_on_event(getTask());
             // supprimer callback d'allocation
             (*it)->allocator()->del_delete_callback(this);
             // si local, aussi désinstaller les signaux de data
@@ -344,8 +344,8 @@ private:
 
     template<class T>
     inline void delLink_t(T* link, std::set<T*> & list) {
-        link->signal_connection.del_requirement_on_event(this);
-        link->signal_disconnection.del_requirement_on_event(this);
+        link->signal_connection.del_requirement_on_event(getTask());
+        link->signal_disconnection.del_requirement_on_event(getTask());
         link->allocator()->del_delete_callback(this);
         // si local type, désinstaller signaux localement
         uninstall_data_signals_on(link);
@@ -359,8 +359,8 @@ private:
         if (it != list.cend()) return; // déjà
         list.insert(link);
         // écouter connections/disconnections sur ce link (pour DataLinkIn ça permet d'installer signaux sur la cible)
-        link->signal_connection.add_requirement_on_event(this,make_callback<&TaskRequirement_DataValid::on_connection>());
-        link->signal_disconnection.add_requirement_on_event(this,make_callback<&TaskRequirement_DataValid::on_disconnection>());
+        link->signal_connection.add_requirement_on_event(getTask(),make_callback<&TaskRequirement_DataValid::on_connection>());
+        link->signal_disconnection.add_requirement_on_event(getTask(),make_callback<&TaskRequirement_DataValid::on_disconnection>());
         // callback pour la destruction du link
         link->allocator()->add_delete_callback(this, [this,link]() { delLink(link); });
         // si local (inout/out) on installe de suite la surveillance des signaux data
@@ -374,9 +374,9 @@ private:
         if (!obj) return;
         for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
             if (auto sig = dynamic_cast<Signal<TaskEvent_DataValidation>*>(*it)) {
-                sig->add_requirement_on_event(this,make_callback<&TaskRequirement_DataValid::on_data_validation>());
+                sig->add_requirement_on_event(getTask(),make_callback<&TaskRequirement_DataValid::on_data_validation>());
             } else if (auto sig = dynamic_cast<Signal<TaskEvent_DataInvalidation>*>(*it)) {
-                sig->add_requirement_on_event(this,make_callback<&TaskRequirement_DataValid::on_data_invalidation>());
+                sig->add_requirement_on_event(getTask(),make_callback<&TaskRequirement_DataValid::on_data_invalidation>());
             }
         }
     }
@@ -386,9 +386,9 @@ private:
         if (!obj) return;
         for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
             if (auto sig = dynamic_cast<Signal<TaskEvent_DataValidation>*>(*it)) {
-                sig->del_requirement_on_event(this);
+                sig->del_requirement_on_event(getTask());
             } else if (auto sig = dynamic_cast<Signal<TaskEvent_DataInvalidation>*>(*it)) {
-                sig->del_requirement_on_event(this);
+                sig->del_requirement_on_event(getTask());
             }
         }
     }
