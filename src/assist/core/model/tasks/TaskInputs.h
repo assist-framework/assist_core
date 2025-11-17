@@ -61,7 +61,9 @@ public:
     }
 
 
-    virtual void on_modification(core::TaskEvent_Modification * ) = 0;
+    virtual void on_modification() {}
+
+    virtual void on_modification(core::TaskEvent_Modification * ) { on_modification(); }
 
     void addInputModification(const std::list<LinkVariant> & links) {
         for (const auto& v : links) {
@@ -315,6 +317,13 @@ class TaskInput_OnBaseSignal {
 public:
 
     virtual ~TaskInput_OnBaseSignal() {}
+
+    void connect(BaseSignal * ) {
+
+    }
+
+private:
+    std::map<std::type_info,std::function<void(BaseSignal*) > > m_map;
 };
 
 template<class T>
