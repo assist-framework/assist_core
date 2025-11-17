@@ -246,18 +246,18 @@ public:
 protected:
     friend class TaskInput_OnAnySignal;
 
-    typedef void (*AnyTrampoline)(void*, core::TaskEvent*);
+    typedef std::function<void(void*, TaskEvent*)> AnyCallback_t;
 
-    virtual void add_input_on_any_event(void* key,AnyTrampoline f) = 0;
+    virtual void add_input_on_any_event(void* key,AnyCallback_t f) = 0;
 
-    virtual void add_requirement_on_any_event(void* key,AnyTrampoline f) = 0;
+    virtual void add_requirement_on_any_event(void* key,AnyCallback_t f) = 0;
 };
 
 template<class EV>
 class Signal : public BaseSignal {
 public:
 
-    typedef void (*Trampoline)(void*, EV*);
+    typedef std::function<void(void*, EV*)> Callback_t;
 
     Signal(SignalContainer* owner) :
         m_owner(owner) 
@@ -275,7 +275,7 @@ public:
         //execute ALL requirements update
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
             void * object = it->first;
-            const Trampoline & func = it->second;
+            const Callback_t & func = it->second;
             func(object,ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
@@ -286,7 +286,7 @@ public:
         while(it1 != m_tasks_inputs.cend()) {
             auto current = it1++;
             void * object = current->first;
-            const Trampoline & func = current->second;
+            const Callback_t & func = current->second;
             func(object,ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
     }
@@ -309,7 +309,7 @@ public:
         }
     }
 
-    void add_input_on_event(void* key,Trampoline f) {
+    void add_input_on_event(void* key,Callback_t f) {
         m_tasks_inputs[key] = f;
     }
 
@@ -318,7 +318,7 @@ public:
     }
 
 
-    void add_requirement_on_event(void* key,Trampoline f) {
+    void add_requirement_on_event(void* key,Callback_t f) {
         m_tasks_requirements[key] = f;
     }
 
@@ -333,16 +333,16 @@ public:
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::map<void*,Trampoline> m_tasks_requirements;
-    std::map<void*,Trampoline> m_tasks_inputs;
+    std::map<void*,Callback_t> m_tasks_requirements;
+    std::map<void*,Callback_t> m_tasks_inputs;
     SignalContainer* m_owner;
 
-    void add_input_on_any_event(void* key,AnyTrampoline f) override {
-        m_tasks_inputs[key] = (Trampoline) f;
+    void add_input_on_any_event(void* key, AnyCallback_t f) override {
+        m_tasks_inputs[key] = (Callback_t) f;
     }
 
-    void add_requirement_on_any_event(void* key,AnyTrampoline f) override {
-        m_tasks_requirements[key] = (Trampoline) f;
+    void add_requirement_on_any_event(void* key, AnyCallback_t f) override {
+        m_tasks_requirements[key] = (Callback_t) f;
     }
 };
 

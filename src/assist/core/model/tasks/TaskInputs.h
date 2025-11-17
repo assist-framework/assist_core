@@ -30,7 +30,7 @@ struct member_traits<R(C::*)(Arg*)> {
 };
 
 template<auto Method>
-constexpr auto make_trampoline() {
+constexpr auto make_callback() {
     using Traits = member_traits<decltype(Method)>;
     using T = typename Traits::class_type;
     using EV = typename Traits::arg_type;
@@ -56,11 +56,9 @@ public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
 
-    typedef void (*Trampoline)(void*, TaskEvent_Modification*);
-
     struct ParamInfo {
-        size_t callback;
-        Trampoline trampoline;
+        size_t count;
+        std::function<void(void*, TaskEvent_Modification*)> callback;
     };
 
     TaskInput_OnModification()
@@ -84,28 +82,30 @@ public:
 
     void addInputModification(const std::list<LinkVariant> & links) {
         for (const auto& v : links) {
-            std::visit([this](auto* link) { addInput(link,make_trampoline<&TaskInput_OnModification::on_modification>()); }, v);
+            std::visit([this](auto* link) { 
+                addInput(link, [this](void*, TaskEvent_Modification* ev) { on_modification(ev); });
+            }, v);
         }
     }
 
-    void addInput(BaseDataLinkIn * link,Trampoline f) {
+    void addInput(BaseDataLinkIn * link, std::function<void(void*, TaskEvent_Modification*)> const& f) {
         m_inputs_data_link_in[link] = f;
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
     }
 
-    void addInput(BaseParams * link,Trampoline f) {
+    void addInput(BaseParams * link, std::function<void(void*, TaskEvent_Modification*)> const& f) {
         auto & info = m_inputs_params[link];
-        info.callback = 0;
-        info.trampoline = f;
+        info.count = 0;
+        info.callback = f;
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
     }
 
-    void addInput(BaseDataLinkInOut * link,Trampoline f) {
+    void addInput(BaseDataLinkInOut * link, std::function<void(void*, TaskEvent_Modification*)> const& f) {
         m_inputs_data_link_inout[link] = f;
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
     }
 
-    void addInput(BaseDataOut * link,Trampoline f) {
+    void addInput(BaseDataOut * link, std::function<void(void*, TaskEvent_Modification*)> const& f) {
         m_inputs_data_out[link] = f;
         link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
     }
@@ -120,8 +120,8 @@ public:
 
     void delInput(BaseParams * link) {
         link->allocator()->del_delete_callback(this);
-        if (m_inputs_params[link].callback)
-            link->del_callback(m_inputs_params[link].callback);
+        if (m_inputs_params[link].count)
+            link->del_callback(m_inputs_params[link].count);
         m_inputs_params.erase(link);
     }
 
@@ -140,8 +140,8 @@ public:
 
     void install() {
        for(auto & link : m_inputs_data_link_in) {
-           link.first->signal_connection.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::connection>());
-           link.first->signal_disconnection.add_input_on_event(this,make_trampoline<&TaskInput_OnModification::disconnection>());
+           link.first->signal_connection.add_input_on_event(this,make_callback<&TaskInput_OnModification::connection>());
+           link.first->signal_disconnection.add_input_on_event(this,make_callback<&TaskInput_OnModification::disconnection>());
            install_input(link.first,link.first->getLinked(),link.second);
        }
        for(auto & link : m_inputs_data_link_inout) {
@@ -154,10 +154,10 @@ public:
            BaseParams * param = it->first;
            size_t cb = param->add_callback([this,param]() {
                TaskEvent_Modification ev(param);
-               m_inputs_params[param].trampoline(this,&ev);
+               m_inputs_params[param].callback(this, &ev);
            });
 
-           it->second.callback = cb;
+           it->second.count = cb;
         }
     }
 
@@ -175,8 +175,8 @@ public:
             uninstall_input(link.first);
         }
         for(auto & link : m_inputs_params) {
-            link.first->del_callback(link.second.callback);
-            link.second.callback = 0;
+            link.first->del_callback(link.second.count);
+            link.second.count = 0;
         }
     }
 
@@ -194,18 +194,18 @@ public:
     inline BaseLocalTask * getTask() { return m_task; }
 
 protected:
-    std::map<BaseDataLinkIn*,Trampoline> m_inputs_data_link_in;
-    std::map<BaseDataLinkInOut*,Trampoline> m_inputs_data_link_inout;
-    std::map<BaseDataOut*,Trampoline> m_inputs_data_out;
+    std::map<BaseDataLinkIn*, std::function<void(void*, TaskEvent_Modification*)>> m_inputs_data_link_in;
+    std::map<BaseDataLinkInOut*, std::function<void(void*, TaskEvent_Modification*)>> m_inputs_data_link_inout;
+    std::map<BaseDataOut*, std::function<void(void*, TaskEvent_Modification*)>> m_inputs_data_out;
     std::map<BaseParams*,ParamInfo> m_inputs_params;
     bool m_executing;
 
 
-    inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked, Trampoline t) {
+    inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked, std::function<void(void*, TaskEvent_Modification*)> const& t) {
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                sig->add_input_on_event(this,t);
+                sig->add_input_on_event(this, t);
             }
         }
     }
@@ -224,16 +224,16 @@ protected:
         }
     }
 
-    inline void install_input(BaseDataLinkInOut * link,Trampoline t) {
-        link->signal_modification.add_input_on_event(this,t);
+    inline void install_input(BaseDataLinkInOut * link, std::function<void(void*, TaskEvent_Modification*)> const& t) {
+        link->signal_modification.add_input_on_event(this, t);
     }
 
     inline void uninstall_input(BaseDataLinkInOut * link) {
         link->signal_modification.del_input_on_event(this);
     }
 
-    inline void install_input(BaseDataOut * link,Trampoline t) {
-        link->signal_modification.add_input_on_event(this,t);
+    inline void install_input(BaseDataOut * link, std::function<void(void*, TaskEvent_Modification*)> const& t) {
+        link->signal_modification.add_input_on_event(this, t);
     }
 
     inline void uninstall_input(BaseDataOut * link) {
@@ -407,7 +407,7 @@ public:
             });
             
             if(m_task->isValid()) {
-                sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
+                sig->add_input_on_event(this,make_callback<&TaskInput_OnSignal::on_signal_event>());
             }
         });
     
@@ -424,7 +424,7 @@ public:
 
     void install() {
         for(auto sig : m_links) {
-            sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
+            sig->add_input_on_event(this,make_callback<&TaskInput_OnSignal::on_signal_event>());
         }
     }
 
@@ -470,7 +470,7 @@ public:
             });
 
             if(m_task->isValid())
-                sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
+                sig->add_input_on_any_event(this,make_callback<&TaskInput_OnAnySignal::on_any_event>());
         });
 
         register_disconnect_callback<TaskEvent>([this](BaseSignal* sig) {
@@ -484,7 +484,7 @@ public:
 
     void install() {
         for(BaseSignal* sig : m_links) {
-            sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
+            sig->add_input_on_any_event(this,make_callback<&TaskInput_OnAnySignal::on_any_event>());
         }
     }
 
