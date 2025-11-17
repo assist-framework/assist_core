@@ -9,6 +9,7 @@
 #include <list>
 #include <variant>
 #include <unordered_set>
+#include <typeindex>
 
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
@@ -341,14 +342,51 @@ private:
 class TaskInput_OnBaseSignal {
 public:
 
+    bool canConnect(BaseSignal * sig) {
+        return m_connect_callbacks.find(sig->getTypeInfo()) != m_connect_callbacks.end()
+            || m_connect_callbacks.find(std::type_index(typeid(TaskEvent))) != m_connect_callbacks.end();
+    }
+
+    void connect(BaseSignal * sig) {
+        auto it = m_connect_callbacks.find(sig->getTypeInfo());
+        if(it == m_connect_callbacks.end())
+            it = m_connect_callbacks.find(std::type_index(typeid(TaskEvent)));
+
+        if(it == m_connect_callbacks.end())
+            return;
+
+        std::invoke(it->second, sig);
+    }
+
+    void disconnect(BaseSignal * sig) {
+        auto it = m_disconnect_callbacks.find(sig->getTypeInfo());
+        if(it == m_disconnect_callbacks.end())
+            it = m_disconnect_callbacks.find(std::type_index(typeid(TaskEvent)));
+
+        if(it == m_disconnect_callbacks.end())
+            return;
+
+        std::invoke(it->second, sig);
+    }
+
+    virtual std::vector<BaseSignal*> get_connection() const = 0;
+
     virtual ~TaskInput_OnBaseSignal() {}
 
-    void connect(BaseSignal * ) {
-
+protected:
+    template<typename Signal_t>
+    void register_connect_callback(std::function<void(BaseSignal*)> && callback) {
+        m_connect_callbacks.emplace(typeid(Signal_t), callback);
+    }
+    template<typename Signal_t>
+    void register_disconnect_callback(std::function<void(BaseSignal*)> && callback) {
+        m_disconnect_callbacks.emplace(typeid(Signal_t), callback);
     }
 
 private:
-    std::map<std::type_info,std::function<void(BaseSignal*) > > m_map;
+
+    std::unordered_map<std::type_index, std::function<void(BaseSignal*)>> m_connect_callbacks;
+    std::unordered_map<std::type_index, std::function<void(BaseSignal*)>> m_disconnect_callbacks;
 };
 
 template<class T>
@@ -359,22 +397,27 @@ public:
 
     TaskInput_OnSignal(const char * name) {
         m_signal_name = name;
-    }
+    
+        register_connect_callback<T>([this](BaseSignal* signal) {
+            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
 
-    void connect(Signal<T> * sig) {
-        m_links.insert(sig);
-        sig->getOwner()->allocator()->add_delete_callback(this,[this]{
-            std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
+            m_links.insert(sig);
+            sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+                std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
+            });
+            
+            if(m_task->isValid()) {
+                sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
+            }
         });
+    
+        register_disconnect_callback<T>([this](BaseSignal* signal) {
+            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
 
-        if(m_task->isValid())
-            sig->add_input_on_event(this,make_trampoline<&TaskInput_OnSignal::on_signal_event>());
-    }
-
-    void disconnect(Signal<T> * sig) {
-        m_links.erase(sig);
-        sig->getOwner()->allocator()->del_delete_callback(this);
-        sig->del_input_on_event(this);
+            m_links.erase(sig);
+            sig->getOwner()->allocator()->del_delete_callback(this);
+            sig->del_input_on_event(this);
+        });
     }
 
     virtual void on_signal(T * ) = 0;
@@ -401,8 +444,13 @@ public:
 
     inline BaseLocalTask * getTask() { return m_task; }
 
+    std::vector<BaseSignal*> get_connection() const override {
+        std::vector<BaseSignal*> res(m_links.begin(), m_links.end());
+        return res;
+    }
+
 private:
-    std::unordered_set<Signal<T> *> m_links;
+    std::unordered_set<Signal<T>*> m_links;
     std::string m_signal_name;
     BaseLocalTask * m_task;
 };
@@ -414,32 +462,27 @@ public:
 
     TaskInput_OnAnySignal(const char * name) {
         m_any_signal_name = name;
-    }
 
-    // registerCanConnect([](BaseSignal* /*sig*/) {
-    //     return true;
-    // });
+        register_connect_callback<TaskEvent>([this](BaseSignal* sig) {
+            m_links.insert(sig);
+            sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+                std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
+            });
 
-    void connect(BaseSignal* sig){
-        m_links.insert(sig);
-        sig->getOwner()->allocator()->add_delete_callback(this,[this]{
-            std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
+            if(m_task->isValid())
+                sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
         });
 
-        if(m_task->isValid())
-            sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
-    }
-
-    void disconnect(BaseSignal* sig) {
-        m_links.erase(sig);
-        sig->getOwner()->allocator()->del_delete_callback(this);
-        sig->del_input_on_event(this);
+        register_disconnect_callback<TaskEvent>([this](BaseSignal* sig) {
+            m_links.erase(sig);
+            sig->getOwner()->allocator()->del_delete_callback(this);
+            sig->del_input_on_event(this);
+        });
     }
 
     virtual void on_any_signal() = 0;
 
     void install() {
-        std::cout << "TaskInput_OnAnySignal install" << std::endl;
         for(BaseSignal* sig : m_links) {
             sig->add_input_on_any_event(this,make_trampoline<&TaskInput_OnAnySignal::on_any_event>());
         }
@@ -459,6 +502,11 @@ public:
     void setAnySignalName(const std::string & name) { m_any_signal_name = name; }
 
     inline BaseLocalTask * getTask() { return m_task; }
+
+    std::vector<BaseSignal*> get_connection() const override {
+        std::vector<BaseSignal*> res(m_links.begin(), m_links.end());
+        return res;
+    }
 
 private:
     std::unordered_set<BaseSignal*> m_links;
