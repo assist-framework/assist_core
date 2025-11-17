@@ -38,14 +38,6 @@ public:
 
     virtual const char * getHelp() const = 0;
 
-    virtual unsigned getExecId() const = 0;
-
-    virtual unsigned long getNbExec() const = 0;
-
-    virtual void stepExecCount() = 0;
-
-    // virtual void unintall_requirements_on_links() = 0;
-
     virtual BaseTaskInput * asInput() = 0;
 
     virtual BaseTaskRequirement * asRequirement() = 0;

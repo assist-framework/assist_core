@@ -72,6 +72,8 @@ public:
         return res;
     }
 
+    inline BaseLocalTask * getTask() { return m_task; }
+
 private:
     std::set<BaseDataLinkIn*> m_links_in;
     std::set<BaseDataLinkOut*> m_links_out;
@@ -303,6 +305,8 @@ public:
         res += "]";
         return res;
     }
+
+    inline BaseLocalTask * getTask() { return m_task; }
 
 private:
     // -----------------------------------------------------------------------

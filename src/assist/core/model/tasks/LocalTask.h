@@ -39,7 +39,7 @@ public:
     , m_sub_task_name(init.m_name)
     , m_sub_task_desc(init.m_help)
     , m_internal_data(this)
-    , m_numberOfExecution(0)
+//    , m_numberOfExecution(0)
     {
         owner()->register_task(this);
     }
@@ -54,9 +54,9 @@ public:
 
     inline const OWNER * owner() const { return m_owner;}
 
-    unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
+//    unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
 
-    void stepExecCount() override { m_numberOfExecution++; }
+//    void stepExecCount() override { m_numberOfExecution++; }
 
     InternalDataContainer & internalData() override { return m_internal_data; }
 
@@ -66,9 +66,9 @@ public:
 
     const char * getHelp() const override { return m_sub_task_desc; }
 
-    unsigned getExecId() const override { return m_owner->getExecId(this); }
+//    unsigned getExecId() const override { return m_owner->getExecId(this); }
 
-    unsigned long getNbExec() const override { return m_numberOfExecution; }
+//    unsigned long getNbExec() const override { return m_numberOfExecution; }
 
 protected:
     OWNER * m_owner;
@@ -76,7 +76,7 @@ protected:
     const char * m_sub_task_desc;
     InternalDataContainer m_internal_data;
 
-    unsigned long m_numberOfExecution;
+//    unsigned long m_numberOfExecution;
 };
 
 }
