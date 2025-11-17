@@ -38,6 +38,12 @@ public:
 
     virtual const char * getHelp() const = 0;
 
+    virtual unsigned getExecId() const = 0;
+
+    virtual unsigned long getNbExec() const = 0;
+
+    virtual void stepExecCount() = 0;
+
     virtual BaseTaskInput * asInput() = 0;
 
     virtual BaseTaskRequirement * asRequirement() = 0;
@@ -325,6 +331,8 @@ public:
     }
 
 private:
+    friend class TaskInput_OnAnySignal;
+
     std::map<void*,Trampoline> m_tasks_requirements;
     std::map<void*,Trampoline> m_tasks_inputs;
     SignalContainer* m_owner;
