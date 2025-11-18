@@ -38,8 +38,8 @@ constexpr auto make_callback() {
     return [](void* obj, EV* ev) {
         T* object = static_cast<T*>(obj);
 
-    //    auto r = helper::AdvancedTimer::stepBegin(object->getTask()->getName());
-    //    object->m_executing = true;
+//        auto r = helper::AdvancedTimer::stepBegin(object->getTask()->getName());
+//        object->m_executing = true;
         (object->*Method)(ev);
 //        object->m_executing = false;
 //        helper::AdvancedTimer::stepEnd(r);
@@ -113,8 +113,8 @@ public:
     void delInput(BaseDataLinkIn * link) {
         link->allocator()->del_delete_callback(this);
         m_inputs_data_link_in.erase(link);
-        link->signal_connection.del_input_on_event(getTask());
-        link->signal_disconnection.del_input_on_event(getTask());
+        link->signal_connection.del_input_on_event(this);
+        link->signal_disconnection.del_input_on_event(this);
         uninstall_input(link,link->getLinked());
     }
 
@@ -140,8 +140,8 @@ public:
 
     void install() {
        for(auto & link : m_inputs_data_link_in) {
-           link.first->signal_connection.add_input_on_event(getTask(),make_callback<&TaskInput_OnModification::connection>());
-           link.first->signal_disconnection.add_input_on_event(getTask(),make_callback<&TaskInput_OnModification::disconnection>());
+           link.first->signal_connection.add_input_on_event(this,make_callback<&TaskInput_OnModification::connection>());
+           link.first->signal_disconnection.add_input_on_event(this,make_callback<&TaskInput_OnModification::disconnection>());
            install_input(link.first,link.first->getLinked(),link.second);
        }
        for(auto & link : m_inputs_data_link_inout) {
@@ -205,39 +205,39 @@ protected:
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                sig->add_input_on_event(getTask(), t);
+                sig->add_input_on_event(this, t);
             }
         }
     }
 
     inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
         if (!m_task->isValid()) {
-            link->signal_connection.del_input_on_event(getTask());
-            link->signal_disconnection.del_input_on_event(getTask());
+            link->signal_connection.del_input_on_event(this);
+            link->signal_disconnection.del_input_on_event(this);
         }
 
         if (linked==NULL) return;
         for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
             if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                sig->del_input_on_event(getTask());
+                sig->del_input_on_event(this);
             }
         }
     }
 
     inline void install_input(BaseDataLinkInOut * link, std::function<void(void*, TaskEvent_Modification*)> const& t) {
-        link->signal_modification.add_input_on_event(getTask(), t);
+        link->signal_modification.add_input_on_event(this, t);
     }
 
     inline void uninstall_input(BaseDataLinkInOut * link) {
-        link->signal_modification.del_input_on_event(getTask());
+        link->signal_modification.del_input_on_event(this);
     }
 
     inline void install_input(BaseDataOut * link, std::function<void(void*, TaskEvent_Modification*)> const& t) {
-        link->signal_modification.add_input_on_event(getTask(), t);
+        link->signal_modification.add_input_on_event(this, t);
     }
 
     inline void uninstall_input(BaseDataOut * link) {
-        link->signal_modification.del_input_on_event(getTask());
+        link->signal_modification.del_input_on_event(this);
     }
 
 
@@ -407,7 +407,7 @@ public:
             });
             
             if(m_task->isValid()) {
-                sig->add_input_on_event(getTask(),make_callback<&TaskInput_OnSignal::on_signal_event>());
+                sig->add_input_on_event(this,make_callback<&TaskInput_OnSignal::on_signal_event>());
             }
         });
     
@@ -416,7 +416,7 @@ public:
 
             m_links.erase(sig);
             sig->getOwner()->allocator()->del_delete_callback(this);
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(this);
         });
     }
 
@@ -424,13 +424,13 @@ public:
 
     void install() {
         for(auto sig : m_links) {
-            sig->add_input_on_event(getTask(),make_callback<&TaskInput_OnSignal::on_signal_event>());
+            sig->add_input_on_event(this,make_callback<&TaskInput_OnSignal::on_signal_event>());
         }
     }
 
     void uninstall() {
         for(auto sig : m_links) {
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(this);
         }
     }
 
@@ -470,13 +470,13 @@ public:
             });
 
             if(m_task->isValid())
-                sig->add_input_on_any_event(getTask(),make_callback<&TaskInput_OnAnySignal::on_any_event>());
+                sig->add_input_on_any_event(this,make_callback<&TaskInput_OnAnySignal::on_any_event>());
         });
 
         register_disconnect_callback<TaskEvent>([this](BaseSignal* sig) {
             m_links.erase(sig);
             sig->getOwner()->allocator()->del_delete_callback(this);
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(this);
         });
     }
 
@@ -484,13 +484,13 @@ public:
 
     void install() {
         for(BaseSignal* sig : m_links) {
-            sig->add_input_on_any_event(getTask(),make_callback<&TaskInput_OnAnySignal::on_any_event>());
+            sig->add_input_on_any_event(this,make_callback<&TaskInput_OnAnySignal::on_any_event>());
         }
     }
 
     void uninstall() {
         for(BaseSignal* sig : m_links) {
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(this);
         }
     }
 
