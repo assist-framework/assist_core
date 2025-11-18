@@ -267,19 +267,19 @@ public:
         this->m_modifications = m_link->getNbModification();
 
 
-        m_fwd_modification = m_link->add_callback([this](){
+        m_fwd_modification = m_link->signal_modification.add_callback([this](){
             m_link_valid = true;
             core::TaskEvent_Modification m(this);
             this->signal_modification.notify(&m);
         });
 
-        m_fwd_validation = m_link->add_callback([this](){
+        m_fwd_validation = m_link->signal_validation.add_callback([this](){
              m_link_valid = true;
              core::TaskEvent_DataValidation m(this);
              this->signal_validation.notify(&m);
         });
 
-        m_fwd_invalidation = m_link->add_callback([this](){
+        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](){
              m_link_valid = true;
             core::TaskEvent_DataInvalidation m(this);
              this->signal_invalidation.notify(&m);
@@ -304,9 +304,9 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->del_callback(m_fwd_modification);
-            m_link->del_callback(m_fwd_validation);
-            m_link->del_callback(m_fwd_invalidation);
+            m_link->signal_modification.del_callback(m_fwd_modification);
+            m_link->signal_validation.del_callback(m_fwd_validation);
+            m_link->signal_invalidation.del_callback(m_fwd_invalidation);
 
             m_link->allocator()->del_delete_callback(this);
             auto prev = m_link;

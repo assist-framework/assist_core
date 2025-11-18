@@ -114,6 +114,10 @@ public:
 
     Allocator * allocator() override { return &m_deallocator; }
 
+    const std::string getOwnerPath() const override {
+        return "";//m_owner->getPath();
+    }
+
 private:
     ParamsContainer * m_owner;
     const char * m_name;

@@ -233,35 +233,34 @@ public:
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual void getInstalledInputsTasks(std::vector<void*> & tasks) const = 0;
+    virtual void getInstalledInputsTasks(std::vector<BaseLocalTask*> & tasks) const = 0;
 
-    virtual void getInstalledRequirementsTasks(std::vector<void*> & req) const = 0;
+    virtual void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const = 0;
 
     virtual SignalContainer* getOwner() const = 0;
 
-    virtual void del_requirement_on_event(void* key) = 0;
+    virtual void del_requirement_on_event(BaseLocalTask* key) = 0;
 
-    virtual void del_input_on_event(void* key) = 0;
+    virtual void del_input_on_event(BaseLocalTask* key) = 0;
 
 protected:
     friend class TaskInput_OnAnySignal;
 
-    typedef std::function<void(void*, TaskEvent*)> AnyCallback_t;
+    typedef std::function<void(TaskEvent*)> AnyCallback_t;
 
-    virtual void add_input_on_any_event(void* key,AnyCallback_t f) = 0;
+    virtual void add_input_on_any_event(BaseLocalTask* key,AnyCallback_t f) = 0;
 
-    virtual void add_requirement_on_any_event(void* key,AnyCallback_t f) = 0;
+    virtual void add_requirement_on_any_event(BaseLocalTask* key,AnyCallback_t f) = 0;
 };
 
 template<class EV>
 class Signal : public BaseSignal {
 public:
 
-    typedef std::function<void(void*, EV*)> Callback_t;
+    typedef std::function<void(EV*)> Callback_t;
 
-    Signal(SignalContainer* owner) :
-        m_owner(owner) 
-    {
+    Signal(SignalContainer* owner)
+    : m_owner(owner) {
         owner->addSignal(this);
     }
 
@@ -274,9 +273,8 @@ public:
     inline void notify(EV * ev) const {
         //execute ALL requirements update
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            void * object = it->first;
             const Callback_t & func = it->second;
-            func(object,ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            func(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
         //now we execute tasks
@@ -285,44 +283,46 @@ public:
         auto it1=m_tasks_inputs.cbegin();
         while(it1 != m_tasks_inputs.cend()) {
             auto current = it1++;
-            void * object = current->first;
             const Callback_t & func = current->second;
-            func(object,ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            func(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+        }
+
+        auto it_fwd=m_callbacks.cbegin();
+        while(it_fwd != m_callbacks.cend()) {
+            auto current = it_fwd++;
+            current->second();
         }
     }
 
     const std::type_info & getTypeInfo() const override { return typeid(EV); }
 
-    void getInstalledInputsTasks(std::vector<void*> & tasks) const override {
+    void getInstalledInputsTasks(std::vector<BaseLocalTask*> & tasks) const override {
         for (auto it=m_tasks_inputs.cbegin();it!=m_tasks_inputs.cend();it++) {
             tasks.push_back(it->first);
         }
-        // for (auto it=m_tasks_inputs_any_signal.cbegin();it!=m_tasks_inputs_any_signal.cend();it++) {
-        //     tasks.push_back(*it);
-        // }
     }
 
     //For print debug
-    void getInstalledRequirementsTasks(std::vector<void*> & req) const override {
+    void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const override {
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
             req.push_back(it->first);
         }
     }
 
-    void add_input_on_event(void* key,Callback_t f) {
+    void add_input_on_event(BaseLocalTask* key,Callback_t f) {
         m_tasks_inputs[key] = f;
     }
 
-    void del_input_on_event(void* key) override {
+    void del_input_on_event(BaseLocalTask* key) override {
         m_tasks_inputs.erase(key);
     }
 
 
-    void add_requirement_on_event(void* key,Callback_t f) {
+    void add_requirement_on_event(BaseLocalTask* key,Callback_t f) {
         m_tasks_requirements[key] = f;
     }
 
-    void del_requirement_on_event(void* key) override {
+    void del_requirement_on_event(BaseLocalTask* key) override {
         m_tasks_requirements.erase(key);
     }
 
@@ -330,18 +330,31 @@ public:
         return m_owner;
     }
 
+    inline size_t add_callback(std::function<void()> f) {
+        size_t key = m_callbacks.size();
+        while (m_callbacks.find(key) != m_callbacks.end()) key++;
+        m_callbacks[key] = f;
+        return key;
+    }
+
+    inline void del_callback(size_t key) {
+        m_callbacks.erase(key);
+    }
+
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::map<void*,Callback_t> m_tasks_requirements;
-    std::map<void*,Callback_t> m_tasks_inputs;
+    std::map<BaseLocalTask*,Callback_t> m_tasks_requirements;
+    std::map<BaseLocalTask*,Callback_t> m_tasks_inputs;
+    std::map<size_t,std::function<void()> > m_callbacks;
+
     SignalContainer* m_owner;
 
-    void add_input_on_any_event(void* key, AnyCallback_t f) override {
+    void add_input_on_any_event(BaseLocalTask* key, AnyCallback_t f) override {
         m_tasks_inputs[key] = (Callback_t) f;
     }
 
-    void add_requirement_on_any_event(void* key, AnyCallback_t f) override {
+    void add_requirement_on_any_event(BaseLocalTask* key, AnyCallback_t f) override {
         m_tasks_requirements[key] = (Callback_t) f;
     }
 };

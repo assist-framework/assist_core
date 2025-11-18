@@ -35,13 +35,13 @@ public:
         return m_owner->getPath();
     }
 
-    BaseDataSignal * getLinked() override { return NULL; }
+    // BaseDataSignal * getLinked() override { return NULL; }
 
-    bool canConnect(BaseDataSignal * ) const override { return false; }
+    // bool canConnect(BaseDataSignal * ) override { return false; }
 
-    void connect(BaseDataSignal * ) override {}
+    // void connect(BaseDataSignal * ) override {}
 
-    void disconnect(BaseDataSignal * ) override {}
+    // void disconnect(BaseDataSignal * ) override {}
 
 protected:
     const char * m_name;

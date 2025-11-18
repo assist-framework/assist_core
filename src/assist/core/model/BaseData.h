@@ -41,10 +41,10 @@ public:
         this->m_modifications++;
         update_validity();
 
-        //Finally we run callbacks
-        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-            it->second();
-        }
+        // //Finally we run callbacks
+        // for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+        //     it->second();
+        // }
     }
 
     virtual void copyVoidValueFromData(BaseData * data) = 0;
@@ -61,17 +61,6 @@ public:
 
     inline bool isValid() const { return m_valid; }
 
-    inline size_t add_callback(std::function<void()> f) {
-        size_t key = m_callbacks.size();
-        while (m_callbacks.find(key) != m_callbacks.end()) key++;
-        m_callbacks[key] = f;
-        return key;
-    }
-
-    inline void del_callback(size_t key) {
-        m_callbacks.erase(key);
-    }
-
     virtual Allocator * allocator() = 0;
 
 private:
@@ -80,7 +69,6 @@ private:
 protected:
     bool m_valid;
     long m_modifications;
-    std::map<size_t,std::function<void()> > m_callbacks;
 
     virtual bool updateDataValid() = 0;
 };
@@ -145,24 +133,24 @@ public:
     }
 
 
-    //This method can be overrided if data is linked to an input
-    virtual BaseDataSignal * getLinked() = 0;
+    // //This method can be overrided if data is linked to an input
+    // virtual BaseDataSignal * getLinked() = 0;
 
-    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+    // inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
 
-    /// Check for cycle in the graph, should be use in a logical and
-    virtual bool canConnect(BaseDataSignal * incoming) const {
-        while(incoming) {
-            if(incoming == this)
-                return false;
-            incoming = incoming->getLinked();
-        }
-        return true;
-    }
+    // /// Check for cycle in the graph, should be use in a logical and
+    // virtual bool canConnect(BaseDataSignal * incoming) {
+    //     while(incoming) {
+    //         if(incoming == this)
+    //             return false;
+    //         incoming = incoming->getLinked();
+    //     }
+    //     return true;
+    // }
 
-    virtual void connect(BaseDataSignal * ) = 0;
+    // virtual void connect(BaseDataSignal * ) = 0;
 
-    virtual void disconnect(BaseDataSignal * ) = 0;
+    // virtual void disconnect(BaseDataSignal * ) = 0;
 
 };
 
@@ -198,7 +186,7 @@ inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
 
 
-class BaseParams : public BaseData {
+class BaseParams : public BaseDataSignal {
 public:
 
     virtual Allocator * allocator() = 0;

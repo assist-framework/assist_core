@@ -223,6 +223,17 @@ public:
 
     virtual bool isLocalValid() = 0;
 
+    virtual BaseDataSignal * getLinked() = 0;
+
+    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+
+    virtual bool canConnect(BaseDataSignal * ) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
+
+
 //    void setName(const std::string & name) override { BaseNode::setName(name); }
 
 };

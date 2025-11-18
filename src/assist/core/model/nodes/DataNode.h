@@ -28,12 +28,14 @@ public:
     }
 
     bool canConnect(BaseDataSignal * c) const override {
-        if (c == NULL) return false;
-        return core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(),typeid(T))
-            && BaseDataSignal::canConnect(c);
+        auto l = dynamic_cast<BaseDataSignal*>(c);
+        if (l==NULL) return false;
+
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
-    void connect(BaseDataSignal * l) override {
+    void connect(BaseDataSignal * c) override {
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
         if (!canConnect(l)) return;
         disconnect(m_link);
@@ -52,19 +54,19 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_fwd_modification = m_link->add_callback([this](){
+        m_fwd_modification = m_link->signal_modification.add_callback([this](){
             m_link_valid = true;
             core::TaskEvent_Modification m(this);
             this->signal_modification.notify(&m);
         });
 
-        m_fwd_validation = m_link->add_callback([this](){
+        m_fwd_validation = m_link->signal_validation.add_callback([this](){
              m_link_valid = true;
              core::TaskEvent_DataValidation m(this);
              this->signal_validation.notify(&m);
         });
 
-        m_fwd_invalidation = m_link->add_callback([this](){
+        m_fwd_invalidation = m_link->signal_invalidation.add_callback([this](){
              m_link_valid = true;
              core::TaskEvent_DataInvalidation m(this);
              this->signal_invalidation.notify(&m);
@@ -81,11 +83,10 @@ public:
 
     BaseDataSignal * getLinked() override { return m_link; }
 
-    inline bool isConnected(BaseDataSignal * s) { return m_link == s; }
-
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void disconnect(BaseDataSignal * l) override {
+    void disconnect(BaseDataSignal * c) override {
+        auto l = dynamic_cast<BaseDataSignal*>(c);
         if (l==NULL) return;
 
         if (m_link == l) {
@@ -99,18 +100,17 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->del_callback(m_fwd_modification);
-            m_link->del_callback(m_fwd_validation);
-            m_link->del_callback(m_fwd_invalidation);
+            m_link->signal_modification.del_callback(m_fwd_modification);
+            m_link->signal_invalidation.del_callback(m_fwd_validation);
+            m_link->signal_validation.del_callback(m_fwd_invalidation);
 
             m_link->allocator()->del_delete_callback(this);
             
             m_link = NULL;
 
-
             endEdit();
 
-            notify_disconnection(this,l);
+            notify_disconnection(this,c);
 
         }
     }
