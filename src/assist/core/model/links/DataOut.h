@@ -37,7 +37,7 @@ public:
 
     BaseDataSignal * getLinked() override { return NULL; }
 
-    bool canConnect(BaseDataSignal * ) override { return false; }
+    bool canConnect(BaseDataSignal * ) const override { return false; }
 
     void connect(BaseDataSignal * ) override {}
 

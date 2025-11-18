@@ -151,7 +151,7 @@ public:
     inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
 
     /// Check for cycle in the graph, should be use in a logical and
-    virtual bool canConnect(BaseDataSignal * incoming) {
+    virtual bool canConnect(BaseDataSignal * incoming) const {
         while(incoming) {
             if(incoming == this)
                 return false;

@@ -27,16 +27,13 @@ public:
         disconnect(m_link);
     }
 
-    bool canConnect(BaseDataSignal * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
-        if (l==NULL) return false;
-
-        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T))
+    bool canConnect(BaseDataSignal * c) const override {
+        if (c == NULL) return false;
+        return core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(),typeid(T))
             && BaseDataSignal::canConnect(c);
     }
 
-    void connect(BaseDataSignal * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void connect(BaseDataSignal * l) override {
         if (l==NULL) return;
         if (!canConnect(l)) return;
         disconnect(m_link);
@@ -88,8 +85,7 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    void disconnect(BaseDataSignal * c) override {
-        auto l = dynamic_cast<BaseDataSignal*>(c);
+    void disconnect(BaseDataSignal * l) override {
         if (l==NULL) return;
 
         if (m_link == l) {
@@ -114,7 +110,7 @@ public:
 
             endEdit();
 
-            notify_disconnection(this,c);
+            notify_disconnection(this,l);
 
         }
     }
