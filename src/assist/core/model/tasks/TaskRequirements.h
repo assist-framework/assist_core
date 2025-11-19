@@ -401,8 +401,6 @@ public:
             }
         }
     };
-private:
-    Policy m_policy;
 
     // Add many via variant list (comme Connected)
     inline void addRequirementsDataValid(const std::list<LinkVariant> & links) {
@@ -410,6 +408,10 @@ private:
     }
 
     Policy * getPolicy() { return &m_policy; }
+    
+private:
+    Policy m_policy;
+
 };
 
 }
