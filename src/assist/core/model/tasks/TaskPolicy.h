@@ -20,7 +20,7 @@
 namespace assist::core {
 
 template <typename... Ts>
-class TaskPolicy : public virtual BaseLocalTask, public virtual BaseTaskRequirement, public virtual BaseTaskInput, public virtual BaseTaskPolicy, public virtual Ts... { // héritage multiple sur le pack Ts
+class TaskPolicy : public virtual BaseLocalTask, public virtual BaseTaskPolicy, public virtual Ts... { // héritage multiple sur le pack Ts
 public:
 
     TaskPolicy()
@@ -39,22 +39,14 @@ public:
 private:
     template <typename T>
     void add_if_task() {
-        if constexpr (std::is_base_of<BaseTaskInput, T>::value) {
-            addInput(static_cast<BaseTaskInput*>(static_cast<T*>(this)));
-        } else if constexpr (std::is_base_of<BaseTaskRequirement, T>::value) {
-            addRequirement(static_cast<BaseTaskRequirement*>(static_cast<T*>(this)));
+        // typename T::SimpleAPI * policy = static_cast<typename T::SimpleAPI*>(this);
+        if constexpr (std::is_base_of<BaseTaskInput, typename T::Policy>::value) {
+            addInput(T::getPolicy());
+        } else if constexpr (std::is_base_of<BaseTaskRequirement, typename T::Policy>::value) {
+            addRequirement(T::getPolicy());
         }
     }
 
-    std::string toString() const override { return "";}
-
-    bool canExecute() override { return true; }
-
-    void install() override {}
-
-    void uninstall() override {}
-
-    const std::type_info& typeInfo() const override { return typeid(TaskPolicy); }
 };
 
 }

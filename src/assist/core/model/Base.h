@@ -30,6 +30,8 @@ class BaseTaskInput {
     friend class BaseTaskPolicy;
 public:
 
+    virtual ~BaseTaskInput() {}
+
     virtual std::string toString() const = 0;
 
     virtual void install() = 0;
@@ -47,6 +49,8 @@ private:
 class BaseTaskRequirement {
     friend class BaseTaskPolicy;
 public:
+
+    virtual ~BaseTaskRequirement() {}
 
     virtual std::string toString() const = 0;
 
@@ -90,6 +94,8 @@ public:
 
     virtual ~BaseTaskPolicy() {
         uninstall_inputs_on_links();
+        for (unsigned i=0;i<m_inputs.size();i++) delete m_inputs[i];
+        for (unsigned i=0;i<m_requirements.size();i++) delete m_requirements[i];
     }
 
     virtual BaseLocalTask * getTask() = 0;
@@ -144,10 +150,11 @@ protected:
         m_inputs.push_back(in);
     }
 
-    void addRequirement(BaseTaskRequirement * in) {
-        in->m_task = getTask();
-        m_requirements.push_back(in);
+    void addRequirement(BaseTaskRequirement * req) {
+        req->m_task = getTask();
+        m_requirements.push_back(req);
     }
+
 };
 
 class BaseLocalTask : public virtual InternalDataOwner {
