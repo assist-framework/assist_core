@@ -243,8 +243,7 @@ public:
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
-        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T))
-            && BaseDataSignal::canConnect(l);
+        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 
     void connect(BaseDataSignal * l) override {

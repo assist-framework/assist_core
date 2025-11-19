@@ -8,6 +8,7 @@
 #include <vector>
 #include <memory>
 #include <list>
+#include <assist/core/helper/AdvancedTimer.h>
 
 namespace assist::core {
 
@@ -25,68 +26,199 @@ public:
     virtual InternalDataContainer & internalData() = 0;
 };
 
-class BaseTaskInput;
-class BaseTaskRequirement;
-
-class BaseLocalTask : public virtual InternalDataOwner {
+class BaseTaskInput {
+    friend class BaseTaskPolicy;
 public:
-    BaseLocalTask() :
-        m_valid(false)
+
+    virtual std::string toString() const = 0;
+
+    virtual void install() = 0;
+
+    virtual void uninstall() = 0;
+
+    inline BaseLocalTask * getTask() { return m_task; }
+
+private:
+    BaseLocalTask * m_task;
+
+};
+
+class BaseTaskRequirement {
+    friend class BaseTaskPolicy;
+public:
+
+    virtual std::string toString() const = 0;
+
+    virtual bool canExecute() = 0;
+
+    inline BaseLocalTask * getTask() { return m_task; }
+
+private:
+    BaseLocalTask * m_task;
+};
+
+template<typename T>
+struct member_traits;
+
+// spécialisation pour méthode membre
+template<typename C, typename R, typename Arg>
+struct member_traits<R(C::*)(Arg*)> {
+    using class_type = C;
+    using arg_type = Arg;
+};
+
+template<auto Method>
+constexpr auto make_trampoline() {
+    using Traits = member_traits<decltype(Method)>;
+    using T = typename Traits::class_type;
+    using EV = typename Traits::arg_type;
+
+    return [](void* obj, EV* ev) {
+        T* object = static_cast<T*>(obj);
+        (object->*Method)(ev);
+    };
+}
+
+class BaseTaskPolicy {
+public:
+
+    BaseTaskPolicy()
+    : m_valid(false)
     {}
 
-    inline bool isValid() { return m_valid; }
+    virtual ~BaseTaskPolicy() {
+        uninstall_inputs_on_links();
+    }
+
+    virtual BaseLocalTask * getTask() = 0;
+
+    inline bool isValid() { return m_valid;}
+
+    const std::vector<BaseTaskInput*> & get_inputs() const { return m_inputs; }
+
+    const std::vector<BaseTaskRequirement*> & get_requirements() const { return m_requirements; }
+
+    void updateValidity() {
+        bool prev_valid = isValid();
+
+        m_valid = is_requirement_met();
+
+        if (!prev_valid && isValid()) install_inputs_on_links();
+        else if (prev_valid && !isValid()) uninstall_inputs_on_links();
+    }
+
+    bool is_requirement_met() {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            if (! m_requirements[i]->canExecute()) return false;
+        }
+        return true;
+    }
+
+    void invalidate() {
+        m_valid = false;
+        uninstall_inputs_on_links();
+    }
+
+
+protected:
+    bool m_valid;
+    std::vector<BaseTaskInput*> m_inputs;
+    std::vector<BaseTaskRequirement*> m_requirements;
+
+    void install_inputs_on_links() {
+        for (unsigned i=0;i<m_inputs.size();i++) {
+            m_inputs[i]->install();
+        }
+    }
+
+    void uninstall_inputs_on_links() {
+        for (unsigned i=0;i<m_inputs.size();i++) {
+            m_inputs[i]->uninstall();
+        }
+    }
+
+    void addInput(BaseTaskInput * in) {
+        in->m_task = getTask();
+        m_inputs.push_back(in);
+    }
+
+    void addRequirement(BaseTaskRequirement * in) {
+        in->m_task = getTask();
+        m_requirements.push_back(in);
+    }
+};
+
+class BaseLocalTask : public virtual InternalDataOwner {
+    template<class T>
+    friend class Signal;
+
+public:
+    BaseLocalTask()
+    : m_executing(false)
+    , m_numberOfExecution(0)
+    {}
+
+    inline bool isValid() { return getPolicy()->isValid();}
 
     virtual const char * getHelp() const = 0;
 
-    virtual unsigned getExecId() const = 0;
+    inline unsigned long getNbExec() const { return m_numberOfExecution; }
 
-    virtual unsigned long getNbExec() const = 0;
-
-    virtual void stepExecCount() = 0;
-
-    virtual BaseTaskInput * asInput() = 0;
-
-    virtual BaseTaskRequirement * asRequirement() = 0;
+    virtual BaseTaskPolicy * getPolicy() = 0;
 
     virtual const char * getName() const = 0;
 
-    virtual void updateValidity() = 0;
+    inline void updateValidity() { getPolicy()->updateValidity();}
+
 protected:
-    bool m_valid;
+    bool m_executing;
+    unsigned long m_numberOfExecution;
+
+    typedef void (*Trampoline)(void*, void*);
+
+    typedef struct {
+        Trampoline m_function;
+        void * m_this;
+    } CallFunction;
+
+    inline void execute(void * arg,const CallFunction & func) {
+        if (m_executing) {
+            std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+            return;
+        }
+
+        auto r = helper::AdvancedTimer::stepBegin(getName());
+        m_executing = true;
+        m_numberOfExecution++;
+        func.m_function(func.m_this,arg);
+        m_executing = false;
+        helper::AdvancedTimer::stepEnd(r);
+    }
 };
 
-class BaseTaskInput : public virtual BaseLocalTask {
+
+
+class TaskContainer {
 public:
 
-    virtual unsigned size() const = 0;
+    void register_task(BaseLocalTask *t) {
+        m_tasks.push_back(t);
+    }
 
-    virtual const std::type_info & type(unsigned i) const = 0;
+    void unregister_task(BaseLocalTask *t) {
+        for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
+            if (*it == t) {
+                m_tasks.erase(it);
+                return;
+            }
+        }
+    }
 
-    virtual const void * ptr(unsigned i) const = 0;
+    const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
 
-    virtual std::string toString(unsigned i) const = 0;
-
-    // virtual BaseLocalTask * getFromName(const std::string & name) = 0;
-
-    virtual void install_inputs_on_links() = 0;
-
-    virtual void uninstall_inputs_on_links() = 0;
-
+private:
+    std::vector<BaseLocalTask*> m_tasks;
 };
-
-class BaseTaskRequirement : public virtual BaseLocalTask {
-public:
-
-    virtual unsigned size() const = 0;
-
-    virtual const std::type_info & type(unsigned i) const = 0;
-
-    virtual const void * ptr(unsigned i) const = 0;
-
-    virtual std::string toString(unsigned i) const = 0;
-
-};
-
 
 class BaseLinkContainer {
 protected:
@@ -96,7 +228,7 @@ protected:
     std::vector<BaseDataLinkInOut* > m_links_inoutput;
     std::vector<BaseDataListInput* > m_links_listinput;
     std::vector<BaseSignalOut*> m_signals_out;
-    std::vector<BaseLocalTask*> m_tasks;
+
 
 public:
 
@@ -126,8 +258,6 @@ public:
 
     const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
 
-    const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
-
     // wrappers
     void registerDataOut(BaseDataOut* d);
     void unregisterDataOut(BaseDataOut* d);
@@ -146,9 +276,6 @@ public:
 
     void registerSignalOut(BaseSignalOut* d);
     void unregisterSignalOut(BaseSignalOut* d);
-
-    void register_task(BaseLocalTask *t);
-    void unregister_task(BaseLocalTask *t);
 
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -191,15 +318,6 @@ public:
 
     inline BaseInitLink initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
-    }
-
-
-    unsigned getExecId(const BaseLocalTask *t) const {
-        for (unsigned i=0;i<m_tasks.size();i++) {
-            if (m_tasks[i] == t) return i;
-        }
-        std::cerr << "[WARNING] task " << t->getName() << " not found while searching for id" << std::endl;
-        return m_tasks.size();
     }
 };
 
@@ -246,18 +364,19 @@ public:
 protected:
     friend class TaskInput_OnAnySignal;
 
-    typedef std::function<void(TaskEvent*)> AnyCallback_t;
+    typedef void (*AnyTrampoline)(void*, core::TaskEvent*);
 
-    virtual void add_input_on_any_event(BaseLocalTask* key,AnyCallback_t f) = 0;
+    virtual void add_input_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
 
-    virtual void add_requirement_on_any_event(BaseLocalTask* key,AnyCallback_t f) = 0;
+    virtual void add_requirement_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
 };
 
 template<class EV>
 class Signal : public BaseSignal {
 public:
 
-    typedef std::function<void(EV*)> Callback_t;
+    typedef void (*Trampoline)(void*, EV*);
+
 
     Signal(SignalContainer* owner)
     : m_owner(owner) {
@@ -273,8 +392,7 @@ public:
     inline void notify(EV * ev) const {
         //execute ALL requirements update
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            const Callback_t & func = it->second;
-            func(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            it->second.m_function(ev,it->second.m_this); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
         //now we execute tasks
@@ -283,8 +401,8 @@ public:
         auto it1=m_tasks_inputs.cbegin();
         while(it1 != m_tasks_inputs.cend()) {
             auto current = it1++;
-            const Callback_t & func = current->second;
-            func(ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            //Task execution
+            current->first->execute(ev,current->second);
         }
 
         auto it_fwd=m_callbacks.cbegin();
@@ -309,8 +427,8 @@ public:
         }
     }
 
-    void add_input_on_event(BaseLocalTask* key,Callback_t f) {
-        m_tasks_inputs[key] = f;
+    void add_input_on_event(BaseLocalTask* key,Trampoline f,void * call) {
+        m_tasks_inputs[key] = {(BaseLocalTask::Trampoline) f,call};
     }
 
     void del_input_on_event(BaseLocalTask* key) override {
@@ -318,8 +436,8 @@ public:
     }
 
 
-    void add_requirement_on_event(BaseLocalTask* key,Callback_t f) {
-        m_tasks_requirements[key] = f;
+    void add_requirement_on_event(BaseLocalTask* key,Trampoline f,void * call) {
+        m_tasks_requirements[key] = {(BaseLocalTask::Trampoline) f,call};
     }
 
     void del_requirement_on_event(BaseLocalTask* key) override {
@@ -344,18 +462,18 @@ public:
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::map<BaseLocalTask*,Callback_t> m_tasks_requirements;
-    std::map<BaseLocalTask*,Callback_t> m_tasks_inputs;
+    std::map<BaseLocalTask*,BaseLocalTask::CallFunction> m_tasks_requirements;
+    std::map<BaseLocalTask*,BaseLocalTask::CallFunction> m_tasks_inputs;
     std::map<size_t,std::function<void()> > m_callbacks;
 
     SignalContainer* m_owner;
 
-    void add_input_on_any_event(BaseLocalTask* key, AnyCallback_t f) override {
-        m_tasks_inputs[key] = (Callback_t) f;
+    void add_input_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
+        m_tasks_inputs[key] = {(BaseLocalTask::Trampoline) f,call};
     }
 
-    void add_requirement_on_any_event(BaseLocalTask* key, AnyCallback_t f) override {
-        m_tasks_requirements[key] = (Callback_t) f;
+    void add_requirement_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
+        m_tasks_requirements[key] = {(BaseLocalTask::Trampoline) f,call};
     }
 };
 

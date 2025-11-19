@@ -19,27 +19,38 @@ class Base;
 class TaskNode;
 class BaseLink;
 
+
+
 // Classe locale avec variadic template
-template <class OWNER>
 class LocalTask : public virtual BaseLocalTask,
-                  public virtual InternalDataOwner,
-                  public virtual BaseTaskRequirement,
-                  public virtual BaseTaskInput { // héritage multiple sur le pack Ts
+                  public virtual InternalDataOwner { // héritage multiple sur le pack Ts
 
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
 public:
 
-    using ThisType = LocalTask<OWNER>; // alias propre et générique
-    using LocalTaskType = ThisType;    // alias alternatif si tu veux garder le nom "LocalTask"
+
+    class LocalTaskPolicy : public BaseTaskPolicy {
+    public:
+
+        LocalTaskPolicy(LocalTask * l)
+        : m_task(l) {}
+
+
+        BaseLocalTask * getTask() override { return m_task; }
+
+    protected:
+        LocalTask * m_task;
+    };
+
 
     LocalTask(const BaseInitTask & init)
-    : m_owner(dynamic_cast<OWNER*>(init.m_owner))
+    : m_owner(init.m_owner)
     , m_sub_task_name(init.m_name)
     , m_sub_task_desc(init.m_help)
     , m_internal_data(this)
-   , m_numberOfExecution(0)
+    , m_policy(this)
     {
         owner()->register_task(this);
     }
@@ -48,15 +59,13 @@ public:
         owner()->unregister_task(this);
     }
 
+    BaseTaskPolicy * getPolicy() override { return &m_policy; }
+
     BaseLocalTask * getTask() { return this; }
 
-    inline OWNER * owner() { return m_owner;}
+    inline TaskContainer * owner() { return m_owner;}
 
-    inline const OWNER * owner() const { return m_owner;}
-
-   unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
-
-   void stepExecCount() override { m_numberOfExecution++; }
+    inline const TaskContainer * owner() const { return m_owner;}
 
     InternalDataContainer & internalData() override { return m_internal_data; }
 
@@ -66,17 +75,12 @@ public:
 
     const char * getHelp() const override { return m_sub_task_desc; }
 
-   unsigned getExecId() const override { return m_owner->getExecId(this); }
-
-   unsigned long getNbExec() const override { return m_numberOfExecution; }
-
 protected:
-    OWNER * m_owner;
+    TaskContainer * m_owner;
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
     InternalDataContainer m_internal_data;
-
-   unsigned long m_numberOfExecution;
+    LocalTaskPolicy m_policy;
 };
 
 }
@@ -84,8 +88,7 @@ protected:
 
 namespace assist {
 
-template<class... Ts>
-using LocalTask=core::LocalTask<Ts...>;
+using LocalTask=core::LocalTask;
 
 }
 

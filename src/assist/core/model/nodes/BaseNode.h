@@ -153,9 +153,7 @@ public:
         d_name.endEdit();
     }
 
-    virtual const char * getName() const {
-        return d_name.getValue().getName().c_str();
-    }
+    virtual const char * getName() const { return d_name.getValue().getName().c_str(); }
 
     inline const char * getClassName() const { return m_className; }
 

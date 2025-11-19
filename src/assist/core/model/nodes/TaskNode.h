@@ -15,11 +15,12 @@
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/tasks/TaskInputs.h>
+#include <assist/core/model/tasks/TaskPolicy.h>
 #include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
 
-class TaskNode : public virtual BaseNode, public virtual BaseLinkContainer {
+class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;
@@ -31,6 +32,18 @@ public:
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
+
+
+    // //Deprecated !!!
+    // template<class T>
+    // LocalTask & installTask(const char * sub_name, const char * desc, std::function<void(T *)> f) {
+    //     std::shared_ptr<LocalTask> task(new LocalTask(BaseInitTask{sub_name, desc, f, this})); //it is put in a shared point no delete
+
+    //     m_dynamic_task.push_back(task);
+
+    //     return *task.get();
+    // }
+
 
 };
 

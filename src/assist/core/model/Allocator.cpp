@@ -15,4 +15,8 @@ BaseLinkContainer * Initializer::as_link_container() {
     return dynamic_cast<BaseLinkContainer*>(this);
 }
 
+TaskContainer * Initializer::as_task_container() {
+    return dynamic_cast<TaskContainer*>(this);
+}
+
 }

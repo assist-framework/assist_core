@@ -81,17 +81,4 @@ void BaseLinkContainer::unregisterListInput(BaseDataListInput* d) { doUnregister
 void BaseLinkContainer::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
 void BaseLinkContainer::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-void BaseLinkContainer::register_task(BaseLocalTask *t) {
-    m_tasks.push_back(t);
-}
-
-void BaseLinkContainer::unregister_task(BaseLocalTask *t) {
-    for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
-        if (*it == t) {
-            m_tasks.erase(it);
-            return;
-        }
-    }
-}
-
 }

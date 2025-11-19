@@ -19,7 +19,6 @@ public:
 
     SimpleTaskNode()
     : BaseLocalTask()
-   , m_numberOfExecution(0)
     {
         register_task(this);
     }
@@ -30,16 +29,6 @@ public:
 
     core::BaseLocalTask * getTask() { return this; }
 
-   unsigned long getNumberOfExecution() const { return m_numberOfExecution; }
-
-   void stepExecCount() override { m_numberOfExecution++; }
-
-   unsigned getExecId() const override { return 0; }
-
-   unsigned long getNbExec() const override { return m_numberOfExecution; }
-
-protected:
-   unsigned long m_numberOfExecution;
 };
 
 
