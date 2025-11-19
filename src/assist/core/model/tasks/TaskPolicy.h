@@ -27,7 +27,7 @@ public:
     : BaseLocalTask()
     {
         // Pour chaque Ts...
-        (void)std::initializer_list<int>{ (add_if_task<Ts>(), 0)... };
+        (add_if_task<Ts>(), ...);
 
         BaseTaskPolicy::updateValidity();
     }

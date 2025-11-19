@@ -45,7 +45,7 @@ public:
         void addLink(BaseDataLinkOut* link) { addLink_t(link,m_links_out);  }
         void addLink(BaseDataListInput* link) { addLink_t(link,m_links_list);  }
 
-        bool canExecute() {
+        bool canExecute() override {
             for (auto it = m_links_in.cbegin();it!=m_links_in.cend();it++) {
                 if ((*it)->getLinked()==NULL) return false;
             }
@@ -64,7 +64,7 @@ public:
             }
         }
 
-        std::string toString() const {
+        std::string toString() const override {
             std::string res = "[";
             for (auto* link : m_links_in) res += std::string(link->getName()) + " ";
             for (auto* link : m_links_out) res += std::string(link->getName()) + " ";

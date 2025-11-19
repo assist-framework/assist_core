@@ -401,7 +401,7 @@ public:
     inline void notify(EV * ev) const {
         //execute ALL requirements update
         for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            it->second.m_function(ev,it->second.m_this); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+            it->second.m_function(it->second.m_this, ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
         }
 
         //now we execute tasks
