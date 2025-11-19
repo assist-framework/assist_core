@@ -50,9 +50,11 @@ private:
 
     bool canExecute() override { return true; }
 
-    void install() {}
+    void install() override {}
 
-    void uninstall() {}
+    void uninstall() override {}
+
+    const std::type_info& typeInfo() const override { return typeid(TaskPolicy); }
 };
 
 }

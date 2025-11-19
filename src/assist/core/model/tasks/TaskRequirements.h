@@ -70,6 +70,8 @@ public:
         return res;
     }
 
+    const std::type_info& typeInfo() const override { return typeid(TaskRequirement_Connected); }
+
 private:
     std::set<BaseDataLinkIn*> m_links_in;
     std::set<BaseDataLinkOut*> m_links_out;
@@ -298,6 +300,9 @@ public:
         res += "]";
         return res;
     }
+
+    const std::type_info& typeInfo() const override { return typeid(TaskRequirement_DataValid); }
+
 private:
     // -----------------------------------------------------------------------
     // Conteneurs spécialisés (comme tu l'as demandé)

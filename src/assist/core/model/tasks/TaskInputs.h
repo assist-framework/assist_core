@@ -142,6 +142,8 @@ public:
 
     inline const char * getInputName() const { return "modification"; }
 
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnModification); }
+
 protected:
     std::set<BaseDataLinkIn*> m_inputs_data_link_in;
     std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
@@ -204,7 +206,6 @@ protected:
 
     void connection(core::TaskEvent_Connection * ev) {
         if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
-            auto it = m_inputs_data_link_in.find(link);
             if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
                 install_input(link,ev->getDst());
                 return;
@@ -241,6 +242,7 @@ public:
 
     inline const char * getInputName() const { return "task_validation"; }
 
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnTaskValidation); }
 };
 
 class TaskInput_OnTaskInvalidation : public virtual BaseTaskInput {
@@ -260,6 +262,8 @@ public:
     inline const char * getInputName() const { return "task_invalidation"; }
 
     inline std::string getName() { return std::string(getTask()->getName()) + "::task_invalidation"; }
+
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnTaskInvalidation); }
 };
 
 class TaskInput_OnBaseSignal : public virtual BaseTaskInput {
@@ -294,7 +298,7 @@ public:
 
     virtual std::vector<BaseSignal*> get_connection() const = 0;
 
-    virtual ~TaskInput_OnBaseSignal() {}
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnBaseSignal); }
 
 protected:
     template<typename Signal_t>
@@ -366,6 +370,8 @@ public:
         return res;
     }
 
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
+
 private:
     std::unordered_set<Signal<T>*> m_links;
     std::string m_signal_name;
@@ -417,6 +423,8 @@ public:
         std::vector<BaseSignal*> res(m_links.begin(), m_links.end());
         return res;
     }
+
+    const std::type_info& typeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 
 private:
     std::unordered_set<BaseSignal*> m_links;
