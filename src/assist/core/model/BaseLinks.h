@@ -31,13 +31,9 @@ public:
 
     const char * getHelp() const override { return m_help; }
 
-    void setLinkOwner(BaseLinkContainer * o) {
-        m_owner = o;
-    }
+    void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    const std::string getOwnerPath() const override {
-        return m_owner->getPath();
-    }
+    const std::string getOwnerPath() const override { return m_owner->getPath(); }
 
     //for link we can kno if it is connected or not with this function
     virtual bool isConnected() const = 0;
@@ -63,30 +59,6 @@ public:
     virtual ~BaseDataLinkIn() {
         m_owner->unregisterLinkIn(this);
     }
-
-//    void add_input_on_event(const std::type_info & type, BaseLocalTask* t) {
-//        if (getLinked()) {
-//            getLinked()->add_input_on_event(type,t);
-//        }
-//    }
-
-//    void del_input_on_event(const std::type_info & type, BaseLocalTask* t) {
-//        if (getLinked()) {
-//            getLinked()->del_input_on_event(type,t);
-//        }
-//    }
-
-//    void add_requirement_on_event(const std::type_info & type, BaseLocalTask* t) {
-//        if (getLinked()) {
-//            getLinked()->add_requirement_on_event(type,t);
-//        }
-//    }
-
-//    void del_requirement_on_event(const std::type_info & type, BaseLocalTask* t) {
-//        if (getLinked()) {
-//            getLinked()->del_requirement_on_event(type,t);
-//        }
-//    }
 
     inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
 
@@ -133,7 +105,7 @@ public:
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 };
 
-class BaseDataLinkInOut : public BaseLink, public BaseDataSignal {
+class BaseDataLinkInOut : public virtual BaseLink, public virtual BaseDataSignal {
 public:
     BaseDataLinkInOut(const BaseInitLink & init)
     : BaseLink(init)
@@ -147,19 +119,7 @@ public:
 
     const char * getHelp() const override { return m_help; }
 
-    inline bool isLocalValid() { return getLinked() && m_link_valid; }
-
     const char * getName() const override { return m_name; }
-
-    virtual BaseDataSignal * getLinked() = 0;
-
-    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
-
-    virtual bool canConnect(BaseDataSignal * ) const = 0;
-
-    virtual void connect(BaseDataSignal * ) = 0;
-
-    virtual void disconnect(BaseDataSignal * )  = 0;
 
     bool isConnected() const override { return true; } //always valid as we have internal data
 

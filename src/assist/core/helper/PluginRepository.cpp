@@ -213,7 +213,7 @@ std::string PluginRepository::getPluginDirPath() {
 void PluginRepository::load_plugin(const std::string &fileName) {
     if (FileRepository::exists(fileName)) {
         if (! load_plugin_internal(fileName)){
-            std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << std::endl;
+            std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << " : " << dlerror() << std::endl;
         } else {
             update_libraries();
         }

@@ -2,6 +2,7 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/LocalTask.h>
+#include <assist/core/helper/BackTrace.h>
 
 namespace assist::core {
 
@@ -37,15 +38,7 @@ public:
 
     virtual long getNbModification() const = 0;
 
-    virtual void endEdit() {
-        this->m_modifications++;
-        update_validity();
-
-        // //Finally we run callbacks
-        // for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-        //     it->second();
-        // }
-    }
+    virtual void endEdit() = 0;
 
     virtual void copyVoidValueFromData(BaseData * data) = 0;
 
@@ -59,7 +52,7 @@ public:
 
     virtual void update_validity() = 0;
 
-    inline bool isValid() const { return m_valid; }
+    virtual bool isValid() const { return m_valid; }
 
     virtual Allocator * allocator() = 0;
 
@@ -69,8 +62,6 @@ private:
 protected:
     bool m_valid;
     long m_modifications;
-
-    virtual bool updateDataValid() = 0;
 };
 
 template<bool>
@@ -94,9 +85,6 @@ public:
 
 };
 
-
-
-
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class BaseDataSignal : public BaseData, public virtual BaseConnectable {
@@ -118,40 +106,31 @@ public:
 
     virtual Allocator * allocator() = 0;
 
-    virtual bool isValid() const { return BaseData::isValid(); }
-
-    virtual const std::type_info & getDerivedTypeInfo() const { return typeid(*this); }
-
     void update_validity() override {
         bool last_valid = m_valid;
         m_valid = updateDataValid();
 
-        if(!last_valid && m_valid) signal_validation.notify_event(this);
-        else if (last_valid && !m_valid) signal_invalidation.notify_event(this);
-
-        this->signal_modification.notify_event(this);
+        if(!last_valid && m_valid) {
+            core::TaskEvent_DataValidation ev(this);
+            signal_validation.notify(&ev);
+        } else if (last_valid && !m_valid) {
+            core::TaskEvent_DataInvalidation ev(this);
+            signal_invalidation.notify(&ev);
+        }
     }
 
+    virtual bool canConnect(BaseDataSignal* c) const = 0;
 
-    // //This method can be overrided if data is linked to an input
-    // virtual BaseDataSignal * getLinked() = 0;
+    virtual void connect(BaseDataSignal * l) = 0;
 
-    // inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+    virtual BaseDataSignal * getLinked() = 0;
 
-    // /// Check for cycle in the graph, should be use in a logical and
-    // virtual bool canConnect(BaseDataSignal * incoming) {
-    //     while(incoming) {
-    //         if(incoming == this)
-    //             return false;
-    //         incoming = incoming->getLinked();
-    //     }
-    //     return true;
-    // }
+    virtual void disconnect(BaseDataSignal * l) = 0;
 
-    // virtual void connect(BaseDataSignal * ) = 0;
+    virtual bool isLocalValid() const = 0;
 
-    // virtual void disconnect(BaseDataSignal * ) = 0;
-
+private:
+    virtual bool updateDataValid() = 0;
 };
 
 class DataEvent_Validity {
@@ -186,11 +165,248 @@ inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
 
 
-class BaseParams : public BaseDataSignal {
+class BaseParams : public virtual BaseDataSignal {
 public:
 
     virtual Allocator * allocator() = 0;
 
 };
 
+
+template<class T>
+class ConnectableData : public virtual BaseDataSignal {
+public:
+
+    ConnectableData()
+    : ConnectableData(T()) {}
+
+    ConnectableData(const T & val)
+    : m_link(NULL)
+    , m_cast_offset(0)
+    , m_link_valid(false)
+    , m_value(val) {
+        std::ostringstream ss;
+        ss << val;
+        m_default_value = ss.str();
+    }
+
+    virtual ~ConnectableData() {
+        disconnect(m_link);
+    }
+
+    void endEdit() override {
+        this->m_modifications++;
+        update_validity();
+        signal_modification.notify_event(this);
+    }
+
+    bool canConnect(BaseDataSignal* c) const override {
+        if (c==NULL) return false;
+        BaseDataSignal * incoming = c;
+        while(incoming) {
+            if(incoming == this)
+                return false;
+            incoming = incoming->getLinked();
+        }
+        return core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(),getTypeInfo());
+    }
+
+    void connect(BaseDataSignal * l) override {
+        if (l==NULL) return;
+        if (!canConnect(l)) return;
+        disconnect(m_link);
+
+        m_link = l;
+
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        if (! value) {
+            std::cerr << "[DataNode] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            m_link = NULL;
+            return;
+        }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
+        m_link_valid = true;
+        this->m_modifications = m_link->getNbModification();
+
+        m_link->signal_modification.connect(&signal_modification);
+        m_link->signal_validation.connect(&signal_validation);
+        m_link->signal_invalidation.connect(&signal_invalidation);
+
+        m_link->allocator()->add_delete_callback(this,[this]() { disconnect(m_link);});
+
+        endEdit();
+    }
+
+    void forward_signal_event(const BaseSignal * s) override {
+        if (s == &signal_modification) {
+            m_link_valid = true;
+        }
+    }
+
+    bool isValid() const override { return m_link_valid ? m_link->isValid() : m_valid; }
+
+    BaseDataSignal * getLinked() override { return m_link; }
+
+    void disconnect(BaseDataSignal * l) override {
+        if (l==NULL) return;
+
+        if (m_link == l) {
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid = false;
+
+            m_cast_offset = 0;
+
+            m_link->signal_modification.disconnect(&signal_modification);
+            m_link->signal_validation.disconnect(&signal_validation);
+            m_link->signal_invalidation.disconnect(&signal_invalidation);
+
+            m_link->allocator()->del_delete_callback(this);
+
+            m_link = NULL;
+
+            endEdit();
+        }
+    }
+
+    const std::type_info & getTypeInfo() const override { return typeid(T); }
+
+    void copyVoidValueFromData(BaseData * data) override {
+        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
+
+        if (src == NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
+        endEdit();
+    }
+
+    void copyVoidValueToData(BaseData * data) const override {
+        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
+
+        if (dst == NULL) {
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            return;
+        }
+
+        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
+        data->endEdit();
+    }
+
+    T & beginEdit() {
+        if (m_link && m_link_valid) {
+                       // std::cout << "BE BEFORE VAL " << this->m_value << std::endl;
+            //            std::cout << "BE BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
+
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+
+            //            std::cout << "BE AFTER " << this->m_value << std::endl;
+
+            // this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid=false;
+        }
+        // std::cout << "RETURN LOCAL" << std::endl;
+        return this->m_value;
+    }
+
+    const T & getValue() const {
+        if (m_link && m_link_valid) {
+            return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        }
+        return this->m_value;
+    }
+
+    long getNbModification() const override {
+        if (m_link && m_link_valid) return m_link->getNbModification();
+        return this->m_modifications;
+    }
+
+    const void * getValueVoid() const override {
+        if (m_link && m_link_valid) {
+            // return reinterpret_cast<const T*>(m_link->getValueVoid());
+            return (const void *) ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        }
+
+        return (const void*) &this->m_value;
+    }
+
+    void * beginEditVoid() override  {
+        //do not break link
+        if (m_link && m_link_valid) {
+            //            std::cout << "COPY BEFORE VAL " << this->m_value << std::endl;
+            //            std::cout << "COPY BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
+
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(this->m_value,
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+
+            this->m_modifications = m_link->getNbModification();
+            this->m_valid = m_link->isValid();
+            m_link_valid=false;
+        }
+
+        return (void*) &this->m_value;
+    }
+
+    inline void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+    std::string getValueString() const override {
+        if (m_link && m_link_valid) return m_link->getValueString();
+
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
+
+    void setValueString(const char * v) override {
+        std::string line(v);
+        std::stringstream ss(line);
+        ss >> beginEdit();
+        endEdit();
+    }
+
+    std::string getDefaultValueString() const override {
+        return "";
+    }
+
+    bool isLocalValid() const override {
+        return m_link == NULL || m_link_valid==false;
+    }
+
+    bool updateDataValid() override {
+        if (m_link) return m_link->isValid();
+        return DataEvent_Validity(this) << m_value;
+    }
+
+private:
+    BaseDataSignal * m_link;
+    int m_cast_offset;
+    bool m_link_valid;
+
+    std::string m_default_value;
+    T m_value;
+};
+
+
+template<>
+inline std::string ConnectableData<std::string>::getValueString() const {
+    return getValue();
+}
+
+template<>
+inline void ConnectableData<std::string>::setValueString(const char * v) {
+    beginEdit() = std::string(v);
+    endEdit();
+}
 }

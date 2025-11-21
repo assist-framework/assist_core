@@ -185,12 +185,7 @@ protected:
 
     typedef void (*Trampoline)(void*, void*);
 
-    typedef struct {
-        Trampoline m_function;
-        void * m_this;
-    } CallFunction;
-
-    inline void execute(void * arg,const CallFunction & func) {
+    inline void execute(void * arg,const Trampoline & func,void * call_object) {
         if (m_executing) {
             std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
             return;
@@ -199,7 +194,7 @@ protected:
         auto r = helper::AdvancedTimer::stepBegin(getName());
         m_executing = true;
         m_numberOfExecution++;
-        func.m_function(func.m_this,arg);
+        func(call_object,arg);
         m_executing = false;
         helper::AdvancedTimer::stepEnd(r);
     }
@@ -334,7 +329,7 @@ class BaseSignal;
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class SignalContainer : public virtual InternalDataOwner {
+class SignalContainer {
 public:
 
     virtual ~SignalContainer() {}
@@ -347,8 +342,11 @@ public:
         return m_signals;
     }
 
-
     virtual Allocator * allocator() = 0;
+
+    virtual void notify_signal_event(const BaseSignal *) {}
+
+    virtual void forward_signal_event(const BaseSignal *) {}
 
 protected:
     std::set<BaseSignal *> m_signals;
@@ -386,6 +384,11 @@ public:
 
     typedef void (*Trampoline)(void*, EV*);
 
+    typedef struct {
+        // BaseLocalTask * m_task;
+        BaseLocalTask::Trampoline m_function;
+        void * m_this;
+    } CallFunction;
 
     Signal(SignalContainer* owner)
     : m_owner(owner) {
@@ -399,25 +402,10 @@ public:
     }
 
     inline void notify(EV * ev) const {
-        //execute ALL requirements update
-        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            it->second.m_function(it->second.m_this, ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
-        }
-
-        //now we execute tasks
-        //Warning !!! during execution of tasks
-        //the following tasks may be uninstalled !
-        auto it1=m_tasks_inputs.cbegin();
-        while(it1 != m_tasks_inputs.cend()) {
-            auto current = it1++;
-            //Task execution
-            current->first->execute(ev,current->second);
-        }
-
-        auto it_fwd=m_callbacks.cbegin();
-        while(it_fwd != m_callbacks.cend()) {
-            auto current = it_fwd++;
-            current->second();
+        call_tasks_update(ev);
+        m_owner->notify_signal_event(this);
+        for (auto it_fwd=m_signal_forward.cbegin();it_fwd != m_signal_forward.cend();it_fwd++) {
+            (*it_fwd)->forward(ev);
         }
     }
 
@@ -457,24 +445,20 @@ public:
         return m_owner;
     }
 
-    inline size_t add_callback(std::function<void()> f) {
-        size_t key = m_callbacks.size();
-        while (m_callbacks.find(key) != m_callbacks.end()) key++;
-        m_callbacks[key] = f;
-        return key;
+    inline void connect(Signal<EV> * s) {
+        m_signal_forward.insert(s);
     }
 
-    inline void del_callback(size_t key) {
-        m_callbacks.erase(key);
+    inline void disconnect(Signal<EV> * s) {
+        m_signal_forward.erase(s);
     }
 
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::map<BaseLocalTask*,BaseLocalTask::CallFunction> m_tasks_requirements;
-    std::map<BaseLocalTask*,BaseLocalTask::CallFunction> m_tasks_inputs;
-    std::map<size_t,std::function<void()> > m_callbacks;
-
+    std::map<BaseLocalTask*,CallFunction> m_tasks_requirements;
+    std::map<BaseLocalTask*,CallFunction> m_tasks_inputs;
+    std::set<Signal<EV>*> m_signal_forward;
     SignalContainer* m_owner;
 
     void add_input_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
@@ -484,11 +468,37 @@ private:
     void add_requirement_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
         m_tasks_requirements[key] = {(BaseLocalTask::Trampoline) f,call};
     }
+
+    inline void call_tasks_update(EV * ev) const {
+        //execute ALL requirements update
+        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
+            it->second.m_function(it->second.m_this, ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+        }
+
+        //now we execute tasks
+        //Warning !!! during execution of tasks
+        //the following tasks may be uninstalled !
+        auto it1=m_tasks_inputs.cbegin();
+        while(it1 != m_tasks_inputs.cend()) {
+            auto current = it1++;
+            //Task execution
+            current->first->execute(ev,current->second.m_function,current->second.m_this);
+        }
+    }
+
+    void forward(EV * ev) const {
+        call_tasks_update(ev);
+        m_owner->forward_signal_event(this);
+        for (auto it_fwd=m_signal_forward.cbegin();it_fwd != m_signal_forward.cend();it_fwd++) {
+            (*it_fwd)->forward(ev);
+        }
+    }
+
 };
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual SignalContainer {
+class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer {
     friend class BaseAllocator;
 public:
 

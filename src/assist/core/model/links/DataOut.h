@@ -116,13 +116,13 @@ public:
         endEdit();
     }
 
-    virtual std::string getValueString() const override {
+    std::string getValueString() const override {
         std::ostringstream ss;
         ss << getValue();
         return ss.str();
     }
 
-    virtual void setValueString(const char * v) override {
+    void setValueString(const char * v) override {
         std::string line(v);
         std::stringstream ss(line);
         ss >> beginEdit();
@@ -135,10 +135,24 @@ public:
 
     Allocator * allocator() override { return &m_deallocator; }
 
+    bool isLocalValid() const override { return true; }
+
+    BaseDataSignal * getLinked() override { return NULL; }
+
+    void endEdit() override {
+        this->m_modifications++;
+        update_validity();
+    }
+
+    bool canConnect(BaseDataSignal* ) const override { return false; }
+
+    void connect(BaseDataSignal * ) override {}
+
+    void disconnect(BaseDataSignal * ) override {}
+
 private:
     InternalDataContainer m_internalData;
     T m_value;
-
     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 

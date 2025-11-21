@@ -496,6 +496,7 @@ public:
         bool canConnect(BaseSignalOut *)  override {
             return true;
         }
+
         bool canConnect(BaseDataSignal *) override {
             return true;
         }
@@ -510,6 +511,7 @@ public:
             if(getTask()->isValid())
                 sig->add_input_on_any_event(getTask(),m_trampoline_function,m_trampoline_call);
         }
+
         void do_connect(BaseDataSignal * node) override {
             for(BaseSignal* sig : node->getSignals()) {
                 sig->getOwner()->allocator()->add_delete_callback(this,[this]{
