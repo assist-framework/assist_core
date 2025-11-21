@@ -141,7 +141,7 @@ public:
             return res;
         }
 
-        inline const char * getInputName() const { return "modification"; }
+        const char * getName() const override { return "modification"; }
 
         const std::type_info& typeInfo() const override { return typeid(TaskInput_OnModification); }
 
@@ -258,7 +258,7 @@ public:
 
         std::string toString() const { return "TaskInput_OnTaskValidation"; }
 
-        inline const char * getInputName() const { return "task_validation"; }
+        const char * getName() const override { return "task_validation"; }
 
         const std::type_info& typeInfo() const override { return typeid(TaskInput_OnTaskValidation); }
 
@@ -301,7 +301,7 @@ public:
 
         std::string toString() const { return "NO IMPLEMENTED"; }
 
-        inline const char * getInputName() const { return "task_invalidation"; }
+        const char * getName() const override { return "task_invalidation"; }
 
         inline std::string getName() { return std::string(getTask()->getName()) + "::task_invalidation"; }
 
@@ -456,9 +456,9 @@ public:
 
         std::string toString() const override { return "NO IMPLEMENTED"; }
 
-        const char * getInputName() const { return m_signal_name.c_str(); }
+        const char * getName() const override { return m_signal_name.c_str(); }
 
-        const std::type_info& typeInfo() const override { return typeid(this); } //typeid(TaskInput_OnSignal<T>); }
+        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
 
     private:
         std::string m_signal_name;
@@ -551,9 +551,9 @@ public:
 
         std::string toString() const override { return "NO IMPLEMENTED"; }
 
-        const char * getInputName() const { return m_any_signal_name.c_str(); }
+        const char * getName() const override { return m_any_signal_name.c_str(); }
 
-        const std::type_info& typeInfo() const override { return typeid(this); } //typeid(TaskInput_OnAnySignal); }
+        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 
     private:
         std::string m_any_signal_name;

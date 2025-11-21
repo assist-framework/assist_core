@@ -41,6 +41,9 @@ public:
     inline BaseLocalTask * getTask() { return m_task; }
 
     virtual const std::type_info& typeInfo() const = 0;
+
+    virtual const char * getName() const = 0;
+
 private:
     BaseLocalTask * m_task;
 
