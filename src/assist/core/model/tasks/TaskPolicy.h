@@ -41,12 +41,27 @@ private:
     void add_if_task() {
         // typename T::SimpleAPI * policy = static_cast<typename T::SimpleAPI*>(this);
         if constexpr (std::is_base_of<BaseTaskInput, typename T::Policy>::value) {
-            addInput(T::getPolicy());
+            addInput(std::shared_ptr<BaseTaskInput>(T::getPolicy(),ReleaseDestroyInput));
         } else if constexpr (std::is_base_of<BaseTaskRequirement, typename T::Policy>::value) {
-            addRequirement(T::getPolicy());
+            addRequirement(std::shared_ptr<BaseTaskRequirement>(T::getPolicy(),ReleaseDestroyRequirement));
         }
     }
 
+    static void ReleaseDestroyInput(BaseTaskInput*) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+    }
+
+    static void ReleaseDestroyRequirement(BaseTaskRequirement *) {
+        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+        //The destruction of the pointer is supposed to be handeled by the component who created it
+        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+        //until the link is registered to the component it is supoosed to be valid
+        //most of the time the pointer is a class member of this component
+    }
 };
 
 }

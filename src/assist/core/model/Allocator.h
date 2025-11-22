@@ -29,6 +29,7 @@ class BaseLink;
 class BaseSignalOut;
 class TaskContainer;
 
+class LocalTask;
 class BaseLocalTask;
 
 template<class T>

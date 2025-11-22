@@ -11,6 +11,7 @@
 #include <unordered_set>
 #include <typeindex>
 
+#include <assist/core/model/links/Signals.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/tasks/TaskEvent.h>
@@ -30,8 +31,11 @@ public:
     public:
 
         Policy(Trampoline func,void * call)
-        : m_trampoline_function(func)
-        , m_trampoline_call(call) {}
+        : m_trampoline_call(call)
+        , m_trampoline_modification(func) {
+            m_trampoline_connection = make_trampoline<&Policy::connection>();
+            m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
+        }
 
         virtual ~Policy() {
             auto in = m_inputs_data_link_in;
@@ -73,8 +77,8 @@ public:
         void delInput(BaseDataLinkIn * link) {
             link->allocator()->del_delete_callback(this);
             m_inputs_data_link_in.erase(link);
-            link->signal_connection.del_input_on_event(getTask());
-            link->signal_disconnection.del_input_on_event(getTask());
+            link->signal_connection.del_input_on_event(m_trampoline_connection);
+            link->signal_disconnection.del_input_on_event(m_trampoline_disconnection);
             uninstall_input(link,link->getLinked());
         }
 
@@ -99,8 +103,8 @@ public:
 
         void install() {
             for(auto & link : m_inputs_data_link_in) {
-               link->signal_connection.add_input_on_event(getTask(),make_trampoline<&Policy::connection>(),this);
-               link->signal_disconnection.add_input_on_event(getTask(),make_trampoline<&Policy::disconnection>(),this);
+               link->signal_connection.add_input_on_event(getTask(),m_trampoline_connection,this);
+               link->signal_disconnection.add_input_on_event(getTask(),m_trampoline_disconnection,this);
                install_input(link,link->getLinked());
             }
             for(auto & link : m_inputs_data_link_inout) {
@@ -150,40 +154,42 @@ public:
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*> m_inputs_data_out;
         std::set<BaseParams*> m_inputs_params;
-        Trampoline m_trampoline_function;
         void * m_trampoline_call;
+        void (*m_trampoline_modification)(void*, core::TaskEvent_Modification*);
+        void (*m_trampoline_connection)(void*, core::TaskEvent_Connection*);
+        void (*m_trampoline_disconnection)(void*, core::TaskEvent_Disconnection*);
 
         inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked) {
             if (linked==NULL) return;
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                    sig->add_input_on_event(getTask(), m_trampoline_function, m_trampoline_call);
+                    sig->add_input_on_event(getTask(), m_trampoline_modification, m_trampoline_call);
                 }
             }
         }
 
         inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
             if (!getTask()->isValid()) {
-                link->signal_connection.del_input_on_event(getTask());
-                link->signal_disconnection.del_input_on_event(getTask());
+                link->signal_connection.del_input_on_event(m_trampoline_connection);
+                link->signal_disconnection.del_input_on_event(m_trampoline_disconnection);
             }
 
             if (linked==NULL) return;
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                    sig->del_input_on_event(getTask());
+                    sig->del_input_on_event(m_trampoline_modification);
                 }
             }
         }
 
         template<class T>
         inline void install_input(T * link) {
-            link->signal_modification.add_input_on_event(getTask(), m_trampoline_function, m_trampoline_call);
+            link->signal_modification.add_input_on_event(getTask(), m_trampoline_modification, m_trampoline_call);
         }
 
         template<class T>
         inline void uninstall_input(T * link) {
-            link->signal_modification.del_input_on_event(getTask());
+            link->signal_modification.del_input_on_event(m_trampoline_modification);
         }
 
         void disconnection(core::TaskEvent_Disconnection * ev) {
@@ -223,13 +229,33 @@ public:
 
     virtual void on_modification(core::TaskEvent_Modification * ) = 0;
 
-    inline void addInputModification(const std::list<LinkVariant> & links) {
-        m_policy.addInputModification(links);
-    }
+    inline void addInputModification(const std::list<LinkVariant> & links) { m_policy.addInputModification(links); }
+
+    inline void addInput(BaseDataLinkIn * link) { m_policy.addInput(link); }
+
+    inline void addInput(BaseParams * link) { m_policy.addInput(link); }
+
+    inline void addInput(BaseDataLinkInOut * link) { m_policy.addInput(link); }
+
+    inline void addInput(BaseDataOut * link) { m_policy.addInput(link); }
+
+    inline void delInput(BaseDataLinkIn * link) { m_policy.delInput(link); }
+
+    inline void delInput(BaseParams * link) { m_policy.delInput(link); }
+
+    inline void delInput(BaseDataLinkInOut * link) { m_policy.delInput(link); }
+
+    inline void delInput(BaseDataOut * link) { m_policy.delInput(link); }
 
     TaskInput_OnModification()
     : m_policy(make_trampoline<&TaskInput_OnModification::on_modification>(),this)
     {}
+
+    TaskInput_OnModification(const std::list<LinkVariant> & links)
+    : TaskInput_OnModification()
+    {
+        addInputModification(links);
+    }
 
     Policy * getPolicy() { return &m_policy; }
 
@@ -385,7 +411,9 @@ public:
         Policy(const char * name, Trampoline func,void * call)
         : m_signal_name(name)
         , m_trampoline_function(func)
-        , m_trampoline_call(call) {}
+        , m_trampoline_call(call) {
+
+        }
 
         bool canConnect(BaseSignalOut * sig) override {
             return dynamic_cast<Signal<T>*>(sig->getSignal());
@@ -428,7 +456,7 @@ public:
             if(!sig) return;
 
             sig->getOwner()->allocator()->del_delete_callback(this);
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(m_trampoline_function);
         }
         void do_disconnect(BaseDataSignal * node) override {
             for(BaseSignal* signal : node->getSignals()) {
@@ -436,7 +464,7 @@ public:
                 if(!sig) return;
 
                 sig->getOwner()->allocator()->del_delete_callback(this);
-                sig->del_input_on_event(getTask());
+                sig->del_input_on_event(m_trampoline_function);
             }
         }
 
@@ -483,7 +511,7 @@ class TaskInput_OnAnySignal {
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
-    typedef void (*Trampoline)(void*, core::TaskEvent*);
+    typedef void (*Trampoline)(void*, TaskEvent*);
 
     class Policy : public TaskInput_OnBaseSignal {
     public:
@@ -526,12 +554,12 @@ public:
         void do_disconnect(BaseSignalOut * signal) override {
             BaseSignal* sig = signal->getSignal();
             sig->getOwner()->allocator()->del_delete_callback(this);
-            sig->del_input_on_event(getTask());
+            sig->del_input_on_event(m_trampoline_function);
         }
         void do_disconnect(BaseDataSignal * node) override {
             for(BaseSignal* sig : node->getSignals()) {
                 sig->getOwner()->allocator()->del_delete_callback(this);
-                sig->del_input_on_event(getTask());
+                sig->del_input_on_event(m_trampoline_function);
             }
         }
 
@@ -545,7 +573,7 @@ public:
         void uninstall() override {
             for(BaseSignalOut* signal : get_linked_signals()) {
                 BaseSignal* sig = signal->getSignal();
-                sig->del_input_on_event(getTask());
+                sig->del_input_on_event(m_trampoline_function);
             }
         }
 

@@ -92,22 +92,30 @@ class BaseTaskPolicy {
 public:
 
     BaseTaskPolicy()
-    : m_valid(false)
+    : m_valid(true)
     {}
 
     virtual ~BaseTaskPolicy() {
         uninstall_inputs_on_links();
-        for (unsigned i=0;i<m_inputs.size();i++) delete m_inputs[i];
-        for (unsigned i=0;i<m_requirements.size();i++) delete m_requirements[i];
     }
 
     virtual BaseLocalTask * getTask() = 0;
 
     inline bool isValid() { return m_valid;}
 
-    const std::vector<BaseTaskInput*> & get_inputs() const { return m_inputs; }
+    std::vector<BaseTaskInput*> get_inputs() const {
+        std::vector<BaseTaskInput*> res;
+        for (unsigned i=0;i<m_inputs.size();i++)
+            res.push_back(m_inputs[i].get());
+        return res;
+    }
 
-    const std::vector<BaseTaskRequirement*> & get_requirements() const { return m_requirements; }
+    std::vector<BaseTaskRequirement*> get_requirements() const {
+        std::vector<BaseTaskRequirement*> res;
+        for (unsigned i=0;i<m_requirements.size();i++)
+            res.push_back(m_requirements[i].get());
+        return res;
+    }
 
     void updateValidity() {
         bool prev_valid = isValid();
@@ -133,8 +141,8 @@ public:
 
 protected:
     bool m_valid;
-    std::vector<BaseTaskInput*> m_inputs;
-    std::vector<BaseTaskRequirement*> m_requirements;
+    std::vector<std::shared_ptr<BaseTaskInput>> m_inputs;
+    std::vector<std::shared_ptr<BaseTaskRequirement>> m_requirements;
 
     void install_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {
@@ -148,12 +156,12 @@ protected:
         }
     }
 
-    void addInput(BaseTaskInput * in) {
+    void addInput(std::shared_ptr<BaseTaskInput> in) {
         in->m_task = getTask();
         m_inputs.push_back(in);
     }
 
-    void addRequirement(BaseTaskRequirement * req) {
+    void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
         req->m_task = getTask();
         m_requirements.push_back(req);
     }
@@ -165,6 +173,8 @@ class BaseLocalTask : public virtual InternalDataOwner {
     friend class Signal;
 
 public:
+    typedef void (*Trampoline)(void*, void*);
+
     BaseLocalTask()
     : m_executing(false)
     , m_numberOfExecution(0)
@@ -182,11 +192,11 @@ public:
 
     inline void updateValidity() { getPolicy()->updateValidity();}
 
+    virtual unsigned execID() = 0;
+
 protected:
     bool m_executing;
     unsigned long m_numberOfExecution;
-
-    typedef void (*Trampoline)(void*, void*);
 
     inline void execute(void * arg,const Trampoline & func,void * call_object) {
         if (m_executing) {
@@ -203,8 +213,6 @@ protected:
     }
 };
 
-
-
 class TaskContainer {
 public:
 
@@ -216,15 +224,31 @@ public:
         for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
             if (*it == t) {
                 m_tasks.erase(it);
-                return;
             }
         }
+        for (auto it = m_dynamic_tasks.cbegin(); it != m_dynamic_tasks.cend(); ++it) {
+            if ((*it).get() == t) {
+                m_dynamic_tasks.erase(it);
+            }
+        }
+
     }
 
     const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }
 
+    inline unsigned execID(BaseLocalTask* t) {
+        for (unsigned i=0;i<m_tasks.size();i++) {
+            if (m_tasks[i] == t) return i;
+        }
+        std::cerr << "Task not found" << std::endl;
+        return m_tasks.size();
+    }
+
+    LocalTask & installTask(const char * sub_name, const char * desc);
+
 private:
     std::vector<BaseLocalTask*> m_tasks;
+    std::vector<std::shared_ptr<BaseLocalTask>> m_dynamic_tasks;
 };
 
 class BaseLinkContainer {
@@ -367,18 +391,25 @@ public:
 
     virtual SignalContainer* getOwner() const = 0;
 
-    virtual void del_requirement_on_event(BaseLocalTask* key) = 0;
+    template<class T>
+    inline void del_requirement_on_event(void (*f)(void*, T*)) { del_requirement_by_function((BaseLocalTask::Trampoline) f); }
 
-    virtual void del_input_on_event(BaseLocalTask* key) = 0;
+    template<class T>
+    inline void del_input_on_event(void (*f)(void*, T*)) { del_input_by_function((BaseLocalTask::Trampoline) f); }
 
 protected:
     friend class TaskInput_OnAnySignal;
 
-    typedef void (*AnyTrampoline)(void*, core::TaskEvent*);
+    typedef void (*AnyTrampoline)(void*, core::TaskEvent *);
 
     virtual void add_input_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
 
     virtual void add_requirement_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
+
+    virtual void del_requirement_by_function(BaseLocalTask::Trampoline f) = 0;
+
+    virtual void del_input_by_function(BaseLocalTask::Trampoline f) = 0;
+
 };
 
 template<class EV>
@@ -387,14 +418,19 @@ public:
 
     typedef void (*Trampoline)(void*, EV*);
 
-    typedef struct {
-        // BaseLocalTask * m_task;
-        BaseLocalTask::Trampoline m_function;
-        void * m_this;
-    } CallFunction;
+    struct TaskEntry {
+        BaseLocalTask* task;
+        BaseLocalTask::Trampoline function;
+        void* object;
+
+        bool operator<(TaskEntry const& other) const {
+            return task->execID() < other.task->execID();
+        }
+    };
 
     Signal(SignalContainer* owner)
-    : m_owner(owner) {
+        : m_owner(owner)
+    {
         owner->addSignal(this);
     }
 
@@ -404,101 +440,113 @@ public:
         notify(&ev);
     }
 
-    inline void notify(EV * ev) const {
+    inline void notify(EV* ev) const {
         call_tasks_update(ev);
         m_owner->notify_signal_event(this);
-        for (auto it_fwd=m_signal_forward.cbegin();it_fwd != m_signal_forward.cend();it_fwd++) {
-            (*it_fwd)->forward(ev);
-        }
+        for (auto fwd : m_signal_forward)
+            fwd->forward(ev);
     }
 
-    const std::type_info & getTypeInfo() const override { return typeid(EV); }
-
-    void getInstalledInputsTasks(std::vector<BaseLocalTask*> & tasks) const override {
-        for (auto it=m_tasks_inputs.cbegin();it!=m_tasks_inputs.cend();it++) {
-            tasks.push_back(it->first);
-        }
+    const std::type_info& getTypeInfo() const override {
+        return typeid(EV);
     }
 
-    //For print debug
-    void getInstalledRequirementsTasks(std::vector<BaseLocalTask*> & req) const override {
-        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            req.push_back(it->first);
-        }
+    void getInstalledInputsTasks(std::vector<BaseLocalTask*>& tasks) const override {
+        for (auto const& e : m_tasks_inputs)
+            tasks.push_back(e.task);
     }
 
-    void add_input_on_event(BaseLocalTask* key,Trampoline f,void * call) {
-        m_tasks_inputs[key] = {(BaseLocalTask::Trampoline) f,call};
+    void getInstalledRequirementsTasks(std::vector<BaseLocalTask*>& req) const override {
+        for (auto const& e : m_tasks_requirements)
+            req.push_back(e.task);
     }
 
-    void del_input_on_event(BaseLocalTask* key) override {
-        m_tasks_inputs.erase(key);
+    // ---- INPUTS ----
+
+    void add_input_on_event(BaseLocalTask* task, Trampoline f, void* obj) {
+        TaskEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+        auto it = std::lower_bound(m_tasks_inputs.begin(), m_tasks_inputs.end(), e);
+        m_tasks_inputs.insert(it, e);
     }
 
-
-    void add_requirement_on_event(BaseLocalTask* key,Trampoline f,void * call) {
-        m_tasks_requirements[key] = {(BaseLocalTask::Trampoline) f,call};
+    // Optionnel : suppression par fonction trampoline
+    void del_input_by_function(BaseLocalTask::Trampoline f) override {
+        m_tasks_inputs.erase(
+            std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
+                [f](auto const& e){ return e.function == f; }),
+            m_tasks_inputs.end()
+        );
     }
 
-    void del_requirement_on_event(BaseLocalTask* key) override {
-        m_tasks_requirements.erase(key);
+    // ---- REQUIREMENTS ----
+
+    void add_requirement_on_event(BaseLocalTask* task, Trampoline f, void* obj) {
+        TaskEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+        auto it = std::lower_bound(m_tasks_requirements.begin(), m_tasks_requirements.end(), e);
+        m_tasks_requirements.insert(it, e);
     }
+
+    void del_requirement_by_function(BaseLocalTask::Trampoline f) override {
+        m_tasks_requirements.erase(
+            std::remove_if(m_tasks_requirements.begin(), m_tasks_requirements.end(),
+                [f](auto const& e){ return e.function == f; }),
+            m_tasks_requirements.end()
+        );
+    }
+
+    // ---- CONNECTIONS ----
 
     inline SignalContainer* getOwner() const override {
         return m_owner;
     }
 
-    inline void connect(Signal<EV> * s) {
+    inline void connect(Signal<EV>* s) {
         m_signal_forward.insert(s);
     }
 
-    inline void disconnect(Signal<EV> * s) {
+    inline void disconnect(Signal<EV>* s) {
         m_signal_forward.erase(s);
     }
 
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::map<BaseLocalTask*,CallFunction> m_tasks_requirements;
-    std::map<BaseLocalTask*,CallFunction> m_tasks_inputs;
+    std::vector<TaskEntry> m_tasks_requirements;
+    std::vector<TaskEntry> m_tasks_inputs;
     std::set<Signal<EV>*> m_signal_forward;
     SignalContainer* m_owner;
 
-    void add_input_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
-        m_tasks_inputs[key] = {(BaseLocalTask::Trampoline) f,call};
+    // ANY EVENT versions
+    void add_input_on_any_event(BaseLocalTask* task, AnyTrampoline f, void* obj) override {
+        add_input_on_event(task, (Trampoline)f, obj);
     }
 
-    void add_requirement_on_any_event(BaseLocalTask* key, AnyTrampoline f,void * call) override {
-        m_tasks_requirements[key] = {(BaseLocalTask::Trampoline) f,call};
+    void add_requirement_on_any_event(BaseLocalTask* task, AnyTrampoline f, void* obj) override {
+        add_requirement_on_event(task, (Trampoline)f, obj);
     }
 
-    inline void call_tasks_update(EV * ev) const {
-        //execute ALL requirements update
-        for (auto it=m_tasks_requirements.cbegin();it!=m_tasks_requirements.cend();it++) {
-            it->second.m_function(it->second.m_this, ev); //fast call no check of accept before task (since the pin should only have tasks accepting the event)
+    // ---- EXECUTION ----
+
+    inline void call_tasks_update(EV* ev) const {
+
+        // REQUIREMENTS (safe, tasks are not removed here)
+        for (auto const& e : m_tasks_requirements)
+            e.function(e.object, ev);
+
+        // INPUTS (these can remove themselves → need iterator-safe loop)
+        for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
+            auto const& e = m_tasks_inputs[i];
+            e.task->execute(ev, e.function, e.object);
         }
-
-        //now we execute tasks
-        //Warning !!! during execution of tasks
-        //the following tasks may be uninstalled !
-        auto it1=m_tasks_inputs.cbegin();
-        while(it1 != m_tasks_inputs.cend()) {
-            auto current = it1++;
-            //Task execution
-            current->first->execute(ev,current->second.m_function,current->second.m_this);
-        }
     }
 
-    void forward(EV * ev) const {
+    void forward(EV* ev) const {
         call_tasks_update(ev);
         m_owner->forward_signal_event(this);
-        for (auto it_fwd=m_signal_forward.cbegin();it_fwd != m_signal_forward.cend();it_fwd++) {
-            (*it_fwd)->forward(ev);
-        }
+        for (auto fwd : m_signal_forward)
+            fwd->forward(ev);
     }
-
 };
-
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer {

@@ -1,7 +1,15 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/Context.h>
+#include <assist/core/model/tasks/LocalTask.h>
 
 namespace assist::core {
+
+LocalTask & TaskContainer::installTask(const char * sub_name, const char * desc) {
+    std::shared_ptr<LocalTask> task(new LocalTask(BaseInitTask{sub_name, desc, this})); //it is put in a shared point no delete
+    m_dynamic_tasks.push_back(task);
+    return *task.get();
+}
+
 
 template<class T>
 inline T* getObjectFromName(std::string name,const std::vector<T* > & ctx) {

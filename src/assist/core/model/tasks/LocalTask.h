@@ -6,12 +6,10 @@
 #include <functional>
 #include <memory>
 
-#include <assist/core/model/links/Signals.h>
 #include <assist/core/model/InternalData.h>
-#include <assist/core/model/tasks/TaskEvent.h>
-
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/model/Base.h>
 
 namespace assist::core {
 
@@ -22,9 +20,7 @@ class BaseLink;
 
 
 // Classe locale avec variadic template
-class LocalTask : public virtual BaseLocalTask,
-                  public virtual InternalDataOwner { // héritage multiple sur le pack Ts
-
+class LocalTask : public virtual BaseLocalTask { // héritage multiple sur le pack Ts
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
@@ -32,16 +28,20 @@ public:
 
 
     class LocalTaskPolicy : public BaseTaskPolicy {
+        friend class LocalTask;
     public:
-
-        LocalTaskPolicy(LocalTask * l)
-        : m_task(l) {}
-
 
         BaseLocalTask * getTask() override { return m_task; }
 
     protected:
         LocalTask * m_task;
+
+        inline void addInput(std::shared_ptr<BaseTaskInput> in) { BaseTaskPolicy::addInput(in); }
+
+        inline void addRequirement(std::shared_ptr<BaseTaskRequirement> req) { BaseTaskPolicy::addRequirement(req); }
+
+        LocalTaskPolicy(LocalTask * l)
+        : m_task(l) {}
     };
 
 
@@ -74,6 +74,25 @@ public:
     const char * getName() const override { return m_sub_task_name; }
 
     const char * getHelp() const override { return m_sub_task_desc; }
+
+    unsigned execID() override { return m_owner->execID(this); }
+
+    template<class T, typename... ARGS>
+    LocalTask& addInput(ARGS&&... args) {
+        std::shared_ptr<BaseTaskInput> sptr(new typename T::Policy(std::forward<ARGS>(args)...));
+        // sptr->m_task = this;
+        m_policy.addInput(sptr);
+        return *this;
+    }
+
+    template<class T, typename... ARGS>
+    LocalTask& addRequirement(ARGS&&... args) {
+        std::shared_ptr<BaseTaskRequirement> sptr(new typename T::Policy(args...));
+        // sptr->m_task = this;
+        m_policy.addRequirement(sptr);
+        updateValidity();
+        return *this;
+    }
 
 protected:
     TaskContainer * m_owner;

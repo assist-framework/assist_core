@@ -29,6 +29,7 @@ public:
 
     core::BaseLocalTask * getTask() { return this; }
 
+    unsigned execID() override { return 0; }
 };
 
 

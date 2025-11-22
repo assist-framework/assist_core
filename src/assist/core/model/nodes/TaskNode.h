@@ -33,18 +33,6 @@ public:
         return typeid(*this);
     }
 
-
-    // //Deprecated !!!
-    // template<class T>
-    // LocalTask & installTask(const char * sub_name, const char * desc, std::function<void(T *)> f) {
-    //     std::shared_ptr<LocalTask> task(new LocalTask(BaseInitTask{sub_name, desc, f, this})); //it is put in a shared point no delete
-
-    //     m_dynamic_task.push_back(task);
-
-    //     return *task.get();
-    // }
-
-
 };
 
 using AssistNode=TaskNode;
