@@ -32,7 +32,7 @@ public:
         template<typename... U>
         Policy(U&&... u)
         : Policy() {
-            addRequirementsConnected(std::list<LinkVariant>{ std::forward<U>(u)... });
+            m_to_install = std::list<LinkVariant>{ std::forward<U>(u)... };
         }
 
         void addRequirementsConnected(const std::list<LinkVariant> & links) {
@@ -87,6 +87,8 @@ public:
         const std::type_info& typeInfo() const override { return typeid(TaskRequirement_Connected); }
 
     private:
+        std::list<LinkVariant> m_to_install;
+
         std::set<BaseDataLinkIn*> m_links_in;
         std::set<BaseDataLinkOut*> m_links_out;
         std::set<BaseDataListInput*> m_links_list;
@@ -139,6 +141,14 @@ public:
             if (isRequired(ev->getSrc())) getTask()->updateValidity();
             if (isRequired(ev->getDst())) getTask()->updateValidity();
         }
+
+        void setTask(core::BaseLocalTask * t) {
+            m_task = t;
+            addRequirementsConnected(m_to_install);
+            m_to_install.clear();
+            getTask()->updateValidity();
+        }
+
     };
 
     inline void addRequirementsConnected(const std::list<LinkVariant> & links) {

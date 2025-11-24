@@ -44,9 +44,10 @@ public:
 
     virtual const char * getName() const = 0;
 
-private:
-    BaseLocalTask * m_task;
+protected:
+    virtual void setTask(BaseLocalTask * t) { m_task = t; }
 
+    BaseLocalTask * m_task;
 };
 
 class BaseTaskRequirement {
@@ -62,7 +63,10 @@ public:
     inline BaseLocalTask * getTask() { return m_task; }
 
     virtual const std::type_info& typeInfo() const = 0;
-private:
+
+protected:
+    virtual void setTask(BaseLocalTask * t) { m_task = t; }
+
     BaseLocalTask * m_task;
 };
 
@@ -157,12 +161,12 @@ protected:
     }
 
     void addInput(std::shared_ptr<BaseTaskInput> in) {
-        in->m_task = getTask();
+        in->setTask(getTask());
         m_inputs.push_back(in);
     }
 
     void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
-        req->m_task = getTask();
+        req->setTask(getTask());
         m_requirements.push_back(req);
     }
 
