@@ -125,6 +125,8 @@ public:
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
+    virtual bool isConnected(BaseDataSignal * l) const = 0;
+
 protected:
 
     bool m_link_valid;

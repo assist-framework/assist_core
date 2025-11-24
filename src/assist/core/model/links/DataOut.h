@@ -150,6 +150,8 @@ public:
 
     void disconnect(BaseDataSignal * ) override {}
 
+    bool isConnected(BaseDataSignal * ) const override { return false; }
+
 private:
     InternalDataContainer m_internalData;
     T m_value;

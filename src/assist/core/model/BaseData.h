@@ -19,7 +19,6 @@ public:
 
     typedef enum {
         NO_SAVE = 1<<1,
-        SAVE_XML = 1<<2,
     } FlagParams;
 
     virtual const char * getName() const = 0;
@@ -128,6 +127,8 @@ public:
     virtual void disconnect(BaseDataSignal * l) = 0;
 
     virtual bool isLocalValid() const = 0;
+
+    virtual bool isConnected(BaseDataSignal * l) const = 0;
 
 private:
     virtual bool updateDataValid() = 0;
@@ -387,6 +388,10 @@ public:
     bool updateDataValid() override {
         if (m_link) return m_link->isValid();
         return DataEvent_Validity(this) << m_value;
+    }
+
+    bool isConnected(BaseDataSignal * l) const override {
+        return m_link == l ;
     }
 
 private:

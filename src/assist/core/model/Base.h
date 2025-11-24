@@ -28,7 +28,11 @@ public:
 
 class BaseTaskInput {
     friend class BaseTaskPolicy;
+    friend class LocalTask;
 public:
+
+    BaseTaskInput()
+    : m_task(NULL) {}
 
     virtual ~BaseTaskInput() {}
 
@@ -52,7 +56,11 @@ protected:
 
 class BaseTaskRequirement {
     friend class BaseTaskPolicy;
+    friend class LocalTask;
 public:
+
+    BaseTaskRequirement()
+    : m_task(NULL) {}
 
     virtual ~BaseTaskRequirement() {}
 
@@ -406,9 +414,9 @@ protected:
 
     typedef void (*AnyTrampoline)(void*, core::TaskEvent *);
 
-    virtual void add_input_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
+    virtual void add_input_on_any_event(BaseTaskInput* key,AnyTrampoline f,void * call) = 0;
 
-    virtual void add_requirement_on_any_event(BaseLocalTask* key,AnyTrampoline f,void * call) = 0;
+    virtual void add_requirement_on_any_event(BaseTaskRequirement* key,AnyTrampoline f,void * call) = 0;
 
     virtual void del_requirement_by_function(BaseLocalTask::Trampoline f) = 0;
 
@@ -422,13 +430,23 @@ public:
 
     typedef void (*Trampoline)(void*, EV*);
 
-    struct TaskEntry {
-        BaseLocalTask* task;
+    struct TaskInputEntry {
+        BaseTaskInput* input;
         BaseLocalTask::Trampoline function;
         void* object;
 
-        bool operator<(TaskEntry const& other) const {
-            return task->execID() < other.task->execID();
+        bool operator<(TaskInputEntry const& other) const {
+            return input->getTask()->execID() < other.input->getTask()->execID();
+        }
+    };
+
+    struct TaskRequirementEntry {
+        BaseTaskRequirement* requirement;
+        BaseLocalTask::Trampoline function;
+        void* object;
+
+        bool operator<(TaskRequirementEntry const& other) const {
+            return requirement->getTask()->execID() < other.requirement->getTask()->execID();
         }
     };
 
@@ -457,20 +475,24 @@ public:
 
     void getInstalledInputsTasks(std::vector<BaseLocalTask*>& tasks) const override {
         for (auto const& e : m_tasks_inputs)
-            tasks.push_back(e.task);
+            tasks.push_back(e.input->getTask());
     }
 
     void getInstalledRequirementsTasks(std::vector<BaseLocalTask*>& req) const override {
         for (auto const& e : m_tasks_requirements)
-            req.push_back(e.task);
+            req.push_back(e.requirement->getTask());
     }
 
     // ---- INPUTS ----
 
-    void add_input_on_event(BaseLocalTask* task, Trampoline f, void* obj) {
-        TaskEntry e{task, (BaseLocalTask::Trampoline)f, obj};
-        auto it = std::lower_bound(m_tasks_inputs.begin(), m_tasks_inputs.end(), e);
-        m_tasks_inputs.insert(it, e);
+    void add_input_on_event(BaseTaskInput* task, Trampoline f, void* obj) {
+        TaskInputEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+        if (task->getTask()) {
+            auto it = std::lower_bound(m_tasks_inputs.begin(), m_tasks_inputs.end(), e);
+            m_tasks_inputs.insert(it, e);
+        } else {
+            m_tasks_inputs.push_back(e);
+        }
     }
 
     // Optionnel : suppression par fonction trampoline
@@ -484,10 +506,15 @@ public:
 
     // ---- REQUIREMENTS ----
 
-    void add_requirement_on_event(BaseLocalTask* task, Trampoline f, void* obj) {
-        TaskEntry e{task, (BaseLocalTask::Trampoline)f, obj};
-        auto it = std::lower_bound(m_tasks_requirements.begin(), m_tasks_requirements.end(), e);
-        m_tasks_requirements.insert(it, e);
+    void add_requirement_on_event(BaseTaskRequirement * task, Trampoline f, void* obj) {
+        TaskRequirementEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+
+        if (task->getTask()) {
+            auto it = std::lower_bound(m_tasks_requirements.begin(), m_tasks_requirements.end(), e);
+            m_tasks_requirements.insert(it, e);
+        } else {
+            m_tasks_requirements.push_back(e);
+        }
     }
 
     void del_requirement_by_function(BaseLocalTask::Trampoline f) override {
@@ -515,17 +542,17 @@ public:
 private:
     friend class TaskInput_OnAnySignal;
 
-    std::vector<TaskEntry> m_tasks_requirements;
-    std::vector<TaskEntry> m_tasks_inputs;
+    std::vector<TaskRequirementEntry> m_tasks_requirements;
+    std::vector<TaskInputEntry> m_tasks_inputs;
     std::set<Signal<EV>*> m_signal_forward;
     SignalContainer* m_owner;
 
     // ANY EVENT versions
-    void add_input_on_any_event(BaseLocalTask* task, AnyTrampoline f, void* obj) override {
+    void add_input_on_any_event(BaseTaskInput* task, AnyTrampoline f, void* obj) override {
         add_input_on_event(task, (Trampoline)f, obj);
     }
 
-    void add_requirement_on_any_event(BaseLocalTask* task, AnyTrampoline f, void* obj) override {
+    void add_requirement_on_any_event(BaseTaskRequirement* task, AnyTrampoline f, void* obj) override {
         add_requirement_on_event(task, (Trampoline)f, obj);
     }
 
@@ -540,7 +567,7 @@ private:
         // INPUTS (these can remove themselves → need iterator-safe loop)
         for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
             auto const& e = m_tasks_inputs[i];
-            e.task->execute(ev, e.function, e.object);
+            e.input->getTask()->execute(ev, e.function, e.object);
         }
     }
 

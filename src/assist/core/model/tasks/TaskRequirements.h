@@ -126,8 +126,8 @@ public:
             if (it != list.cend()) return; // the link is already there
 
             list.insert(link);
-            link->signal_connection.add_requirement_on_event(getTask(),m_trampoline_connection,this);
-            link->signal_disconnection.add_requirement_on_event(getTask(),m_trampoline_disconnection,this);
+            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection,this);
+            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection,this);
             link->allocator()->add_delete_callback(this,[this,link](){ delLink(link); });
             if (! link->isConnected()) getTask()->updateValidity();
         }
@@ -402,8 +402,8 @@ public:
             if (it != list.cend()) return; // déjà
             list.insert(link);
             // écouter connections/disconnections sur ce link (pour DataLinkIn ça permet d'installer signaux sur la cible)
-            link->signal_connection.add_requirement_on_event(getTask(),m_trampoline_connection,this);
-            link->signal_disconnection.add_requirement_on_event(getTask(),m_trampoline_disconnection,this);
+            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection,this);
+            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection,this);
             // callback pour la destruction du link
             link->allocator()->add_delete_callback(this, [this,link]() { delLink(link); });
             // si local (inout/out) on installe de suite la surveillance des signaux data
@@ -417,9 +417,9 @@ public:
             if (!obj) return;
             for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_DataValidation>*>(*it)) {
-                    sig->add_requirement_on_event(getTask(),m_trampoline_validation,this);
+                    sig->add_requirement_on_event(this,m_trampoline_validation,this);
                 } else if (auto sig = dynamic_cast<Signal<TaskEvent_DataInvalidation>*>(*it)) {
-                    sig->add_requirement_on_event(getTask(),m_trampoline_invalidation,this);
+                    sig->add_requirement_on_event(this,m_trampoline_invalidation,this);
                 }
             }
         }

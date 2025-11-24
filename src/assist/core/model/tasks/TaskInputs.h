@@ -103,8 +103,8 @@ public:
 
         void install() {
             for(auto & link : m_inputs_data_link_in) {
-               link->signal_connection.add_input_on_event(getTask(),m_trampoline_connection,this);
-               link->signal_disconnection.add_input_on_event(getTask(),m_trampoline_disconnection,this);
+               link->signal_connection.add_input_on_event(this,m_trampoline_connection,this);
+               link->signal_disconnection.add_input_on_event(this,m_trampoline_disconnection,this);
                install_input(link,link->getLinked());
             }
             for(auto & link : m_inputs_data_link_inout) {
@@ -163,7 +163,7 @@ public:
             if (linked==NULL) return;
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                    sig->add_input_on_event(getTask(), m_trampoline_modification, m_trampoline_call);
+                    sig->add_input_on_event(this, m_trampoline_modification, m_trampoline_call);
                 }
             }
         }
@@ -184,7 +184,7 @@ public:
 
         template<class T>
         inline void install_input(T * link) {
-            link->signal_modification.add_input_on_event(getTask(), m_trampoline_modification, m_trampoline_call);
+            link->signal_modification.add_input_on_event(this, m_trampoline_modification, m_trampoline_call);
         }
 
         template<class T>
@@ -433,7 +433,7 @@ public:
             });
 
             if(getTask()->isValid()) {
-                sig->add_input_on_event(getTask(),m_trampoline_function,m_trampoline_call);
+                sig->add_input_on_event(this,m_trampoline_function,m_trampoline_call);
             }
         }
         void do_connect(BaseDataSignal * node) override {
@@ -446,7 +446,7 @@ public:
                 });
 
                 if(getTask()->isValid()) {
-                    sig->add_input_on_event(getTask(),m_trampoline_function,m_trampoline_call);
+                    sig->add_input_on_event(this,m_trampoline_function,m_trampoline_call);
                 }
             }
         }
@@ -471,14 +471,14 @@ public:
         void install() override {
             for(BaseSignalOut* signal : get_linked_signals()) {
                 auto sig = dynamic_cast<Signal<T>*>(signal->getSignal());
-                sig->add_input_on_event(getTask(),m_trampoline_function,m_trampoline_call);
+                sig->add_input_on_event(this,m_trampoline_function,m_trampoline_call);
             }
         }
 
         void uninstall() override {
             for(BaseSignalOut* signal : get_linked_signals()) {
                 auto sig = dynamic_cast<Signal<T>*>(signal->getSignal());
-                sig->add_input_on_event(getTask(),m_trampoline_function,m_trampoline_call);
+                sig->add_input_on_event(this,m_trampoline_function,m_trampoline_call);
             }
         }
 
@@ -537,7 +537,7 @@ public:
             });
 
             if(getTask()->isValid())
-                sig->add_input_on_any_event(getTask(),m_trampoline_function,m_trampoline_call);
+                sig->add_input_on_any_event(this,m_trampoline_function,m_trampoline_call);
         }
 
         void do_connect(BaseDataSignal * node) override {
@@ -547,7 +547,7 @@ public:
                 });
 
                 if(getTask()->isValid())
-                    sig->add_input_on_any_event(getTask(),m_trampoline_function,m_trampoline_call);
+                    sig->add_input_on_any_event(this,m_trampoline_function,m_trampoline_call);
             }
         }
 
@@ -566,7 +566,7 @@ public:
         void install() override {
             for(BaseSignalOut* signal : get_linked_signals()) {
                 BaseSignal* sig = signal->getSignal();
-                sig->add_input_on_any_event(getTask(),m_trampoline_function,m_trampoline_call);
+                sig->add_input_on_any_event(this,m_trampoline_function,m_trampoline_call);
             }
         }
 

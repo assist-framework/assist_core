@@ -211,7 +211,6 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-
 };
 
 }

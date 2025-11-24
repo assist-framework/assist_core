@@ -227,6 +227,8 @@ public:
 
     Allocator * allocator() override { return &m_deallocator; }
 
+    bool isConnected(BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
+
 private:
     InternalDataContainer m_internalData;
     Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
