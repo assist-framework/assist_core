@@ -88,6 +88,9 @@ struct member_traits<R(C::*)(Arg*)> {
     using arg_type = Arg;
 };
 
+template<class EVENT>
+using Trampoline = void (*)(void*, EVENT*);
+
 template<auto Method>
 constexpr auto make_trampoline() {
     using Traits = member_traits<decltype(Method)>;
@@ -99,6 +102,16 @@ constexpr auto make_trampoline() {
         (object->*Method)(ev);
     };
 }
+
+//template<class T, class EVENT>
+//Trampoline<EVENT> make_trampoline(void (T::*method)(EVENT*))
+//{
+//    // lambda stateless => convertible en pointeur de fonction
+//    return [method](void* obj, EVENT* ev) {
+//        T* object = static_cast<T*>(obj);
+//        (object->*method)(ev);
+//    };
+//}
 
 class BaseTaskPolicy {
 public:
