@@ -1,0 +1,36 @@
+#pragma once
+
+#include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/DataNode.h>
+
+namespace assist::core {
+
+class BlockNode : public BaseNode {
+public:
+    typedef std::shared_ptr<BlockNode> SPtr;
+    typedef std::weak_ptr<BlockNode> WPtr;
+
+
+    template<class T>
+    T * add_node(const char * name) {
+        T * res = new T();
+        res->setName(name);
+        m_nodes[name] = std::shared_ptr<T>(res);
+        return res;
+    }
+
+    template<class T>
+    core::DataNode<T> * add_data(const char * name) {
+        core::DataNode<T> * res = new DataNode<T>();
+        res->setName(name);
+        m_nodes[name] = std::shared_ptr<core::DataNode<T>>(res);
+        return res;
+    }
+
+private:
+    std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
+
+};
+
+
+}
