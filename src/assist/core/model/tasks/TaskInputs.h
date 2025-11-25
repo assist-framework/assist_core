@@ -387,6 +387,16 @@ public:
         return m_linked_datas;
     }
 
+    bool isConnected(BaseDataSignal * node) {
+        auto it = std::find(m_linked_datas.cbegin(), m_linked_datas.cend(), node);
+        return it!=m_linked_datas.cend();
+    }
+
+    bool isConnected(BaseSignalOut * node) {
+        auto it = std::find(m_linked_signals.cbegin(), m_linked_signals.cend(), node);
+        return it!=m_linked_signals.cend();
+    }
+
 protected:
     virtual void do_connect(BaseSignalOut *) = 0;
     virtual void do_connect(BaseDataSignal *) = 0;
