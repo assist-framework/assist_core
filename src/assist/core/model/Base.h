@@ -246,17 +246,21 @@ public:
     }
 
     void unregister_task(BaseLocalTask *t) {
-        for (auto it = m_tasks.cbegin(); it != m_tasks.cend(); ++it) {
+        for (auto it = m_tasks.begin(); it != m_tasks.end(); ) {
             if (*it == t) {
-                m_tasks.erase(it);
-            }
-        }
-        for (auto it = m_dynamic_tasks.cbegin(); it != m_dynamic_tasks.cend(); ++it) {
-            if ((*it).get() == t) {
-                m_dynamic_tasks.erase(it);
+                it = m_tasks.erase(it);
+            } else {
+                ++it;
             }
         }
 
+        for (auto it = m_dynamic_tasks.begin(); it != m_dynamic_tasks.end(); ) {
+            if ((*it).get() == t) {
+                it = m_dynamic_tasks.erase(it);
+            } else {
+                ++it;
+            }
+        }
     }
 
     const std::vector<BaseLocalTask*> & getTasks() const { return m_tasks; }

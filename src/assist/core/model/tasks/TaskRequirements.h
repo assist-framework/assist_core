@@ -54,9 +54,9 @@ public:
             getTask()->updateValidity();
         }
 
-        void delLink(BaseDataLinkIn* link) { delLink_t(link,m_links_in); }
-        void delLink(BaseDataLinkOut* link) { delLink_t(link,m_links_out); }
-        void delLink(BaseDataListInput* link) { delLink_t(link,m_links_list); }
+        void delLink(BaseDataLinkIn* link) { delLink_t<true>(link,m_links_in); }
+        void delLink(BaseDataLinkOut* link) { delLink_t<true>(link,m_links_out); }
+        void delLink(BaseDataListInput* link) { delLink_t<true>(link,m_links_list); }
 
         void addLink(BaseDataLinkIn* link) { addLink_t(link,m_links_in);  }
         void addLink(BaseDataLinkOut* link) { addLink_t(link,m_links_out);  }
@@ -111,14 +111,19 @@ public:
             }
         }
 
-        template<class T>
+        template<bool check,class T>
         inline void delLink_t(T* link, std::set<T*> & list) {
             link->signal_connection.del_requirement_on_event(m_trampoline_connection);
             link->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
             link->allocator()->del_delete_callback(this);
             list.erase(link);
-            getTask()->updateValidity();
+            if (check) getTask()->updateValidity();
         }
+
+        void delLink_on_delete(BaseDataLinkIn* link) { delLink_t<false>(link,m_links_in); }
+        void delLink_on_delete(BaseDataLinkOut* link) { delLink_t<false>(link,m_links_out); }
+        void delLink_on_delete(BaseDataListInput* link) { delLink_t<false>(link,m_links_list); }
+
 
         template<class T>
         inline void addLink_t(T* link, std::set<T*> & list) {
@@ -128,7 +133,7 @@ public:
             list.insert(link);
             link->signal_connection.add_requirement_on_event(this,m_trampoline_connection,this);
             link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection,this);
-            link->allocator()->add_delete_callback(this,[this,link](){ delLink(link); });
+            link->allocator()->add_delete_callback(this,[this,link](){ delLink_on_delete(link); });
             if (! link->isConnected()) getTask()->updateValidity();
         }
 

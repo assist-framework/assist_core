@@ -27,6 +27,8 @@ public:
         return res;
     }
 
+    const std::type_info& getTypeInfo() const { return typeid(*this); }
+
 private:
     std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
 
