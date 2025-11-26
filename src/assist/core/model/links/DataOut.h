@@ -137,7 +137,7 @@ public:
 
     bool isLocalValid() const override { return true; }
 
-    BaseDataSignal * getLinked() override { return NULL; }
+    BaseDataSignal * getLinked() const override { return NULL; }
 
     void endEdit() override {
         this->m_modifications++;

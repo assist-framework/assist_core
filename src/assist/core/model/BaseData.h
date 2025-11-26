@@ -122,7 +122,7 @@ public:
 
     virtual void connect(BaseDataSignal * l) = 0;
 
-    virtual BaseDataSignal * getLinked() = 0;
+    virtual BaseDataSignal * getLinked() const = 0;
 
     virtual void disconnect(BaseDataSignal * l) = 0;
 
@@ -248,7 +248,7 @@ public:
 
     bool isValid() const override { return m_link_valid ? m_link->isValid() : m_valid; }
 
-    BaseDataSignal * getLinked() override { return m_link; }
+    BaseDataSignal * getLinked() const override { return m_link; }
 
     void disconnect(BaseDataSignal * l) override {
         if (l==NULL) return;
