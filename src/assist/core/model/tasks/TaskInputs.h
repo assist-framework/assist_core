@@ -438,7 +438,7 @@ public:
         void do_connect(BaseSignalOut * signal) override {
             Signal<T>* sig = dynamic_cast<Signal<T>*>(signal->getSignal());
 
-            sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+            signal->allocator()->add_delete_callback(this,[this]{
                 std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
             });
 
@@ -451,7 +451,7 @@ public:
                 Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
                 if(!sig) return;
 
-                sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+                node->allocator()->add_delete_callback(this,[this]{
                     std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
                 });
 
@@ -465,7 +465,7 @@ public:
             Signal<T>* sig = dynamic_cast<Signal<T>*>(signal->getSignal());
             if(!sig) return;
 
-            sig->getOwner()->allocator()->del_delete_callback(this);
+            signal->allocator()->del_delete_callback(this);
             sig->del_input_on_event(m_trampoline_function);
         }
         void do_disconnect(BaseDataSignal * node) override {
@@ -473,7 +473,7 @@ public:
                 Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
                 if(!sig) return;
 
-                sig->getOwner()->allocator()->del_delete_callback(this);
+                node->allocator()->del_delete_callback(this);
                 sig->del_input_on_event(m_trampoline_function);
             }
         }
@@ -542,7 +542,7 @@ public:
         void do_connect(BaseSignalOut * signal) override {
             BaseSignal* sig = signal->getSignal();
 
-            sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+            signal->allocator()->add_delete_callback(this,[this]{
                 std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
             });
 
@@ -552,7 +552,7 @@ public:
 
         void do_connect(BaseDataSignal * node) override {
             for(BaseSignal* sig : node->getSignals()) {
-                sig->getOwner()->allocator()->add_delete_callback(this,[this]{
+                node->allocator()->add_delete_callback(this,[this]{
                     std::cout << "TODO : ADD CALLBACK ON DELETE " << std::endl;
                 });
 
@@ -563,12 +563,12 @@ public:
 
         void do_disconnect(BaseSignalOut * signal) override {
             BaseSignal* sig = signal->getSignal();
-            sig->getOwner()->allocator()->del_delete_callback(this);
+            signal->allocator()->del_delete_callback(this);
             sig->del_input_on_event(m_trampoline_function);
         }
         void do_disconnect(BaseDataSignal * node) override {
             for(BaseSignal* sig : node->getSignals()) {
-                sig->getOwner()->allocator()->del_delete_callback(this);
+                node->allocator()->del_delete_callback(this);
                 sig->del_input_on_event(m_trampoline_function);
             }
         }

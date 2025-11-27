@@ -94,6 +94,8 @@ public:
         return *this;
     }
 
+    std::string getPath() { return m_owner->getPath(); }
+
 protected:
     TaskContainer * m_owner;
     const char * m_sub_task_name;

@@ -83,6 +83,17 @@ public:
     : m_name(name),  m_help(help), m_owner(o) {}
 };
 
+class BaseInitSignalOut {
+public:
+    const char * m_name;
+    const char * m_help;
+    BaseLocalTask * m_owner;
+
+    BaseInitSignalOut(const char * name, const char * help, BaseLocalTask * o)
+    : m_name(name),  m_help(help), m_owner(o) {}
+};
+
+
 
 class BaseInitParams {
 public:
@@ -201,6 +212,7 @@ public:
         const char* name;
         const char* help;
 
+
         inline operator BaseInitLink() const {
             return BaseInitLink(name,help,owner->as_link_container());
         }
@@ -223,6 +235,10 @@ public:
         inline operator BaseInitTask() const {
             return BaseInitTask(name, help, owner->as_task_container());
         }
+
+//        inline operator BaseInitSignalOut() const {
+//            return BaseInitSignalOut(name, help, owner->as_local_task());
+//        }
     };
 
     template<class T>
@@ -261,6 +277,8 @@ private:
     BaseLinkContainer * as_link_container();
 
     TaskContainer * as_task_container();
+
+    BaseLocalTask * as_local_task();
 };
 
 

@@ -197,6 +197,8 @@ class BaseLocalTask : public virtual InternalDataOwner {
     template<class T>
     friend class Signal;
 
+    std::vector<BaseSignalOut*> m_signals_out;
+
 public:
     typedef void (*Trampoline)(void*, void*);
 
@@ -219,9 +221,20 @@ public:
 
     virtual unsigned execID() = 0;
 
+    BaseSignalOut* getOutputSignal(const std::string & name);
+
+    const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
+
+    void registerSignalOut(BaseSignalOut* d);
+
+    void unregisterSignalOut(BaseSignalOut* d);
+
+    virtual std::string getPath() = 0;
+
 protected:
     bool m_executing;
     unsigned long m_numberOfExecution;
+
 
     inline void execute(void * arg,const Trampoline & func,void * call_object) {
         if (m_executing) {
@@ -275,6 +288,8 @@ public:
 
     LocalTask & installTask(const char * sub_name, const char * desc);
 
+    virtual std::string getPath() = 0;
+
 private:
     std::vector<BaseLocalTask*> m_tasks;
     std::vector<std::shared_ptr<BaseLocalTask>> m_dynamic_tasks;
@@ -287,8 +302,6 @@ protected:
     std::vector<BaseDataLinkOut* > m_links_output;
     std::vector<BaseDataLinkInOut* > m_links_inoutput;
     std::vector<BaseDataListInput* > m_links_listinput;
-    std::vector<BaseSignalOut*> m_signals_out;
-
 
 public:
 
@@ -299,8 +312,6 @@ public:
     BaseDataLinkOut* getOutputLink(const std::string & name);
 
     BaseDataLinkInOut* getInOutputLink(const std::string & name);
-
-    BaseSignalOut* getOutputSignal(const std::string & name);
 
     BaseDataListInput* getDataListInput(const std::string & name);
 
@@ -315,8 +326,6 @@ public:
     const std::vector<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
 
     const std::vector<BaseDataListInput*> & getDataListInputs() const { return m_links_listinput; }
-
-    const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
 
     // wrappers
     void registerDataOut(BaseDataOut* d);
@@ -334,8 +343,6 @@ public:
     void registerListInput(BaseDataListInput* d);
     void unregisterListInput(BaseDataListInput* d);
 
-    void registerSignalOut(BaseSignalOut* d);
-    void unregisterSignalOut(BaseSignalOut* d);
 
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
@@ -376,9 +383,6 @@ public:
         return InitDataOutDefault<T>(name,help,this);
     }
 
-    inline BaseInitLink initSignal(BaseSignalOut * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
 };
 
 class BaseSignal;
@@ -397,8 +401,6 @@ public:
     const std::set<BaseSignal *> & getSignals() {
         return m_signals;
     }
-
-    virtual Allocator * allocator() = 0;
 
     virtual void notify_signal_event(const BaseSignal *) {}
 
@@ -609,6 +611,7 @@ public:
 
     virtual const char * getHelp() const = 0;
 
+    virtual Allocator * allocator() = 0;
 };
 
 }

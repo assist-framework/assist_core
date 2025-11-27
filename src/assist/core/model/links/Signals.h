@@ -15,7 +15,7 @@ class BaseSignalOut : public virtual BaseConnectable {
     friend class SignalHandler;
 public:
 
-    BaseSignalOut(const BaseInitLink & init)
+    BaseSignalOut(const BaseInitSignalOut & init)
     : m_internalData(this)
     , m_owner(init.m_owner)
     , m_name(init.m_name)
@@ -50,7 +50,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    BaseLinkContainer * getOwner() { return m_owner; }
+    BaseLocalTask * getOwner() { return m_owner; }
 
     const char * getHelp() const override { return m_help; }
 
@@ -66,7 +66,7 @@ public:
 
 protected:
     InternalDataContainer m_internalData;
-    BaseLinkContainer * m_owner;
+    BaseLocalTask * m_owner;
     const char * m_name;
     const char * m_help;
     mutable unsigned m_nb_event;
@@ -78,7 +78,7 @@ public:
 
     Signal<EV> signal_event;
 
-    SignalOut(const BaseInitLink & init)
+    SignalOut(const BaseInitSignalOut & init)
     : BaseSignalOut(init)
     , signal_event(this)
     {

@@ -58,10 +58,6 @@ BaseDataLinkInOut* BaseLinkContainer::getInOutputLink(const std::string & name) 
     return getObjectFromName(name,m_links_inoutput);
 }
 
-BaseSignalOut* BaseLinkContainer::getOutputSignal(const std::string & name) {
-    return getObjectFromName(name,m_signals_out);
-}
-
 BaseDataListInput* BaseLinkContainer::getDataListInput(const std::string & name) {
     return getObjectFromName(name,m_links_listinput);
 }
@@ -86,7 +82,12 @@ void BaseLinkContainer::unregisterLinkInOut(BaseDataLinkInOut* d) { doUnregister
 void BaseLinkContainer::registerListInput(BaseDataListInput* d) { doRegister(m_links_listinput, d); }
 void BaseLinkContainer::unregisterListInput(BaseDataListInput* d) { doUnregister(m_links_listinput, d); }
 
-void BaseLinkContainer::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
-void BaseLinkContainer::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
+BaseSignalOut* BaseLocalTask::getOutputSignal(const std::string & name) {
+    return getObjectFromName(name,m_signals_out);
+}
+
+void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signals_out, d); }
+
+void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
 }

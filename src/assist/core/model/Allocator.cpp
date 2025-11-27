@@ -19,4 +19,8 @@ TaskContainer * Initializer::as_task_container() {
     return dynamic_cast<TaskContainer*>(this);
 }
 
+BaseLocalTask * Initializer::as_local_task() {
+    return dynamic_cast<BaseLocalTask*>(this);
+}
+
 }

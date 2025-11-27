@@ -30,6 +30,13 @@ public:
     core::BaseLocalTask * getTask() { return this; }
 
     unsigned execID() override { return 0; }
+
+    std::string getPath() { return ""; }
+
+
+    inline BaseInitSignalOut initSignal(const char * name, const char * help) {
+        return BaseInitSignalOut(name,help,this);
+    }
 };
 
 

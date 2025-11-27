@@ -4,7 +4,7 @@
 #include <assist/core/helper/Scheduler.h>
 #include <chrono>
 
-#include <assist/core/model/nodes/TaskNode.h>
+#include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/tasks/TaskRequirements.h>
 
 namespace assist::core {
@@ -36,7 +36,8 @@ private:
  * elapsed time and triggering events. It allows precise control over scheduling behavior
  * and provides warning messages if the execution exceeds the desired time limit.
  */
-class RTScheduler : public TaskNode {
+class RTScheduler : public SimpleTaskNode
+                  , public TaskPolicy<> {
 public:
 
     //! Parameter controlling the desired elapsed time between updates, in milliseconds.
@@ -54,7 +55,7 @@ public:
      */
     RTScheduler()
     : d_ellapsed(_init(25.0, "ellapsed", "Desired elapsed time in milliseconds between updates"))
-    , d_signal(_init("signal", "Signal link for notifying scheduling events"))
+    , d_signal(initSignal("signal", "Signal link for notifying scheduling events"))
     {
         // Register this scheduler with the global scheduler helper
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute, this), d_ellapsed.getValue());

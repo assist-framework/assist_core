@@ -20,7 +20,7 @@
 
 namespace assist::core {
 
-class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer {
+class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer, public virtual core::SignalContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
     typedef std::weak_ptr<TaskNode> WPtr;
@@ -29,10 +29,9 @@ public:
 
     const std::string getPath() const override { return getName(); }
 
-    const std::type_info& getTypeInfo() const override {
-        return typeid(*this);
-    }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
+    std::string getPath() override { return std::string(getName())+"/"; }
 };
 
 using AssistNode=TaskNode;
