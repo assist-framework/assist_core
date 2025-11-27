@@ -37,6 +37,14 @@ public:
             m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
         }
 
+        Policy(Trampoline func,void * call, const std::list<LinkVariant> & links)
+        : m_trampoline_call(call)
+        , m_trampoline_modification(func) {
+            m_trampoline_connection = make_trampoline<&Policy::connection>();
+            m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
+            addInputModification(links);
+        }
+
         virtual ~Policy() {
             auto in = m_inputs_data_link_in;
             for (auto& link : in) delInput(link);

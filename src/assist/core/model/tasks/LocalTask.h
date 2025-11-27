@@ -79,7 +79,7 @@ public:
 
     template<class T, typename... ARGS>
     LocalTask& addInput(ARGS&&... args) {
-        std::shared_ptr<BaseTaskInput> sptr(new typename T::Policy(std::forward<ARGS>(args)...));
+        std::shared_ptr<BaseTaskInput> sptr(new typename T::Policy(std::forward<ARGS&&>(args)...));
         sptr->m_task = this;
         m_policy.addInput(sptr);
         return *this;
