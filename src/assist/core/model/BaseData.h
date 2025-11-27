@@ -231,19 +231,30 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_link->signal_modification.connect(&signal_modification);
-        m_link->signal_validation.connect(&signal_validation);
-        m_link->signal_invalidation.connect(&signal_invalidation);
+        Trampoline<core::TaskEvent_Modification> mod = make_trampoline<&ConnectableData::forward_signal_modification>();
+        Trampoline<core::TaskEvent_DataValidation> val = make_trampoline<&ConnectableData::forward_signal_validation>();
+        Trampoline<core::TaskEvent_DataInvalidation> inv = make_trampoline<&ConnectableData::forward_signal_invalidation>();
+
+        m_link->signal_modification.add_requirement_on_event(mod,this);
+        m_link->signal_validation.add_requirement_on_event(val,this);
+        m_link->signal_invalidation.add_requirement_on_event(inv,this);
 
         m_link->allocator()->add_delete_callback(this,[this]() { disconnect(m_link);});
 
         endEdit();
     }
 
-    void forward_signal_event(const BaseSignal * s) override {
-        if (s == &signal_modification) {
-            m_link_valid = true;
-        }
+    void forward_signal_modification(core::TaskEvent_Modification * s) {
+        m_link_valid = true;
+        signal_modification.notify(s);
+    }
+
+    void forward_signal_validation(core::TaskEvent_DataValidation * s) {
+        signal_validation.notify(s);
+    }
+
+    void forward_signal_invalidation(core::TaskEvent_DataInvalidation * s) {
+        signal_invalidation.notify(s);
     }
 
     bool isValid() const override { return m_link_valid ? m_link->isValid() : m_valid; }
@@ -263,9 +274,13 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.disconnect(&signal_modification);
-            m_link->signal_validation.disconnect(&signal_validation);
-            m_link->signal_invalidation.disconnect(&signal_invalidation);
+            Trampoline<core::TaskEvent_Modification> mod = make_trampoline<&ConnectableData::forward_signal_modification>();
+            Trampoline<core::TaskEvent_DataValidation> val = make_trampoline<&ConnectableData::forward_signal_validation>();
+            Trampoline<core::TaskEvent_DataInvalidation> inv = make_trampoline<&ConnectableData::forward_signal_invalidation>();
+
+            m_link->signal_modification.del_requirement_on_event(mod);
+            m_link->signal_validation.del_requirement_on_event(val);
+            m_link->signal_invalidation.del_requirement_on_event(inv);
 
             m_link->allocator()->del_delete_callback(this);
 

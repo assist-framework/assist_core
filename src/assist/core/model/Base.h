@@ -402,10 +402,6 @@ public:
         return m_signals;
     }
 
-    virtual void notify_signal_event(const BaseSignal *) {}
-
-    virtual void forward_signal_event(const BaseSignal *) {}
-
 protected:
     std::set<BaseSignal *> m_signals;
 };
@@ -479,9 +475,6 @@ public:
 
     inline void notify(EV* ev) const {
         call_tasks_update(ev);
-        m_owner->notify_signal_event(this);
-        for (auto fwd : m_signal_forward)
-            fwd->forward(ev);
     }
 
     const std::type_info& getTypeInfo() const override {
@@ -544,20 +537,11 @@ public:
         return m_owner;
     }
 
-    inline void connect(Signal<EV>* s) {
-        m_signal_forward.insert(s);
-    }
-
-    inline void disconnect(Signal<EV>* s) {
-        m_signal_forward.erase(s);
-    }
-
 private:
     friend class TaskInput_OnAnySignal;
 
     std::vector<TaskRequirementEntry> m_tasks_requirements;
     std::vector<TaskInputEntry> m_tasks_inputs;
-    std::set<Signal<EV>*> m_signal_forward;
     SignalContainer* m_owner;
 
     // ANY EVENT versions
@@ -582,13 +566,6 @@ private:
             auto const& e = m_tasks_inputs[i];
             e.input->getTask()->execute(ev, e.function, e.object);
         }
-    }
-
-    void forward(EV* ev) const {
-        call_tasks_update(ev);
-        m_owner->forward_signal_event(this);
-        for (auto fwd : m_signal_forward)
-            fwd->forward(ev);
     }
 };
 

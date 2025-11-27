@@ -20,6 +20,8 @@ public:
     , m_internalData(this)
     {
         m_owner->registerParam(this);
+
+        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(),this);
     }
 
     Params(const InitParamsValue<T> & init)
@@ -30,6 +32,8 @@ public:
     , m_internalData(this)
     {
         m_owner->registerParam(this);
+
+        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(),this);
     }
 
     virtual ~Params() {
@@ -59,13 +63,9 @@ public:
         m_callbacks.erase(key);
     }
 
-    void notify_signal_event(const BaseSignal * s) override {
-        ConnectableData<T>::notify_signal_event(s);
-        if (s == &signal_modification) {
-            //Finally we run callbacks
-            for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-                it->second();
-            }
+    void notify_signal_on_modification(core::TaskEvent_Modification * ) {
+        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
+            it->second();
         }
     }
 
