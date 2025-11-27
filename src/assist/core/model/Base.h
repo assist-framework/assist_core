@@ -531,9 +531,7 @@ public:
         );
     }
 
-    // ---- CONNECTIONS ----
-
-    inline SignalContainer* getOwner() const override {
+    SignalContainer* getOwner() const override {
         return m_owner;
     }
 

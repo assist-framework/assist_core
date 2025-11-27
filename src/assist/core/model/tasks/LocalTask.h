@@ -10,14 +10,13 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/Base.h>
+#include <assist/core/model/links/Signals.h>
 
 namespace assist::core {
 
 class Base;
 class TaskNode;
 class BaseLink;
-
-
 
 // Classe locale avec variadic template
 class LocalTask : public virtual BaseLocalTask { // héritage multiple sur le pack Ts
@@ -42,6 +41,33 @@ public:
 
         LocalTaskPolicy(LocalTask * l)
         : m_task(l) {}
+    };
+
+    class IntenalSignalOut : public BaseSignalOut {
+        friend class LocalTask;
+    public:
+
+        IntenalSignalOut(BaseSignal * signal,const BaseInitSignalOut & init)
+        : BaseSignalOut(init)
+        , m_signal(signal) {
+            m_owner->registerSignalOut(this);
+        }
+
+        virtual ~IntenalSignalOut() {
+            m_owner->unregisterSignalOut(this);
+        }
+
+        BaseSignal * getSignal() override { return m_signal; }
+
+        const std::type_info& getTypeInfo() const override {
+            return m_signal->getTypeInfo();
+        }
+
+        Allocator * allocator() { return &m_allocator; }
+
+    private:
+        Allocator m_allocator;
+        BaseSignal * m_signal;
     };
 
 
@@ -94,6 +120,12 @@ public:
         return *this;
     }
 
+    void addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
+        core::BaseInitSignalOut init(name,help,this);
+        std::shared_ptr<BaseSignalOut> sptr(new IntenalSignalOut(sig,init));
+        m_dynamic_signals.push_back(sptr);
+    }
+
     std::string getPath() { return m_owner->getPath(); }
 
 protected:
@@ -102,6 +134,7 @@ protected:
     const char * m_sub_task_desc;
     InternalDataContainer m_internal_data;
     LocalTaskPolicy m_policy;
+    std::vector<std::shared_ptr<BaseSignalOut>> m_dynamic_signals;
 };
 
 }

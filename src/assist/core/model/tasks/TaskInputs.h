@@ -25,19 +25,19 @@ class TaskInput_OnModification {
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
-    typedef void (*Trampoline)(void*, core::TaskEvent_Modification*);
+    // typedef void (*Trampoline)(void*, core::TaskEvent_Modification*);
 
     class Policy : public virtual BaseTaskInput {
     public:
 
-        Policy(Trampoline func,void * call)
+        Policy(Trampoline<core::TaskEvent_Modification> func,void * call)
         : m_trampoline_call(call)
         , m_trampoline_modification(func) {
             m_trampoline_connection = make_trampoline<&Policy::connection>();
             m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
         }
 
-        Policy(Trampoline func,void * call, const std::list<LinkVariant> & links)
+        Policy(Trampoline<core::TaskEvent_Modification> func,void * call, const std::list<LinkVariant> & links)
         : m_trampoline_call(call)
         , m_trampoline_modification(func) {
             m_trampoline_connection = make_trampoline<&Policy::connection>();
@@ -57,9 +57,15 @@ public:
         }
 
         void addInputModification(const std::list<LinkVariant> & links) {
-            for (const auto& v : links) {
-                std::visit([this](auto* link) {  addInput(link); }, v);
-            }
+            // if (getTask() && getTask()->isValid()) {
+                for (const auto& v : links) {
+                    std::visit([this](auto* link) { addInput(link); }, v);
+                }
+            // } else {
+            //     for (const auto& v : links) {
+            //         m_to_install.push_back(v);
+            //     }
+            // }
         }
 
         void addInput(BaseDataLinkIn * link) {
@@ -110,10 +116,15 @@ public:
         }
 
         void install() {
+            // if (m_to_install.size()) {
+            //     addInputModification(m_to_install);
+            //     m_to_install.clear();
+            // }
+
             for(auto & link : m_inputs_data_link_in) {
                link->signal_connection.add_input_on_event(this,m_trampoline_connection,this);
                link->signal_disconnection.add_input_on_event(this,m_trampoline_disconnection,this);
-               install_input(link,link->getLinked());
+               // install_input(link,link->getLinked());
             }
             for(auto & link : m_inputs_data_link_inout) {
                install_input(link);
@@ -158,14 +169,15 @@ public:
         const std::type_info& typeInfo() const override { return typeid(TaskInput_OnModification); }
 
     protected:
+        // std::list<LinkVariant> m_to_install;
         std::set<BaseDataLinkIn*> m_inputs_data_link_in;
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*> m_inputs_data_out;
         std::set<BaseParams*> m_inputs_params;
         void * m_trampoline_call;
-        void (*m_trampoline_modification)(void*, core::TaskEvent_Modification*);
-        void (*m_trampoline_connection)(void*, core::TaskEvent_Connection*);
-        void (*m_trampoline_disconnection)(void*, core::TaskEvent_Disconnection*);
+        Trampoline<core::TaskEvent_Modification> m_trampoline_modification;
+        Trampoline<core::TaskEvent_Connection> m_trampoline_connection;
+        Trampoline<core::TaskEvent_Disconnection> m_trampoline_disconnection;
 
         inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked) {
             if (linked==NULL) return;
@@ -233,11 +245,20 @@ public:
             }
         }
 
+
+        // void setTask(core::BaseLocalTask * t) {
+        //     m_task = t;
+        //     addInputModification(m_to_install);
+        //     m_to_install.clear();
+        // }
+
     };
 
     virtual void on_modification(core::TaskEvent_Modification * ) = 0;
 
-    inline void addInputModification(const std::list<LinkVariant> & links) { m_policy.addInputModification(links); }
+    inline void addInputModification(const std::list<LinkVariant> & links) {
+        m_policy.addInputModification(links);
+    }
 
     inline void addInput(BaseDataLinkIn * link) { m_policy.addInput(link); }
 

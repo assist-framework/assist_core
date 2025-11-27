@@ -28,23 +28,9 @@ public:
         m_owner->unregisterSignalOut(this);
     }
 
-    // bool canAddInput(BaseConnectable *) { return false; }
-
-    // bool canAddOutput(BaseConnectable *) { return false; }
-
-    // void addInput(BaseConnectable * ) {}
-
-    // void addOutput(BaseConnectable * ) {}
-
-    // void delInput(BaseConnectable * l) { doDelInput(l); }
-
-    // void delOutput(BaseConnectable * l) { doDelOutput(l); }
-
-    // bool hasInput() const override { return false; }
-
-    // bool hasOutput() const override { return false; }
-
-    virtual bool acceptEventType(const std::type_info & event_type) = 0;
+    bool acceptEventType(const std::type_info & event_type) {
+        return getSignal()->getTypeInfo() == event_type;
+    }
 
     const char * getName() const  { return m_name; }
 
@@ -101,32 +87,6 @@ public:
         m_nb_event++;
         signal_event.notify(ev);
     }
-
-//    bool isValid() const override { return false; }
-
-    bool acceptEventType(const std::type_info & event_type) override {
-        return event_type == typeid(EV);
-    }
-
-//    void add_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-//        if (typeid(EV) == ev)
-//            signal_event.add_input_on_event(t);
-//    }
-
-//    void del_input_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-//        if (typeid(EV) == ev)
-//            signal_event.del_input_on_event(t);
-//    }
-
-//    void add_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-//        if (typeid(EV) == ev)
-//            signal_event.add_requirement_on_event(t);
-//    }
-
-//    void del_requirement_on_event(const std::type_info & ev, BaseLocalTask* t) override {
-//        if (typeid(EV) == ev)
-//            signal_event.del_requirement_on_event(t);
-//    }
 
     Allocator * allocator() override { return &m_deallocator; }
 

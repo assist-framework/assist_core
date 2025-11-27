@@ -32,12 +32,19 @@ public:
         template<typename... U>
         Policy(U&&... u)
         : Policy() {
-            m_to_install = std::list<LinkVariant>{ std::forward<U>(u)... };
+            addRequirementsConnected(std::list<LinkVariant>{ std::forward<U>(u)... });
         }
 
         void addRequirementsConnected(const std::list<LinkVariant> & links) {
-            for (const auto& v : links) {
-                std::visit([this](auto* link) { addLink(link); }, v);
+            if (getTask()) {
+                for (const auto& v : links) {
+                    std::visit([this](auto* link) { addLink(link); }, v);
+                }
+                getTask()->updateValidity();
+            } else {
+                for (const auto& v : links) {
+                    m_to_install.push_back(v);
+                }
             }
         }
 
@@ -63,6 +70,13 @@ public:
         void addLink(BaseDataListInput* link) { addLink_t(link,m_links_list);  }
 
         bool canExecute() override {
+            // if (m_to_install.size()) {
+            //     for (const auto& v : m_to_install) {
+            //         std::visit([this](auto* link) { addLink(link); }, v);
+            //     }
+            //     m_to_install.clear();
+            // }
+
             for (auto it = m_links_in.cbegin();it!=m_links_in.cend();it++) {
                 if ((*it)->getLinked()==NULL) return false;
             }
@@ -155,6 +169,12 @@ public:
         }
 
     };
+
+    TaskRequirement_Connected() {}
+
+    TaskRequirement_Connected(const std::list<LinkVariant> & links) {
+        m_policy.addRequirementsConnected(links);
+    }
 
     inline void addRequirementsConnected(const std::list<LinkVariant> & links) {
         m_policy.addRequirementsConnected(links);
