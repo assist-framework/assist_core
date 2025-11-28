@@ -115,7 +115,7 @@ public:
             uninstall_input(link);
         }
 
-        void install() {
+        void install() override {
             // if (m_to_install.size()) {
             //     addInputModification(m_to_install);
             //     m_to_install.clear();
@@ -124,7 +124,7 @@ public:
             for(auto & link : m_inputs_data_link_in) {
                link->signal_connection.add_input_on_event(this,m_trampoline_connection,this);
                link->signal_disconnection.add_input_on_event(this,m_trampoline_disconnection,this);
-               // install_input(link,link->getLinked());
+               install_input(link,link->getLinked());
             }
             for(auto & link : m_inputs_data_link_inout) {
                install_input(link);
@@ -137,7 +137,7 @@ public:
             }
         }
 
-        void uninstall() {
+        void uninstall() override {
             //Warning ! uninstall is called after requirement ==> this means that the input link is not anymore connected
             //The following loop will not uninstall the signal since link->getLinked() = NULL (It's juste here for consistency)
             //That means that the input is still listening for connections. Therefore we will be notifyed opf disconnections and we can get the disonnected pin from the event
@@ -642,8 +642,6 @@ private:
 
 class TaskInput_OnAnySignal {
 public:
-
-    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
     typedef void (*Trampoline)(void*, TaskEvent*);
 
     class Policy : public TaskInput_OnBaseSignal {

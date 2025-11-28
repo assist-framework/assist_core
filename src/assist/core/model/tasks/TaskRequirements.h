@@ -49,15 +49,15 @@ public:
         }
 
         virtual ~Policy() {
-            unintall_requirements_t(m_links_in);
-            unintall_requirements_t(m_links_out);
-            unintall_requirements_t(m_links_list);
+            uninstall_requirements_t(m_links_in);
+            uninstall_requirements_t(m_links_out);
+            uninstall_requirements_t(m_links_list);
         }
 
-        void unintall_requirements() {
-            unintall_requirements_t(m_links_in);
-            unintall_requirements_t(m_links_out);
-            unintall_requirements_t(m_links_list);
+        void uninstall_requirements() {
+            uninstall_requirements_t(m_links_in);
+            uninstall_requirements_t(m_links_out);
+            uninstall_requirements_t(m_links_list);
             getTask()->updateValidity();
         }
 
@@ -117,7 +117,7 @@ public:
         }
 
         template<class T>
-        inline void unintall_requirements_t(std::set<T*> & list) {
+        inline void uninstall_requirements_t(std::set<T*> & list) {
             for (auto it=list.cbegin();it!=list.cend();it++) {
                 (*it)->signal_connection.del_requirement_on_event(m_trampoline_connection);
                 (*it)->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
@@ -215,11 +215,11 @@ public:
 
         virtual ~Policy() {
             // désinscription propre
-            unintall_requirements_t(m_inputs_data_link_in);
-            unintall_requirements_t(m_inputs_data_link_inout);
-            unintall_requirements_t(m_inputs_data_out);
+            uninstall_requirements_t(m_inputs_data_link_in);
+            uninstall_requirements_t(m_inputs_data_link_inout);
+            uninstall_requirements_t(m_inputs_data_out);
             // for (auto &p : m_inputs_params) {
-            //     unintall_requirements_params(p.first, p.second);
+            //     uninstall_requirements_params(p.first, p.second);
             // }
         }
 
@@ -273,10 +273,10 @@ public:
         //     updateValidity();
         // }
 
-        void unintall_requirements() {
-            unintall_requirements_t(m_inputs_data_link_in);
-            unintall_requirements_t(m_inputs_data_link_inout);
-            unintall_requirements_t(m_inputs_data_out);
+        void uninstall_requirements() {
+            uninstall_requirements_t(m_inputs_data_link_in);
+            uninstall_requirements_t(m_inputs_data_link_inout);
+            uninstall_requirements_t(m_inputs_data_out);
             getTask()->updateValidity();
         }
 
@@ -326,7 +326,7 @@ public:
         // -----------------------------------------------------------------------
         // Can execute : stricte selon ton cahier des charges
         // -----------------------------------------------------------------------
-        bool canExecute() {
+        bool canExecute() override {
             // 1) DataLinkIn : doit être connecté ET la cible (remote) doit être valide
             for (auto* link : m_inputs_data_link_in) {
                 if (!link) continue;
@@ -361,7 +361,7 @@ public:
             return true;
         }
 
-        std::string toString() const {
+        std::string toString() const override {
             std::string res = "[";
             for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
@@ -390,7 +390,7 @@ public:
         // Helpers : add/del template sur le pattern de TaskRequirement_Connected
         // -----------------------------------------------------------------------
         template<class T>
-        inline void unintall_requirements_t(std::set<T*> & list) {
+        inline void uninstall_requirements_t(std::set<T*> & list) {
             for (auto it = list.cbegin(); it != list.cend(); ++it) {
                 // se désabonner des events de connection/disconnection
                 (*it)->signal_connection.del_requirement_on_event(m_trampoline_connection);
@@ -403,7 +403,7 @@ public:
             list.clear();
         }
 
-        // inline void unintall_requirements_params(BaseParams* p, size_t /*idx*/) {
+        // inline void uninstall_requirements_params(BaseParams* p, size_t /*idx*/) {
         //     if (!p) return;
         //     // enlever delete callback et signaux de data
         //     p->allocator()->del_delete_callback(this);
