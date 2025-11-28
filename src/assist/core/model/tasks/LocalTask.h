@@ -120,10 +120,11 @@ public:
         return *this;
     }
 
-    void addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
+    LocalTask& addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
         core::BaseInitSignalOut init(name,help,this);
         std::shared_ptr<BaseSignalOut> sptr(new IntenalSignalOut(sig,init));
         m_dynamic_signals.push_back(sptr);
+        return *this;
     }
 
     std::string getPath() { return m_owner->getPath(); }

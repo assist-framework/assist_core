@@ -36,13 +36,22 @@ public:
             m_trampoline_connection = make_trampoline<&Policy::connection>();
             m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
         }
-
+        
         Policy(Trampoline<core::TaskEvent_Modification> func,void * call, const std::list<LinkVariant> & links)
         : m_trampoline_call(call)
         , m_trampoline_modification(func) {
             m_trampoline_connection = make_trampoline<&Policy::connection>();
             m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
             addInputModification(links);
+        }
+
+        template<typename ...LinkVariantList>
+        Policy(Trampoline<core::TaskEvent_Modification> func,void * call, LinkVariantList const&... links)
+        : m_trampoline_call(call)
+        , m_trampoline_modification(func) {
+            m_trampoline_connection = make_trampoline<&Policy::connection>();
+            m_trampoline_disconnection = make_trampoline<&Policy::disconnection>();
+            addInputModification({links...});
         }
 
         virtual ~Policy() {
