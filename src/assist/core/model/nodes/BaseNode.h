@@ -192,6 +192,8 @@ protected:
     }
 
 private:
+    friend class BlockNode;
+
     const char * m_className;
     const char * m_templateName;
     const char * m_namespaceName;
