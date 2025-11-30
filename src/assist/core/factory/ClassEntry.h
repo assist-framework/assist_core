@@ -21,21 +21,25 @@ class ClassEntry {
 public:
     typedef std::shared_ptr<ClassEntry> SPtr;
 
-    ClassEntry(const std::string & c,const std::string & n,const std::string & t, const char * d)
-    : _className(c)
-    , _namespaceName(n)
-    , _templateName(t)
-    , _description(d) {}
+    ClassEntry(const char * d)
+    : _description(d) {}
 
-    const std::string _className;
-    const std::string _namespaceName;
-    const std::string _templateName;
-    const char * _description;
+    virtual std::string getClassName() const = 0;
+
+    virtual std::string getTemplateName() const = 0;
+
+    virtual std::string getNamespaceName() const = 0;
 
     virtual const std::type_info & getType() = 0;
 
-private:
+    virtual bool isChild(const core::BaseNode *) const = 0;
+
     virtual BaseNode::SPtr create() = 0;
+
+    const char * getDescription() const { return _description; }
+
+private:
+    const char * _description;
 };
 
 template<class T>
@@ -43,18 +47,25 @@ class DataClassEntry : public ClassEntry {
 public:
 
     DataClassEntry(const char * d)
-    : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
-                 core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
-                 d)
+    : ClassEntry(d)
     {}
+
+
+    std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }
+
+    std::string getTemplateName() const override { return core::helper::NameDecoder::decodeTemplateName(typeid(T)); }
+
+    std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new core::DataNode<T>());
+        res->validate_node();
         return res;
     }
 
     const std::type_info & getType() override { return typeid(T); }
+
+    bool isChild(const core::BaseNode * n) const override { return dynamic_cast<const core::DataNode<T>*>(n); }
 };
 
 template<class T>
@@ -62,21 +73,27 @@ class NodeClassEntry : public ClassEntry {
 public:
 
     NodeClassEntry(const char * d)
-    : ClassEntry(core::helper::NameDecoder::decodeClassName(typeid(T)),
-                 core::helper::NameDecoder::decodeNamespaceName(typeid(T)),
-                 core::helper::NameDecoder::decodeTemplateName(typeid(T)),
-                 d) {}
+    : ClassEntry(d) {}
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());
+        res->validate_node();
         return res;
     }
+
+    std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }
+
+    std::string getTemplateName() const override { return core::helper::NameDecoder::decodeTemplateName(typeid(T)); }
+
+    std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
     const std::type_info & getType() override { return typeid(T); }
 
     static inline NodeClassEntry create_node_entry(const char * description) {
         return NodeClassEntry(description);
     }
+
+    virtual bool isChild(const core::BaseNode * node) const { return dynamic_cast<const T*>(node); }
 };
 
 }

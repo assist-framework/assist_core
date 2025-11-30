@@ -144,6 +144,9 @@ public:
 //        if (! isFreeId(n->getName())) generateName(n);
 //        if (n->getName().find(".") != std::string::npos) generateName(n);
 
+        n->d_name.beginEdit().update(generateUniqueName(n->getClassName()));
+        n->d_name.endEdit();
+
         m_nodes.push_back(n);
 
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
@@ -189,6 +192,8 @@ public:
         }
     }
 
+    static std::string generateUniqueName(const std::string & className);
+
 private:
     Context()
     : m_internalData(this) {
@@ -216,9 +221,6 @@ private:
     void delContextModificationCallback(ContextModificationCallback * l) {
         m_modification_call_back.erase(l);
     }
-
-
-
 };
 
 }

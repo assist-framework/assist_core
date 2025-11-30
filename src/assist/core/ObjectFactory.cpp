@@ -40,32 +40,26 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
 }
 
-std::string ObjectFactory::generateUniqueName(const std::string & className) {
-    static std::map<std::string, unsigned> s_factory_names;
-
-    unsigned id = s_factory_names[className]++;
-    std::string factory_name = className + std::to_string(id);
-
-    while (!assist::core::Context::getRootContext()->isFreeId(factory_name)) {
-        id = s_factory_names[className]++;
-        factory_name = className + std::to_string(id);
+const char * ObjectFactory::getObjectDescription(const BaseNode *n) {
+    for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
+        for (auto fit = it->second->iterator();! fit->end();fit->next()) {
+            if (fit->getEntry()->isChild(n)) return fit->getEntry()->getDescription();
+        }
     }
-
-    return factory_name;
+    return "no description";
 }
 
-BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,const char * templatename,const char * namespacename,const char * description) {
-    if (obj != NULL) {
-        obj->m_className = classname;
-        obj->m_templateName = templatename;
-        obj->m_namespaceName = namespacename;
-        obj->m_description = description;
+// BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,const char * templatename,const char * namespacename,const char * description) {
+//     if (obj != NULL) {
+//         // obj->m_className = classname;
+//         // obj->m_templateName = templatename;
+//         // obj->m_namespaceName = namespacename;
+//         // obj->m_description = description;
 
-        obj->d_name.beginEdit().update(generateUniqueName(obj->m_className));
-        obj->d_name.endEdit();
-    }
 
-    return obj;
-}
+//     }
+
+//     return obj;
+// }
 
 }

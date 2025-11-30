@@ -136,6 +136,11 @@ public:
     Params<NodeNameParam> d_name;
     Params<bool> d_printLog;
 
+
+    //this method is call after full construction of object
+    //it can be used to install task or check validity of data
+    virtual void validate_node() {}
+
 protected:
     BaseNode()
     : ParamsContainer()
@@ -155,13 +160,13 @@ public:
 
     virtual const char * getName() const { return d_name.getValue().getName().c_str(); }
 
-    inline const char * getClassName() const { return m_className; }
+    inline std::string getClassName() const { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 
-    inline const char * getTemplateName() const { return m_templateName; }
+    inline std::string getTemplateName() const { return core::helper::NameDecoder::decodeTemplateName(typeid(*this)); }
 
-    inline const char * getNamespaceName() const { return m_namespaceName; }
+    inline std::string getNamespaceName() const { return core::helper::NameDecoder::decodeNamespaceName(typeid(*this)); }
 
-    inline const char * getDescription() const { return m_description; }
+    const char * getDescription() const;
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
@@ -194,10 +199,10 @@ protected:
 private:
     friend class BlockNode;
 
-    const char * m_className;
-    const char * m_templateName;
-    const char * m_namespaceName;
-    const char * m_description;
+    // const char * m_className;
+    // const char * m_templateName;
+    // const char * m_namespaceName;
+    // const char * m_description;
 };
 
 class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {

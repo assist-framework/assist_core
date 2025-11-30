@@ -15,9 +15,6 @@ public:
     T * add_node(const char * name) {
         T * res = new T();
         res->setName(name);
-        res->m_className = core::helper::NameDecoder::decodeFullClassName(typeid(T)).c_str();
-        res->m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(T)).c_str();
-
         m_nodes[name] = std::shared_ptr<T>(res);
         return res;
     }
@@ -26,9 +23,6 @@ public:
     core::DataNode<T> * add_data(const char * name) {
         core::DataNode<T> * res = new DataNode<T>();
         res->setName(name);
-        res->m_className = core::helper::NameDecoder::decodeClassName(typeid(T)).c_str();
-        res->m_templateName = core::helper::NameDecoder::decodeTemplateName(typeid(T)).c_str();
-
         m_nodes[name] = std::shared_ptr<core::DataNode<T>>(res);
         return res;
     }

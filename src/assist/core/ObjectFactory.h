@@ -14,17 +14,12 @@ class FactoryIterator {
 public:
     typedef std::shared_ptr<FactoryIterator> SPtr;
 
-    virtual std::string getClassName() = 0;
-
-    virtual std::string getNamespace() = 0;
-
-    virtual std::string getTemplate() = 0;
-
-    virtual std::shared_ptr<CREATOR> getCreator() = 0;
+    virtual std::shared_ptr<CREATOR> getEntry() = 0;
 
     virtual void next() = 0;
 
     virtual bool end() = 0;
+
 };
 
 
@@ -38,13 +33,7 @@ public:
         m_end = c.cend();
     }
 
-    std::string getClassName() override { return (*m_iterator)->_className; }
-
-    std::string getNamespace() override { return (*m_iterator)->_namespaceName; }
-
-    std::string getTemplate() override { return (*m_iterator)->_templateName; }
-
-    core::ClassEntry::SPtr getCreator() override { return *m_iterator; }
+    core::ClassEntry::SPtr getEntry() override { return *m_iterator; }
 
     void next() override { m_iterator++; }
 
@@ -72,21 +61,8 @@ public:
     }
 
     static inline BaseNode::SPtr create(ClassEntry *  entry) {
-        return setup(entry->create(),
-                     entry->_className.c_str(),
-                     entry->_templateName.c_str(),
-                     entry->_namespaceName.c_str(),
-                     entry->_description);
+        return entry->create();
     }
-
-    // template<class T>
-    // static inline BaseNode::SPtr create() {
-    //     return setup(BaseNode::SPtr(new T(),
-    //                                 entry->_className.c_str(),
-    //                                 entry->_templateName.c_str(),
-    //                                 entry->_namespaceName.c_str(),
-    //                                 entry->_description));
-    // }
 
     static std::map<size_t, ObjectFactory* > & getFactories();
 
@@ -119,11 +95,11 @@ public:
         std::string namespaceName = arg->namespaceName;
 
         for (auto it=iterator();! it->end();it->next()) {
-            if ((className == it->getClassName()) &&
-                (templateName.empty() || templateName==it->getTemplate()) &&
-                (namespaceName.empty() || namespaceName==it->getNamespace())) {
+            if ((className == it->getEntry()->getClassName()) &&
+                (templateName.empty() || templateName==it->getEntry()->getTemplateName()) &&
+                (namespaceName.empty() || namespaceName==it->getEntry()->getNamespaceName())) {
 
-                return it->getCreator();
+                return it->getEntry();
             }
         }
 
@@ -132,7 +108,7 @@ public:
 
     virtual FactoryIterator<core::ClassEntry>::SPtr iterator() const = 0;
 
-    static std::string generateUniqueName(const std::string & className);
+    static const char * getObjectDescription(const core::BaseNode * n);
 
 private:
 
