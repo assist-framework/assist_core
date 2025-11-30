@@ -16,6 +16,7 @@ public:
         T * res = new T();
         res->setName(name);
         m_nodes[name] = std::shared_ptr<T>(res);
+        res->validate_node();
         return res;
     }
 
@@ -24,6 +25,7 @@ public:
         core::DataNode<T> * res = new DataNode<T>();
         res->setName(name);
         m_nodes[name] = std::shared_ptr<core::DataNode<T>>(res);
+        res->validate_node();
         return res;
     }
 

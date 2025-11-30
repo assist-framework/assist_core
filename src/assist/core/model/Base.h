@@ -72,6 +72,8 @@ public:
 
     virtual const std::type_info& typeInfo() const = 0;
 
+    virtual void install() = 0;
+
 protected:
     virtual void setTask(BaseLocalTask * t) { m_task = t; }
 
@@ -163,6 +165,11 @@ public:
         uninstall_inputs_on_links();
     }
 
+    void install_requirements() {
+        for (unsigned i=0;i<m_requirements.size();i++) {
+            m_requirements[i]->install();
+        }
+    }
 
 protected:
     bool m_valid;
@@ -286,7 +293,7 @@ public:
         return m_tasks.size();
     }
 
-    LocalTask & installTask(const char * sub_name, const char * desc);
+    TaskBuilder installTask(const char * sub_name, const char * desc);
 
     virtual std::string getPath() = 0;
 

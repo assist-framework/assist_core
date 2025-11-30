@@ -21,13 +21,13 @@ public:
 
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
 
-    virtual void init() override {
-        update_validity();
-    }
-
     const std::string getOwnerPath() const override { return getName(); }
 
     Allocator * allocator() override { return &m_deallocator; }
+
+    void validate_node() override {
+        update_validity();
+    }
 
 private:
     BaseDataSignal * m_link;

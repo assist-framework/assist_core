@@ -25,7 +25,6 @@ class LocalTask : public virtual BaseLocalTask { // héritage multiple sur le pa
     friend class BaseAllocator;
 public:
 
-
     class LocalTaskPolicy : public BaseTaskPolicy {
         friend class LocalTask;
     public:
@@ -137,6 +136,39 @@ protected:
     LocalTaskPolicy m_policy;
     std::vector<std::shared_ptr<BaseSignalOut>> m_dynamic_signals;
 };
+
+
+class TaskBuilder {
+public:
+    TaskBuilder(LocalTask & task)
+    : m_task(task) {}
+
+    virtual ~TaskBuilder() {
+        m_task.getPolicy()->install_requirements();
+        std::cout << "DELETE BUILDER" << std::endl;
+    }
+
+    template<class T, typename... ARGS>
+    TaskBuilder& addInput(ARGS&&... args) {
+        m_task.addInput<T>(args...);
+        return *this;
+    }
+
+    template<class T, typename... ARGS>
+    TaskBuilder& addRequirement(ARGS&&... args) {
+        m_task.addRequirement<T>(args...);
+        return *this;
+    }
+
+    TaskBuilder& addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
+        m_task.addSignalOut(sig,name,help);
+        return *this;
+    }
+
+private:
+    LocalTask & m_task;
+};
+
 
 }
 

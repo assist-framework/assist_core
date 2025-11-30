@@ -29,6 +29,7 @@ class BaseLink;
 class BaseSignalOut;
 class TaskContainer;
 
+class TaskBuilder;
 class LocalTask;
 class BaseLocalTask;
 

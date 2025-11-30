@@ -35,6 +35,10 @@ public:
             addRequirementsConnected(std::list<LinkVariant>{ std::forward<U>(u)... });
         }
 
+        void install() override {
+            std::cout << "INSTALL REQUIREMENT" << std::endl;
+        }
+
         void addRequirementsConnected(const std::list<LinkVariant> & links) {
             if (getTask()) {
                 for (const auto& v : links) {
@@ -372,6 +376,10 @@ public:
         }
 
         const std::type_info& typeInfo() const override { return typeid(TaskRequirement_DataValid); }
+
+        void install() override {
+            std::cout << "INSTALL REQUIREMENT" << std::endl;
+        }
 
     private:
         // -----------------------------------------------------------------------

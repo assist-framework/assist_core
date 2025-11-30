@@ -33,9 +33,12 @@ public:
 
     std::string getPath() { return ""; }
 
-
     inline BaseInitSignalOut initSignal(const char * name, const char * help) {
         return BaseInitSignalOut(name,help,this);
+    }
+
+    void validate_node() override {
+        getPolicy()->install_requirements();
     }
 };
 
