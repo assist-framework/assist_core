@@ -225,7 +225,8 @@ public:
 
         template<class T>
         inline operator InitLinkDefault<T>() const {
-            return InitDataOutDefault<T>(name,help,owner->as_link_container());
+            // return InitDataOutDefault<T>(name,help,owner->as_link_container());
+            return InitLinkDefault<T>(name,help,owner->as_link_container());
         }
 
         template<class T>

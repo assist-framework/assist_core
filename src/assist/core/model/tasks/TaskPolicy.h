@@ -32,9 +32,13 @@ public:
         BaseTaskPolicy::updateValidity();
     }
 
-    BaseLocalTask * getTask() { return this; }
+    BaseLocalTask * getTask() override { return this; }
 
-    BaseTaskPolicy * getPolicy() { return this; }
+    BaseTaskPolicy * getPolicy() override { return this; }
+
+    inline BaseInitSignalOut initSignal(const char * name, const char * help) {
+        return BaseInitSignalOut(name,help,this);
+    }
 
 private:
     template <typename T>
