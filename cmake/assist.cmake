@@ -123,6 +123,13 @@ endfunction()
 ############################################################
 
 function(assist_sort_dependency TARGET_NAME DEP INTERNAL_LINK_VAR LINK_NOW_VAR)
+    # Si la dépendance commence par '-', alors elle va directement dans LINK_NOW_VAR
+    if(DEP MATCHES "^-")
+        list(APPEND ${LINK_NOW_VAR} "${DEP}")
+        set(${LINK_NOW_VAR} "${${LINK_NOW_VAR}}" PARENT_SCOPE)
+        return()
+    endif()
+
     # 1) Cas 1 : la target existe sous ce nom
     if(TARGET "${DEP}")
         get_property(IS_IMPORTED TARGET "${DEP}" PROPERTY IMPORTED)
