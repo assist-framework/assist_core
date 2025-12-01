@@ -33,8 +33,14 @@ public:
 
     const std::map<std::string, std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
 
+    std::set<core::BaseConnectable*> & getExposedConnectable() { return m_exposed_connectable; }
+
+    void expose_pin(core::BaseConnectable * c) { m_exposed_connectable.insert(c); }
+
+
 private:
     std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
+    std::set<core::BaseConnectable*> m_exposed_connectable;
 
 };
 
