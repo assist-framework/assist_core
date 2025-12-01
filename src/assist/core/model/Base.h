@@ -193,9 +193,26 @@ protected:
         m_inputs.push_back(in);
     }
 
+    template<typename Input_t, typename ... Args_t>
+    void addInput(Args_t&& ... input_args) {
+        std::shared_ptr<BaseTaskInput> sptr(new typename Input_t::Policy(std::forward<Args_t&&>(input_args)...));
+        sptr->m_task = getTask();
+        
+        m_inputs.push_back(std::move(sptr));
+    }
+
     void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
         req->setTask(getTask());
         m_requirements.push_back(req);
+    }
+
+    template<typename Req_t, typename ... Args_t>
+    void addRequirement(Args_t&& ... requirement_args) {
+        std::shared_ptr<BaseTaskRequirement> sptr(new typename Req_t::Policy(std::forward<Args_t&&>(requirement_args)...));
+        sptr->m_task = getTask();
+
+        m_requirements.push_back(std::move(sptr));
+        updateValidity();
     }
 
 };

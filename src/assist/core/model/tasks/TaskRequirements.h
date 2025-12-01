@@ -180,6 +180,11 @@ public:
         m_policy.addRequirementsConnected(links);
     }
 
+    template<typename ...Args_t>
+    TaskRequirement_Connected(Args_t... args) {
+        m_policy.addRequirementsConnected({args...});
+    }
+
     inline void addRequirementsConnected(const std::list<LinkVariant> & links) {
         m_policy.addRequirementsConnected(links);
     }
