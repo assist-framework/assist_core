@@ -565,6 +565,7 @@ public:
 
         void do_connect(BaseSignalOut * signal) override {
             Signal<T>* sig = dynamic_cast<Signal<T>*>(signal->getSignal());
+            if (sig == NULL) return;
 
             signal->allocator()->add_delete_callback(this,[this, signal, sig]{
                 sig->del_input_on_event(m_trampoline_function);
