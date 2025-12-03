@@ -483,8 +483,6 @@ public:
 
     typedef void (*Trampoline)(void*, EV*);
 
-
-
     Signal(SignalContainer* owner)
         : m_owner(owner)
     {
