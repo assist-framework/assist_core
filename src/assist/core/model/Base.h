@@ -253,7 +253,7 @@ public:
 
     void unregisterSignalOut(BaseSignalOut* d);
 
-    virtual std::string getPath() = 0;
+    virtual std::string getPath() const = 0;
 
 protected:
     bool m_executing;
@@ -312,7 +312,7 @@ public:
 
     TaskBuilder installTask(const char * sub_name, const char * desc);
 
-    virtual std::string getPath() = 0;
+    virtual std::string getPath() const = 0;
 
 private:
     std::vector<BaseLocalTask*> m_tasks;
@@ -329,7 +329,7 @@ protected:
 
 public:
 
-    virtual const std::string getPath() const = 0;
+    virtual std::string getPath() const = 0;
 
     BaseDataLinkIn* getInputLink(const std::string & name);
 

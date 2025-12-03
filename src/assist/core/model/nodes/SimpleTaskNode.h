@@ -31,7 +31,7 @@ public:
 
     unsigned execID() override { return 0; }
 
-    std::string getPath() override { return ""; }
+    std::string getPath() const override { return ""; }
 
     void validate_node() override {
         getPolicy()->install_requirements();

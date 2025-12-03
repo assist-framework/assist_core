@@ -126,7 +126,7 @@ public:
         return *this;
     }
 
-    std::string getPath() { return m_owner->getPath(); }
+    std::string getPath() const { return m_owner->getPath(); }
 
 protected:
     TaskContainer * m_owner;

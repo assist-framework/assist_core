@@ -27,11 +27,11 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    const std::string getPath() const override { return getName(); }
+    std::string getPath() const override { return getName(); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    std::string getPath() override { return std::string(getName())+"/"; }
+//    std::string getPath() override { return std::string(getName())+"/"; }
 };
 
 using AssistNode=TaskNode;
