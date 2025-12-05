@@ -17,7 +17,7 @@ namespace assist::core {
 class TreeFactoryBase {
 public:
     virtual ~TreeFactoryBase() = default;
-    virtual std::string getTypeName() const = 0;
+    virtual const std::type_info& getType() const = 0;
     virtual std::set<std::shared_ptr<TreeFactoryBase>> getChilds() const = 0;
     virtual bool hasHandler() const = 0;
 };
@@ -70,11 +70,7 @@ public:
     }
 
     // --- accessors ---
-    const std::type_info& getType() const { return m_type; }
-
-    std::string getTypeName() const override {
-        return core::helper::NameDecoder::decodeClassName(m_type);
-    }
+    const std::type_info& getType() const override { return m_type; }
 
     std::set<std::shared_ptr<TreeFactoryBase>> getChilds() const override {
         std::set<std::shared_ptr<TreeFactoryBase>> result;
