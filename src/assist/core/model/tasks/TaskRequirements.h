@@ -36,8 +36,6 @@ public:
         }
 
         void install() override {
-            std::cout << "INSTALL REQUIREMENT" << std::endl;
-            
             for (const auto& v : m_to_install) {
                 std::visit([this](auto* link) { addLink(link); }, v);
             }
@@ -350,8 +348,6 @@ public:
         const std::type_info& typeInfo() const override { return typeid(TaskRequirement_DataValid); }
 
         void install() override {
-            std::cout << "INSTALL REQUIREMENT" << std::endl;
-
             for (const auto & v : m_to_install) {
                 std::visit([this](auto* link){ addLink(link); }, v);
             }
