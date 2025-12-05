@@ -293,7 +293,7 @@ class ParamsContainer : public virtual Initializer {
     friend class BaseAllocator;
 
 private:
-    std::vector<BaseData*> m_setData;//must be declared first because it is used in the constructor of data
+    std::vector<BaseDataSignal*> m_setData;//must be declared first because it is used in the constructor of data
 
     // --- helpers génériques ---
     template <typename VEC, typename T>
@@ -326,18 +326,18 @@ public:
         return InitParamsDefault<T>(name,help,this);
     }
 
-    inline const std::vector<BaseData*> & getParams() const {
+    inline const std::vector<BaseDataSignal*> & getParams() const {
         return m_setData;
     }
 
     // wrappers pour chaque conteneur
-    void registerParam(BaseData* d)        { doRegister(m_setData, d); }
+    void registerParam(BaseDataSignal* d)        { doRegister(m_setData, d); }
 
-    void unregisterParam(BaseData* d)      { doUnregister(m_setData, d); }
+    void unregisterParam(BaseDataSignal* d)      { doUnregister(m_setData, d); }
 
-    BaseData * getParam(const std::string & name);
+    BaseDataSignal * getParam(const std::string & name);
 
-    BaseData * getParam(const BaseData * p);
+    BaseDataSignal * getParam(const BaseData * p);
 
     void setParam(const std::string & name, const std::string & value);
 };

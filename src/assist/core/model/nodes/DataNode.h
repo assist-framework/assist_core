@@ -29,6 +29,14 @@ public:
         update_validity();
     }
 
+    core::BaseConnectable * getConnectable(const std::string & name) override {
+        if (name.empty()) return this;
+
+        for (auto it=getParams().cbegin();it!=getParams().cend();it++) if ((*it)->getName() == name) return *it;
+
+        return NULL;
+    }
+
 private:
     BaseDataSignal * m_link;
     const char * m_help;

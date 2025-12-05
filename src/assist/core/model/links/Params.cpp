@@ -5,14 +5,14 @@ namespace assist::core {
 
 static std::set<InternalDataContainer*> s_registered_internal_data;
 
-BaseData* ParamsContainer::getParam(const std::string & name) {
+BaseDataSignal* ParamsContainer::getParam(const std::string & name) {
     for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
     return NULL;
 }
 
-BaseData* ParamsContainer::getParam(const BaseData * p) {
+BaseDataSignal* ParamsContainer::getParam(const BaseData * p) {
     for (auto it=m_setData.cbegin();it!=m_setData.cend();it++) {
         if (*it == p) return (*it);
     }

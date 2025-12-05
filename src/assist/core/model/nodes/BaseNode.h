@@ -184,6 +184,8 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
+    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;

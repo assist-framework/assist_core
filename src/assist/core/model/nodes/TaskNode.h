@@ -38,6 +38,22 @@ public:
         }
     }
 //    std::string getPath() override { return std::string(getName())+"/"; }
+
+    core::BaseConnectable * getConnectable(const std::string & name) override {
+        for (auto it=getParams().cbegin();it!=getParams().cend();it++) if ((*it)->getName() == name) return *it;
+        for (auto it=getInputLinks().cbegin();it!=getInputLinks().cend();it++) if ((*it)->getName() == name) return *it;
+        for (auto it=getOutputLinks().cbegin();it!=getOutputLinks().cend();it++) if ((*it)->getName() == name) return *it;
+        for (auto it=getInOutputLinks().cbegin();it!=getInOutputLinks().cend();it++) if ((*it)->getName() == name) return *it;
+        for (auto it=getDataOuts().cbegin();it!=getDataOuts().cend();it++) if ((*it)->getName() == name) return *it;
+        for (auto it=getDataListInputs().cbegin();it!=getDataListInputs().cend();it++) if ((*it)->getName() == name) return *it;
+
+        for (unsigned i=0;i<getTasks().size();i++) {
+            auto task = getTasks()[i];
+            for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) if ((*it)->getName() == name) return *it;
+        }
+
+        return NULL;
+    }
 };
 
 using AssistNode=TaskNode;
