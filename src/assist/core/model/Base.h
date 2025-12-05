@@ -167,9 +167,13 @@ public:
         uninstall_inputs_on_links();
     }
 
-    void install_requirements(BaseLocalTask* task) {
+    void finalize(BaseLocalTask* task) {
         for (unsigned i=0;i<m_requirements.size();i++) {
             m_requirements[i]->finalize(task);
+        }
+
+        for (unsigned i=0;i<m_inputs.size();i++) {
+            m_inputs[i]->finalize(task);
         }
     }
 

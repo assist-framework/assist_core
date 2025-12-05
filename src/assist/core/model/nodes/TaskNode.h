@@ -33,10 +33,7 @@ public:
 
     void validate_node() override {
         for(BaseLocalTask * task : getTasks()) {
-            task->getPolicy()->install_requirements(task);
-            for(BaseTaskInput* input : task->getPolicy()->get_inputs())
-                input->finalize(task);
-        
+            task->getPolicy()->finalize(task);
             task->getPolicy()->updateValidity();
         }
     }

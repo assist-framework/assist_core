@@ -34,10 +34,7 @@ public:
     std::string getPath() const override { return ""; }
 
     void validate_node() override {
-        getPolicy()->install_requirements(this);
-        for(BaseTaskInput* input : getPolicy()->get_inputs())
-            input->finalize(this);
-
+        getPolicy()->finalize(this);
         getPolicy()->updateValidity();
     }
 };

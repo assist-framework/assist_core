@@ -144,7 +144,7 @@ public:
     : m_task(task) {}
 
     virtual ~TaskBuilder() {
-        m_task.getPolicy()->install_requirements(&m_task);
+        m_task.getPolicy()->finalize(&m_task);
     }
 
     template<class T, typename... ARGS>
