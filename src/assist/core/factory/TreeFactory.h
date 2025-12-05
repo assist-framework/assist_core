@@ -118,7 +118,7 @@ public:
         }
 
         // not found in top-level children
-        std::cerr << "[TreeFactory] Cannot find handler for type "
+        std::cerr << "[TreeFactory:" << core::helper::NameDecoder::decodeFullName(typeid(DerivedFactory)) << "] Cannot find handler for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
