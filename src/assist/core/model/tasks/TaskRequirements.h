@@ -37,19 +37,15 @@ public:
 
         void install() override {
             std::cout << "INSTALL REQUIREMENT" << std::endl;
+            
+            for (const auto& v : m_to_install) {
+                std::visit([this](auto* link) { addLink(link); }, v);
+            }
+            getTask()->updateValidity();
         }
 
         void addRequirementsConnected(const std::list<LinkVariant> & links) {
-            if (getTask()) {
-                for (const auto& v : links) {
-                    std::visit([this](auto* link) { addLink(link); }, v);
-                }
-                getTask()->updateValidity();
-            } else {
-                for (const auto& v : links) {
-                    m_to_install.push_back(v);
-                }
-            }
+            m_to_install.insert(m_to_install.begin(), links.begin(), links.end());
         }
 
         virtual ~Policy() {
@@ -74,13 +70,6 @@ public:
         void addLink(BaseDataListInput* link) { addLink_t(link,m_links_list);  }
 
         bool canExecute() override {
-            // if (m_to_install.size()) {
-            //     for (const auto& v : m_to_install) {
-            //         std::visit([this](auto* link) { addLink(link); }, v);
-            //     }
-            //     m_to_install.clear();
-            // }
-
             for (auto it = m_links_in.cbegin();it!=m_links_in.cend();it++) {
                 if ((*it)->getLinked()==NULL) return false;
             }
@@ -164,14 +153,6 @@ public:
             if (isRequired(ev->getSrc())) getTask()->updateValidity();
             if (isRequired(ev->getDst())) getTask()->updateValidity();
         }
-
-        void setTask(core::BaseLocalTask * t) {
-            m_task = t;
-            addRequirementsConnected(m_to_install);
-            m_to_install.clear();
-            getTask()->updateValidity();
-        }
-
     };
 
     TaskRequirement_Connected() {}
@@ -234,9 +215,7 @@ public:
 
         // Add many via variant list (comme Connected)
         void addRequirementsDataValid(const std::list<LinkVariant> & links) {
-            for (const auto & v : links) {
-                std::visit([this](auto* link){ addLink(link); }, v);
-            }
+            m_to_install.insert(m_to_install.begin(), links.begin(), links.end());
         }
 
         // Surcharge addLink par type (API publique identique au style Connected)
@@ -289,10 +268,6 @@ public:
             getTask()->updateValidity();
         }
 
-        // -----------------------------------------------------------------------
-        // Event callbacks (called by the framework)
-        // -----------------------------------------------------------------------
-
         void on_connection(TaskEvent_Connection * ev) {
             // Si un BaseDataLinkIn de nos listes est impliqué, installer signaux sur la cible
             if (auto link = dynamic_cast<BaseDataLinkIn*>(ev->getSrc())) {
@@ -332,35 +307,27 @@ public:
             getTask()->updateValidity();
         }
 
-        // -----------------------------------------------------------------------
-        // Can execute : stricte selon ton cahier des charges
-        // -----------------------------------------------------------------------
         bool canExecute() override {
-            // 1) DataLinkIn : doit être connecté ET la cible (remote) doit être valide
             for (auto* link : m_inputs_data_link_in) {
                 if (!link) continue;
                 if (link->getLinked() == NULL) return false;
 
-                // obtenir la cible (type concret inconnu ici) et vérifier la validité
                 auto target = link->getLinked();
-                // on suppose que la cible expose isValid()
+
                 if (!target) return false;
                 if (! target->isValid()) return false;
             }
 
-            // 2) DataLinkInOut : objets locaux doivent être valides
             for (auto* link : m_inputs_data_link_inout) {
                 if (!link) continue;
                 if (! link->isValid()) return false;
             }
 
-            // 3) DataOut : locaux, doivent être valides
             for (auto* out : m_inputs_data_out) {
                 if (!out) continue;
                 if (! out->isValid()) return false;
             }
 
-            // // 4) Params : doivent être valides (isValid)
             // for (auto & pr : m_inputs_params) {
             //     BaseParams* p = pr.first;
             //     if (!p) continue;
@@ -384,12 +351,17 @@ public:
 
         void install() override {
             std::cout << "INSTALL REQUIREMENT" << std::endl;
+
+            for (const auto & v : m_to_install) {
+                std::visit([this](auto* link){ addLink(link); }, v);
+            }
+
+            getTask()->updateValidity();
         }
 
     private:
-        // -----------------------------------------------------------------------
-        // Conteneurs spécialisés (comme tu l'as demandé)
-        // -----------------------------------------------------------------------
+        std::list<LinkVariant> m_to_install;
+
         std::set<BaseDataLinkIn*>    m_inputs_data_link_in;
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*>       m_inputs_data_out;
@@ -399,9 +371,6 @@ public:
         void (*m_trampoline_connection)(void*, core::TaskEvent_Connection*);
         void (*m_trampoline_disconnection)(void*, core::TaskEvent_Disconnection*);
 
-        // -----------------------------------------------------------------------
-        // Helpers : add/del template sur le pattern de TaskRequirement_Connected
-        // -----------------------------------------------------------------------
         template<class T>
         inline void uninstall_requirements_t(std::set<T*> & list) {
             for (auto it = list.cbegin(); it != list.cend(); ++it) {

@@ -91,4 +91,13 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
+void BaseTaskInput::finalize(BaseLocalTask* t)  { 
+    m_task = t;
+}
+
+void BaseTaskRequirement::finalize(BaseLocalTask* t)  { 
+    m_task = t;
+    install();
+}
+
 }

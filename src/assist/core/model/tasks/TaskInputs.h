@@ -66,15 +66,9 @@ public:
         }
 
         void addInputModification(const std::list<LinkVariant> & links) {
-            // if (getTask() && getTask()->isValid()) {
-                for (const auto& v : links) {
-                    std::visit([this](auto* link) { addInput(link); }, v);
-                }
-            // } else {
-            //     for (const auto& v : links) {
-            //         m_to_install.push_back(v);
-            //     }
-            // }
+            for (const auto& v : links) {
+                std::visit([this](auto* link) { addInput(link); }, v);
+            }
         }
 
         void addInput(BaseDataLinkIn * link) {
@@ -125,11 +119,6 @@ public:
         }
 
         void install() override {
-            // if (m_to_install.size()) {
-            //     addInputModification(m_to_install);
-            //     m_to_install.clear();
-            // }
-
             for(auto & link : m_inputs_data_link_in) {
                link->signal_connection.add_input_on_event(this,m_trampoline_connection,this);
                link->signal_disconnection.add_input_on_event(this,m_trampoline_disconnection,this);
@@ -164,7 +153,7 @@ public:
             }
         }
 
-        std::string toString() const {
+        std::string toString() const override {
             std::string res = "[";
             for (const auto& link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
             for (const auto& link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
@@ -178,7 +167,6 @@ public:
         const std::type_info& typeInfo() const override { return typeid(TaskInput_OnModification); }
 
     protected:
-        // std::list<LinkVariant> m_to_install;
         std::set<BaseDataLinkIn*> m_inputs_data_link_in;
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*> m_inputs_data_out;
@@ -253,14 +241,6 @@ public:
                 }
             }
         }
-
-
-        // void setTask(core::BaseLocalTask * t) {
-        //     m_task = t;
-        //     addInputModification(m_to_install);
-        //     m_to_install.clear();
-        // }
-
     };
 
     virtual void on_modification(core::TaskEvent_Modification * ) = 0;
@@ -313,14 +293,14 @@ public:
         : m_trampoline_function(func)
         , m_trampoline_call(call) {}
 
-        void install() {
+        void install() override {
             TaskEvent_TaskValidation ev(getTask());
             m_trampoline_function(m_trampoline_call,&ev);
         }
 
-        void uninstall() {}
+        void uninstall() override {}
 
-        std::string toString() const { return "TaskInput_OnTaskValidation"; }
+        std::string toString() const override { return "TaskInput_OnTaskValidation"; }
 
         const char * getName() const override { return "task_validation"; }
 
@@ -356,14 +336,14 @@ public:
         : m_trampoline_function(func)
         , m_trampoline_call(call) {}
 
-        void install() {}
+        void install() override {}
 
-        void uninstall() {
+        void uninstall() override {
             TaskEvent_TaskInvalidation ev(getTask());
             m_trampoline_function(m_trampoline_call,&ev);
         }
 
-        std::string toString() const { return "NO IMPLEMENTED"; }
+        std::string toString() const override { return "NO IMPLEMENTED"; }
 
         const char * getName() const override { return "task_invalidation"; }
 
@@ -424,23 +404,10 @@ public:
         }
 
         inline void addInternalInput(std::vector<Signal<T>*> && internal_signals) {
-            if(getTask()) {
-                for(Signal<T>* sig : internal_signals) {
-                    m_signals.push_back(sig);
-                    if(getTask()->isValid()) {
-                        sig->add_input_on_event(this, m_trampoline_function, m_trampoline_call);
-                    }
-                }
-            } else {
-                m_to_install = std::move(internal_signals);
-            }
-        }
-
-        void setTask(BaseLocalTask* task) override {
-            m_task = task;
-            addInternalInput(std::move(m_to_install));
-            m_to_install.clear();
-            getTask()->updateValidity();
+            if(m_signals.size() == 0)
+                m_signals = std::move(internal_signals);
+            else
+                m_signals.insert(m_signals.begin(), internal_signals.begin(), internal_signals.end());
         }
 
         std::string toString() const override { return "NO IMPLEMENTED"; }
@@ -451,7 +418,6 @@ public:
 
     private:
         std::string m_signal_name;
-        std::vector<Signal<T>*> m_to_install;
         std::vector<Signal<T>*> m_signals;
 
         Trampoline m_trampoline_function;

@@ -31,6 +31,15 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
+    void validate_node() override {
+        for(BaseLocalTask * task : getTasks()) {
+            task->getPolicy()->install_requirements(task);
+            for(BaseTaskInput* input : task->getPolicy()->get_inputs())
+                input->finalize(task);
+        
+            task->getPolicy()->updateValidity();
+        }
+    }
 //    std::string getPath() override { return std::string(getName())+"/"; }
 };
 

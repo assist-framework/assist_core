@@ -48,8 +48,9 @@ public:
 
     virtual const char * getName() const = 0;
 
+    void finalize(BaseLocalTask * t);
+
 protected:
-    virtual void setTask(BaseLocalTask * t) { m_task = t; }
 
     BaseLocalTask * m_task;
 };
@@ -74,8 +75,9 @@ public:
 
     virtual void install() = 0;
 
+    void finalize(BaseLocalTask * t);
+
 protected:
-    virtual void setTask(BaseLocalTask * t) { m_task = t; }
 
     BaseLocalTask * m_task;
 };
@@ -165,9 +167,9 @@ public:
         uninstall_inputs_on_links();
     }
 
-    void install_requirements() {
+    void install_requirements(BaseLocalTask* task) {
         for (unsigned i=0;i<m_requirements.size();i++) {
-            m_requirements[i]->install();
+            m_requirements[i]->finalize(task);
         }
     }
 
@@ -189,7 +191,6 @@ protected:
     }
 
     void addInput(std::shared_ptr<BaseTaskInput> in) {
-        in->setTask(getTask());
         m_inputs.push_back(in);
     }
 
@@ -202,7 +203,6 @@ protected:
     }
 
     void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
-        req->setTask(getTask());
         m_requirements.push_back(req);
     }
 

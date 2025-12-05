@@ -144,7 +144,7 @@ public:
     : m_task(task) {}
 
     virtual ~TaskBuilder() {
-        m_task.getPolicy()->install_requirements();
+        m_task.getPolicy()->install_requirements(&m_task);
         std::cout << "DELETE BUILDER" << std::endl;
     }
 
