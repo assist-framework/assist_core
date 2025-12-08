@@ -32,6 +32,8 @@ public:
 
         const std::string getOwnerPath() const { return m_owner->getName(); }
 
+        inline core::BaseConnectable * getInput() { return &m_input; }
+
     private:
         BlockNode * m_owner;
         core::BaseConnectable & m_input;
@@ -43,16 +45,16 @@ public:
 
         BlockOutput(core::BaseConnectable & c,BlockNode * owner)
         : m_owner(owner)
-        , m_input(c)
+        , m_output(c)
         , m_internalData(this) {
-            owner->m_output.push_back(this);
+            owner->m_outputs.push_back(this);
         }
 
-        const char * getName() const { return m_input.getName(); }
+        const char * getName() const { return m_output.getName(); }
 
-        const char * getHelp() const { return m_input.getHelp(); }
+        const char * getHelp() const { return m_output.getHelp(); }
 
-        Allocator * allocator() { return m_input.allocator(); }
+        Allocator * allocator() { return m_output.allocator(); }
 
         const std::type_info& getTypeInfo() const { return typeid(*this); }
 
@@ -60,9 +62,11 @@ public:
 
         const std::string getOwnerPath() const { return m_owner->getName(); }
 
+        inline core::BaseConnectable * getOutput() { return &m_output; }
+
     private:
         BlockNode * m_owner;
-        core::BaseConnectable & m_input;
+        core::BaseConnectable & m_output;
         InternalDataContainer m_internalData;
     };
 
@@ -91,11 +95,13 @@ public:
         return *res;
     }
 
-    const std::type_info& getTypeInfo() const { return typeid(*this); }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     const std::map<std::string, std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
 
-    const std::vector<BlockInput* > & getInput() { return m_inputs; }
+    const std::vector<BlockInput* > & getInputs() { return m_inputs; }
+
+    const std::vector<BlockOutput* > & getOutputs() { return m_outputs; }
 
     void expose_input(core::BaseConnectable * c) {
         m_inputs_dynamic.push_back(std::shared_ptr<BlockInput>(new BlockInput(*c,this)));
@@ -105,7 +111,7 @@ public:
         m_output_dynamic.push_back(std::shared_ptr<BlockOutput>(new BlockOutput(*c,this)));
     }
 
-    core::BaseConnectable * getConnectable(const std::string & name) override {
+    core::BaseConnectable * getConnectable(const std::string & /*name*/) override {
         std::cerr << "BlockNode getConnectable to do" << std::endl;
         return NULL;
     }
@@ -113,7 +119,7 @@ public:
 private:
     std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<BlockInput* > m_inputs;
-    std::vector<BlockOutput* > m_output;
+    std::vector<BlockOutput* > m_outputs;
 
 
     std::vector<std::shared_ptr<BlockInput> > m_inputs_dynamic;
