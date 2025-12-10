@@ -76,7 +76,7 @@ public:
 
     virtual ~InternalData(){}
 
-    virtual const std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
+    virtual std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
 
     virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
 };
