@@ -46,11 +46,11 @@ private:
 
 /**
  * TreeFactory:
- *  - DerivedFactory : class concrète (utilisée pour typage si nécessaire)
+ *  - TagFactory : class concrète (utilisée pour typage si nécessaire)
  *  - RETURN         : type de retour des callbacks
  *  - ARGS...        : paramètres additionnels passés aux callbacks
  */
-template <class DerivedFactory, class RETURN, class... ARGS>
+template <class TagFactory, class RETURN, class... ARGS>
 class TreeFactory : public TreeFactoryBase {
 public:
     using SPtr = std::shared_ptr<TreeFactory>;
@@ -103,10 +103,10 @@ public:
         return 0;
     }
 
-    // Set default fallback handler (type + pointer + args)
-    static void setDefaultHandler(DefaultHandler handler) {
-        getRoot()->m_defaultHandler = std::move(handler);
-    }
+//    // Set default fallback handler (type + pointer + args)
+//    static void setDefaultHandler(DefaultHandler handler) {
+//        getRoot()->m_defaultHandler = std::move(handler);
+//    }
 
     // --- Invocation API ---
     // Call with raw pointer and runtime type info
@@ -117,23 +117,25 @@ public:
             }
         }
 
-        // not found in top-level children
-        std::cerr << "[TreeFactory:" << core::helper::NameDecoder::decodeFullName(typeid(DerivedFactory)) << "] Cannot find handler for type "
-                  << core::helper::NameDecoder::decodeFullName(runtime_type)
-                  << std::endl;
+        return TagFactory::defaultHandler(data, runtime_type,std::forward<ARGS>(args)...);
 
-        if (getRoot()->m_defaultHandler) {
-            if constexpr (std::is_void_v<RETURN>) {
-                getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-                return;
-            } else {
-                return getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-            }
-        }
+//        // not found in top-level children
+//        std::cerr << "[TreeFactory:" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] Cannot find handler for type "
+//                  << core::helper::NameDecoder::decodeFullName(runtime_type)
+//                  << std::endl;
 
-        if constexpr (!std::is_void_v<RETURN>) {
-            return RETURN();
-        }
+//        if (getRoot()->m_defaultHandler) {
+//            if constexpr (std::is_void_v<RETURN>) {
+//                getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+//                return;
+//            } else {
+//                return getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+//            }
+//        }
+
+//        if constexpr (!std::is_void_v<RETURN>) {
+//            return RETURN();
+//        }
     }
 
     // Call with typed pointer (will compute runtime type and do abi_dynamic_cast)
@@ -154,11 +156,11 @@ private:
     const std::type_info& m_type;
     Handler m_handler;
     std::set<SPtr> m_childs;
-    DefaultHandler m_defaultHandler = nullptr;
+//    DefaultHandler m_defaultHandler = nullptr;
 
     // root ctor
     TreeFactory() : m_type(typeid(TreeFactory)), m_handler(nullptr) {
-        TreeFactoryRegistry::get().addFactory(this, typeid(DerivedFactory));
+        TreeFactoryRegistry::get().addFactory(this, typeid(TagFactory));
     }
     // Insert at root level in the correct place in the type tree
     void add_root(const std::type_info& type, Handler h) {
@@ -207,41 +209,44 @@ private:
         // Attempt to cast data to this node type
         void* data_cast = core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type);
         if (!data_cast) {
-            std::cerr << "[TreeFactory] Error cannot cast "
-                      << core::helper::NameDecoder::decodeFullName(runtime_type)
-                      << " to "
-                      << core::helper::NameDecoder::decodeFullName(m_type)
-                      << std::endl;
+            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
 
-            if (m_defaultHandler) {
-                if constexpr (std::is_void_v<RETURN>) {
-                    m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-                    return;
-                } else {
-                    return m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-                }
-            }
+//            std::cerr << "[TreeFactory] Error cannot cast "
+//                      << core::helper::NameDecoder::decodeFullName(runtime_type)
+//                      << " to "
+//                      << core::helper::NameDecoder::decodeFullName(m_type)
+//                      << std::endl;
 
-            if constexpr (std::is_void_v<RETURN>)
-                return;
-            else
-                return RETURN{};
+//            if (m_defaultHandler) {
+//                if constexpr (std::is_void_v<RETURN>) {
+//                    m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+//                    return;
+//                } else {
+//                    return m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+//                }
+//            }
+
+//            if constexpr (std::is_void_v<RETURN>)
+//                return;
+//            else
+//                return RETURN{};
         }
 
         // We have a casted pointer to this node's declared type -> call handler
         if (!m_handler) {
-            // if no handler on this node, fallback to root default handler
-            if (getRoot()->m_defaultHandler) {
-                if constexpr (std::is_void_v<RETURN>) {
-                    getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
-                    return;
-                } else {
-                    return getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
-                }
-            }
+            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+//            // if no handler on this node, fallback to root default handler
+//            if (getRoot()->m_defaultHandler) {
+//                if constexpr (std::is_void_v<RETURN>) {
+//                    getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
+//                    return;
+//                } else {
+//                    return getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
+//                }
+//            }
 
-            if constexpr (std::is_void_v<RETURN>) return;
-            else return RETURN{};
+//            if constexpr (std::is_void_v<RETURN>) return;
+//            else return RETURN{};
         }
 
         if constexpr (std::is_void_v<RETURN>) {
