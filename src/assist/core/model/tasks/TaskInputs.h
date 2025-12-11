@@ -431,8 +431,8 @@ public:
 
     Policy * getPolicy() { return &m_policy; }
 
-    inline void addInternalInput(std::initializer_list<std::reference_wrapper<Signal<T>>> const& internal_signals) {
-        m_policy.addInternalInput(internal_signals);
+    inline void addInternalInput(std::vector<Signal<T>*> && internal_signals) {
+        m_policy.addInternalInput(std::forward<std::vector<Signal<T>*>&&>(internal_signals));
     }
 
     virtual void on_internal_signal(T * ev) = 0;

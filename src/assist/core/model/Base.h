@@ -175,6 +175,8 @@ public:
         for (unsigned i=0;i<m_inputs.size();i++) {
             m_inputs[i]->finalize(task);
         }
+
+        updateValidity();
     }
 
 protected:
@@ -588,6 +590,7 @@ private:
         // INPUTS (these can remove themselves → need iterator-safe loop)
         for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
             auto const& e = m_tasks_inputs[i];
+            std::cout << e.input->getName() << "gongz\n";
             e.input->getTask()->execute(ev, e.function, e.object);
         }
     }

@@ -34,8 +34,8 @@ public:
     std::string getPath() const override { return ""; }
 
     void validate_node() override {
+        TaskNode::validate_node();
         getPolicy()->finalize(this);
-        getPolicy()->updateValidity();
     }
 };
 

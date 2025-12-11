@@ -34,7 +34,6 @@ public:
     void validate_node() override {
         for(BaseLocalTask * task : getTasks()) {
             task->getPolicy()->finalize(task);
-            task->getPolicy()->updateValidity();
         }
     }
 //    std::string getPath() override { return std::string(getName())+"/"; }
