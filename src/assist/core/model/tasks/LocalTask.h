@@ -122,6 +122,7 @@ public:
     LocalTask& addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
         core::BaseInitSignalOut init(name,help,this);
         std::shared_ptr<BaseSignalOut> sptr(new IntenalSignalOut(sig,init));
+        sptr->addSignal(sig); // quick fix waiting for a better implementation of signal out in dynamic task
         m_dynamic_signals.push_back(sptr);
         return *this;
     }

@@ -32,7 +32,7 @@ public:
         return getSignal()->getTypeInfo() == event_type;
     }
 
-    const char * getName() const  { return m_name; }
+    const char * getName() const override { return m_name; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
