@@ -62,7 +62,7 @@ public:
             return m_signal->getTypeInfo();
         }
 
-        Allocator * allocator() { return &m_allocator; }
+        Allocator * allocator() override { return &m_allocator; }
 
     private:
         Allocator m_allocator;
@@ -126,7 +126,7 @@ public:
         return *this;
     }
 
-    std::string getPath() const { return m_owner->getPath(); }
+    std::string getPath() const override { return m_owner->getPath(); }
 
 protected:
     TaskContainer * m_owner;

@@ -450,10 +450,14 @@ public:
     virtual bool canConnect(BaseDataSignal * node) = 0;
     
     void connect(BaseSignalOut * sig) {
+        if(isConnected(sig)) return;
+
         m_linked_signals.push_back(sig);
         do_connect(sig);
     }
     void connect(BaseDataSignal * node) {
+        if(isConnected(node)) return;
+
         m_linked_datas.push_back(node);
         do_connect(node);
     }
