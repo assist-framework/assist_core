@@ -37,6 +37,12 @@ public:
         return NULL;
     }
 
+    std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }
+
+    std::string getTemplateName() const override { return core::helper::NameDecoder::decodeTemplateName(typeid(T)); }
+
+    std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
+
 private:
     BaseDataSignal * m_link;
     const char * m_help;

@@ -160,11 +160,11 @@ public:
 
     virtual const char * getName() const { return d_name.getValue().getName().c_str(); }
 
-    inline std::string getClassName() const { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
+    virtual std::string getClassName() const { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 
-    inline std::string getTemplateName() const { return core::helper::NameDecoder::decodeTemplateName(typeid(*this)); }
+    virtual std::string getTemplateName() const { return core::helper::NameDecoder::decodeTemplateName(typeid(*this)); }
 
-    inline std::string getNamespaceName() const { return core::helper::NameDecoder::decodeNamespaceName(typeid(*this)); }
+    virtual std::string getNamespaceName() const { return core::helper::NameDecoder::decodeNamespaceName(typeid(*this)); }
 
     const char * getDescription() const;
 

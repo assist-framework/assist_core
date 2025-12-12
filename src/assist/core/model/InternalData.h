@@ -68,7 +68,7 @@ private:
     std::set<CreationCallback::SPtr> m_notifyer;
 };
 
-class InternalData : public ParamsContainer {
+class InternalData : public virtual ParamsContainer {
     friend class InternalDataContainer;
 
 public:
