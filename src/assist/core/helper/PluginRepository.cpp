@@ -58,16 +58,19 @@ extern "C" void* dlopen(const char* filename, int flag) {
 static std::string os_independent_plugin_name(const std::string& fileName) {
     std::string name = FileRepository::fileName(fileName);
 
-    // Retirer le préfixe "lib" s'il existe
-    if (name.rfind("lib", 0) == 0) { // rfind("lib",0) == commence par "lib"
+    // Retirer le préfixe "lib"
+    if (name.rfind("lib", 0) == 0) {
         name = name.substr(3);
     }
 
-    // Retirer les extensions possibles
-    std::vector<std::string> exts = { ".so", ".a", ".dylib", ".dll" };
+    // Extensions connues
+    const std::vector<std::string> exts = {
+        ".so", ".dll", ".dylib", ".a"
+    };
+
     for (const auto& ext : exts) {
-        size_t pos = name.rfind(ext);
-        if (pos != std::string::npos && pos == name.size() - ext.size()) {
+        size_t pos = name.find(ext);
+        if (pos != std::string::npos) {
             name = name.substr(0, pos);
             break;
         }
