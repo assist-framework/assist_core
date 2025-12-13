@@ -31,7 +31,7 @@ public:
 
     unsigned execID() override { return 0; }
 
-    std::string getPath() const override { return ""; }
+    std::string getPath() const override { return getName(); }
 
     void validate_node() override {
         TaskNode::validate_node();
