@@ -23,6 +23,7 @@ class LocalTask : public virtual BaseLocalTask { // héritage multiple sur le pa
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
+    friend class TaskBuilder;
 public:
 
     class LocalTaskPolicy : public BaseTaskPolicy {
@@ -33,10 +34,6 @@ public:
 
     protected:
         LocalTask * m_task;
-
-        inline void addInput(std::shared_ptr<BaseTaskInput> in) { BaseTaskPolicy::addInput(in); }
-
-        inline void addRequirement(std::shared_ptr<BaseTaskRequirement> req) { BaseTaskPolicy::addRequirement(req); }
 
         LocalTaskPolicy(LocalTask * l)
         : m_task(l) {}
@@ -102,31 +99,6 @@ public:
 
     unsigned execID() override { return m_owner->execID(this); }
 
-    template<class T, typename... ARGS>
-    LocalTask& addInput(ARGS&&... args) {
-        std::shared_ptr<BaseTaskInput> sptr(new typename T::Policy(std::forward<ARGS&&>(args)...));
-        sptr->m_task = this;
-        m_policy.addInput(sptr);
-        return *this;
-    }
-
-    template<class T, typename... ARGS>
-    LocalTask& addRequirement(ARGS&&... args) {
-        std::shared_ptr<BaseTaskRequirement> sptr(new typename T::Policy(args...));
-        sptr->m_task = this;
-        m_policy.addRequirement(sptr);
-        updateValidity();
-        return *this;
-    }
-
-    LocalTask& addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
-        core::BaseInitSignalOut init(name,help,this);
-        std::shared_ptr<BaseSignalOut> sptr(new IntenalSignalOut(sig,init));
-        sptr->addSignal(sig); // quick fix waiting for a better implementation of signal out in dynamic task
-        m_dynamic_signals.push_back(sptr);
-        return *this;
-    }
-
     std::string getPath() const override { return m_owner->getPath(); }
 
 protected:
@@ -136,6 +108,25 @@ protected:
     InternalDataContainer m_internal_data;
     LocalTaskPolicy m_policy;
     std::vector<std::shared_ptr<BaseSignalOut>> m_dynamic_signals;
+
+    template<class T, typename... ARGS>
+    void addInput(ARGS&&... args) {
+        std::shared_ptr<BaseTaskInput> sptr(new typename T::Policy(args...));
+        m_policy.addInput(sptr);
+    }
+
+    template<class T, typename... ARGS>
+    void addRequirement(ARGS&&... args) {
+        std::shared_ptr<BaseTaskRequirement> sptr(new typename T::Policy(args...));
+        m_policy.addRequirement(sptr);
+    }
+
+    void addSignalOut(core::BaseSignal * sig,const char * name, const char * help) {
+        core::BaseInitSignalOut init(name,help,this);
+        std::shared_ptr<BaseSignalOut> sptr(new IntenalSignalOut(sig,init));
+        // sptr->addSignal(sig); // quick fix waiting for a better implementation of signal out in dynamic task
+        m_dynamic_signals.push_back(sptr);
+    }
 };
 
 
@@ -164,6 +155,12 @@ public:
         m_task.addSignalOut(sig,name,help);
         return *this;
     }
+
+    TaskBuilder(const TaskBuilder&) = delete;
+    TaskBuilder& operator=(const TaskBuilder&) = delete;
+
+    TaskBuilder(TaskBuilder&&) = default;
+    TaskBuilder& operator=(TaskBuilder&&) = default;
 
 private:
     LocalTask & m_task;

@@ -124,21 +124,11 @@ constexpr auto make_trampoline(void* call) {
     };
 }
 
-//template<class T, class EVENT>
-//Trampoline<EVENT> make_trampoline(void (T::*method)(EVENT*))
-//{
-//    // lambda stateless => convertible en pointeur de fonction
-//    return [method](void* obj, EVENT* ev) {
-//        T* object = static_cast<T*>(obj);
-//        (object->*method)(ev);
-//    };
-//}
-
 class BaseTaskPolicy {
 public:
 
     BaseTaskPolicy()
-    : m_valid(true)
+    : m_valid(false)
     {}
 
     // virtual ~BaseTaskPolicy() {
@@ -174,7 +164,9 @@ public:
 
     bool is_requirement_met() {
         for (unsigned i=0;i<m_requirements.size();i++) {
-            if (! m_requirements[i]->canExecute()) return false;
+            if (! m_requirements[i]->canExecute()) {
+                return false;
+            }
         }
         return true;
     }
@@ -515,7 +507,29 @@ public:
     }
 
     inline void notify(EV* ev) const {
-        call_tasks_update(ev);
+        // REQUIREMENTS (safe, tasks are not removed here)
+        for (auto const& e : m_tasks_requirements)
+            e.trampoline.fct(e.trampoline.call, ev);
+
+        // INPUTS (these can remove themselves → need iterator-safe loop)
+        for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
+            auto const& e = m_tasks_inputs[i];
+            auto * task = e.input->getTask();
+
+            if (task->m_executing) {
+                std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+                continue;
+            }
+
+            auto r = helper::AdvancedTimer::stepBegin(task->getName());
+            task->m_executing = true;
+            task->m_numberOfExecution++;
+
+            e.trampoline.fct(e.trampoline.call,ev);
+
+            task->m_executing = false;
+            helper::AdvancedTimer::stepEnd(r);
+        }
     }
 
     const std::type_info& getTypeInfo() const override {
@@ -606,34 +620,6 @@ private:
     void add_requirement_on_any_event(BaseTaskRequirement* task, const TrampolineAny & f) override {
         typedef void (*fct)(void*, EV*);
         add_requirement_on_event(task, SignalTrampoline{(fct) f.fct,f.call});
-    }
-
-    // ---- EXECUTION ----
-
-    inline void call_tasks_update(EV* ev) const {
-        // REQUIREMENTS (safe, tasks are not removed here)
-        for (auto const& e : m_tasks_requirements)
-            e.trampoline.fct(e.trampoline.call, ev);
-
-        // INPUTS (these can remove themselves → need iterator-safe loop)
-        for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
-            auto const& e = m_tasks_inputs[i];
-            auto task = e.input->getTask();
-
-            if (task->m_executing) {
-                std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
-                continue;
-            }
-
-            auto r = helper::AdvancedTimer::stepBegin(task->getName());
-            task->m_executing = true;
-            task->m_numberOfExecution++;
-
-            e.trampoline.fct(e.trampoline.call,ev);
-
-            task->m_executing = false;
-            helper::AdvancedTimer::stepEnd(r);
-        }
     }
 };
 

@@ -31,11 +31,11 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    void validate_node() override {
-        for(BaseLocalTask * task : getTasks()) {
-            task->getPolicy()->finalize(task);
-        }
-    }
+    // void validate_node() override {
+    //     for(BaseLocalTask * task : getTasks()) {
+    //         task->getPolicy()->finalize(task);
+    //     }
+    // }
 //    std::string getPath() override { return std::string(getName())+"/"; }
 
     core::BaseConnectable * getConnectable(const std::string & name) override {

@@ -368,13 +368,12 @@ public:
         , m_trampoline_function(func)
         {}
 
-        template<typename... SignalList_t>
-        Policy(const char * name, const Trampoline<T> & func,
-            SignalList_t ... internal_signals)
+        template<typename ...LinkVariantList>
+        Policy(const char * name, const Trampoline<T> & func,LinkVariantList const&... links)
         : m_signal_name(name)
         , m_trampoline_function(func)
         {
-            addInternalInput({internal_signals...});
+            addInternalInput({links...});
         }
 
         void install() override {
@@ -389,14 +388,19 @@ public:
             }
         }
 
-        inline void addInternalInput(std::vector<Signal<T>*> && internal_signals) {
-            if(m_signals.size() == 0)
-                m_signals = std::move(internal_signals);
-            else
-                m_signals.insert(m_signals.begin(), internal_signals.begin(), internal_signals.end());
+        inline void addInternalInput(const std::list<Signal<T>*> & internal_signals) {
+            for (auto it=internal_signals.cbegin();it!=internal_signals.cend();it++) {
+                m_signals.insert(*it);
+            }
         }
 
-        std::string toString() const override { return "NO IMPLEMENTED"; }
+        std::string toString() const override {
+            std::ostringstream oss;
+            for (auto* sig : m_signals) {
+                oss << " " << sig << " INPUT=" << sig->getInstalledInputs().size() << " REQUIREMENT=" << sig->getInstalledRequirements().size() << std::endl;
+            }
+            return oss.str();
+        }
 
         const char * getName() const override { return m_signal_name.c_str(); }
 
@@ -404,7 +408,7 @@ public:
 
     private:
         std::string m_signal_name;
-        std::vector<Signal<T>*> m_signals;
+        std::set<Signal<T>*> m_signals;
 
         Trampoline<T> m_trampoline_function;
     };
@@ -415,8 +419,8 @@ public:
 
     Policy * getPolicy() { return &m_policy; }
 
-    inline void addInternalInput(std::vector<Signal<T>*> && internal_signals) {
-        m_policy.addInternalInput(std::forward<std::vector<Signal<T>*>&&>(internal_signals));
+    inline void addInternalInput(std::initializer_list<Signal<T>*> internal_signals) {
+        m_policy.addInternalInput(internal_signals);
     }
 
     virtual void on_internal_signal(T * ev) = 0;
