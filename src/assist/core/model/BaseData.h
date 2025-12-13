@@ -231,13 +231,9 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        Trampoline<core::TaskEvent_Modification> mod = make_trampoline<&ConnectableData::forward_signal_modification>();
-        Trampoline<core::TaskEvent_DataValidation> val = make_trampoline<&ConnectableData::forward_signal_validation>();
-        Trampoline<core::TaskEvent_DataInvalidation> inv = make_trampoline<&ConnectableData::forward_signal_invalidation>();
-
-        m_link->signal_modification.add_requirement_on_event(mod,this);
-        m_link->signal_validation.add_requirement_on_event(val,this);
-        m_link->signal_invalidation.add_requirement_on_event(inv,this);
+        m_link->signal_modification.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_modification>(this));
+        m_link->signal_validation.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_validation>(this));
+        m_link->signal_invalidation.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
 
         m_link->allocator()->add_delete_callback(this,[this]() { disconnect(m_link);});
 
@@ -274,13 +270,9 @@ public:
 
             m_cast_offset = 0;
 
-            Trampoline<core::TaskEvent_Modification> mod = make_trampoline<&ConnectableData::forward_signal_modification>();
-            Trampoline<core::TaskEvent_DataValidation> val = make_trampoline<&ConnectableData::forward_signal_validation>();
-            Trampoline<core::TaskEvent_DataInvalidation> inv = make_trampoline<&ConnectableData::forward_signal_invalidation>();
-
-            m_link->signal_modification.del_requirement_on_event(mod);
-            m_link->signal_validation.del_requirement_on_event(val);
-            m_link->signal_invalidation.del_requirement_on_event(inv);
+            m_link->signal_modification.del_requirement_function<&ConnectableData::forward_signal_modification>();
+            m_link->signal_validation.del_requirement_function<&ConnectableData::forward_signal_validation>();
+            m_link->signal_invalidation.del_requirement_function<&ConnectableData::forward_signal_invalidation>();
 
             m_link->allocator()->del_delete_callback(this);
 

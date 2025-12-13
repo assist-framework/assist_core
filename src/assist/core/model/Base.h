@@ -85,6 +85,12 @@ protected:
 template<typename T>
 struct member_traits;
 
+template<class T, class EV, auto Method>
+static void fct_wrapper(void* obj, EV* ev) {
+    T* object = static_cast<T*>(obj);
+    (object->*Method)(ev);
+}
+
 // spécialisation pour méthode membre
 template<typename C, typename R, typename Arg>
 struct member_traits<R(C::*)(Arg*)> {
@@ -92,18 +98,29 @@ struct member_traits<R(C::*)(Arg*)> {
     using arg_type = Arg;
 };
 
+template<typename R, typename EV>
+struct member_traits<R (*)(void*, EV*)> {
+    using class_type = void;
+    using arg_type   = EV;
+};
+
 template<class EVENT>
-using Trampoline = void (*)(void*, EVENT*);
+struct Trampoline {
+    void (*fct)(void*, EVENT*);
+    void* call;
+};
+
+using TrampolineAny = Trampoline<core::TaskEvent>;
 
 template<auto Method>
-constexpr auto make_trampoline() {
+constexpr auto make_trampoline(void* call) {
     using Traits = member_traits<decltype(Method)>;
     using T = typename Traits::class_type;
     using EV = typename Traits::arg_type;
 
-    return [](void* obj, EV* ev) {
-        T* object = static_cast<T*>(obj);
-        (object->*Method)(ev);
+    return Trampoline<EV>{
+        &fct_wrapper<T, EV, Method>,
+        call
     };
 }
 
@@ -230,7 +247,7 @@ class BaseLocalTask : public virtual InternalDataOwner {
     std::vector<BaseSignalOut*> m_signals_out;
 
 public:
-    typedef void (*Trampoline)(void*, void*);
+
 
     BaseLocalTask()
     : m_executing(false)
@@ -265,20 +282,6 @@ protected:
     bool m_executing;
     unsigned long m_numberOfExecution;
 
-
-    inline void execute(void * arg,const Trampoline & func,void * call_object) {
-        if (m_executing) {
-            std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
-            return;
-        }
-
-        auto r = helper::AdvancedTimer::stepBegin(getName());
-        m_executing = true;
-        m_numberOfExecution++;
-        func(call_object,arg);
-        m_executing = false;
-        helper::AdvancedTimer::stepEnd(r);
-    }
 };
 
 class TaskContainer {
@@ -438,48 +441,44 @@ protected:
 
 class BaseSignal {
 public:
-    struct TaskInputEntry {
-        BaseTaskInput* input;
-        BaseLocalTask::Trampoline function;
-        void* object;
-
-        bool operator<(TaskInputEntry const& other) const {
-            return input->getTask()->execID() < other.input->getTask()->execID();
-        }
-    };
-
-    struct TaskRequirementEntry {
-        BaseTaskRequirement* requirement;
-        BaseLocalTask::Trampoline function;
-        void* object;
-    };
-
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual const std::vector<TaskInputEntry> & getInstalledInputsTasks() const = 0;
+    virtual std::vector<BaseTaskInput*> getInstalledInputs() const = 0;
 
-    virtual const std::vector<TaskRequirementEntry> & getInstalledRequirementsTasks() const  = 0;
+    virtual std::vector<BaseTaskRequirement*> getInstalledRequirements() const  = 0;
 
     virtual SignalContainer* getOwner() const = 0;
 
-    template<class T>
-    inline void del_requirement_on_event(void (*f)(void*, T*)) { del_requirement_by_function((BaseLocalTask::Trampoline) f); }
+    template<auto Method>
+    inline void del_requirement_function() {
+        using Traits = member_traits<decltype(Method)>;
+        using T  = typename Traits::class_type;
+        using EV = typename Traits::arg_type;
+        del_requirement_by_function((void*) &fct_wrapper<T, EV, Method>);
+    }
 
-    template<class T>
-    inline void del_input_on_event(void (*f)(void*, T*)) { del_input_by_function((BaseLocalTask::Trampoline) f); }
+    template<auto Method>
+    inline void del_input_function() {
+        using Traits = member_traits<decltype(Method)>;
+        using T  = typename Traits::class_type;
+        using EV = typename Traits::arg_type;
+        del_input_by_function((void*) &fct_wrapper<T, EV, Method>);
+    }
 
 protected:
     friend class TaskInput_OnAnySignal;
 
-    typedef void (*AnyTrampoline)(void*, core::TaskEvent *);
+    virtual void add_input_on_any_event(BaseTaskInput* key,const TrampolineAny & f) = 0;
 
-    virtual void add_input_on_any_event(BaseTaskInput* key,AnyTrampoline f,void * call) = 0;
+    virtual void add_requirement_on_any_event(BaseTaskRequirement* key,const TrampolineAny & f) = 0;
 
-    virtual void add_requirement_on_any_event(BaseTaskRequirement* key,AnyTrampoline f,void * call) = 0;
+    inline void del_requirement_on_any_event(const TrampolineAny & f) { del_requirement_by_function((void*) f.fct); }
 
-    virtual void del_requirement_by_function(BaseLocalTask::Trampoline f) = 0;
+    inline void del_input_on_any_event(const TrampolineAny & f) { del_input_by_function((void*) f.fct); }
 
-    virtual void del_input_by_function(BaseLocalTask::Trampoline f) = 0;
+    virtual void del_requirement_by_function(void *fct) = 0;
+
+    virtual void del_input_by_function(void *fct) = 0;
 
 };
 
@@ -487,7 +486,21 @@ template<class EV>
 class Signal : public BaseSignal {
 public:
 
-    typedef void (*Trampoline)(void*, EV*);
+    using SignalTrampoline = Trampoline<EV>;
+
+    struct TaskInputEntry {
+        SignalTrampoline trampoline;
+        BaseTaskInput* input;
+
+        bool operator<(TaskInputEntry const& other) const {
+            return input->getTask()->execID() < other.input->getTask()->execID();
+        }
+    };
+
+    struct TaskRequirementEntry {
+        SignalTrampoline trampoline;
+        BaseTaskRequirement* requirement;
+    };
 
     Signal(SignalContainer* owner)
         : m_owner(owner)
@@ -509,18 +522,24 @@ public:
         return typeid(EV);
     }
 
-    const std::vector<TaskInputEntry> & getInstalledInputsTasks() const override {
-        return m_tasks_inputs;
+    std::vector<BaseTaskInput*> getInstalledInputs() const override {
+        std::vector<BaseTaskInput*> res;
+        for (unsigned i=0;i<m_tasks_inputs.size();i++)
+            res.push_back(m_tasks_inputs[i].input);
+        return res;
     }
 
-    const std::vector<TaskRequirementEntry> & getInstalledRequirementsTasks() const override {
-       return m_tasks_requirements;
+    std::vector<BaseTaskRequirement*> getInstalledRequirements() const override {
+        std::vector<BaseTaskRequirement*> res;
+        for (unsigned i=0;i<m_tasks_requirements.size();i++)
+            res.push_back(m_tasks_requirements[i].requirement);
+        return res;
     }
 
     // ---- INPUTS ----
 
-    void add_input_on_event(BaseTaskInput* task, Trampoline f, void* obj) {
-        TaskInputEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+    void add_input_on_event(BaseTaskInput* task, const SignalTrampoline & f) {
+        TaskInputEntry e{f,task};
         if (task->getTask()) {
             auto it = std::lower_bound(m_tasks_inputs.begin(), m_tasks_inputs.end(), e);
             m_tasks_inputs.insert(it, e);
@@ -529,11 +548,15 @@ public:
         }
     }
 
+    inline void del_input_on_event(const SignalTrampoline & f) {
+        del_input_by_function((void*)f.fct);
+    }
+
     // Optionnel : suppression par fonction trampoline
-    void del_input_by_function(BaseLocalTask::Trampoline f) override {
+    void del_input_by_function(void * f) override {
         m_tasks_inputs.erase(
             std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
-                [f](auto const& e){ return e.function == f; }),
+                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),
             m_tasks_inputs.end()
         );
     }
@@ -541,20 +564,24 @@ public:
     // ---- REQUIREMENTS ----
     // Note that Requirement is not necessary since requirement does not have scecific ordering.
     // It is used only to display requirements in the gui
-    void add_requirement_on_event(Trampoline f, void* obj) {
-        TaskRequirementEntry e{NULL, (BaseLocalTask::Trampoline)f, obj};
+    void add_requirement_on_event(const SignalTrampoline & f) {
+        TaskRequirementEntry e{f,NULL};
         m_tasks_requirements.push_back(e);
     }
 
-    void add_requirement_on_event(BaseTaskRequirement * task, Trampoline f, void* obj) {
-        TaskRequirementEntry e{task, (BaseLocalTask::Trampoline)f, obj};
+    inline void del_requirement_on_event(const SignalTrampoline & f) {
+        del_requirement_by_function((void*)f.fct);
+    }
+
+    void add_requirement_on_event(BaseTaskRequirement * task, const SignalTrampoline & f) {
+        TaskRequirementEntry e{f,task};
         m_tasks_requirements.push_back(e);
     }
 
-    void del_requirement_by_function(BaseLocalTask::Trampoline f) override {
+    void del_requirement_by_function(void * f) override {
         m_tasks_requirements.erase(
             std::remove_if(m_tasks_requirements.begin(), m_tasks_requirements.end(),
-                [f](auto const& e){ return e.function == f; }),
+                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),
             m_tasks_requirements.end()
         );
     }
@@ -571,26 +598,41 @@ private:
     SignalContainer* m_owner;
 
     // ANY EVENT versions
-    void add_input_on_any_event(BaseTaskInput* task, AnyTrampoline f, void* obj) override {
-        add_input_on_event(task, (Trampoline)f, obj);
+    void add_input_on_any_event(BaseTaskInput* task, const TrampolineAny & f) override {
+        typedef void (*fct)(void*, EV*);
+        add_input_on_event(task, SignalTrampoline{(fct) f.fct,f.call});
     }
 
-    void add_requirement_on_any_event(BaseTaskRequirement* task, AnyTrampoline f, void* obj) override {
-        add_requirement_on_event(task, (Trampoline)f, obj);
+    void add_requirement_on_any_event(BaseTaskRequirement* task, const TrampolineAny & f) override {
+        typedef void (*fct)(void*, EV*);
+        add_requirement_on_event(task, SignalTrampoline{(fct) f.fct,f.call});
     }
 
     // ---- EXECUTION ----
 
     inline void call_tasks_update(EV* ev) const {
-
         // REQUIREMENTS (safe, tasks are not removed here)
         for (auto const& e : m_tasks_requirements)
-            e.function(e.object, ev);
+            e.trampoline.fct(e.trampoline.call, ev);
 
         // INPUTS (these can remove themselves → need iterator-safe loop)
         for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
             auto const& e = m_tasks_inputs[i];
-            e.input->getTask()->execute(ev, e.function, e.object);
+            auto task = e.input->getTask();
+
+            if (task->m_executing) {
+                std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+                continue;
+            }
+
+            auto r = helper::AdvancedTimer::stepBegin(task->getName());
+            task->m_executing = true;
+            task->m_numberOfExecution++;
+
+            e.trampoline.fct(e.trampoline.call,ev);
+
+            task->m_executing = false;
+            helper::AdvancedTimer::stepEnd(r);
         }
     }
 };

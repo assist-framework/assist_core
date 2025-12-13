@@ -21,7 +21,7 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(),this);
+        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
     Params(const InitParamsValue<T> & init)
@@ -33,7 +33,7 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(),this);
+        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
     virtual ~Params() {

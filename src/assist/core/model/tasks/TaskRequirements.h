@@ -25,8 +25,8 @@ public:
     public:
 
         Policy() {
-            m_trampoline_connection = make_trampoline<&Policy::on_connection>();
-            m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>();
+            m_trampoline_connection = make_trampoline<&Policy::on_connection>(this);
+            m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>(this);
         }
 
         template<typename... U>
@@ -97,8 +97,8 @@ public:
         std::set<BaseDataLinkIn*> m_links_in;
         std::set<BaseDataLinkOut*> m_links_out;
         std::set<BaseDataListInput*> m_links_list;
-        void (*m_trampoline_connection)(void*, core::TaskEvent_Connection*);
-        void (*m_trampoline_disconnection)(void*, core::TaskEvent_Disconnection*);
+        Trampoline<core::TaskEvent_Connection> m_trampoline_connection;
+        Trampoline<core::TaskEvent_Disconnection> m_trampoline_disconnection;
 
         inline bool isRequired(BaseConnectable * c) {
             if (auto link = dynamic_cast<BaseDataLinkIn*>(c)) { return m_links_in.find(link) != m_links_in.cend(); }
@@ -136,8 +136,8 @@ public:
             if (it != list.cend()) return; // the link is already there
 
             list.insert(link);
-            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection,this);
-            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection,this);
+            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);
+            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection);
             link->allocator()->add_delete_callback(this,[this,link](){ delLink_on_delete(link); });
             if (! link->isConnected()) getTask()->updateValidity();
         }
@@ -195,10 +195,10 @@ public:
     public:
 
         Policy() {
-            m_trampoline_validation = make_trampoline<&Policy::on_data_validation>();
-            m_trampoline_invalidation = make_trampoline<&Policy::on_data_invalidation>();
-            m_trampoline_connection = make_trampoline<&Policy::on_connection>();
-            m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>();
+            m_trampoline_validation = make_trampoline<&Policy::on_data_validation>(this);
+            m_trampoline_invalidation = make_trampoline<&Policy::on_data_invalidation>(this);
+            m_trampoline_connection = make_trampoline<&Policy::on_connection>(this);
+            m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>(this);
         }
 
         virtual ~Policy() {
@@ -362,10 +362,10 @@ public:
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*>       m_inputs_data_out;
         // std::map<BaseParams*, size_t> m_inputs_params;
-        void (*m_trampoline_validation)(void*, core::TaskEvent_DataValidation*);
-        void (*m_trampoline_invalidation)(void*, core::TaskEvent_DataInvalidation*);
-        void (*m_trampoline_connection)(void*, core::TaskEvent_Connection*);
-        void (*m_trampoline_disconnection)(void*, core::TaskEvent_Disconnection*);
+        Trampoline<core::TaskEvent_DataValidation> m_trampoline_validation;
+        Trampoline<core::TaskEvent_DataInvalidation> m_trampoline_invalidation;
+        Trampoline<core::TaskEvent_Connection> m_trampoline_connection;
+        Trampoline<core::TaskEvent_Disconnection> m_trampoline_disconnection;
 
         template<class T>
         inline void uninstall_requirements_t(std::set<T*> & list) {
@@ -405,8 +405,8 @@ public:
             if (it != list.cend()) return; // déjà
             list.insert(link);
             // écouter connections/disconnections sur ce link (pour DataLinkIn ça permet d'installer signaux sur la cible)
-            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection,this);
-            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection,this);
+            link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);
+            link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection);
             // callback pour la destruction du link
             link->allocator()->add_delete_callback(this, [this,link]() { delLink(link); });
             // si local (inout/out) on installe de suite la surveillance des signaux data
@@ -420,9 +420,9 @@ public:
             if (!obj) return;
             for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_DataValidation>*>(*it)) {
-                    sig->add_requirement_on_event(this,m_trampoline_validation,this);
+                    sig->add_requirement_on_event(this,m_trampoline_validation);
                 } else if (auto sig = dynamic_cast<Signal<TaskEvent_DataInvalidation>*>(*it)) {
-                    sig->add_requirement_on_event(this,m_trampoline_invalidation,this);
+                    sig->add_requirement_on_event(this,m_trampoline_invalidation);
                 }
             }
         }
