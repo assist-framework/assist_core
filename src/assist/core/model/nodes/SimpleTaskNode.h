@@ -29,14 +29,12 @@ public:
 
     core::BaseLocalTask * getTask() { return this; }
 
-    unsigned execID() override { return 0; }
-
     std::string getPath() const override { return getName(); }
 
-    void validate_node() override {
-        TaskNode::validate_node();
-        getPolicy()->finalize(this);
-    }
+    // void validate_node() override {
+    //     TaskNode::validate_node();
+    //     getPolicy()->finalize(this);
+    // }
 };
 
 

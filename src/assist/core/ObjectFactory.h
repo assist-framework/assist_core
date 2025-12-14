@@ -108,7 +108,7 @@ public:
 
     virtual FactoryIterator<core::ClassEntry>::SPtr iterator() const = 0;
 
-    static const char * getObjectDescription(const core::BaseNode * n);
+    static const char * getObjectDescription(const Base *n);
 
 private:
 

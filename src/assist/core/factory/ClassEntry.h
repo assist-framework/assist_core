@@ -32,7 +32,7 @@ public:
 
     virtual const std::type_info & getType() = 0;
 
-    virtual bool isChild(const core::BaseNode *) const = 0;
+    virtual bool isChild(const core::Base *) const = 0;
 
     virtual BaseNode::SPtr create() = 0;
 
@@ -65,7 +65,7 @@ public:
 
     const std::type_info & getType() override { return typeid(T); }
 
-    bool isChild(const core::BaseNode * n) const override { return dynamic_cast<const core::DataNode<T>*>(n); }
+    bool isChild(const core::Base * n) const override { return dynamic_cast<const core::DataNode<T>*>(n); }
 };
 
 template<class T>
@@ -93,7 +93,7 @@ public:
         return NodeClassEntry(description);
     }
 
-    virtual bool isChild(const core::BaseNode * node) const { return dynamic_cast<const T*>(node); }
+    virtual bool isChild(const core::Base * node) const { return dynamic_cast<const T*>(node); }
 };
 
 }

@@ -136,7 +136,7 @@ public:
     : m_task(task) {}
 
     virtual ~TaskBuilder() {
-        m_task.getPolicy()->finalize(&m_task);
+        // m_task.getPolicy()->finalize(&m_task);
     }
 
     template<class T, typename... ARGS>

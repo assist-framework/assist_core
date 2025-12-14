@@ -40,7 +40,7 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
 }
 
-const char * ObjectFactory::getObjectDescription(const BaseNode *n) {
+const char * ObjectFactory::getObjectDescription(const Base *n) {
     for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
         for (auto fit = it->second->iterator();! fit->end();fit->next()) {
             if (fit->getEntry()->isChild(n)) return fit->getEntry()->getDescription();

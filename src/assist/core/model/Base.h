@@ -177,6 +177,8 @@ public:
     }
 
     void finalize(BaseLocalTask* task) {
+        m_valid = false;
+
         for (unsigned i=0;i<m_requirements.size();i++) {
             m_requirements[i]->finalize(task);
         }
