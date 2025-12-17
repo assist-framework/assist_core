@@ -16,7 +16,6 @@ class BaseDataLinkInOut;
 class BaseDataSignal;
 class BaseDataListInput;
 class BaseConnectable;
-class TaskEvent;
 class BaseDataOut;
 class InternalDataOwner;
 

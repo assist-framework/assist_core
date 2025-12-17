@@ -13,34 +13,32 @@ class BaseData;
 class BaseLocalTask;
 class BaseParams;
 
-class TaskEvent {
+// class TaskEvent {
+// public:
+
+//     typedef std::shared_ptr<TaskEvent> SPtr;
+
+//     virtual ~TaskEvent() {}
+
+//     inline const std::type_info * getTypeInfo() const { return &typeid(*this); }
+
+//     template<class EVENT>
+//     inline EVENT * as() { return dynamic_cast<EVENT*>(this); }
+
+//     template<class EVENT>
+//     inline bool is() { return *getTypeInfo() == typeid(EVENT); }
+
+//     template<class EVENT>
+//     inline bool is(std::function<void()> f) {
+//         if (*getTypeInfo() != typeid(EVENT)) return false;
+//         f();
+//         return true;
+//     }
+
+// };
+
+class TaskEvent_Connection {
 public:
-
-    typedef std::shared_ptr<TaskEvent> SPtr;
-
-    virtual ~TaskEvent() {}
-
-    inline const std::type_info * getTypeInfo() const { return &typeid(*this); }
-
-    template<class EVENT>
-    inline EVENT * as() { return dynamic_cast<EVENT*>(this); }
-
-    template<class EVENT>
-    inline bool is() { return *getTypeInfo() == typeid(EVENT); }
-
-    template<class EVENT>
-    inline bool is(std::function<void()> f) {
-        if (*getTypeInfo() != typeid(EVENT)) return false;
-        f();
-        return true;
-    }
-
-};
-
-class TaskEvent_Connection : public TaskEvent {
-public:
-    typedef std::shared_ptr<TaskEvent_Connection> SPtr;
-
     TaskEvent_Connection(BaseConnectable * src,BaseConnectable * dst)
     : m_src(src)
     , m_dst(dst){}
@@ -54,10 +52,8 @@ private:
     BaseConnectable * m_dst;
 };
 
-class TaskEvent_Disconnection : public TaskEvent {
+class TaskEvent_Disconnection {
 public:
-    typedef std::shared_ptr<TaskEvent_Disconnection> SPtr;
-
     TaskEvent_Disconnection(BaseConnectable * src,BaseConnectable * dst)
     : m_src(src)
     , m_dst(dst){}
@@ -71,10 +67,8 @@ private:
     BaseConnectable * m_dst;
 };
 
-class TaskEvent_Modification : public TaskEvent {
+class TaskEvent_Modification {
 public:
-    typedef std::shared_ptr<TaskEvent_Modification> SPtr;
-
     TaskEvent_Modification(BaseData * d = NULL)
     : m_data(d) {}
 
@@ -84,10 +78,8 @@ private:
     BaseData * m_data;
 };
 
-class TaskEvent_ParamModification : public TaskEvent {
+class TaskEvent_ParamModification {
 public:
-    typedef std::shared_ptr<TaskEvent_ParamModification> SPtr;
-
     TaskEvent_ParamModification(BaseParams * d = NULL)
     : m_data(d) {}
 
@@ -97,10 +89,8 @@ private:
     BaseParams * m_data;
 };
 
-class TaskEvent_TaskInvalidation : public TaskEvent {
+class TaskEvent_TaskInvalidation {
 public:
-    typedef std::shared_ptr<TaskEvent_TaskInvalidation> SPtr;
-
     TaskEvent_TaskInvalidation(BaseLocalTask * t)
     : m_task(t) {}
 
@@ -110,10 +100,8 @@ private:
     BaseLocalTask * m_task;
 };
 
-class TaskEvent_TaskValidation : public TaskEvent {
+class TaskEvent_TaskValidation {
 public:
-    typedef std::shared_ptr<TaskEvent_TaskValidation> SPtr;
-
     TaskEvent_TaskValidation(BaseLocalTask * t)
     : m_task(t) {}
 
@@ -123,10 +111,8 @@ private:
     BaseLocalTask * m_task;
 };
 
-class TaskEvent_DataValidation : public TaskEvent {
+class TaskEvent_DataValidation {
 public:
-    typedef std::shared_ptr<TaskEvent_DataValidation> SPtr;
-
     TaskEvent_DataValidation(BaseData * d)
     : m_data(d) {}
 
@@ -136,10 +122,8 @@ private:
     BaseData * m_data;
 };
 
-class TaskEvent_DataInvalidation : public TaskEvent {
+class TaskEvent_DataInvalidation {
 public:
-    typedef std::shared_ptr<TaskEvent_DataInvalidation> SPtr;
-
     TaskEvent_DataInvalidation(BaseData * d)
     : m_data(d) {}
 
@@ -148,12 +132,5 @@ public:
 private:
     BaseData * m_data;
 };
-
-}
-
-namespace assist {
-
-//specific event accepted by all signals
-using TaskEvent_Any=core::TaskEvent;
 
 }

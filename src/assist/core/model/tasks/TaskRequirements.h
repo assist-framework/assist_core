@@ -43,7 +43,14 @@ public:
         }
 
         void addRequirementsConnected(const std::list<LinkVariant> & links) {
-            m_to_install.insert(m_to_install.begin(), links.begin(), links.end());
+            if (getTask() == NULL) {
+                m_to_install.insert(m_to_install.begin(), links.begin(), links.end());
+            } else {
+                for (const auto& v : links) {
+                    std::visit([this](auto* link) { addLink(link); }, v);
+                }
+                getTask()->updateValidity();
+            }
         }
 
         virtual ~Policy() {

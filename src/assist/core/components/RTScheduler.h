@@ -16,7 +16,7 @@ namespace assist::core {
  * This class encapsulates the events triggered by the RTScheduler component
  * during its execution cycle.
  */
-class RTEvent : public TaskEvent {
+class RTEvent {
 public:
     RTEvent(double e) : m_ellapsed(e) {}
 

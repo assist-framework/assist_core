@@ -28,8 +28,6 @@ public:
     {
         // Pour chaque Ts...
         (add_if_task<Ts>(), ...);
-
-        BaseTaskPolicy::updateValidity();
     }
 
     BaseLocalTask * getTask() override { return this; }

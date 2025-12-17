@@ -48,7 +48,9 @@ public:
 
     virtual const char * getName() const = 0;
 
-    void finalize(BaseLocalTask * t);
+    virtual void finalize(BaseLocalTask * t) {
+        m_task = t;
+    }
 
 protected:
 
@@ -75,8 +77,10 @@ public:
 
     virtual void install() = 0;
 
-    void finalize(BaseLocalTask * t);
-
+    virtual void finalize(BaseLocalTask * t) {
+        m_task = t;
+        install();
+    }
 protected:
 
     BaseLocalTask * m_task;
@@ -110,7 +114,7 @@ struct Trampoline {
     void* call;
 };
 
-using TrampolineAny = Trampoline<core::TaskEvent>;
+using TrampolineAny = Trampoline<void>;
 
 template<auto Method>
 constexpr auto make_trampoline(void* call) {
@@ -211,26 +215,21 @@ protected:
         m_inputs.push_back(in);
     }
 
-    template<typename Input_t, typename ... Args_t>
-    void addInput(Args_t&& ... input_args) {
-        std::shared_ptr<BaseTaskInput> sptr(new typename Input_t::Policy(std::forward<Args_t&&>(input_args)...));
-        sptr->m_task = getTask();
-        
-        m_inputs.push_back(std::move(sptr));
-    }
+    // template<typename Input_t, typename ... Args_t>
+    // void addInput(Args_t&& ... input_args) {
+    //     std::shared_ptr<BaseTaskInput> sptr(new typename Input_t::Policy(std::forward<Args_t&&>(input_args)...));
+    //     m_inputs.push_back(std::move(sptr));
+    // }
 
     void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
         m_requirements.push_back(req);
     }
 
-    template<typename Req_t, typename ... Args_t>
-    void addRequirement(Args_t&& ... requirement_args) {
-        std::shared_ptr<BaseTaskRequirement> sptr(new typename Req_t::Policy(std::forward<Args_t&&>(requirement_args)...));
-        sptr->m_task = getTask();
-
-        m_requirements.push_back(std::move(sptr));
-        updateValidity();
-    }
+    // template<typename Req_t, typename ... Args_t>
+    // void addRequirement(Args_t&& ... requirement_args) {
+    //     std::shared_ptr<BaseTaskRequirement> sptr(new typename Req_t::Policy(std::forward<Args_t&&>(requirement_args)...));
+    //     m_requirements.push_back(std::move(sptr));
+    // }
 
 };
 
