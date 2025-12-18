@@ -142,6 +142,7 @@ public:
     void endEdit() override {
         this->m_modifications++;
         update_validity();
+        signal_modification.notify_event(this);
     }
 
     bool canConnect(BaseDataSignal* ) const override { return false; }
