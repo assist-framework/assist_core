@@ -29,6 +29,8 @@ public:
     //try to find the name where data has been instantiated
     static std::string getPluginName(const void* data);
 
+    static std::string getBinaryDir();
+
 };
 
 }

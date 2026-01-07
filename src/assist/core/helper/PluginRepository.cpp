@@ -347,14 +347,14 @@ static void parse_autoload_map_file(const std::string& file) {
 //    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
 }
 
-//std::string getBinaryDir() {
-//    char buf[PATH_MAX];
-//    ssize_t len = ::readlink("/proc/self/exe", buf, sizeof(buf)-1);
-//    if (len == -1) return "";
-//    buf[len] = '\0';
-//    std::string exe_path(buf);
-//    return exe_path.substr(0, exe_path.find_last_of('/')); // directory
-//}
+std::string PluginRepository::getBinaryDir() {
+   char buf[PATH_MAX];
+   ssize_t len = ::readlink("/proc/self/exe", buf, sizeof(buf)-1);
+   if (len == -1) return "";
+   buf[len] = '\0';
+   std::string exe_path(buf);
+   return exe_path.substr(0, exe_path.find_last_of('/')); // directory
+}
 
 static int callback_init(struct dl_phdr_info *info, size_t , void * ) {
     if (!info->dlpi_name) return 1;
