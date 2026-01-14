@@ -1543,6 +1543,10 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1552,10 +1556,6 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
