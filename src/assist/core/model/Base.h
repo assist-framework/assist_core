@@ -553,6 +553,22 @@ public:
 
     // ---- INPUTS ----
 
+    inline bool hasTrampolineRequirement(const SignalTrampoline & f) {
+        for (unsigned i=0;i<m_tasks_inputs.size();i++)
+            if (m_tasks_requirements[i].trampoline.call == f.call &&
+                m_tasks_requirements[i].trampoline.fct == f.fct)
+                return true;
+        return false;
+    }
+
+    inline bool hasTrampolineInput(const SignalTrampoline & f) {
+        for (unsigned i=0;i<m_tasks_inputs.size();i++)
+            if (m_tasks_inputs[i].trampoline.call == f.call &&
+                m_tasks_inputs[i].trampoline.fct == f.fct)
+                return true;
+        return false;
+    }
+
     void add_input_on_event(BaseTaskInput* task, const SignalTrampoline & f) {
         TaskInputEntry e{f,task};
         if (task->getTask()) {

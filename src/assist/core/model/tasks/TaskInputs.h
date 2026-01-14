@@ -142,9 +142,9 @@ public:
             }
 
             for(auto & link : m_inputs_data_link_in) {
+               install_input(link,link->getLinked());
                link->signal_connection.add_input_on_event(this,m_trampoline_connection);
                link->signal_disconnection.add_input_on_event(this,m_trampoline_disconnection);
-               // install_input(link,link->getLinked());
             }
             for(auto & link : m_inputs_data_link_inout) {
                install_input(link);
@@ -202,7 +202,8 @@ public:
             if (linked==NULL) return;
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
-                    sig->add_input_on_event(this, m_trampoline_modification);
+                    if (! sig->hasTrampolineInput(m_trampoline_modification))
+                        sig->add_input_on_event(this, m_trampoline_modification);
                 }
             }
         }
