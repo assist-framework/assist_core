@@ -291,6 +291,12 @@ public:
     : m_policy(make_trampoline<&TaskInput_OnModification::on_modification>(this))
     {}
 
+    template<typename ...Args_t>
+    TaskInput_OnModification(Args_t... args)
+    : TaskInput_OnModification() {
+        addInputModification({args...});
+    }
+
     TaskInput_OnModification(const std::list<LinkVariant> & links)
     : TaskInput_OnModification()
     {
