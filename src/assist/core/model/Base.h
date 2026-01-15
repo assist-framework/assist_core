@@ -312,13 +312,21 @@ public:
         return m_tasks.size();
     }
 
-    TaskBuilder installTask(const char * sub_name, const char * desc);
+    template<class TASK,class... Args>
+    TASK * installTask(const char * sub_name, const char * desc,Args... args) {
+        std::shared_ptr<TASK> task(new TASK(args...));
+        m_dynamic_tasks.push_back(task);
+        init_task(task.get(),sub_name,desc);
+        return task.get();
+    }
 
     virtual std::string getPath() const = 0;
 
 private:
     std::vector<BaseLocalTask*> m_tasks;
     std::vector<std::shared_ptr<BaseLocalTask>> m_dynamic_tasks;
+
+    void init_task(LocalTask * task,const char * sub_name, const char * desc);
 };
 
 class BaseLinkContainer {

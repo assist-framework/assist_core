@@ -396,8 +396,9 @@ public:
 
     class Policy : public BaseTaskInput {
     public:
-        Policy(const char * name,const Trampoline<T> & func)
+        Policy(const char * name,const char * desc,const Trampoline<T> & func)
         : m_signal_name(name)
+        , m_signal_desc(desc)
         , m_trampoline_function(func)
         {}
 
@@ -441,13 +442,14 @@ public:
 
     private:
         std::string m_signal_name;
+        std::string m_signal_desc;
         std::set<Signal<T>*> m_signals;
 
         Trampoline<T> m_trampoline_function;
     };
 
-    TaskInput_OnInternalSignal(const char * name)
-    : m_policy(name,make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    TaskInput_OnInternalSignal(const char * name,const char * desc)
+    : m_policy(name,desc,make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
     {}
 
     Policy * getPolicy() { return &m_policy; }

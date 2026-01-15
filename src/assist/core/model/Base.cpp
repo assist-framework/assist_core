@@ -4,13 +4,11 @@
 
 namespace assist::core {
 
-TaskBuilder TaskContainer::installTask(const char * sub_name, const char * desc) {
-    std::shared_ptr<LocalTask> task(new LocalTask(BaseInitTask{sub_name, desc, this})); //it is put in a shared point no delete
-    m_dynamic_tasks.push_back(task);
 
-    return TaskBuilder(*task.get());
+void TaskContainer::init_task(LocalTask *task, const char * sub_name, const char * desc) {
+    task->init_task(sub_name,desc,this);
+    register_task(task);
 }
-
 
 template<class T>
 inline T* getObjectFromName(std::string name,const std::vector<T* > & ctx) {

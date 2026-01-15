@@ -34,8 +34,6 @@ public:
 
     BaseTaskPolicy * getPolicy() override { return this; }
 
-    unsigned execID() override { return 0; }
-
     inline BaseInitSignalOut initSignal(const char * name, const char * help) {
         return BaseInitSignalOut(name,help,this);
     }
