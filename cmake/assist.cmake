@@ -777,11 +777,11 @@ function(assist_build_tree)
     
     message("==============================")
     
-    set(SOURCES_DOC "")
-    foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
-        list(APPEND SOURCES_DOC ${${TARGET_NAME}_SOURCE_DIR})
-    endforeach()
-    add_documentation_files(Assist_Examples ${SOURCES_DOC})
+    # set(SOURCES_DOC "")
+    # foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
+    #     list(APPEND SOURCES_DOC ${${TARGET_NAME}_SOURCE_DIR})
+    # endforeach()
+    # add_documentation_files(Assist_Examples ${SOURCES_DOC})
 endfunction()
 
 # Appel automatique
