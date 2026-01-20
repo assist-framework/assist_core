@@ -22,6 +22,11 @@ static std::vector<const void *> s_paused_keys;
 static std::vector<Scheduler::SchedulingAsyncFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
 
+
+const std::map<const void*,Scheduler::SchedulingData> & Scheduler::getData() {
+    return s_callbacks;
+}
+
 bool Scheduler::hasSchedulingData(const void * key) {
     auto it = s_callbacks.find(key);
     return it != s_callbacks.cend();

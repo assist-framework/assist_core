@@ -3,6 +3,7 @@
 #include <functional>
 #include <mutex>
 #include <iostream>
+#include <map>
 
 namespace assist::core::helper {
 
@@ -62,6 +63,8 @@ public:
     static void executeLater(SchedulingFunction f,SchedulingFunction c=NULL);
 
     static unsigned getFPS();
+
+    static const std::map<const void*,Scheduler::SchedulingData> & getData();
 
 private:
 
