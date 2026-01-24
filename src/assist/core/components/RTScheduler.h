@@ -36,8 +36,7 @@ private:
  * elapsed time and triggering events. It allows precise control over scheduling behavior
  * and provides warning messages if the execution exceeds the desired time limit.
  */
-class RTScheduler : public SimpleTaskNode
-                  , public TaskPolicy<> {
+class RTScheduler : public SimpleTaskNode {
 public:
 
     //! Parameter controlling the desired elapsed time between updates, in milliseconds.

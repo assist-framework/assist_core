@@ -128,33 +128,21 @@ constexpr auto make_trampoline(void* call) {
     };
 }
 
-class BaseTaskPolicy {
+class TaskPolicy {
 public:
 
-    BaseTaskPolicy()
+    TaskPolicy()
     : m_valid(false)
     {}
 
-    // virtual ~BaseTaskPolicy() {
-    //     uninstall_inputs_on_links();
-    // }
-
-    virtual BaseLocalTask * getTask() = 0;
-
     inline bool isValid() { return m_valid;}
 
-    std::vector<BaseTaskInput*> get_inputs() const {
-        std::vector<BaseTaskInput*> res;
-        for (unsigned i=0;i<m_inputs.size();i++)
-            res.push_back(m_inputs[i].get());
-        return res;
+    const std::vector<BaseTaskInput*> & get_inputs() const {
+        return m_inputs;
     }
 
-    std::vector<BaseTaskRequirement*> get_requirements() const {
-        std::vector<BaseTaskRequirement*> res;
-        for (unsigned i=0;i<m_requirements.size();i++)
-            res.push_back(m_requirements[i].get());
-        return res;
+    const std::vector<BaseTaskRequirement*> & get_requirements() const {
+        return m_requirements;
     }
 
     void updateValidity() {
@@ -180,7 +168,7 @@ public:
         uninstall_inputs_on_links();
     }
 
-    void finalize(BaseLocalTask* task) {
+    void finalize_policy(BaseLocalTask* task) {
         m_valid = false;
 
         for (unsigned i=0;i<m_requirements.size();i++) {
@@ -196,8 +184,8 @@ public:
 
 protected:
     bool m_valid;
-    std::vector<std::shared_ptr<BaseTaskInput>> m_inputs;
-    std::vector<std::shared_ptr<BaseTaskRequirement>> m_requirements;
+    std::vector<BaseTaskInput *> m_inputs;
+    std::vector<BaseTaskRequirement *> m_requirements;
 
     void install_inputs_on_links() {
         for (unsigned i=0;i<m_inputs.size();i++) {
@@ -211,29 +199,17 @@ protected:
         }
     }
 
-    void addInput(std::shared_ptr<BaseTaskInput> in) {
+    void registerInput(BaseTaskInput * in) {
         m_inputs.push_back(in);
     }
 
-    // template<typename Input_t, typename ... Args_t>
-    // void addInput(Args_t&& ... input_args) {
-    //     std::shared_ptr<BaseTaskInput> sptr(new typename Input_t::Policy(std::forward<Args_t&&>(input_args)...));
-    //     m_inputs.push_back(std::move(sptr));
-    // }
-
-    void addRequirement(std::shared_ptr<BaseTaskRequirement> req) {
+    void registerRequirement(BaseTaskRequirement * req) {
         m_requirements.push_back(req);
     }
 
-    // template<typename Req_t, typename ... Args_t>
-    // void addRequirement(Args_t&& ... requirement_args) {
-    //     std::shared_ptr<BaseTaskRequirement> sptr(new typename Req_t::Policy(std::forward<Args_t&&>(requirement_args)...));
-    //     m_requirements.push_back(std::move(sptr));
-    // }
-
 };
 
-class BaseLocalTask : public virtual InternalDataOwner {
+class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolicy {
     template<class T>
     friend class Signal;
 
@@ -241,23 +217,16 @@ class BaseLocalTask : public virtual InternalDataOwner {
 
 public:
 
-
     BaseLocalTask()
     : m_executing(false)
     , m_numberOfExecution(0)
     {}
 
-    inline bool isValid() { return getPolicy()->isValid();}
-
     virtual const char * getHelp() const = 0;
 
     inline unsigned long getNbExec() const { return m_numberOfExecution; }
 
-    virtual BaseTaskPolicy * getPolicy() = 0;
-
     virtual const char * getName() const = 0;
-
-    inline void updateValidity() { getPolicy()->updateValidity();}
 
     virtual unsigned execID() = 0;
 
@@ -270,6 +239,10 @@ public:
     void unregisterSignalOut(BaseSignalOut* d);
 
     virtual std::string getPath() const = 0;
+
+    inline BaseInitSignalOut initSignal(const char * name, const char * help) {
+        return BaseInitSignalOut(name,help,this);
+    }
 
 protected:
     bool m_executing;

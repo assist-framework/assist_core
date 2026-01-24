@@ -59,7 +59,7 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new core::DataNode<T>());
-        res->validate_node();
+        res->finalize();
         return res;
     }
 
@@ -77,7 +77,7 @@ public:
 
     BaseNode::SPtr create() override {
         BaseNode::SPtr res(new T());
-        res->validate_node();
+        res->finalize();
         return res;
     }
 

@@ -13,7 +13,7 @@ namespace assist::core {
 */
 
 class TypeConv : public SimpleTaskNode,
-                 public TaskPolicy<TaskRequirement_Connected,TaskInput_OnModification,TaskInput_OnTaskValidation> {
+                 public TaskRequirement_Connected, public TaskInput_OnModification, public TaskInput_OnTaskValidation {
 public:
 
     class TypeConvLinkIn : public BaseDataLinkIn {

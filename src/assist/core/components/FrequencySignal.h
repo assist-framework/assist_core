@@ -15,8 +15,7 @@ namespace assist::core {
  * elapsed between each event. These values are then stored in a `VectorGraph<double>`,
  * which can be used for performance analysis or real-time adjustments.
  */
-class FrequencySignal : public core::SimpleTaskNode
-                      , TaskPolicy<TaskInput_OnAnySignal> {
+class FrequencySignal : public core::SimpleTaskNode, public TaskInput_OnAnySignal {
 public:
     /**
      * @brief A parameter that stores frequency data.

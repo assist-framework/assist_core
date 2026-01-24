@@ -139,7 +139,7 @@ public:
 
     //this method is call after full construction of object
     //it can be used to install task or check validity of data
-    virtual void validate_node() {}
+    virtual void finalize() {}
 
 protected:
     BaseNode()

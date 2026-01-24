@@ -16,7 +16,7 @@
 namespace assist::core {
 
 //This task policy will execute as soon as all required connection are
-class TaskRequirement_Connected  {
+class TaskRequirement_Connected : public virtual TaskPolicy {
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkOut*, BaseDataListInput*>;
@@ -160,22 +160,24 @@ public:
         }
     };
 
-    TaskRequirement_Connected() {}
+    TaskRequirement_Connected() {
+        registerRequirement(&m_policy);
+    }
 
-    TaskRequirement_Connected(const std::list<LinkVariant> & links) {
+    TaskRequirement_Connected(const std::list<LinkVariant> & links)
+    : TaskRequirement_Connected() {
         m_policy.addRequirementsConnected(links);
     }
 
     template<typename ...Args_t>
-    TaskRequirement_Connected(Args_t... args) {
+    TaskRequirement_Connected(Args_t... args)
+    : TaskRequirement_Connected() {
         m_policy.addRequirementsConnected({args...});
     }
 
     inline void addRequirementsConnected(const std::list<LinkVariant> & links) {
         m_policy.addRequirementsConnected(links);
     }
-
-    Policy * getPolicy() { return &m_policy; }
 
 private:
     Policy m_policy;
@@ -193,7 +195,7 @@ private:
 // - pour BaseParams* : vérifie isValid() sur les params.
 // ---------------------------------------------------------------------------
 
-class TaskRequirement_DataValid  {
+class TaskRequirement_DataValid : public virtual TaskPolicy {
 public:
     // accepter la même forme que TaskRequirement_Connected
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*/*, BaseParams**/>;
@@ -452,8 +454,6 @@ public:
         m_policy.addRequirementsDataValid(links);
     }
 
-    Policy * getPolicy() { return &m_policy; }
-    
 private:
     Policy m_policy;
 

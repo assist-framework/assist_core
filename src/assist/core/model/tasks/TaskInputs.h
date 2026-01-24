@@ -21,7 +21,7 @@
 namespace assist::core {
 
 
-class TaskInput_OnModification {
+class TaskInput_OnModification : public virtual TaskPolicy {
 public:
 
     using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataOut*, BaseParams*>;
@@ -290,7 +290,9 @@ public:
 
     TaskInput_OnModification()
     : m_policy(make_trampoline<&TaskInput_OnModification::on_modification>(this))
-    {}
+    {
+        registerInput(&m_policy);
+    }
 
     template<typename ...Args_t>
     TaskInput_OnModification(Args_t... args)
@@ -304,13 +306,11 @@ public:
         addInputModification(links);
     }
 
-    Policy * getPolicy() { return &m_policy; }
-
 private:
     Policy m_policy;
 };
 
-class TaskInput_OnTaskValidation  {
+class TaskInput_OnTaskValidation : public virtual TaskPolicy {
 public:
 
     class Policy : public virtual BaseTaskInput {
@@ -341,16 +341,16 @@ public:
 
     TaskInput_OnTaskValidation()
     : m_policy(make_trampoline<&TaskInput_OnTaskValidation::on_validation>(this))
-    {}
-
-    Policy * getPolicy() { return &m_policy; }
+    {
+        registerInput(&m_policy);
+    }
 
 private:
     Policy m_policy;
 
 };
 
-class TaskInput_OnTaskInvalidation {
+class TaskInput_OnTaskInvalidation : public virtual TaskPolicy {
 public:
 
     class Policy : public virtual BaseTaskInput {
@@ -383,15 +383,16 @@ public:
 
     TaskInput_OnTaskInvalidation()
     : m_policy(make_trampoline<&TaskInput_OnTaskInvalidation::on_invalidation>(this))
-    {}
+    {
+        registerInput(&m_policy);
+    }
 
-    Policy * getPolicy() { return &m_policy; }
 private:
     Policy m_policy;
 };
 
 template<class T>
-class TaskInput_OnInternalSignal {
+class TaskInput_OnInternalSignal : public virtual TaskPolicy {
 public:
 
     class Policy : public BaseTaskInput {
@@ -450,9 +451,9 @@ public:
 
     TaskInput_OnInternalSignal(const char * name,const char * desc)
     : m_policy(name,desc,make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
-    {}
-
-    Policy * getPolicy() { return &m_policy; }
+    {
+        registerInput(&m_policy);
+    }
 
     inline void addInternalInput(std::initializer_list<Signal<T>*> internal_signals) {
         m_policy.addInternalInput(internal_signals);
@@ -531,7 +532,7 @@ protected:
 };
 
 template<class T>
-class TaskInput_OnSignal {
+class TaskInput_OnSignal : public virtual TaskPolicy {
 public:
 
     class Policy : public TaskInput_OnBaseSignal {
@@ -635,9 +636,9 @@ public:
 
     TaskInput_OnSignal(const char * name, const char * desc)
     : m_policy(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
-    {}
-
-    Policy * getPolicy() { return &m_policy; }
+    {
+        registerInput(&m_policy);
+    }
 
     virtual void on_signal(T * ev) = 0;
 
@@ -645,7 +646,7 @@ private:
     Policy m_policy;
 };
 
-class TaskInput_OnAnySignal {
+class TaskInput_OnAnySignal : public virtual TaskPolicy {
 public:
 
     class Policy : public TaskInput_OnBaseSignal {
@@ -734,9 +735,9 @@ public:
 
     TaskInput_OnAnySignal(const char * name,const char * desc)
     : m_policy(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
-    {}
-
-    Policy * getPolicy() { return &m_policy; }
+    {
+        registerInput(&m_policy);
+    }
 
     virtual void on_any_signal() = 0;
 

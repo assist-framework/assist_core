@@ -73,7 +73,7 @@ public:
     inline void add_node(const char * name, core::BaseNode & n) {
         n.setName(name);
         m_nodes[name] = std::shared_ptr<core::BaseNode>(&n,ReleaseDestroyNode);
-        n.validate_node();
+        n.finalize();
     }
 
 
@@ -82,7 +82,7 @@ public:
         T * res = new T();
         res->setName(name);
         m_nodes[name] = std::shared_ptr<T>(res);
-        res->validate_node();
+        res->finalize();
         return *res;
     }
 
@@ -91,7 +91,7 @@ public:
         core::DataNode<T> * res = new DataNode<T>();
         res->setName(name);
         m_nodes[name] = std::shared_ptr<core::DataNode<T>>(res);
-        res->validate_node();
+        res->finalize();
         return *res;
     }
 

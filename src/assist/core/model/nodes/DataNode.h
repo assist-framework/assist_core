@@ -25,7 +25,7 @@ public:
 
     Allocator * allocator() override { return &m_deallocator; }
 
-    void validate_node() override {
+    void finalize() override {
         update_validity();
     }
 

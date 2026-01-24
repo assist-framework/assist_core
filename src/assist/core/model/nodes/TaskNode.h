@@ -15,7 +15,6 @@
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/tasks/TaskInputs.h>
-#include <assist/core/model/tasks/TaskPolicy.h>
 #include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
@@ -31,9 +30,9 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    void validate_node() override {
+    void finalize() override {
         for(BaseLocalTask * task : getTasks()) {
-            task->getPolicy()->finalize(task);
+            task->finalize_policy(task);
         }
     }
 
@@ -54,6 +53,9 @@ public:
 
         return NULL;
     }
+
+
+
 };
 
 using AssistNode=TaskNode;
