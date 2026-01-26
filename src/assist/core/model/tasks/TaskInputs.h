@@ -397,16 +397,13 @@ public:
 
     class Policy : public BaseTaskInput {
     public:
-        Policy(const char * name,const char * desc,const Trampoline<T> & func)
-        : m_signal_name(name)
-        , m_signal_desc(desc)
-        , m_trampoline_function(func)
+        Policy(const Trampoline<T> & func)
+        : m_trampoline_function(func)
         {}
 
         template<typename ...LinkVariantList>
-        Policy(const char * name, const Trampoline<T> & func,LinkVariantList const&... links)
-        : m_signal_name(name)
-        , m_trampoline_function(func)
+        Policy(const Trampoline<T> & func,LinkVariantList const&... links)
+        : m_trampoline_function(func)
         {
             addInternalInput({links...});
         }
@@ -437,22 +434,29 @@ public:
             return oss.str();
         }
 
-        const char * getName() const override { return m_signal_name.c_str(); }
+        const char * getName() const override {
+            static const std::string name = core::helper::NameDecoder::decodeFullName(typeid(TaskInput_OnInternalSignal<T>));
+            return name.c_str();
+        }
 
         const std::type_info& typeInfo() const override { return typeid(TaskInput_OnInternalSignal<T>); }
 
     private:
-        std::string m_signal_name;
-        std::string m_signal_desc;
         std::set<Signal<T>*> m_signals;
 
         Trampoline<T> m_trampoline_function;
     };
 
-    TaskInput_OnInternalSignal(const char * name,const char * desc)
-    : m_policy(name,desc,make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    TaskInput_OnInternalSignal()
+    : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
     {
         registerInput(&m_policy);
+    }
+
+    template<typename ...Args_t>
+    TaskInput_OnInternalSignal(Args_t... args)
+    : TaskInput_OnInternalSignal() {
+        addInternalInput({args...});
     }
 
     inline void addInternalInput(std::initializer_list<Signal<T>*> internal_signals) {
