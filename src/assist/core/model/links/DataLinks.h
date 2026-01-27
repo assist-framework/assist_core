@@ -212,10 +212,10 @@ public:
     , m_internalData(this)
     {}
 
-    DataLinkInOut(const InitLinkValue<T> & init)
+    DataLinkInOut(InitLinkValue<T> && init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , ConnectableData<T>(init.m_value)
+    , ConnectableData<T>(std::move(init.m_value))
     , m_internalData(this)
     {}
 

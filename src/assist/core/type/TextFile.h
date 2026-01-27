@@ -28,13 +28,13 @@ public:
     }
 
     TextFile()
-    : p_filename(initParams(&p_filename,"filename","file to load"))
+    : p_filename(_init("filename","file to load"))
     , m_modified(false)
     , m_loaded(false)
     {}
 
     TextFile(const TextFile& other)
-    : p_filename(initParams(&p_filename,"filename","file to load")),
+    : p_filename(_init("filename","file to load")),
       m_file_content(other.m_file_content),
       m_modified(other.m_modified),
       m_loaded(other.m_loaded)

@@ -147,8 +147,8 @@ protected:
     , sout(this)
     , serr(this)
     , sendl(this)
-    , d_name(initParams(&d_name, NodeNameParam(this), "name", "Name of the component"))
-    , d_printLog(initParams(&d_printLog, false, "printLog", "Print the log of the component on terminal"))
+    , d_name(_init(NodeNameParam(this), "name", "Name of the component"))
+    , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
     {}
 

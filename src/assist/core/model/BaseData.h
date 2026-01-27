@@ -179,13 +179,21 @@ class ConnectableData : public virtual BaseDataSignal {
 public:
 
     ConnectableData()
-    : ConnectableData(T()) {}
+    : m_link(NULL)
+    , m_cast_offset(0)
+    , m_link_valid(false) {
+        std::ostringstream ss;
+        ss << m_value;
+        m_default_value = ss.str();
+    }
 
-    ConnectableData(const T & val)
+    ConnectableData(T&) = delete;  // pas de copy
+
+    ConnectableData(T&& val)
     : m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
-    , m_value(val) {
+    , m_value(std::move(val)) {
         std::ostringstream ss;
         ss << val;
         m_default_value = ss.str();
@@ -407,6 +415,7 @@ private:
     bool m_link_valid;
 
     std::string m_default_value;
+protected:
     T m_value;
 };
 

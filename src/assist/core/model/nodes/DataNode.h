@@ -26,6 +26,12 @@ public:
     Allocator * allocator() override { return &m_deallocator; }
 
     void finalize() override {
+        if constexpr (std::is_base_of_v<ParamsContainer, T>) {
+            ParamsContainer* container = static_cast<ParamsContainer*>(&this->m_value);
+            for (unsigned i = 0; i < container->getParams().size(); i++) {
+                registerParam(container->getParams()[i]);
+            }
+        }
         update_validity();
     }
 

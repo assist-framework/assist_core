@@ -156,35 +156,51 @@ public:
 template<class T>
 class InitLinkValue : public BaseInitLink {
 public:
-    const T & m_value;
+    T m_value;
 
     InitLinkValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-        : BaseInitLink(name,help,o)
-        , m_value(v)
+    : BaseInitLink(name,help,o)
+    , m_value(v)
     {}
+
+//    InitLinkValue(T && v, const char * name, const char * help, BaseLinkContainer * o)
+//    : BaseInitLink(name,help,o)
+//    , m_value(std::move(v))
+//    {}
 };
 
 
 template<class T>
 class InitParamsValue : public BaseInitParams {
 public:
-    const T & m_value;
+    T m_value;
 
-    InitParamsValue(const T & v, const char * name, const char * help, ParamsContainer * o)
-        : BaseInitParams(name,help,o)
-        , m_value(v)
+    // Pour les lvalues
+    InitParamsValue(const T& v, const char* name, const char* help, ParamsContainer* o)
+    : BaseInitParams(name, help, o)
+    , m_value(v)  // copie
     {}
+
+//    InitParamsValue(T && v, const char * name, const char * help, ParamsContainer * o)
+//    : BaseInitParams(name,help,o)
+//    , m_value(std::move(v))
+//    {}
 };
 
 template<class T>
 class InitDataOutValue : public BaseInitDataOut {
 public:
-    const T & m_value;
+    T m_value;
 
     InitDataOutValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-        : BaseInitDataOut(name,help,o)
-        , m_value(v)
+    : BaseInitDataOut(name,help,o)
+    , m_value(v)
     {}
+
+//    InitDataOutValue(T && v, const char * name, const char * help, BaseLinkContainer * o)
+//    : BaseInitDataOut(name,help,o)
+//    , m_value(std::move(v))
+//    {}
 };
 
 class BaseInitTask {
@@ -291,47 +307,24 @@ class ParamsContainer : public virtual Initializer {
     friend class BaseAllocator;
 
 private:
-    std::vector<BaseDataSignal*> m_setData;//must be declared first because it is used in the constructor of data
-
-    // --- helpers génériques ---
-    template <typename VEC, typename T>
-    void doRegister(VEC& vec, T* d) {
-        auto it = std::find(vec.begin(), vec.end(), d);
-        if (it == vec.end()) {
-            vec.push_back(d);
-        }
-    }
-
-    template <typename VEC, typename T>
-    void doUnregister(VEC& vec, T* d) {
-        auto it = std::find(vec.begin(), vec.end(), d);
-        if (it != vec.end()) {
-            vec.erase(it);
-        }
-    }
-
+    std::vector<BaseDataSignal*> m_vecData;//must be declared first because it is used in the constructor of data
 
 public:
+
     virtual ~ParamsContainer() {}
 
-    template<class T>
-    inline InitParamsValue<T> initParams(Params<T> * , const T & v, const char * name, const char * help) {
-        return InitParamsValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitParamsDefault<T> initParams(Params<T> * , const char * name, const char * help) {
-        return InitParamsDefault<T>(name,help,this);
-    }
-
-    inline const std::vector<BaseDataSignal*> & getParams() const {
-        return m_setData;
-    }
+    inline const std::vector<BaseDataSignal*> & getParams() const { return m_vecData; }
 
     // wrappers pour chaque conteneur
-    void registerParam(BaseDataSignal* d)        { doRegister(m_setData, d); }
+    void registerParam(BaseDataSignal* d)        {
+        auto it = std::find(m_vecData.begin(), m_vecData.end(), d);
+        if (it == m_vecData.end()) m_vecData.push_back(d);
+    }
 
-    void unregisterParam(BaseDataSignal* d)      { doUnregister(m_setData, d); }
+    void unregisterParam(BaseDataSignal* d)      {
+        auto it = std::find(m_vecData.begin(), m_vecData.end(), d);
+        if (it != m_vecData.end()) m_vecData.erase(it);
+    }
 
     BaseDataSignal * getParam(const std::string & name);
 

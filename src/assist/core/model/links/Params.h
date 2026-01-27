@@ -13,6 +13,7 @@ class Params : public virtual BaseParams, public virtual ConnectableData<T> {
     friend class ObjectFactory;
 
 public:
+
     Params(const InitParamsDefault<T> & init)
     : m_owner(init.m_owner)
     , m_name(init.m_name)
@@ -24,8 +25,8 @@ public:
         signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
-    Params(const InitParamsValue<T> & init)
-    : ConnectableData<T>(init.m_value)
+    Params(InitParamsValue<T> && init)
+    : ConnectableData<T>(std::move(init.m_value))
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)

@@ -63,10 +63,10 @@ public:
         m_default_value = ss.str();
     }
 
-    DataOut(const InitDataOutValue<T> & init)
+    DataOut(InitDataOutValue<T> && init)
     : BaseDataOut(init)
     , m_internalData(this)
-    , m_value(init.m_value)
+    , m_value(std::move(init.m_value))
     {
         std::ostringstream ss;
         ss << this->getValue();
