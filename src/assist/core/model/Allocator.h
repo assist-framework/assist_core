@@ -216,93 +216,118 @@ public:
         , m_owner(o) {}
 };
 
+template<class OWNER>
+struct InitDefault {
+    OWNER * owner;
+    const char* name;
+    const char* help;
 
-class Initializer {
-public:
+    InitDefault(OWNER * o,const char * n, const char * h)
+        : owner(o), name(n), help(h) {}
 
-    virtual ~Initializer() {}
-
-    struct InitFromNodeDefault {
-        Initializer * owner;
-        const char* name;
-        const char* help;
-
-
-        inline operator BaseInitLink() const {
-            return BaseInitLink(name,help,owner->as_link_container());
-        }
-
-        template<class T>
-        inline operator InitParamsDefault<T>() const {
-            return InitParamsDefault<T>(name,help,owner->as_params_container());
-        }
-
-        template<class T>
-        inline operator InitLinkDefault<T>() const {
-            // return InitDataOutDefault<T>(name,help,owner->as_link_container());
-            return InitLinkDefault<T>(name,help,owner->as_link_container());
-        }
-
-        template<class T>
-        inline operator InitDataOutDefault<T>() const {
-            return InitDataOutDefault<T>(name,help,owner->as_link_container());
-        }
-
-        inline operator BaseInitTask() const {
-            return BaseInitTask(name, help, owner->as_task_container());
-        }
-
-//        inline operator BaseInitSignalOut() const {
-//            return BaseInitSignalOut(name, help, owner->as_local_task());
-//        }
-    };
-
-    template<class T>
-    struct InitFromNodeValue {
-        const T & value;
-        Initializer * owner;
-        const char* name;
-        const char* help;
-
-        inline operator InitParamsValue<T>() const {
-            return InitParamsValue<T>(value,name,help,owner->as_params_container());
-        }
-
-        inline operator InitDataOutValue<T>() const {
-            return InitDataOutValue<T>(value,name,help,owner->as_link_container());
-        }
-
-        inline operator InitLinkValue<T>() const {
-            return InitLinkValue<T>(value,name,help,owner->as_link_container());
-        }
-    };
-
-
-    inline InitFromNodeDefault _init(const char* name, const char* help) {
-        return InitFromNodeDefault{this, name, help};
+    // BaseLink
+    inline operator BaseInitLink() const {
+        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
+                      "InitDefault: OWNER must inherit from BaseLinkContainer");
+        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        return BaseInitLink(name, help, container);
     }
 
+    // Params
     template<class T>
-    inline InitFromNodeValue<T> _init(const T & v,const char* name, const char* help) {
-        return InitFromNodeValue<T>{v, this, name, help};
+    inline operator InitParamsDefault<T>() const {
+        static_assert(std::is_convertible<OWNER*, ParamsContainer*>::value,
+                      "InitDefault: OWNER must inherit from ParamsContainer");
+        ParamsContainer* container = static_cast<ParamsContainer*>(owner);
+        return InitParamsDefault<T>(name, help, container);
     }
 
-private:
-    ParamsContainer* as_params_container();
+    // LinkDefault
+    template<class T>
+    inline operator InitLinkDefault<T>() const {
+        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
+                      "InitDefault: OWNER must inherit from BaseLinkContainer");
+        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        return InitLinkDefault<T>(name, help, container);
+    }
 
-    BaseLinkContainer * as_link_container();
+    // DataOutDefault
+    template<class T>
+    inline operator InitDataOutDefault<T>() const {
+        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
+                      "InitDefault: OWNER must inherit from BaseLinkContainer");
+        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        return InitDataOutDefault<T>(name, help, container);
+    }
 
-    TaskContainer * as_task_container();
+    // Task
+    inline operator BaseInitTask() const {
+        static_assert(std::is_convertible<OWNER*, TaskContainer*>::value,
+                      "InitDefault: OWNER must inherit from TaskContainer");
+        TaskContainer* container = static_cast<TaskContainer*>(owner);
+        return BaseInitTask(name, help, container);
+    }
 
-    BaseLocalTask * as_local_task();
+    // SignalOut
+    inline operator BaseInitSignalOut() const {
+        static_assert(std::is_convertible<OWNER*, BaseLocalTask*>::value,
+                      "InitDefault: OWNER must inherit from TaskContainer");
+        BaseLocalTask* container = static_cast<BaseLocalTask*>(owner);
+        return BaseInitSignalOut(name, help, container);
+    }
 };
+
+template<class OWNER,class T>
+struct InitFromValue {
+    OWNER * owner;
+    const T & value;
+    const char* name;
+    const char* help;
+
+    InitFromValue(OWNER * o,const T & val,const char * n, const char * h)
+        : owner(o), value(val), name(n), help(h) {}
+
+    inline operator InitParamsValue<T>() const {
+        static_assert(std::is_convertible<OWNER*, ParamsContainer*>::value,
+                      "InitFromValue: OWNER must inherit from ParamsContainer");
+        ParamsContainer* container = static_cast<ParamsContainer*>(owner);
+        return InitParamsValue<T>(value, name, help, container);
+    }
+
+    inline operator InitDataOutValue<T>() const {
+        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
+                      "InitFromValue: OWNER must inherit from BaseLinkContainer");
+        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        return InitDataOutValue<T>(value, name, help, container);
+    }
+
+    inline operator InitLinkValue<T>() const {
+        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
+                      "InitFromValue: OWNER must inherit from BaseLinkContainer");
+        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        return InitLinkValue<T>(value, name, help, container);
+    }
+};
+
+// Helpers
+template<class T>
+inline InitDefault<T> make_initializer(T* obj, const char *name,const char * desc) {
+    return InitDefault<T>(obj,name,desc);
+}
+
+template<class T,class VAL>
+inline InitFromValue<T,VAL> make_initializer(T* obj,const VAL& val, const char *name,const char * desc) {
+    return InitFromValue<T,VAL>(obj,val,name,desc);
+}
+
+#define _init(...) make_initializer(this, __VA_ARGS__)
 
 
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class ParamsContainer : public virtual Initializer {
+class ParamsContainer {
     friend class BaseData;
     friend class BaseAllocator;
 

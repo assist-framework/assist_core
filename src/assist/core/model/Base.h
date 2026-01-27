@@ -240,10 +240,6 @@ public:
 
     virtual std::string getPath() const = 0;
 
-    inline BaseInitSignalOut initSignal(const char * name, const char * help) {
-        return BaseInitSignalOut(name,help,this);
-    }
-
 protected:
     bool m_executing;
     unsigned long m_numberOfExecution;

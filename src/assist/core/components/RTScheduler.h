@@ -54,7 +54,7 @@ public:
      */
     RTScheduler()
     : d_ellapsed(_init(25.0, "ellapsed", "Desired elapsed time in milliseconds between updates"))
-    , d_signal(initSignal("signal", "Signal link for notifying scheduling events"))
+    , d_signal(_init("signal", "Signal link for notifying scheduling events"))
     {
         // Register this scheduler with the global scheduler helper
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute, this), d_ellapsed.getValue());
