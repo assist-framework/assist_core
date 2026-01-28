@@ -230,7 +230,7 @@ void PluginRepository::load_plugin(const std::string &fileName) {
         }
 
         if (! load_plugin_internal(absolute)){
-            std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << std::endl;
+            std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << " : " << dlerror() << std::endl;
         } else {
             update_libraries();
         }
