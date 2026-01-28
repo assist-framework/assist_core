@@ -301,52 +301,27 @@ private:
 class BaseLinkContainer {
 protected:
     std::vector<BaseDataOut* > m_data_out;
-    std::vector<BaseDataLinkIn* > m_links_input;
-    std::vector<BaseDataLinkOut* > m_links_output;
-    std::vector<BaseDataLinkInOut* > m_links_inoutput;
-    std::vector<BaseDataListInput* > m_links_listinput;
+    std::vector<BaseLink*> m_links;
 
 public:
 
     virtual std::string getPath() const = 0;
 
-    BaseDataLinkIn* getInputLink(const std::string & name);
-
-    BaseDataLinkOut* getOutputLink(const std::string & name);
-
-    BaseDataLinkInOut* getInOutputLink(const std::string & name);
-
-    BaseDataListInput* getDataListInput(const std::string & name);
+    BaseLink* getLink(const std::string & name);
 
     BaseDataOut* getDataOut(const std::string & name);
 
     const std::vector<BaseDataOut*> & getDataOuts() const { return m_data_out; }
 
-    const std::vector<BaseDataLinkIn*> & getInputLinks() const { return m_links_input; }
-
-    const std::vector<BaseDataLinkOut*> & getOutputLinks() const { return m_links_output; }
-
-    const std::vector<BaseDataLinkInOut*> & getInOutputLinks() const { return m_links_inoutput; }
-
-    const std::vector<BaseDataListInput*> & getDataListInputs() const { return m_links_listinput; }
+    const std::vector<BaseLink*> & getLinks() const { return m_links; }
 
     // wrappers
     void registerDataOut(BaseDataOut* d);
     void unregisterDataOut(BaseDataOut* d);
 
-    void registerLinkIn(BaseDataLinkIn* d);
-    void unregisterLinkIn(BaseDataLinkIn* d);
-
-    void registerLinkOut(BaseDataLinkOut* d);
-    void unregisterLinkOut(BaseDataLinkOut* d);
-
-    void registerLinkInOut(BaseDataLinkInOut* d);
-    void unregisterLinkInOut(BaseDataLinkInOut* d);
-
-    void registerListInput(BaseDataListInput* d);
-    void unregisterListInput(BaseDataListInput* d);
-
-
+    void registerLink(BaseLink* d);
+    void unregisterLink(BaseLink* d);
+    
     inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
         return BaseInitLink(name,help,this);
     }

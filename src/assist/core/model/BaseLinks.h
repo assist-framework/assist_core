@@ -53,11 +53,11 @@ public:
 
     BaseDataLinkIn(const BaseInitLink & init)
     : BaseLink(init) {
-        m_owner->registerLinkIn(this);
+        m_owner->registerLink(this);
     }
 
     virtual ~BaseDataLinkIn() {
-        m_owner->unregisterLinkIn(this);
+        m_owner->unregisterLink(this);
     }
 
     inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
@@ -79,11 +79,11 @@ class BaseDataLinkOut : public BaseLink {
 public:
     BaseDataLinkOut(const BaseInitLink & init)
     : BaseLink(init) {
-        m_owner->registerLinkOut(this);
+        m_owner->registerLink(this);
     }
 
     virtual ~BaseDataLinkOut() {
-        m_owner->unregisterLinkOut(this);
+        m_owner->unregisterLink(this);
     }
 
     const char * getHelp() const override { return m_help; }
@@ -110,11 +110,11 @@ public:
     BaseDataLinkInOut(const BaseInitLink & init)
     : BaseLink(init)
     , m_link_valid(false) {
-        m_owner->registerLinkInOut(this);
+        m_owner->registerLink(this);
     }
 
     virtual ~BaseDataLinkInOut() {
-        m_owner->unregisterLinkInOut(this);
+        m_owner->unregisterLink(this);
     }
 
     const char * getHelp() const override { return m_help; }
@@ -136,11 +136,11 @@ class BaseDataListInput : public BaseLink {
 public:
     BaseDataListInput(const BaseInitLink & init)
     : BaseLink(init) {
-        m_owner->registerListInput(this);
+        m_owner->registerLink(this);
     }
 
     virtual ~BaseDataListInput() {
-        m_owner->unregisterListInput(this);
+        m_owner->unregisterLink(this);
     }
 
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;

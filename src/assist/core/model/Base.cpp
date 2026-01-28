@@ -43,22 +43,9 @@ void doUnregister(VEC& vec, T* d) {
     }
 }
 
-
-
-BaseDataLinkIn* BaseLinkContainer::getInputLink(const std::string & name) {
-    return getObjectFromName(name,m_links_input);
-}
-
-BaseDataLinkOut* BaseLinkContainer::getOutputLink(const std::string & name) {
-    return getObjectFromName(name,m_links_output);
-}
-
-BaseDataLinkInOut* BaseLinkContainer::getInOutputLink(const std::string & name) {
-    return getObjectFromName(name,m_links_inoutput);
-}
-
-BaseDataListInput* BaseLinkContainer::getDataListInput(const std::string & name) {
-    return getObjectFromName(name,m_links_listinput);
+BaseLink* BaseLinkContainer::getLink(const std::string & name) {
+    // return getObjectFromName(name,m_links_input);
+    return dynamic_cast<BaseLink*>(getObjectFromName(name,m_links));
 }
 
 BaseDataOut* BaseLinkContainer::getDataOut(const std::string & name) {
@@ -69,17 +56,8 @@ BaseDataOut* BaseLinkContainer::getDataOut(const std::string & name) {
 void BaseLinkContainer::registerDataOut(BaseDataOut* d)         { doRegister(m_data_out, d); }
 void BaseLinkContainer::unregisterDataOut(BaseDataOut* d)       { doUnregister(m_data_out, d); }
 
-void BaseLinkContainer::registerLinkIn(BaseDataLinkIn* d)       { doRegister(m_links_input, d); }
-void BaseLinkContainer::unregisterLinkIn(BaseDataLinkIn* d)     { doUnregister(m_links_input, d); }
-
-void BaseLinkContainer::registerLinkOut(BaseDataLinkOut* d)     { doRegister(m_links_output, d); }
-void BaseLinkContainer::unregisterLinkOut(BaseDataLinkOut* d)   { doUnregister(m_links_output, d); }
-
-void BaseLinkContainer::registerLinkInOut(BaseDataLinkInOut* d) { doRegister(m_links_inoutput, d); }
-void BaseLinkContainer::unregisterLinkInOut(BaseDataLinkInOut* d) { doUnregister(m_links_inoutput, d); }
-
-void BaseLinkContainer::registerListInput(BaseDataListInput* d) { doRegister(m_links_listinput, d); }
-void BaseLinkContainer::unregisterListInput(BaseDataListInput* d) { doUnregister(m_links_listinput, d); }
+void BaseLinkContainer::registerLink(BaseLink* d)       { doRegister(m_links, d); }
+void BaseLinkContainer::unregisterLink(BaseLink* d)       { doRegister(m_links, d); }
 
 BaseSignalOut* BaseLocalTask::getOutputSignal(const std::string & name) {
     return getObjectFromName(name,m_signals_out);
