@@ -26,9 +26,14 @@ class LocalTask : public virtual BaseLocalTask, public virtual SignalContainer {
     friend class TaskBuilder;
 public:
 
-    LocalTask()
-    : m_internal_data(this)
-    {}
+    LocalTask(BaseInitTask const& init)
+    : m_owner(init.m_owner)
+    , m_sub_task_name(init.m_name)
+    , m_sub_task_desc(init.m_help)
+    , m_internal_data(this)
+    {
+        init.m_owner->register_task(this);
+    }
 
     virtual ~LocalTask() {
         owner()->unregister_task(this);

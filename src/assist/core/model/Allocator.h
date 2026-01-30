@@ -205,7 +205,6 @@ public:
 
 class BaseInitTask {
 public:
-
     const char * m_name;
     const char * m_help;
     TaskContainer * m_owner;
@@ -214,6 +213,19 @@ public:
         : m_name(name)
         , m_help(help)
         , m_owner(o) {}
+};
+
+template<class T>
+class InitTask : public BaseInitTask 
+{
+    using BaseInitTask::m_name;
+    using BaseInitTask::m_help;
+public:
+    T * owner;
+
+    InitTask(const char * name, const char * help, T * o)
+    : BaseInitTask(name, help, o)
+    , owner(o) {}
 };
 
 template<class OWNER>
@@ -261,11 +273,12 @@ struct InitDefault {
     }
 
     // Task
-    inline operator BaseInitTask() const {
+    template<class T>
+    inline operator InitTask<T>() const {
         static_assert(std::is_convertible<OWNER*, TaskContainer*>::value,
                       "InitDefault: OWNER must inherit from TaskContainer");
-        TaskContainer* container = static_cast<TaskContainer*>(owner);
-        return BaseInitTask(name, help, container);
+        T* container = static_cast<T*>(owner);
+        return InitTask<T>(name, help, container);
     }
 
     // SignalOut

@@ -4,12 +4,6 @@
 
 namespace assist::core {
 
-
-void TaskContainer::init_task(LocalTask *task, const char * sub_name, const char * desc) {
-    task->init_task(sub_name,desc,this);
-    register_task(task);
-}
-
 template<class T>
 inline T* getObjectFromName(std::string name,const std::vector<T* > & ctx) {
     for (auto it=ctx.cbegin();it!=ctx.cend();it++) {

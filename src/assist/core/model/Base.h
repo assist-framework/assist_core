@@ -257,14 +257,7 @@ public:
         for (auto it = m_tasks.begin(); it != m_tasks.end(); ) {
             if (*it == t) {
                 it = m_tasks.erase(it);
-            } else {
-                ++it;
-            }
-        }
-
-        for (auto it = m_dynamic_tasks.begin(); it != m_dynamic_tasks.end(); ) {
-            if ((*it).get() == t) {
-                it = m_dynamic_tasks.erase(it);
+                break;
             } else {
                 ++it;
             }
@@ -281,21 +274,10 @@ public:
         return m_tasks.size();
     }
 
-    template<class TASK,class... Args>
-    TASK * installTask(const char * sub_name, const char * desc,Args... args) {
-        std::shared_ptr<TASK> task(new TASK(args...));
-        m_dynamic_tasks.push_back(task);
-        init_task(task.get(),sub_name,desc);
-        return task.get();
-    }
-
     virtual std::string getPath() const = 0;
 
 private:
     std::vector<BaseLocalTask*> m_tasks;
-    std::vector<std::shared_ptr<BaseLocalTask>> m_dynamic_tasks;
-
-    void init_task(LocalTask * task,const char * sub_name, const char * desc);
 };
 
 class BaseLinkContainer {
