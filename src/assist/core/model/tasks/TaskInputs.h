@@ -306,6 +306,8 @@ public:
         addInputModification(links);
     }
 
+    inline Policy& get_modification_policy() { return m_policy; }
+
 private:
     Policy m_policy;
 };
@@ -344,6 +346,8 @@ public:
     {
         registerInput(&m_policy);
     }
+
+    inline Policy& get_task_validation_policy() { return m_policy; }
 
 private:
     Policy m_policy;
@@ -386,6 +390,8 @@ public:
     {
         registerInput(&m_policy);
     }
+
+    inline Policy& get_task_invalidation_policy() { return m_policy; }
 
 private:
     Policy m_policy;
@@ -464,6 +470,10 @@ public:
     }
 
     virtual void on_internal_signal(T * ev) = 0;
+
+    template<typename T_,
+        std::enable_if_t<std::is_same_v<T, T_>, bool> = true>
+    inline Policy& get_internal_signal_policy() { return m_policy; }
 
 private:
 
@@ -646,6 +656,8 @@ public:
 
     virtual void on_signal(T * ev) = 0;
 
+    inline Policy& get_signal_policy() { return m_policy; }
+
 private:
     Policy m_policy;
 };
@@ -744,6 +756,8 @@ public:
     }
 
     virtual void on_any_signal() = 0;
+
+    inline Policy& get_any_signal_policy() { return m_policy; }
 
 private:
     Policy m_policy;
