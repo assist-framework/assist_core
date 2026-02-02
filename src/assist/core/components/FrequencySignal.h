@@ -24,7 +24,7 @@ public:
      * the elapsed times between events. This data is updated in real-time and can
      * be used for performance analysis or adjustments based on event timing.
      */
-    DataOut<VectorGraph<double>> d_frequency;
+    DataOut<VectorGraph> d_frequency;
 
     /**
      * @brief Constructor for the FrequencySignal class.
@@ -46,7 +46,7 @@ public:
         if (m_initialized) {
             auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - m_time_point).count() / 1000.0;
             // Begin editing the frequency data.
-            d_frequency.beginEdit().insert(diff);
+            d_frequency.beginEdit().insert("frequency",diff);
             // End editing the frequency data and commit the changes.
             d_frequency.endEdit();
         }

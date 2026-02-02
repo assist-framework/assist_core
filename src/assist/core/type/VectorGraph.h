@@ -1,72 +1,156 @@
 #pragma once
 
 #include <vector>
-#include <iostream>
-#include <set>
+#include <unordered_map>
+#include <string>
+#include <cstddef>
 
 namespace assist::core {
 
-template<class T>
 class VectorGraph {
+private:
+
+    struct GraphData {
+        std::vector<double> data;
+        std::size_t index = 0;
+
+        void ensureSize(std::size_t maxSize) {
+            if (maxSize > 0 && data.capacity() < maxSize)
+                data.reserve(maxSize);
+        }
+    };
+
 public:
-    typedef enum {
-        GRAPH_CONTINUE,
-        GRAPH_CLEAR,
-    } GRAPH_TYPE;
+    enum class Mode {
+        CLEAR_PERIODIC,  // reset quand plein
+        CIRCULAR,        // réécriture circulaire
+        MANUAL           // accumulation jusqu'au clear
+    };
 
-    VectorGraph(unsigned m = 0,GRAPH_TYPE t = GRAPH_CONTINUE)
-    : m_max_size(m)
-    , m_type(t)
-    , m_id(0) {}
+    explicit VectorGraph(Mode mode = Mode::MANUAL, std::size_t maxSize = 500)
+        : m_maxSize(maxSize), m_mode(mode) {}
 
-    friend inline std::istream& operator >> ( std::istream& in, VectorGraph & ) {
-        return in;
-    }
+    /* ===================== INSERT ===================== */
 
-    friend inline std::ostream& operator << ( std::ostream& out, const VectorGraph & ) {
-        return out;
-    }
+    void insert(const std::string& name, double value) {
+        auto& g = m_graphs[name];
+        g.ensureSize(m_maxSize);
 
-    void insert(const T & d) {
-        if (m_max_size==0) return;
-        if (m_type == GRAPH_CLEAR) {
-            if (m_data.size()>=m_max_size) m_data.clear();
-            m_data.push_back(d);
-        } else if (m_type == GRAPH_CONTINUE) {
-            if (m_data.size()!=m_max_size) {
-                m_data.resize(m_max_size);
-                m_id = 0;
-            }
+        switch (m_mode) {
+        case Mode::CLEAR_PERIODIC:
+            if (g.data.size() >= m_maxSize && m_maxSize > 0)
+                g.data.clear();
+            g.data.push_back(value);
+            break;
 
-            if (m_id >= m_data.size()) m_id = 0;
-            m_data[m_id] = d;
-            m_id++;
+        case Mode::CIRCULAR:
+            if (m_maxSize == 0) return;
+            if (g.data.size() < m_maxSize)
+                g.data.resize(m_maxSize);
+
+            g.data[g.index] = value;
+            g.index = (g.index + 1) % m_maxSize;
+            break;
+
+        case Mode::MANUAL:
+            g.data.push_back(value);
+            break;
         }
     }
 
-    const T * values() const { return m_data.data(); }
+    /* ===================== CLEAR ===================== */
 
-    unsigned count() const { return m_data.size(); }
-
-    unsigned getMaxValues() const { return m_max_size; }
-
-    void setMaxVal(unsigned i) {
-        m_max_size = i;
+    void clear(const std::string& name) {
+        auto it = m_graphs.find(name);
+        if (it != m_graphs.end()) {
+            it->second.data.clear();
+            it->second.index = 0;
+        }
     }
 
-    GRAPH_TYPE getType() const {
-        return m_type;
+    void clearAll() {
+        for (auto& [_, g] : m_graphs) {
+            g.data.clear();
+            g.index = 0;
+        }
     }
 
-    void setType(GRAPH_TYPE t) {
-        m_type = t;
+
+    /* ===================== ACCESS ===================== */
+
+    const std::unordered_map<std::string, GraphData>& graphs() const {
+        return m_graphs;
     }
+
+    const std::vector<double>& values(const std::string& name) const {
+        static const std::vector<double> empty;
+        auto it = m_graphs.find(name);
+        return (it != m_graphs.end()) ? it->second.data : empty;
+    }
+
+    std::size_t count(const std::string& name) const {
+        auto it = m_graphs.find(name);
+        return (it != m_graphs.end()) ? it->second.data.size() : 0;
+    }
+
+    /* ===================== CONFIG ===================== */
+
+    void setMaxSize(std::size_t s) { m_maxSize = s; }
+    std::size_t maxSize() const { return m_maxSize; }
+
+    void setMode(Mode m) { m_mode = m; }
+    Mode mode() const { return m_mode; }
+
+    friend std::ostream& operator<<(std::ostream& out, const VectorGraph& vg) {
+        out << "VectorGraph {\n";
+        out << "  maxSize=" << vg.m_maxSize << "\n";
+        out << "  mode=";
+
+        switch (vg.m_mode) {
+        case Mode::CLEAR_PERIODIC: out << "CLEAR_PERIODIC"; break;
+        case Mode::CIRCULAR:       out << "CIRCULAR"; break;
+        case Mode::MANUAL:         out << "MANUAL"; break;
+        }
+
+        out << "\n";
+        out << "  graphs=" << vg.m_graphs.size() << "\n";
+
+        for (const auto& [name, g] : vg.m_graphs) {
+            out << "  [" << name << "] size=" << g.data.size() << " values=";
+            for (double v : g.data)
+                out << v << " ";
+            out << "\n";
+        }
+
+        out << "}";
+        return out;
+    }
+
+    friend std::istream& operator>>(std::istream& in, VectorGraph& vg) {
+        std::string name;
+        std::size_t count;
+
+        if (!(in >> name >> count))
+            return in;
+
+        vg.clear(name);
+
+        for (std::size_t i = 0; i < count; ++i) {
+            double v;
+            in >> v;
+            vg.insert(name, v);
+        }
+
+        return in;
+    }
+
 
 private:
-    unsigned m_max_size;
-    std::vector<T> m_data;
-    GRAPH_TYPE m_type;
-    unsigned m_id;
+
+
+    std::unordered_map<std::string, GraphData> m_graphs;
+    std::size_t m_maxSize;
+    Mode m_mode;
 };
 
-}
+} // namespace assist::core
