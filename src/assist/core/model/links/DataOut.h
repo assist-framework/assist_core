@@ -56,20 +56,18 @@ public:
     DataOut(const InitDataOutDefault<T> & init)
     : BaseDataOut(init)
     , m_internalData(this)
-    , m_value(init.m_value)
-    {
+    , m_value(init.m_value) {
         std::ostringstream ss;
-        ss << this->getValue();
+        DataEvent_DefaultValue{ss} << m_value;
         m_default_value = ss.str();
     }
 
     DataOut(InitDataOutValue<T> && init)
     : BaseDataOut(init)
     , m_internalData(this)
-    , m_value(std::move(init.m_value))
-    {
+    , m_value(std::move(init.m_value)) {
         std::ostringstream ss;
-        ss << this->getValue();
+        DataEvent_DefaultValue{ss} << m_value;
         m_default_value = ss.str();
     }
 
@@ -131,7 +129,7 @@ public:
 
     std::string getDefaultValueString() const override { return m_default_value; }
 
-    bool updateDataValid() override { return DataEvent_Validity(this) << m_value; }
+    bool updateDataValid() override { return DataEvent_Validity{this} << m_value; }
 
     Allocator * allocator() override { return &m_deallocator; }
 

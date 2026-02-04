@@ -134,36 +134,34 @@ private:
     virtual bool updateDataValid() = 0;
 };
 
-class DataEvent_Validity {
-public:
-    DataEvent_Validity(const BaseData * owner) : m_owner(owner) {}
-
-    inline const BaseData * getOwner() const { return m_owner; }
-
-private:
-    const BaseData * m_owner;
+struct DataEvent_Validity {
+    const BaseData * owner;
 };
 
-class DataEvent_Init {
-public:
-    DataEvent_Init(const BaseDataSignal * owner) : m_owner(owner) {}
+struct DataEvent_Init {
+    const BaseDataSignal * owner;
+};
 
-    inline const BaseDataSignal * getOwner() const { return m_owner; }
-
-private:
-    const BaseDataSignal * m_owner;
+struct DataEvent_DefaultValue {
+    std::ostringstream & out;
 };
 
 //default function for validity test
 template<class T>
-inline bool operator<<(const DataEvent_Validity & dv,const T & /*val*/) {
-    return dv.getOwner()->getNbModification() >= 1;
+inline bool operator<<(const DataEvent_Validity & ev,const T & /*val*/) {
+    return ev.owner->getNbModification() >= 1;
 }
 
 //default function for init function i.e. after creation connections
 template<class T>
 inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
 
+
+//default function for init function i.e. after creation connections
+template<class T>
+inline void operator<<(const DataEvent_DefaultValue & ev,const T & val) {
+    ev.out << val;
+}
 
 
 class BaseParams : public virtual BaseDataSignal {
@@ -183,7 +181,7 @@ public:
     , m_cast_offset(0)
     , m_link_valid(false) {
         std::ostringstream ss;
-        ss << m_value;
+        DataEvent_DefaultValue{ss} << m_value;
         m_default_value = ss.str();
     }
 
@@ -195,7 +193,7 @@ public:
     , m_link_valid(false)
     , m_value(std::move(val)) {
         std::ostringstream ss;
-        ss << val;
+        DataEvent_DefaultValue{ss} << m_value;
         m_default_value = ss.str();
     }
 
@@ -402,7 +400,7 @@ public:
 
     bool updateDataValid() override {
         if (m_link) return m_link->isValid();
-        return DataEvent_Validity(this) << m_value;
+        return DataEvent_Validity{this} << m_value;
     }
 
     bool isConnected(BaseDataSignal * l) const override {

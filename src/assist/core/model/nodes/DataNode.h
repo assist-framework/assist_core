@@ -32,6 +32,8 @@ public:
                 registerParam(container->getParams()[i]);
             }
         }
+
+        core::DataEvent_Init{this} << this->getValue();
         update_validity();
     }
 
