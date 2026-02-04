@@ -1,6 +1,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/Context.h>
 #include <assist/core/model/tasks/LocalTask.h>
+#include <assist/core/model/nodes/BlockNode.h>
 
 namespace assist::core {
 
@@ -61,5 +62,42 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
+static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * node,const std::string & name) {
+    if (name.empty()) return node;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        if ((*it)->getName() == name)
+            return *it;
+    }
+
+    return NULL;
+}
+
+//    std::string getPath() override { return std::string(getName())+"/"; }
+
+static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknode,const std::string & name) {
+    for (auto it=tasknode->getParams().cbegin();it!=tasknode->getParams().cend();it++) if ((*it)->getName() == name) return *it;
+    for (auto it=tasknode->getLinks().cbegin();it!=tasknode->getLinks().cend();it++) if ((*it)->getName() == name) return *it;
+    for (auto it=tasknode->getDataOuts().cbegin();it!=tasknode->getDataOuts().cend();it++) if ((*it)->getName() == name) return *it;
+
+    for (unsigned i=0;i<tasknode->getTasks().size();i++) {
+        auto task = tasknode->getTasks()[i];
+        for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) if ((*it)->getName() == name) return *it;
+    }
+
+    return NULL;
+}
+
+static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, const std::string & /*name*/) {
+    std::cerr << "BlockNode getConnectable to do" << std::endl;
+    return NULL;
+}
+
+static void initPlugin(void) __attribute__((constructor));
+static void initPlugin(void) {
+    BaseConnectable::GetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
+    BaseConnectable::GetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
+    BaseConnectable::GetConnectableFactory::add<core::BlockNode>(&getConnectableInBlock);
+}
 
 }

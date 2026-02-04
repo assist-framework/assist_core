@@ -111,11 +111,6 @@ public:
         m_output_dynamic.push_back(std::shared_ptr<BlockOutput>(new BlockOutput(*c,this)));
     }
 
-    core::BaseConnectable * getConnectable(const std::string & /*name*/) override {
-        std::cerr << "BlockNode getConnectable to do" << std::endl;
-        return NULL;
-    }
-
 private:
     std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<BlockInput* > m_inputs;

@@ -49,17 +49,4 @@ const char * ObjectFactory::getObjectDescription(const Base *n) {
     return "no description";
 }
 
-// BaseNode::SPtr ObjectFactory::setup(BaseNode::SPtr obj, const char * classname,const char * templatename,const char * namespacename,const char * description) {
-//     if (obj != NULL) {
-//         // obj->m_className = classname;
-//         // obj->m_templateName = templatename;
-//         // obj->m_namespaceName = namespacename;
-//         // obj->m_description = description;
-
-
-//     }
-
-//     return obj;
-// }
-
 }

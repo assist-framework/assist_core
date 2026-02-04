@@ -9,6 +9,7 @@
 #include <memory>
 #include <list>
 #include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/factory/TreeFactory.h>
 
 namespace assist::core {
 
@@ -574,17 +575,44 @@ private:
     }
 };
 
+
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer {
     friend class BaseAllocator;
+
+    struct GetConnectableFactoryTag{
+        static BaseConnectable* defaultHandler(void * /*data*/, const std::type_info & runtime_type,const std::string & name) {
+            std::cerr << "[GetConnectableFactory] : Cannot find BaseConnectable for type "
+                      << core::helper::NameDecoder::decodeFullName(runtime_type) << " with name " << name
+                      << std::endl;
+            return NULL;
+        }
+    };
+
+    struct ConnectFactoryTag{
+        static bool defaultHandler(void * /*data*/, const std::type_info & ,void *, const std::type_info & ) {
+            return NULL; //no error message it's not invalid
+        }
+    };
+
 public:
+
+    using GetConnectableFactory = assist::core::TreeFactory<GetConnectableFactoryTag,
+                                                            BaseConnectable*, //return
+                                                            const std::string & //params
+                                                           >;
+
+    using ConnectFactory = assist::core::TreeFactory<ConnectFactoryTag,
+                                                     bool, //return
+                                                     void * //param
+                                                    >;
 
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
-    BaseConnectable() :
-        signal_connection(this),
-        signal_disconnection(this)
+    BaseConnectable()
+    : signal_connection(this)
+    , signal_disconnection(this)
     {}
 
     virtual const std::string getOwnerPath() const = 0;
@@ -594,6 +622,29 @@ public:
     virtual const char * getHelp() const = 0;
 
     virtual Allocator * allocator() = 0;
+
+    template<class T1,class T2>
+    static inline bool connect(T1 * a,T2 * b) {
+        if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<DataOut, T2>) {
+            a->connect(b);
+            return true;
+        } else if constexpr (std::is_base_of_v<DataOut, T1> && std::is_base_of_v<BaseDataLinkIn, T2>) {
+            b->connect(a);
+        }
+        //... continue with all known types
+
+        //Fallback on factory
+        //Create container that can be dynamic_cast in the factory function
+        //test both sides
+        if (ConnectFactory::invoke(a,b,typeid(T2))) return true;
+        if (ConnectFactory::invoke(b,a,typeid(T1))) return true;
+
+        std::cerr << "[ConnectFactory] : Cannot connect "
+                  << core::helper::NameDecoder::decodeFullName(typeid(T1)) << " with " << core::helper::NameDecoder::decodeFullName(typeid(T2)) << std::endl;
+
+        return false;
+    }
+
 };
 
 }

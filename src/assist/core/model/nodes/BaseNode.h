@@ -184,7 +184,9 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
-    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
+    core::BaseConnectable * getConnectable(const std::string & name) {
+        return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
+    }
 
 protected:
     std::stringstream stream;
