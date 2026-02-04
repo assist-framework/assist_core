@@ -630,19 +630,20 @@ public:
             return true;
         } else if constexpr (std::is_base_of_v<DataOut, T1> && std::is_base_of_v<BaseDataLinkIn, T2>) {
             b->connect(a);
+
+            //... continue with all known types
+        } else {
+            //Fallback on factory
+            //Create container that can be dynamic_cast in the factory function
+            //test both sides
+            if (ConnectFactory::invoke(a,b,typeid(T2))) return true;
+            if (ConnectFactory::invoke(b,a,typeid(T1))) return true;
+
+            std::cerr << "[ConnectFactory] : Cannot connect "
+                      << core::helper::NameDecoder::decodeFullName(typeid(T1)) << " with " << core::helper::NameDecoder::decodeFullName(typeid(T2)) << std::endl;
+
+            return false;
         }
-        //... continue with all known types
-
-        //Fallback on factory
-        //Create container that can be dynamic_cast in the factory function
-        //test both sides
-        if (ConnectFactory::invoke(a,b,typeid(T2))) return true;
-        if (ConnectFactory::invoke(b,a,typeid(T1))) return true;
-
-        std::cerr << "[ConnectFactory] : Cannot connect "
-                  << core::helper::NameDecoder::decodeFullName(typeid(T1)) << " with " << core::helper::NameDecoder::decodeFullName(typeid(T2)) << std::endl;
-
-        return false;
     }
 
 };
