@@ -43,7 +43,7 @@ public:
 
     virtual void uninstall() = 0;
 
-    inline BaseLocalTask * getTask() { return m_task; }
+    inline BaseLocalTask * getTask() const { return m_task; }
 
     virtual const std::type_info& getTypeInfo() const = 0;
 

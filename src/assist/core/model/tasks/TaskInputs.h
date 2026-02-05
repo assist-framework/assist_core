@@ -483,8 +483,8 @@ private:
 /// Parent class for TaskInputs which expose a connectable pin
 class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
 public:
-    TaskInput_BaseConnectable(BaseLocalTask* owner) :
-        m_owner(owner), m_internalData(this) {}
+    TaskInput_BaseConnectable() :
+        m_internalData(this) {}
 
     virtual bool canConnect(BaseSignalOut * sig) = 0;
     virtual bool canConnect(BaseDataSignal * node) = 0;
@@ -538,7 +538,7 @@ public:
 
     virtual const char* getName() const override = 0;
 
-    const std::string getOwnerPath() const override { return m_owner->getPath(); }
+    const std::string getOwnerPath() const override { return getTask()->getPath(); }
 
     const std::type_info& getTypeInfo() const override = 0;
 
@@ -556,8 +556,6 @@ protected:
     std::vector<BaseSignalOut*> m_linked_signals;
     std::vector<BaseDataSignal*> m_linked_datas;
 
-    BaseLocalTask* m_owner;
-
     InternalDataContainer m_internalData;
     Allocator m_deallocator;
 };
@@ -569,9 +567,8 @@ public:
     class Policy : public core::TaskInput_BaseConnectable {
     public:
 
-        Policy(BaseLocalTask* owner, const char * name, const char * desc,const Trampoline<T> & func)
-        : TaskInput_BaseConnectable(owner)
-        , m_signal_name(name)
+        Policy(const char * name, const char * desc,const Trampoline<T> & func)
+        : m_signal_name(name)
         , m_description(desc)
         , m_trampoline_function(func)
         {}
@@ -666,8 +663,8 @@ public:
         Trampoline<T> m_trampoline_function;
     };
 
-    TaskInput_OnSignal(BaseLocalTask* owner, const char * name, const char * desc)
-    : m_policy(owner,name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
+    TaskInput_OnSignal(const char * name, const char * desc)
+    : m_policy(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
     {
         registerInput(&m_policy);
     }
@@ -686,9 +683,8 @@ public:
     class Policy : public core::TaskInput_BaseConnectable {
     public:
 
-        Policy(BaseLocalTask* owner, const char * name, const char * desc,const TrampolineAny & func)
-        : core::TaskInput_BaseConnectable(owner)
-        , m_any_signal_name(name)
+        Policy(const char * name, const char * desc,const TrampolineAny & func)
+        : m_any_signal_name(name)
         , m_any_signal_desc(desc)
         , m_trampoline_function(func)
         {}
@@ -768,8 +764,8 @@ public:
         TrampolineAny m_trampoline_function;
     };
 
-    TaskInput_OnAnySignal(BaseLocalTask* owner, const char * name,const char * desc)
-    : m_policy(owner,name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
+    TaskInput_OnAnySignal(const char * name,const char * desc)
+    : m_policy(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
     {
         registerInput(&m_policy);
     }

@@ -34,7 +34,7 @@ public:
      * It also installs the `update_frequency` task, which will be triggered when the signal is received.
      */
     FrequencySignal()
-    : TaskInput_OnAnySignal(this, "signal","Signal executing the task")
+    : TaskInput_OnAnySignal("signal","Signal executing the task")
     , d_frequency(_init("frequency", "Stores the elapsed time between events for real-time analysis"))
     {
         m_initialized = false;
