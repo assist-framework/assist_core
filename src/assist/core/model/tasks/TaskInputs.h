@@ -186,7 +186,7 @@ public:
 
         const char * getName() const override { return "modification"; }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnModification); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnModification); }
 
     protected:
         std::list<LinkVariant> m_to_install;
@@ -333,7 +333,7 @@ public:
 
         const char * getName() const override { return "task_validation"; }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnTaskValidation); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnTaskValidation); }
 
     private:
         Trampoline<core::TaskEvent_TaskValidation> m_trampoline_function;
@@ -377,7 +377,7 @@ public:
 
         inline std::string getName() { return std::string(getTask()->getName()) + "::task_invalidation"; }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnTaskInvalidation); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnTaskInvalidation); }
 
     private:
         Trampoline<core::TaskEvent_TaskInvalidation> m_trampoline_function;
@@ -445,7 +445,7 @@ public:
             return name.c_str();
         }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnInternalSignal<T>); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnInternalSignal<T>); }
 
     private:
         std::set<Signal<T>*> m_signals;
@@ -480,10 +480,12 @@ private:
     Policy m_policy;
 };
 
-// TODO : Rename to TaskInput_ExternalInput or something like this, since not all signal should inherit this class,
-//        and maybe in the future, a connectable input will not be a signal
-class TaskInput_OnBaseSignal : public virtual BaseTaskInput {
+/// Parent class for TaskInputs which expose a connectable pin
+class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
 public:
+    TaskInput_BaseConnectable(BaseLocalTask* owner) :
+        m_owner(owner), m_internalData(this) {}
+
     virtual bool canConnect(BaseSignalOut * sig) = 0;
     virtual bool canConnect(BaseDataSignal * node) = 0;
     
@@ -534,6 +536,16 @@ public:
         return it!=m_linked_signals.cend();
     }
 
+    virtual const char* getName() const override = 0;
+
+    const std::string getOwnerPath() const override { return m_owner->getPath(); }
+
+    const std::type_info& getTypeInfo() const override = 0;
+
+    InternalDataContainer& internalData() override { return m_internalData; }
+
+    Allocator* allocator() override { return &m_deallocator; }
+
 protected:
     virtual void do_connect(BaseSignalOut *) = 0;
     virtual void do_connect(BaseDataSignal *) = 0;
@@ -543,17 +555,23 @@ protected:
 
     std::vector<BaseSignalOut*> m_linked_signals;
     std::vector<BaseDataSignal*> m_linked_datas;
+
+    BaseLocalTask* m_owner;
+
+    InternalDataContainer m_internalData;
+    Allocator m_deallocator;
 };
 
 template<class T>
 class TaskInput_OnSignal : public virtual TaskPolicy {
 public:
 
-    class Policy : public core::TaskInput_OnBaseSignal {
+    class Policy : public core::TaskInput_BaseConnectable {
     public:
 
-        Policy(const char * name, const char * desc,const Trampoline<T> & func)
-        : m_signal_name(name)
+        Policy(BaseLocalTask* owner, const char * name, const char * desc,const Trampoline<T> & func)
+        : TaskInput_BaseConnectable(owner)
+        , m_signal_name(name)
         , m_description(desc)
         , m_trampoline_function(func)
         {}
@@ -638,9 +656,9 @@ public:
 
         const char * getName() const override { return m_signal_name; }
 
-        const char * getDescription() const { return m_description; }
+        const char * getHelp() const override { return m_description; }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
 
     private:
         const char * m_signal_name;
@@ -648,8 +666,8 @@ public:
         Trampoline<T> m_trampoline_function;
     };
 
-    TaskInput_OnSignal(const char * name, const char * desc)
-    : m_policy(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
+    TaskInput_OnSignal(BaseLocalTask* owner, const char * name, const char * desc)
+    : m_policy(owner,name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
     {
         registerInput(&m_policy);
     }
@@ -665,11 +683,12 @@ private:
 class TaskInput_OnAnySignal : public virtual TaskPolicy {
 public:
 
-    class Policy : public core::TaskInput_OnBaseSignal {
+    class Policy : public core::TaskInput_BaseConnectable {
     public:
 
-        Policy(const char * name, const char * desc,const TrampolineAny & func)
-        : m_any_signal_name(name)
+        Policy(BaseLocalTask* owner, const char * name, const char * desc,const TrampolineAny & func)
+        : core::TaskInput_BaseConnectable(owner)
+        , m_any_signal_name(name)
         , m_any_signal_desc(desc)
         , m_trampoline_function(func)
         {}
@@ -738,9 +757,9 @@ public:
 
         const char * getName() const override { return m_any_signal_name; }
 
-        const char * getDescription() const { return m_any_signal_desc; }
+        const char * getHelp() const override { return m_any_signal_desc; }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskInput_OnAnySignal); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 
     private:
         const char * m_any_signal_name;
@@ -749,8 +768,8 @@ public:
         TrampolineAny m_trampoline_function;
     };
 
-    TaskInput_OnAnySignal(const char * name,const char * desc)
-    : m_policy(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
+    TaskInput_OnAnySignal(BaseLocalTask* owner, const char * name,const char * desc)
+    : m_policy(owner,name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
     {
         registerInput(&m_policy);
     }

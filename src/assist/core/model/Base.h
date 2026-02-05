@@ -45,7 +45,7 @@ public:
 
     inline BaseLocalTask * getTask() { return m_task; }
 
-    virtual const std::type_info& typeInfo() const = 0;
+    virtual const std::type_info& getTypeInfo() const = 0;
 
     virtual const char * getName() const = 0;
 
@@ -74,7 +74,7 @@ public:
 
     inline BaseLocalTask * getTask() { return m_task; }
 
-    virtual const std::type_info& typeInfo() const = 0;
+    virtual const std::type_info& getTypeInfo() const = 0;
 
     virtual void install() = 0;
 

@@ -96,7 +96,7 @@ public:
             return res;
         }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskRequirement_Connected); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskRequirement_Connected); }
 
     private:
         std::list<LinkVariant> m_to_install;
@@ -354,7 +354,7 @@ public:
             return res;
         }
 
-        const std::type_info& typeInfo() const override { return typeid(TaskRequirement_DataValid); }
+        const std::type_info& getTypeInfo() const override { return typeid(TaskRequirement_DataValid); }
 
         void install() override {
             for (const auto & v : m_to_install) {
