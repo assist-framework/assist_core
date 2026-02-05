@@ -625,10 +625,10 @@ public:
 
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
-        if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<DataOut, T2>) {
+        if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
             a->connect(b);
             return true;
-        } else if constexpr (std::is_base_of_v<DataOut, T1> && std::is_base_of_v<BaseDataLinkIn, T2>) {
+        } else if constexpr (std::is_base_of_v<BaseDataOut, T1> && std::is_base_of_v<BaseDataLinkIn, T2>) {
             b->connect(a);
 
             //... continue with all known types

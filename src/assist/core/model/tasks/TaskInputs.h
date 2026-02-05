@@ -549,7 +549,7 @@ template<class T>
 class TaskInput_OnSignal : public virtual TaskPolicy {
 public:
 
-    class Policy : public TaskInput_OnBaseSignal {
+    class Policy : public core::TaskInput_OnBaseSignal {
     public:
 
         Policy(const char * name, const char * desc,const Trampoline<T> & func)
@@ -665,7 +665,7 @@ private:
 class TaskInput_OnAnySignal : public virtual TaskPolicy {
 public:
 
-    class Policy : public TaskInput_OnBaseSignal {
+    class Policy : public core::TaskInput_OnBaseSignal {
     public:
 
         Policy(const char * name, const char * desc,const TrampolineAny & func)
@@ -764,13 +764,5 @@ private:
 
     void on_any_event(void * ) { on_any_signal(); }
 };
-
-}
-
-namespace assist {
-
-typedef core::TaskInput_OnModification TaskInput_OnModification;
-typedef core::TaskInput_OnTaskValidation TaskInput_OnTaskValidation;
-typedef core::TaskInput_OnAnySignal TaskInput_OnAnySignal;
 
 }
