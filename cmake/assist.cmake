@@ -263,6 +263,28 @@ function(print_info MESSAGE NAME MESSAGE_INFO)
     message("[${MESSAGE} ${NAME}]${padding}${MESSAGE_INFO}")
 endfunction()
 
+
+# --- wrapper target_sources ---
+macro(target_sources)
+    set(PARAMS ${ARGN})
+    list(REMOVE_ITEM PARAMS "${ARGV0}")
+
+    list(APPEND ABSOLUTE_SOURCES "")
+
+    foreach(SOURCE_PARAM IN LISTS PARAMS)
+        if(${SOURCE_PARAM} STREQUAL "PRIVATE" OR ${SOURCE_PARAM} STREQUAL "PUBLIC" OR ${SOURCE_PARAM} STREQUAL "INTERFACE")
+            list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
+        elseif(EXISTS ${SOURCE_PARAM})
+            list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
+        elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM})
+            list(APPEND ABSOLUTE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM}")
+        else()
+            message(WARNING "Error : Cannot find source file ${SOURCE_PARAM} in ${ARGV0}")
+        endif()
+    endforeach()
+    _target_sources(${ARGV0} ${ABSOLUTE_SOURCES})
+endmacro()
+
 macro(add_library)
     if("${ARGN}" MATCHES "IMPORTED|ALIAS")
         _add_library(${ARGN})
@@ -324,19 +346,47 @@ macro(find_package)
     # endif()
 endmacro()
 
-# macro(project)
-    # _project(${ARGN})
-    # cmake_policy(SET CMP0146 OLD)
-# endmacro()
-
-# --- surcharge globale (remplacer les macros originales) ---
 macro(export)
-    set(PARAMS "${ARGN}")
-    if(PARAMS MATCHES "EXPORT")
-        message(WARNING "export(${ARGN}) called with 'EXPORT', this is not allowed by assist")
-    else()
-        _export(${ARGN})
-    endif()
+    set(FINAL_ARGS "")
+    set(SKIP_NEXT FALSE)
+
+    foreach(arg IN LISTS ARGN)
+        if(SKIP_NEXT)
+            # On saute l'argument suivant à EXPORT
+            set(SKIP_NEXT FALSE)
+            continue()
+        endif()
+
+        if(arg STREQUAL "EXPORT")
+#            message(WARNING "Ignoring EXPORT in export(): skipping ${arg} and next parameter")
+            set(SKIP_NEXT TRUE)
+        else()
+            list(APPEND FINAL_ARGS "${arg}")
+        endif()
+    endforeach()
+
+    _export(${FINAL_ARGS})
+endmacro()
+
+macro(install)
+    set(FINAL_ARGS "")
+    set(SKIP_NEXT FALSE)
+
+    foreach(arg IN LISTS ARGN)
+        if(SKIP_NEXT)
+            set(SKIP_NEXT FALSE)
+            continue()
+        endif()
+
+        if(arg STREQUAL "EXPORT")
+#            message(WARNING "Ignoring EXPORT in install(): skipping ${arg} and next parameter")
+            set(SKIP_NEXT TRUE)
+        else()
+            list(APPEND FINAL_ARGS "${arg}")
+        endif()
+    endforeach()
+
+    _install(${FINAL_ARGS})
 endmacro()
 
 macro(assist_ignore_target)
