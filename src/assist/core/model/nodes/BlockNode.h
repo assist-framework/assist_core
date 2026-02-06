@@ -3,6 +3,8 @@
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/DataNode.h>
 
+#include <cstring>
+
 namespace assist::core {
 
 class BlockNode : public BaseNode {
@@ -13,14 +15,18 @@ public:
     class BlockInput : public core::BaseConnectable {
     public:
 
-        BlockInput(core::BaseConnectable & c,BlockNode * owner)
+        BlockInput(core::BaseConnectable & c,BlockNode * owner, const char* name)
         : m_owner(owner)
         , m_input(c)
-        , m_internalData(this) {
-            owner->m_inputs.push_back(this);
+        , m_internalData(this)
+        {
+            if(strlen(name) == 0)
+                m_name = name;
+            else
+                m_name = m_input.getName();
         }
 
-        const char * getName() const { return m_input.getName(); }
+        const char * getName() const { return m_name; }
 
         const char * getHelp() const { return m_input.getHelp(); }
 
@@ -38,19 +44,24 @@ public:
         BlockNode * m_owner;
         core::BaseConnectable & m_input;
         InternalDataContainer m_internalData;
+        const char* m_name;
     };
 
     class BlockOutput : public core::BaseConnectable {
     public:
 
-        BlockOutput(core::BaseConnectable & c,BlockNode * owner)
+        BlockOutput(core::BaseConnectable & c,BlockNode * owner, const char* name)
         : m_owner(owner)
         , m_output(c)
-        , m_internalData(this) {
-            owner->m_outputs.push_back(this);
+        , m_internalData(this)
+        {
+            if(strlen(name) == 0)
+                m_name = name;
+            else
+                m_name = m_output.getName();
         }
 
-        const char * getName() const { return m_output.getName(); }
+        const char * getName() const { return m_name; }
 
         const char * getHelp() const { return m_output.getHelp(); }
 
@@ -68,6 +79,7 @@ public:
         BlockNode * m_owner;
         core::BaseConnectable & m_output;
         InternalDataContainer m_internalData;
+        const char * m_name;
     };
 
     inline void add_node(const char * name, core::BaseNode & n) {
@@ -103,22 +115,18 @@ public:
 
     const std::vector<BlockOutput* > & getOutputs() { return m_outputs; }
 
-    void expose_input(core::BaseConnectable * c) {
-        m_inputs_dynamic.push_back(std::shared_ptr<BlockInput>(new BlockInput(*c,this)));
+    void expose_input(core::BaseConnectable * c, const char* name = "") {
+        m_inputs.push_back(new BlockInput(*c,this, name));
     }
 
-    void expose_output(core::BaseConnectable * c) {
-        m_output_dynamic.push_back(std::shared_ptr<BlockOutput>(new BlockOutput(*c,this)));
+    void expose_output(core::BaseConnectable * c, const char* name = "") {
+        m_outputs.push_back(new BlockOutput(*c,this, name));
     }
 
 private:
     std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<BlockInput* > m_inputs;
     std::vector<BlockOutput* > m_outputs;
-
-
-    std::vector<std::shared_ptr<BlockInput> > m_inputs_dynamic;
-    std::vector<std::shared_ptr<BlockOutput> > m_output_dynamic;
 
     static void ReleaseDestroyNode(core::BaseNode *) {
         //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
@@ -127,15 +135,6 @@ private:
         //until the link is registered to the component it is supoosed to be valid
         //most of the time the pointer is a class member of this component
     }
-
-    static void ReleaseDestroyInput(BlockInput *) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-    }
-
 };
 
 
