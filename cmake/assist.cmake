@@ -365,7 +365,9 @@ macro(export)
         endif()
     endforeach()
 
-    _export(${FINAL_ARGS})
+    if(NOT "${FINAL_ARGS}" STREQUAL "")
+        _export(${FINAL_ARGS})
+    endif()
 endmacro()
 
 macro(install)
@@ -386,7 +388,9 @@ macro(install)
         endif()
     endforeach()
 
-    _install(${FINAL_ARGS})
+    if(NOT "${FINAL_ARGS}" STREQUAL "")
+        _install(${FINAL_ARGS})
+    endif()
 endmacro()
 
 macro(assist_ignore_target)
