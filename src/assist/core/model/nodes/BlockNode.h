@@ -21,9 +21,9 @@ public:
         , m_internalData(this)
         {
             if(strlen(name) == 0)
-                m_name = name;
-            else
                 m_name = m_input.getName();
+            else
+                m_name = name;
         }
 
         const char * getName() const { return m_name; }
@@ -56,9 +56,9 @@ public:
         , m_internalData(this)
         {
             if(strlen(name) == 0)
-                m_name = name;
-            else
                 m_name = m_output.getName();
+            else
+                m_name = name;
         }
 
         const char * getName() const { return m_name; }
