@@ -2,6 +2,7 @@
 
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/Allocator.h>
+#include <assist/core/model/Base.h>
 
 namespace assist::core {
 
@@ -68,7 +69,7 @@ private:
     std::set<CreationCallback::SPtr> m_notifyer;
 };
 
-class InternalData : public virtual ParamsContainer {
+class InternalData : public virtual ParamsContainer, public core::Base {
     friend class InternalDataContainer;
 
 public:
