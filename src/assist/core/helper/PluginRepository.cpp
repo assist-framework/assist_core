@@ -190,6 +190,12 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
     return 0;
 }
 
+void * PluginRepository::getHandle(const std::string & pluginName) {
+    for (auto it = s_loaded_libs.begin(); it != s_loaded_libs.end(); ++it) {
+        if (it->second.name == pluginName) return it->first;
+    }
+    return NULL;
+}
 
 void PluginRepository::update_libraries() {
     if (!s_dirty) return;

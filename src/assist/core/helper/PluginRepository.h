@@ -31,6 +31,8 @@ public:
 
     static std::string getBinaryDir();
 
+    static void * getHandle(const std::string & pluginName);
+
 };
 
 }
