@@ -13,7 +13,7 @@
 
 namespace assist::core::helper {
 
-static std::vector<std::string> getTrace(size_t maxEntries=std::numeric_limits<unsigned int>().max())
+std::vector<std::string> BackTrace::getTrace(size_t maxEntries)
 {
     std::vector<std::string> result;
 
@@ -127,8 +127,8 @@ std::string BackTrace::SigDescription(int sig) {
 
 /// Dump current backtrace to stderr.
 /// Currently only works on Linux. NOOP on other architectures.
-void BackTrace::dump() {
-    auto stacktrace = getTrace();
+void BackTrace::dump(size_t sz) {
+    auto stacktrace = getTrace(sz);
     if(stacktrace.empty())
         return;
 

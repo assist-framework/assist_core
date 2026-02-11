@@ -17,8 +17,9 @@ public:
 
     static std::string SigDescription(int sig);
 
-    static void dump();
+    static void dump(size_t maxEntries=std::numeric_limits<unsigned int>::max());
 
+    static std::vector<std::string> getTrace(size_t maxEntries);
 };
 
 }
