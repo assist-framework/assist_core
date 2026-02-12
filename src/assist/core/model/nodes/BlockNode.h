@@ -82,29 +82,34 @@ public:
         const char * m_name;
     };
 
-    inline void add_node(const char * name, core::BaseNode & n) {
-        n.setName(name);
-        m_nodes[name] = std::shared_ptr<core::BaseNode>(&n,ReleaseDestroyNode);
-        n.finalize();
-    }
+//    inline void add_node(const char * name, core::BaseNode & n) {
+//        n.setName(name);
+//        m_nodes[name] = std::shared_ptr<core::BaseNode>(&n,ReleaseDestroyNode);
+//        n.finalize();
+//    }
 
+    struct BlockInit {
 
-    template<class T>
-    T & add_node(const char * name) {
-        T * res = new T();
-        res->setName(name);
-        m_nodes[name] = std::shared_ptr<T>(res);
-        res->finalize();
-        return *res;
-    }
+        BlockInit(const std::string & n,BlockNode * b)
+        : name(n)
+        , block(b)
+        {}
 
-    template<class T>
-    core::DataNode<T> & add_data(const char * name) {
-        core::DataNode<T> * res = new DataNode<T>();
-        res->setName(name);
-        m_nodes[name] = std::shared_ptr<core::DataNode<T>>(res);
-        res->finalize();
-        return *res;
+        template<class T>
+        inline operator T &() const {
+            T * res = new T();
+            res->setName(name);
+            block->m_nodes[name] = std::shared_ptr<T>(res);
+            res->finalize();
+            return *res;
+        }
+
+        std::string name;
+        BlockNode * block;
+    };
+
+    BlockInit add_node(const char * name) {
+        return BlockInit(name,this);
     }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }

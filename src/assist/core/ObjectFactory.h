@@ -6,6 +6,7 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/factory/ClassEntry.h>
 #include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/model/nodes/BlockNode.h>
 
 namespace assist::core {
 
@@ -137,9 +138,16 @@ public:
     }
 
     template<class RealObject>
-    RegisterObject& add_node(const char * d) {
+    RegisterObject& add_block(const char * d) {
         ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(d));
-        ObjectFactory::register_entry_to_factory<BaseNode>(entry);
+        ObjectFactory::register_entry_to_factory<BlockNode>(entry);
+        return *this;
+    }
+
+    template<class RealObject>
+    RegisterObject& add_block() {
+        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(RealObject::description()));
+        ObjectFactory::register_entry_to_factory<BlockNode>(entry);
         return *this;
     }
 
@@ -165,8 +173,8 @@ public:
     }
 
     template<class RealObject>
-    RegisterTemplateObject& add_node() {
-        RegisterObject().add_node<RealObject>(m_description);
+    RegisterTemplateObject& add_block() {
+        RegisterObject().add_block<RealObject>(m_description);
         return *this;
     }
 

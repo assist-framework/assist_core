@@ -34,7 +34,7 @@ private:
 static std::map<size_t, ObjectFactory* > s_factories;
 int task_factory = ObjectFactory::register_factory<core::TaskNode>(GenericFactory::create("Task"));
 int data_factory = ObjectFactory::register_factory<core::BaseDataNode>(GenericFactory::create("Data"));
-int node_factory = ObjectFactory::register_factory<core::BaseNode>(GenericFactory::create("Nodes"));
+int block_factory = ObjectFactory::register_factory<core::BlockNode>(GenericFactory::create("Block"));
 
 std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
     return s_factories;
