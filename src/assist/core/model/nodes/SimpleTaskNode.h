@@ -30,7 +30,7 @@ public:
     core::BaseLocalTask * getTask() { return this; }
 
     std::string getPath() const override {
-        if (m_block) return m_block->getPath() + "/" + getName();
+        if (m_block) return m_block->getPath() + "." + getName();
         else return getName();
     }
 

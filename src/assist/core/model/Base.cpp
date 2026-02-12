@@ -88,8 +88,27 @@ static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknod
     return NULL;
 }
 
-static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, const std::string & /*name*/) {
-    std::cerr << "BlockNode getConnectable to do" << std::endl;
+static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, const std::string & path) {
+    auto n = path.find('.');
+    if (n==path.npos) {
+        for (auto it = block->getInputs().cbegin();it!=block->getInputs().cend();it++) {
+            if ((*it)->getName() == path) return (*it)->getInput();
+        }
+
+        for (auto it = block->getOutputs().cbegin();it!=block->getOutputs().cend();it++) {
+            if ((*it)->getName() == path) return (*it)->getOutput();
+        }
+
+        return NULL;
+    } else {
+        std::string name_node_dst = path.substr(0,n);
+        std::string name_pin_dst = path.substr(n+1);
+
+        for (auto it = block->getNodes().cbegin();it!=block->getNodes().cend();it++) {
+            if ((*it)->getName() == name_node_dst) return BaseConnectable::GetConnectableFactory::invoke(*it,name_pin_dst);
+        }
+    }
+
     return NULL;
 }
 

@@ -28,7 +28,7 @@ public:
     const char * getName() const override { return BaseNode::getName();}
 
     std::string getPath() const override {
-        if (m_block) return m_block->getPath() + "/" + getName();
+        if (m_block) return m_block->getPath() + "." + getName();
         else return getName();
     }
 

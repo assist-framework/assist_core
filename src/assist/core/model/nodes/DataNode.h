@@ -39,7 +39,7 @@ public:
     }
 
     std::string getPath() const {
-        if (m_block) return m_block->getPath() + "/" + getName();
+        if (m_block) return m_block->getPath() + "." + getName();
         else return getName();
     }
 

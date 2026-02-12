@@ -91,7 +91,7 @@ public:
         inline operator T &() const {
             T * res = new T();
             res->setName(name);
-            block->m_nodes[name] = std::shared_ptr<T>(res);
+            block->m_nodes.push_back(std::shared_ptr<T>(res));
             res->m_block = block;
             res->finalize();
             return *res;
@@ -102,7 +102,7 @@ public:
     };
 
     std::string getPath() const {
-        if (m_block) return m_block->getPath() + "/" + getName();
+        if (m_block) return m_block->getPath() + "." + getName();
         else return getName();
     }
 
@@ -112,7 +112,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    const std::map<std::string, std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
+    const std::vector<std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
 
     const std::vector<BlockInput* > & getInputs() { return m_inputs; }
 
@@ -127,7 +127,7 @@ public:
     }
 
 private:
-    std::map<std::string, std::shared_ptr<core::BaseNode>> m_nodes;
+    std::vector<std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<BlockInput* > m_inputs;
     std::vector<BlockOutput* > m_outputs;
 
