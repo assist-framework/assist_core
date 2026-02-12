@@ -29,7 +29,10 @@ public:
 
     core::BaseLocalTask * getTask() { return this; }
 
-    std::string getPath() const override { return getName(); }
+    std::string getPath() const override {
+        if (m_block) return m_block->getPath() + "/" + getName();
+        else return getName();
+    }
 
     unsigned execID() override { return 0; }
 };
