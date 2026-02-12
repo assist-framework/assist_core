@@ -303,45 +303,6 @@ public:
 
     void registerLink(BaseLink* d);
     void unregisterLink(BaseLink* d);
-    
-    inline BaseInitLink initLink(BaseLink * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkIn<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataLinkOut<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline InitLinkValue<T> initLink(DataLinkInOut<T> * /*l*/, const T & v, const char * name, const char * help) {
-        return InitLinkValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitLinkDefault<T> initLink(DataLinkInOut<T> * /*l*/, const char * name, const char * help) {
-        return InitLinkDefault<T>(name,help,this);
-    }
-
-    template<class T>
-    inline BaseInitLink initLink(DataListInput<T> * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOutValue<T> initDataOut(DataOut<T> * , const T & v, const char * name, const char * help) {
-        return InitDataOutValue<T>(v,name,help,this);
-    }
-
-    template<class T>
-    inline InitDataOutDefault<T> initDataOut(DataOut<T> * , const char * name, const char * help) {
-        return InitDataOutDefault<T>(name,help,this);
-    }
 
 };
 

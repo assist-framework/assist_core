@@ -2,9 +2,6 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/LocalTask.h>
-#include <assist/core/model/BaseLinks.h>
-#include <assist/core/model/links/DataOut.h>
-#include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/Params.h>
 
 namespace assist::core {
@@ -15,6 +12,7 @@ namespace assist::core {
 class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer {
     friend class ObjectFactory;
     friend class Context;
+    friend class BlockNode;
 
 //    std::string m_name;
 //    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
@@ -141,6 +139,8 @@ public:
     //it can be used to install task or check validity of data
     virtual void finalize() {}
 
+    virtual std::string getPath() const = 0;
+
 protected:
     BaseNode()
     : ParamsContainer()
@@ -150,9 +150,11 @@ protected:
     , d_name(_init(NodeNameParam(this), "name", "Name of the component"))
     , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
+    , m_block(NULL)
     {}
 
 public:
+
     inline void setName(const std::string & name) {
         d_name.beginEdit().update(name);
         d_name.endEdit();
@@ -191,6 +193,7 @@ public:
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
+    BlockNode * m_block;
 
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & vec) const {
@@ -202,11 +205,6 @@ protected:
 
 private:
     friend class BlockNode;
-
-    // const char * m_className;
-    // const char * m_templateName;
-    // const char * m_namespaceName;
-    // const char * m_description;
 };
 
 class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {

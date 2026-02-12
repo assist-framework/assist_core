@@ -8,7 +8,7 @@
 namespace assist::core {
 
 // Forward declarations
-
+class BlockNode;
 class InternalDataContainer;
 class BaseDataLinkIn;
 class BaseDataLinkOut;

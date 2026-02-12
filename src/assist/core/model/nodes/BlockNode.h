@@ -1,8 +1,6 @@
 #pragma once
 
 #include <assist/core/model/nodes/BaseNode.h>
-#include <assist/core/model/nodes/DataNode.h>
-
 #include <cstring>
 
 namespace assist::core {
@@ -82,12 +80,6 @@ public:
         const char * m_name;
     };
 
-//    inline void add_node(const char * name, core::BaseNode & n) {
-//        n.setName(name);
-//        m_nodes[name] = std::shared_ptr<core::BaseNode>(&n,ReleaseDestroyNode);
-//        n.finalize();
-//    }
-
     struct BlockInit {
 
         BlockInit(const std::string & n,BlockNode * b)
@@ -100,6 +92,7 @@ public:
             T * res = new T();
             res->setName(name);
             block->m_nodes[name] = std::shared_ptr<T>(res);
+            res->m_block = block;
             res->finalize();
             return *res;
         }
@@ -107,6 +100,11 @@ public:
         std::string name;
         BlockNode * block;
     };
+
+    std::string getPath() const {
+        if (m_block) return m_block->getPath() + "/" + getName();
+        else return getName();
+    }
 
     BlockInit add_node(const char * name) {
         return BlockInit(name,this);
