@@ -2,6 +2,7 @@
 
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
+#include <assist/core/model/links/DataLinks.h>
 #include <cstring>
 
 namespace assist::core {
@@ -120,11 +121,39 @@ public:
 
     const std::vector<BlockOutput* > & getOutputs() { return m_outputs; }
 
-    void expose_input(core::BaseConnectable * c, const char* name = "") {
+    void expose_input(core::BaseDataLinkIn * c, const char* name = "") {
         m_inputs.push_back(new BlockInput(*c,this, name));
     }
 
-    void expose_output(core::BaseConnectable * c, const char* name = "") {
+    void expose_input(core::BaseDataLinkInOut * c, const char* name = "") {
+        m_inputs.push_back(new BlockInput(*c,this, name));
+    }
+
+    void expose_input(core::TaskInput_BaseConnectable * c, const char* name = "") {
+        m_inputs.push_back(new BlockInput(*c,this, name));
+    }
+
+    void expose_input(core::BaseDataSignal * c, const char* name = "") {
+        m_inputs.push_back(new BlockInput(*c,this, name));
+    }
+
+    void expose_output(core::BaseDataLinkInOut * c, const char* name = "") {
+        m_outputs.push_back(new BlockOutput(*c,this, name));
+    }
+
+    void expose_output(core::BaseDataLinkOut * c, const char* name = "") {
+        m_outputs.push_back(new BlockOutput(*c,this, name));
+    }
+
+    void expose_output(core::BaseDataOut * c, const char* name = "") {
+        m_outputs.push_back(new BlockOutput(*c,this, name));
+    }
+
+    void expose_output(core::BaseSignalOut * c, const char* name = "") {
+        m_outputs.push_back(new BlockOutput(*c,this, name));
+    }
+
+    void expose_output(core::BaseDataSignal * c, const char* name = "") {
         m_outputs.push_back(new BlockOutput(*c,this, name));
     }
 

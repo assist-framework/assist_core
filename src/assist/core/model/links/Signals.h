@@ -109,7 +109,7 @@ public:
     }
 
     void disconnect(TaskInput_BaseConnectable * c) {
-        c->connect(&signal_event);
+        c->disconnect(&signal_event);
     }
 
 };
