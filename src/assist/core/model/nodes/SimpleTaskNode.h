@@ -18,21 +18,17 @@ public:
     typedef std::weak_ptr<SimpleTaskNode> WPtr;
 
     SimpleTaskNode()
-    : BaseLocalTask()
-    {
+    : BaseLocalTask() {
         register_task(this);
     }
+
+    std::string getPath() const override { return BaseNode::getPath(); }
 
     const char * getName() const override { return BaseNode::getName();}
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
     core::BaseLocalTask * getTask() { return this; }
-
-    std::string getPath() const override {
-        if (m_block) return m_block->getPath() + "." + getName();
-        else return getName();
-    }
 
     unsigned execID() override { return 0; }
 };

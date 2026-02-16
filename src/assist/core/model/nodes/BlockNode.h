@@ -1,14 +1,36 @@
 #pragma once
 
 #include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <cstring>
 
 namespace assist::core {
 
-class BlockNode : public BaseNode {
+class BlockNode : public BaseNode, public virtual BaseNodeOwner {
 public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
+
+    struct BlockInit {
+
+        BlockInit(const std::string & n,BlockNode * b)
+        : name(n)
+        , block(b)
+        {}
+
+        template<class T>
+        inline operator T &() const {
+            T * res = new T();
+            res->setName(name);
+            block->m_nodes.push_back(std::shared_ptr<T>(res));
+            res->m_owner = block;
+            res->finalize();
+            return *res;
+        }
+
+        std::string name;
+        BlockNode * block;
+    };
 
     class BlockInput : public core::BaseConnectable {
     public:
@@ -86,35 +108,9 @@ public:
         const char * m_name;
     };
 
-    struct BlockInit {
+    std::string getPath() const override { return BaseNode::getPath(); }
 
-        BlockInit(const std::string & n,BlockNode * b)
-        : name(n)
-        , block(b)
-        {}
-
-        template<class T>
-        inline operator T &() const {
-            T * res = new T();
-            res->setName(name);
-            block->m_nodes.push_back(std::shared_ptr<T>(res));
-            res->m_block = block;
-            res->finalize();
-            return *res;
-        }
-
-        std::string name;
-        BlockNode * block;
-    };
-
-    std::string getPath() const {
-        if (m_block) return m_block->getPath() + "." + getName();
-        else return getName();
-    }
-
-    BlockInit add_node(const char * name) {
-        return BlockInit(name,this);
-    }
+    BlockInit add_node(const char * name) { return BlockInit(name,this); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
@@ -132,18 +128,31 @@ public:
         m_outputs.push_back(new BlockOutput(*c,this, name));
     }
 
+    template<class T>
+    class Multiplexor : public core::SimpleTaskNode
+                      , public core::TaskInput_OnSignal<T> {
+    public:
+        SignalOut<T> d_signal_out;
+
+        Multiplexor()
+        : core::TaskInput_OnSignal<T>("in","input signal outside")
+        , d_signal_out(_init("out","Forward signal")) {}
+
+        void on_signal(T * ev) { d_signal_out.notify(ev); }
+    };
+
 private:
     std::vector<std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<BlockInput* > m_inputs;
     std::vector<BlockOutput* > m_outputs;
 
-    static void ReleaseDestroyNode(core::BaseNode *) {
-        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
-        //The destruction of the pointer is supposed to be handeled by the component who created it
-        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
-        //until the link is registered to the component it is supoosed to be valid
-        //most of the time the pointer is a class member of this component
-    }
+//    static void ReleaseDestroyNode(core::BaseNode *) {
+//        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)
+//        //The destruction of the pointer is supposed to be handeled by the component who created it
+//        //The shared pointer is only here to gui inspector (for instance the GUI) to know if the pointer is valid
+//        //until the link is registered to the component it is supoosed to be valid
+//        //most of the time the pointer is a class member of this component
+//    }
 };
 
 

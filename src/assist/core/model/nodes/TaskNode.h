@@ -16,7 +16,6 @@
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/tasks/TaskInputs.h>
 #include <assist/core/model/nodes/BaseNode.h>
-#include <assist/core/model/nodes/BlockNode.h>
 
 namespace assist::core {
 
@@ -27,10 +26,7 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    std::string getPath() const override {
-        if (m_block) return m_block->getPath() + "." + getName();
-        else return getName();
-    }
+    std::string getPath() const override { return BaseNode::getPath(); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 

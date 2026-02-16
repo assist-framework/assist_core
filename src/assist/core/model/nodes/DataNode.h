@@ -4,7 +4,6 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/nodes/BaseNode.h>
-#include <assist/core/model/nodes/BlockNode.h>
 
 namespace assist::core {
 
@@ -40,11 +39,6 @@ public:
 
         core::DataEvent_Init{this} << this->getValue();
         update_validity();
-    }
-
-    std::string getPath() const {
-        if (m_block) return m_block->getPath() + "." + getName();
-        else return getName();
     }
 
     std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }

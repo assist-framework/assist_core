@@ -6,6 +6,14 @@
 
 namespace assist::core {
 
+class BaseNodeOwner {
+public:
+
+    virtual std::string getPath() const = 0;
+
+};
+
+
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
@@ -13,6 +21,7 @@ class BaseNode : public virtual InternalDataOwner, public virtual ParamsContaine
     friend class ObjectFactory;
     friend class Context;
     friend class BlockNode;
+    friend class BlockInit;
 
 //    std::string m_name;
 //    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
@@ -139,8 +148,6 @@ public:
     //it can be used to install task or check validity of data
     virtual void finalize() {}
 
-    virtual std::string getPath() const = 0;
-
 protected:
     BaseNode()
     : ParamsContainer()
@@ -150,7 +157,7 @@ protected:
     , d_name(_init(NodeNameParam(this), "name", "Name of the component"))
     , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
-    , m_block(NULL)
+    , m_owner(NULL)
     {}
 
 public:
@@ -190,10 +197,15 @@ public:
         return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
     }
 
+    inline std::string getPath() const {
+        if (m_owner) return m_owner->getPath() + "." + getName();
+        else return getName();
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    BlockNode * m_block;
+    BaseNodeOwner * m_owner;
 
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & vec) const {
