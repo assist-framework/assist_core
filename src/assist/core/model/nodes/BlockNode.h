@@ -24,11 +24,14 @@ public:
                 m_name = name;
         }
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~BlockInput() {
+            destroySentinelle();
+        }
+
         const char * getName() const { return m_name; }
 
         const char * getHelp() const { return m_input.getHelp(); }
-
-        Allocator * allocator() { return m_input.allocator(); }
 
         const std::type_info& getTypeInfo() const { return typeid(*this); }
 
@@ -59,11 +62,14 @@ public:
                 m_name = name;
         }
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~BlockOutput() {
+            destroySentinelle();
+        }
+
         const char * getName() const { return m_name; }
 
         const char * getHelp() const { return m_output.getHelp(); }
-
-        Allocator * allocator() { return m_output.allocator(); }
 
         const std::type_info& getTypeInfo() const { return typeid(*this); }
 

@@ -8,6 +8,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/InternalData.h>
+#include <assist/core/model/tasks/TaskInputs.h>
 
 namespace assist::core {
 
@@ -50,6 +51,12 @@ public:
         return m_nb_event;
     }
 
+    virtual bool canConnect(TaskInput_BaseConnectable * c) = 0;
+
+    virtual void connect(TaskInput_BaseConnectable *) = 0;
+
+    virtual void disconnect(TaskInput_BaseConnectable *) = 0;
+
 protected:
     InternalDataContainer m_internalData;
     BaseLocalTask * m_owner;
@@ -73,6 +80,11 @@ public:
         // });
     }
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~SignalOut() {
+        destroySentinelle();
+    }
+
     const std::type_info& getTypeInfo() const override { return typeid(EV); }
 
     BaseSignal * getSignal() override { return &signal_event; }
@@ -88,10 +100,17 @@ public:
         signal_event.notify(ev);
     }
 
-    Allocator * allocator() override { return &m_deallocator; }
+    bool canConnect(TaskInput_BaseConnectable * c) {
+        return c->canConnect(&signal_event);
+    }
 
-private:
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
+    void connect(TaskInput_BaseConnectable * c) {
+        c->connect(&signal_event);
+    }
+
+    void disconnect(TaskInput_BaseConnectable * c) {
+        c->connect(&signal_event);
+    }
 
 };
 

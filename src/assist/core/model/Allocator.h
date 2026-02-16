@@ -31,6 +31,9 @@ class TaskContainer;
 class LocalTask;
 class BaseLocalTask;
 
+class BaseSignal;
+class TaskInput_BaseConnectable;
+
 template<class T>
 class DataLinkIn;
 
@@ -52,24 +55,24 @@ class DataOut;
 class Allocator {
 public :
 
-    virtual ~Allocator() {
-        notify_delete_to_listeners();
-    }
+    struct Sentinelle {
+        Sentinelle(const Allocator * a) {
+            a->notify_delete_to_listeners();
+        }
+    };
 
-    inline void add_delete_callback(void * key,std::function<void()> f) { m_delete_callback[key] = f; }
+    void add_delete_callback(Allocator * key,std::function<void()> f);
 
-    inline void del_delete_callback(void * key) { m_delete_callback.erase(key); }
+    void del_delete_callback(Allocator * key);
 
-    const std::map<void*,std::function<void()>> & getAllocatorMap() const { return m_delete_callback; }
+protected:
+    Allocator() {}
+
+    void notify_delete_to_listeners() const;
 
 private:
-    std::map<void*,std::function<void()>> m_delete_callback;
-
-    inline void notify_delete_to_listeners() {
-        auto dealocate = m_delete_callback;
-        for (auto it=dealocate.cbegin();it!=dealocate.cend();it++) it->second();
-        m_delete_callback.clear();
-    }
+    //must be called in the destructor of the most derived class
+    virtual Sentinelle destroySentinelle() const = 0;
 };
 
 class BaseInitLink {
@@ -370,6 +373,5 @@ public:
 
     void setParam(const std::string & name, const std::string & value);
 };
-
 
 }

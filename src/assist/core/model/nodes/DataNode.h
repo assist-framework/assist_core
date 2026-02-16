@@ -18,13 +18,17 @@ public:
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
+    virtual ~DataNode() {
+        destroySentinelle();
+    }
+
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
 
     const std::string getOwnerPath() const override { return getName(); }
-
-    Allocator * allocator() override { return &m_deallocator; }
 
     void finalize() override {
         if constexpr (std::is_base_of_v<ParamsContainer, T>) {
@@ -52,7 +56,6 @@ public:
 private:
     BaseDataSignal * m_link;
     const char * m_help;
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

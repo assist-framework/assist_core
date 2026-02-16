@@ -71,6 +71,12 @@ public:
         m_default_value = ss.str();
     }
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~DataOut() {
+        destroySentinelle();
+    }
+
+
     const char * getName() const override { return BaseDataOut::getName(); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
@@ -131,8 +137,6 @@ public:
 
     bool updateDataValid() override { return DataEvent_Validity{this} << m_value; }
 
-    Allocator * allocator() override { return &m_deallocator; }
-
     bool isLocalValid() const override { return true; }
 
     BaseDataSignal * getLinked() const override { return NULL; }
@@ -154,7 +158,6 @@ public:
 private:
     InternalDataContainer m_internalData;
     T m_value;
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

@@ -10,7 +10,6 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/Base.h>
-#include <assist/core/model/links/Signals.h>
 
 namespace assist::core {
 

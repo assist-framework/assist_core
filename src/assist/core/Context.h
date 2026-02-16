@@ -12,6 +12,7 @@ namespace assist::core {
 class ContextNode;
 
 class Context : public InternalDataOwner {
+    friend class Allocator;
 public:
 
     class ContextModificationCallback {
@@ -194,6 +195,8 @@ public:
 
     static std::string generateUniqueName(const std::string & className);
 
+    const std::unordered_map<const Allocator* ,std::map<const Allocator*,std::function<void()>>> & getAllocatorMap() { return m_allocator_map; }
+
 private:
     Context()
     : m_internalData(this) {
@@ -204,13 +207,13 @@ private:
     virtual ~Context(){}
 
     std::vector<BaseNode::SPtr> m_nodes;
-
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
 
-    std::map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
+    std::unordered_map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
+    std::unordered_set<ContextModificationCallback*> m_modification_call_back;
 
-    std::set<ContextModificationCallback*> m_modification_call_back;
+    std::unordered_map<const Allocator* ,std::map<const Allocator*,std::function<void()>>> m_allocator_map;
 
     InternalDataContainer m_internalData;
 

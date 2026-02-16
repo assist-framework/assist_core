@@ -26,15 +26,13 @@ public:
     virtual InternalDataContainer & internalData() = 0;
 };
 
-class BaseTaskInput {
+class BaseTaskInput : public virtual Allocator {
     friend class BaseTaskPolicy;
     friend class LocalTask;
 public:
 
     BaseTaskInput()
     : m_task(NULL) {}
-
-    virtual ~BaseTaskInput() {}
 
     virtual std::string toString() const = 0;
 
@@ -53,11 +51,10 @@ public:
     }
 
 protected:
-
     BaseLocalTask * m_task;
 };
 
-class BaseTaskRequirement {
+class BaseTaskRequirement : public virtual Allocator {
     friend class BaseTaskPolicy;
     friend class LocalTask;
 public:
@@ -65,24 +62,22 @@ public:
     BaseTaskRequirement()
     : m_task(NULL) {}
 
-    virtual ~BaseTaskRequirement() {}
-
     virtual std::string toString() const = 0;
 
     virtual bool canExecute() = 0;
 
     inline BaseLocalTask * getTask() { return m_task; }
 
-    virtual const std::type_info& getTypeInfo() const = 0;
-
     virtual void install() = 0;
+
+    virtual const std::type_info& getTypeInfo() const = 0;
 
     virtual void finalize(BaseLocalTask * t) {
         m_task = t;
         install();
     }
-protected:
 
+protected:
     BaseLocalTask * m_task;
 };
 
@@ -323,17 +318,20 @@ public:
         return m_signals;
     }
 
+    virtual const char * getName() const = 0;
+
 protected:
     std::set<BaseSignal *> m_signals;
 };
 
-class BaseSignal {
+class BaseSignal : public Allocator {
+    friend class BaseTaskIntaller;
 public:
     virtual const std::type_info & getTypeInfo() const = 0;
 
     virtual std::vector<BaseTaskInput*> getInstalledInputs() const = 0;
 
-    virtual std::vector<BaseTaskRequirement*> getInstalledRequirements() const  = 0;
+    virtual std::vector<Allocator*> getInstalledRequirements() const  = 0;
 
     virtual SignalContainer* getOwner() const = 0;
 
@@ -387,13 +385,19 @@ public:
 
     struct TaskRequirementEntry {
         SignalTrampoline trampoline;
-        BaseTaskRequirement* requirement;
+        Allocator * requirement;
     };
 
     Signal(SignalContainer* owner)
         : m_owner(owner)
     {
         owner->addSignal(this);
+    }
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
+    virtual ~Signal() {
+        destroySentinelle();
     }
 
     template<class... ARGS>
@@ -439,8 +443,8 @@ public:
         return res;
     }
 
-    std::vector<BaseTaskRequirement*> getInstalledRequirements() const override {
-        std::vector<BaseTaskRequirement*> res;
+    std::vector<Allocator*> getInstalledRequirements() const override {
+        std::vector<Allocator*> res;
         for (unsigned i=0;i<m_tasks_requirements.size();i++)
             res.push_back(m_tasks_requirements[i].requirement);
         return res;
@@ -449,7 +453,7 @@ public:
     // ---- INPUTS ----
 
     inline bool hasTrampolineRequirement(const SignalTrampoline & f) {
-        for (unsigned i=0;i<m_tasks_inputs.size();i++)
+        for (unsigned i=0;i<m_tasks_requirements.size();i++)
             if (m_tasks_requirements[i].trampoline.call == f.call &&
                 m_tasks_requirements[i].trampoline.fct == f.fct)
                 return true;
@@ -482,24 +486,22 @@ public:
     void del_input_by_function(void * f) override {
         m_tasks_inputs.erase(
             std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
-                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),
-            m_tasks_inputs.end()
-        );
+                [this,f](auto const& e){ return f == (void*) e.trampoline.fct; }),m_tasks_inputs.end());
     }
 
     // ---- REQUIREMENTS ----
     // Note that Requirement is not necessary since requirement does not have scecific ordering.
     // It is used only to display requirements in the gui
-    void add_requirement_on_event(const SignalTrampoline & f) {
-        TaskRequirementEntry e{f,NULL};
-        m_tasks_requirements.push_back(e);
-    }
+    // void add_requirement_on_event(const SignalTrampoline & f) {
+    //     TaskRequirementEntry e{f,NULL};
+    //     m_tasks_requirements.push_back(e);
+    // }
 
     inline void del_requirement_on_event(const SignalTrampoline & f) {
         del_requirement_by_function((void*)f.fct);
     }
 
-    void add_requirement_on_event(BaseTaskRequirement * task, const SignalTrampoline & f) {
+    void add_requirement_on_event(Allocator * task, const SignalTrampoline & f) {
         TaskRequirementEntry e{f,task};
         m_tasks_requirements.push_back(e);
     }
@@ -507,9 +509,7 @@ public:
     void del_requirement_by_function(void * f) override {
         m_tasks_requirements.erase(
             std::remove_if(m_tasks_requirements.begin(), m_tasks_requirements.end(),
-                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),
-            m_tasks_requirements.end()
-        );
+                [this,f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_requirements.end());
     }
 
     SignalContainer* getOwner() const override {
@@ -537,7 +537,7 @@ private:
 
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer {
+class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
 
     struct GetConnectableFactoryTag{
@@ -581,8 +581,6 @@ public:
 
     virtual const char * getHelp() const = 0;
 
-    virtual Allocator * allocator() = 0;
-
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
         if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
@@ -606,6 +604,29 @@ public:
         }
     }
 
+};
+
+
+/// Parent class for TaskInputs which expose a connectable pin
+class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
+public:
+
+    virtual const char* getName() const override = 0;
+
+    const std::string getOwnerPath() const override { return getTask()->getPath(); }
+
+    const std::type_info& getTypeInfo() const override = 0;
+
+    virtual bool canConnect(const BaseSignal *) = 0;
+
+    virtual void connect(BaseSignal *) = 0;
+
+    virtual void disconnect(BaseSignal *) = 0;
+
+    const std::set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
+
+protected:
+    std::set<BaseSignal*> m_connected;
 };
 
 }

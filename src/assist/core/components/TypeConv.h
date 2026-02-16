@@ -25,7 +25,10 @@ public:
         , m_conv_owner(o)
         , m_link_in(NULL) {}
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
         virtual ~TypeConvLinkIn() {
+            destroySentinelle();
             delInput(m_link_in);
         }
 
@@ -37,7 +40,7 @@ public:
             if (m_link_in==NULL) return;
 
             if (m_link_in == l) {
-                m_link_in->allocator()->del_delete_callback(this);
+                m_link_in->del_delete_callback(this);
                 auto prev = m_link_in;
                 m_link_in = NULL;
                 signal_disconnection.notify_event(this,prev);
@@ -63,7 +66,7 @@ public:
             m_link_in = l;
 
             if (m_link_in) {
-                m_link_in->allocator()->add_delete_callback(this,[this]{ delInput(m_link_in); });
+                m_link_in->add_delete_callback(this,[this]{ delInput(m_link_in); });
                 signal_connection.notify_event(this,m_link_in);
             }
         }
@@ -99,16 +102,12 @@ public:
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
-        Allocator * allocator() override { return &m_deallocator; }
-
         bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
     private:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         BaseDataSignal * m_link_in;
-
-        Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
     };
 
     class TypeConvLinkOut : public BaseDataLinkOut {
@@ -120,7 +119,10 @@ public:
         , nb_event(0)
         , m_link_out(NULL) {}
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
         virtual ~TypeConvLinkOut() {
+            destroySentinelle();
             delOutput(m_link_out);
         }
 
@@ -146,7 +148,7 @@ public:
             if (m_link_out==NULL) return;
 
             if (m_link_out == l) {
-                m_link_out->allocator()->del_delete_callback(this);
+                m_link_out->del_delete_callback(this);
                 auto prev = m_link_out;
                 m_link_out = NULL;
                 signal_disconnection.notify_event(this,prev);
@@ -172,7 +174,7 @@ public:
             m_link_out = l;
 
             if (m_link_out) {
-                m_link_out->allocator()->add_delete_callback(this,[this]() { delOutput(m_link_out); });
+                m_link_out->add_delete_callback(this,[this]() { delOutput(m_link_out); });
                 signal_connection.notify_event(this,m_link_out);
             }
         }
@@ -198,15 +200,11 @@ public:
 
         void endEdit() { nb_event++; }
 
-        Allocator * allocator() override { return &m_deallocator; }
-
     private:
         InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         unsigned nb_event;
         BaseDataSignal * m_link_out;
-
-        Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
     };
 
     TypeConvLinkIn d_conv_in;

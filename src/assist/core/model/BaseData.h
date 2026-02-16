@@ -53,8 +53,6 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
-    virtual Allocator * allocator() = 0;
-
 private:
     int m_flag;
 
@@ -103,8 +101,6 @@ public:
 
     virtual const char * getHelp() const = 0;
 
-    virtual Allocator * allocator() = 0;
-
     void update_validity() override {
         bool last_valid = m_valid;
         m_valid = updateDataValid();
@@ -122,9 +118,15 @@ public:
 
     virtual void connect(BaseDataSignal * l) = 0;
 
-    virtual BaseDataSignal * getLinked() const = 0;
-
     virtual void disconnect(BaseDataSignal * l) = 0;
+
+    bool canConnect(TaskInput_BaseConnectable* c) const;
+
+    void connect(TaskInput_BaseConnectable * c);
+
+    void disconnect(TaskInput_BaseConnectable * c);
+
+    virtual BaseDataSignal * getLinked() const = 0;
 
     virtual bool isLocalValid() const = 0;
 
@@ -167,7 +169,7 @@ inline void operator<<(const DataEvent_DefaultValue & ev,const T & val) {
 class BaseParams : public virtual BaseDataSignal {
 public:
 
-    virtual Allocator * allocator() = 0;
+    virtual ~BaseParams() {}
 
 };
 
@@ -237,11 +239,11 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_link->signal_modification.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_modification>(this));
-        m_link->signal_validation.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_validation>(this));
-        m_link->signal_invalidation.add_requirement_on_event(make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
+        m_link->signal_modification.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_modification>(this));
+        m_link->signal_validation.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_validation>(this));
+        m_link->signal_invalidation.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
 
-        m_link->allocator()->add_delete_callback(this,[this]() { disconnect(m_link);});
+        m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
         endEdit();
     }
@@ -280,7 +282,7 @@ public:
             m_link->signal_validation.del_requirement_function<&ConnectableData::forward_signal_validation>();
             m_link->signal_invalidation.del_requirement_function<&ConnectableData::forward_signal_invalidation>();
 
-            m_link->allocator()->del_delete_callback(this);
+            m_link->del_delete_callback(this);
 
             m_link = NULL;
 

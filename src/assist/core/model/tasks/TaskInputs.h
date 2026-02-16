@@ -11,7 +11,6 @@
 #include <unordered_set>
 #include <typeindex>
 
-#include <assist/core/model/links/Signals.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/tasks/TaskEvent.h>
@@ -19,7 +18,6 @@
 #include <assist/core/helper/AdvancedTimer.h>
 
 namespace assist::core {
-
 
 class TaskInput_OnModification : public virtual TaskPolicy {
 public:
@@ -51,7 +49,11 @@ public:
             addInputModification({links...});
         }
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
         virtual ~Policy() {
+            destroySentinelle();
+
             auto in = m_inputs_data_link_in;
             for (auto& link : in) delInput(link);
 
@@ -77,7 +79,7 @@ public:
                 m_to_install.push_back(link);
             } else {
                 m_inputs_data_link_in.insert(link);
-                link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+                link->add_delete_callback(this,[this,link](){ delInput(link); });
             }
         }
 
@@ -86,7 +88,7 @@ public:
                 m_to_install.push_back(link);
             } else {
                 m_inputs_params.insert(link);
-                link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+                link->add_delete_callback(this,[this,link](){ delInput(link); });
             }
         }
 
@@ -95,7 +97,7 @@ public:
                 m_to_install.push_back(link);
             } else {
                 m_inputs_data_link_inout.insert(link);
-                link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+                link->add_delete_callback(this,[this,link](){ delInput(link); });
             }
         }
 
@@ -104,12 +106,12 @@ public:
                 m_to_install.push_back(link);
             } else {
                 m_inputs_data_out.insert(link);
-                link->allocator()->add_delete_callback(this,[this,link](){ delInput(link); });
+                link->add_delete_callback(this,[this,link](){ delInput(link); });
             }
         }
 
         void delInput(BaseDataLinkIn * link) {
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             m_inputs_data_link_in.erase(link);
             link->signal_connection.del_input_on_event(m_trampoline_connection);
             link->signal_disconnection.del_input_on_event(m_trampoline_disconnection);
@@ -117,20 +119,20 @@ public:
         }
 
         void delInput(BaseParams * link) {
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             m_inputs_params.erase(link);
             uninstall_input(link);
         }
 
 
         void delInput(BaseDataLinkInOut * link) {
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             m_inputs_data_link_inout.erase(link);
             uninstall_input(link);
         }
 
         void delInput(BaseDataOut * link) {
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             m_inputs_data_out.erase(link);
             uninstall_input(link);
         }
@@ -322,6 +324,12 @@ public:
         : m_trampoline_function(func)
         {}
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
+        virtual ~Policy() {
+            destroySentinelle();
+        }
+
         void install() override {
             TaskEvent_TaskValidation ev(getTask());
             m_trampoline_function.fct(m_trampoline_function.call,&ev);
@@ -363,6 +371,11 @@ public:
         Policy(Trampoline<core::TaskEvent_TaskInvalidation> func)
         : m_trampoline_function(func)
         {}
+
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~Policy() {
+            destroySentinelle();
+        }
 
         void install() override {}
 
@@ -412,6 +425,11 @@ public:
         : m_trampoline_function(func)
         {
             addInternalInput({links...});
+        }
+
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~Policy() {
+            destroySentinelle();
         }
 
         void install() override {
@@ -480,85 +498,6 @@ private:
     Policy m_policy;
 };
 
-/// Parent class for TaskInputs which expose a connectable pin
-class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
-public:
-    TaskInput_BaseConnectable() :
-        m_internalData(this) {}
-
-    virtual bool canConnect(BaseSignalOut * sig) = 0;
-    virtual bool canConnect(BaseDataSignal * node) = 0;
-    
-    void connect(BaseSignalOut * sig) {
-        if(isConnected(sig)) return;
-
-        m_linked_signals.push_back(sig);
-        do_connect(sig);
-    }
-    void connect(BaseDataSignal * node) {
-        if(isConnected(node)) return;
-
-        m_linked_datas.push_back(node);
-        do_connect(node);
-    }
-    
-    void disconnect(BaseSignalOut * sig) {
-        // the vector is small and order doesn't matter
-        auto it = std::find(m_linked_signals.begin(), m_linked_signals.end(), sig);
-        (*it) = m_linked_signals.back();
-        m_linked_signals.pop_back();
-
-        do_disconnect(sig);
-    }
-    void disconnect(BaseDataSignal * node) {
-        // the vector is small and order doesn't matter
-        auto it = std::find(m_linked_datas.begin(), m_linked_datas.end(), node);
-        (*it) = m_linked_datas.back();
-        m_linked_datas.pop_back();
-
-        do_disconnect(node);
-    }
-
-    inline std::vector<BaseSignalOut*> const& get_linked_signals() const {
-        return m_linked_signals;
-    }
-    inline std::vector<BaseDataSignal*> const& get_linked_datas() const {
-        return m_linked_datas;
-    }
-
-    bool isConnected(BaseDataSignal * node) {
-        auto it = std::find(m_linked_datas.cbegin(), m_linked_datas.cend(), node);
-        return it!=m_linked_datas.cend();
-    }
-
-    bool isConnected(BaseSignalOut * node) {
-        auto it = std::find(m_linked_signals.cbegin(), m_linked_signals.cend(), node);
-        return it!=m_linked_signals.cend();
-    }
-
-    virtual const char* getName() const override = 0;
-
-    const std::string getOwnerPath() const override { return getTask()->getPath(); }
-
-    const std::type_info& getTypeInfo() const override = 0;
-
-    InternalDataContainer& internalData() override { return m_internalData; }
-
-    Allocator* allocator() override { return &m_deallocator; }
-
-protected:
-    virtual void do_connect(BaseSignalOut *) = 0;
-    virtual void do_connect(BaseDataSignal *) = 0;
-
-    virtual void do_disconnect(BaseSignalOut *) = 0;
-    virtual void do_disconnect(BaseDataSignal *) = 0;
-
-    std::vector<BaseSignalOut*> m_linked_signals;
-    std::vector<BaseDataSignal*> m_linked_datas;
-
-    InternalDataContainer m_internalData;
-    Allocator m_deallocator;
-};
 
 template<class T>
 class TaskInput_OnSignal : public virtual TaskPolicy {
@@ -571,81 +510,51 @@ public:
         : m_signal_name(name)
         , m_description(desc)
         , m_trampoline_function(func)
-        {}
+        , m_internalData(this) {}
 
-        bool canConnect(BaseSignalOut * sig) override {
-            return dynamic_cast<Signal<T>*>(sig->getSignal());
-        }
-        bool canConnect(BaseDataSignal * node) override {
-            for(BaseSignal* sig : node->getSignals())
-                if(dynamic_cast<Signal<T>*>(sig))
-                    return true;
-            return false;
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~Policy() {
+            destroySentinelle();
         }
 
-        void do_connect(BaseSignalOut * signal) override {
-            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal->getSignal());
+        bool canConnect(const BaseSignal * sig) override {
+            return dynamic_cast<const Signal<T>*>(sig);
+        }
+
+        void connect(BaseSignal * signal) override {
+            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
             if (sig == NULL) return;
 
-            signal->allocator()->add_delete_callback(this,[this, signal, sig]{
-                sig->del_input_on_event(m_trampoline_function);
-                signal->allocator()->del_delete_callback(this);
-            });
+            m_connected.insert(sig);
+
+            signal->add_delete_callback(this,[this, signal, sig]{
+                             sig->del_input_on_event(m_trampoline_function);
+                             signal->del_delete_callback(this);
+                         });
 
             if(getTask()->isValid()) {
                 sig->add_input_on_event(this,m_trampoline_function);
             }
         }
-        void do_connect(BaseDataSignal * node) override {
-            for(BaseSignal* signal : node->getSignals()) {
-                Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
-                if(!sig) return;
 
-                if(getTask()->isValid()) {
-                    sig->add_input_on_event(this,m_trampoline_function);
-                }
-            }
-            
-            node->allocator()->add_delete_callback(this,[this, node]{
-                node->allocator()->del_delete_callback(this);
-
-                for(BaseSignal* sig : node->getSignals()) {
-                    Signal<T>* sigt = dynamic_cast<Signal<T>*>(sig);
-                    if(!sigt) continue;
-
-                    sigt->del_input_on_event(m_trampoline_function);
-                }
-            });
-        }
-
-        void do_disconnect(BaseSignalOut * signal) override {
-            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal->getSignal());
+        void disconnect(BaseSignal * signal) override {
+            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
             if(!sig) return;
             
-            signal->allocator()->del_delete_callback(this);
+            signal->del_delete_callback(this);
+            m_connected.erase(sig);
             sig->del_input_on_event(m_trampoline_function);
-        }
-        void do_disconnect(BaseDataSignal * node) override {
-            for(BaseSignal* signal : node->getSignals()) {
-                Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
-                if(!sig) return;
-
-                node->allocator()->del_delete_callback(this);
-                sig->del_input_on_event(m_trampoline_function);
-            }
         }
 
         void install() override {
-            for(BaseSignalOut* signal : get_linked_signals()) {
-                auto sig = dynamic_cast<Signal<T>*>(signal->getSignal());
-                sig->add_input_on_event(this,m_trampoline_function);
+            for(auto signal : m_connected) {
+                dynamic_cast<Signal<T>*>(signal)->add_input_on_event(this,m_trampoline_function);
             }
         }
 
         void uninstall() override {
-            for(BaseSignalOut* signal : get_linked_signals()) {
-                auto sig = dynamic_cast<Signal<T>*>(signal->getSignal());
-                sig->del_input_on_event(m_trampoline_function);
+            for(auto signal : m_connected) {
+                dynamic_cast<Signal<T>*>(signal)->del_input_on_event(m_trampoline_function);
             }
         }
 
@@ -657,10 +566,13 @@ public:
 
         const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
 
+        InternalDataContainer& internalData() override { return m_internalData; }
+
     private:
         const char * m_signal_name;
         const char * m_description;
         Trampoline<T> m_trampoline_function;
+        InternalDataContainer m_internalData;
     };
 
     TaskInput_OnSignal(const char * name, const char * desc)
@@ -687,65 +599,44 @@ public:
         : m_any_signal_name(name)
         , m_any_signal_desc(desc)
         , m_trampoline_function(func)
-        {}
+        , m_internalData(this) {}
 
-        bool canConnect(BaseSignalOut *)  override {
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~Policy() {
+            destroySentinelle();
+        }
+
+        bool canConnect(const BaseSignal *)  override {
             return true;
         }
 
-        bool canConnect(BaseDataSignal *) override {
-            return true;
-        }
+        void connect(BaseSignal * signal) override {
+            m_connected.insert(signal);
 
-        void do_connect(BaseSignalOut * signal) override {
-            BaseSignal* sig = signal->getSignal();
-
-            signal->allocator()->add_delete_callback(this,[this, signal, sig]{
-                sig->del_input_on_any_event(m_trampoline_function);
-                signal->allocator()->del_delete_callback(this);
-            });
+            signal->add_delete_callback(this,[this, signal]{
+                             signal->del_input_on_any_event(m_trampoline_function);
+                             signal->del_delete_callback(this);
+                         });
 
             if(getTask()->isValid())
-                sig->add_input_on_any_event(this,m_trampoline_function);
+                signal->add_input_on_any_event(this,m_trampoline_function);
         }
 
-        void do_connect(BaseDataSignal * node) override {
-            for(BaseSignal* sig : node->getSignals()) {
-                if(getTask()->isValid())
-                    sig->add_input_on_any_event(this,m_trampoline_function);
-            }
-
-            node->allocator()->add_delete_callback(this,[this, node]{
-                node->allocator()->del_delete_callback(this);
-
-                for(BaseSignal* sig : node->getSignals())
-                    sig->del_input_on_any_event(m_trampoline_function);
-            });
-        }
-
-        void do_disconnect(BaseSignalOut * signal) override {
-            BaseSignal* sig = signal->getSignal();
-            signal->allocator()->del_delete_callback(this);
-            sig->del_input_on_any_event(m_trampoline_function);
-        }
-        void do_disconnect(BaseDataSignal * node) override {
-            for(BaseSignal* sig : node->getSignals()) {
-                node->allocator()->del_delete_callback(this);
-                sig->del_input_on_any_event(m_trampoline_function);
-            }
+        void disconnect(BaseSignal * signal) override {
+            signal->del_delete_callback(this);
+            signal->del_input_on_any_event(m_trampoline_function);
+            m_connected.erase(signal);
         }
 
         void install() override {
-            for(BaseSignalOut* signal : get_linked_signals()) {
-                BaseSignal* sig = signal->getSignal();
-                sig->add_input_on_any_event(this,m_trampoline_function);
+            for(BaseSignal* signal : m_connected) {
+                signal->add_input_on_any_event(this,m_trampoline_function);
             }
         }
 
         void uninstall() override {
-            for(BaseSignalOut* signal : get_linked_signals()) {
-                BaseSignal* sig = signal->getSignal();
-                sig->del_input_on_any_event(m_trampoline_function);
+            for(BaseSignal* signal : m_connected) {
+                signal->del_input_on_any_event(m_trampoline_function);
             }
         }
 
@@ -757,11 +648,13 @@ public:
 
         const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 
+        InternalDataContainer& internalData() override { return m_internalData; }
+
     private:
         const char * m_any_signal_name;
         const char * m_any_signal_desc;
-
         TrampolineAny m_trampoline_function;
+        InternalDataContainer m_internalData;
     };
 
     TaskInput_OnAnySignal(const char * name,const char * desc)

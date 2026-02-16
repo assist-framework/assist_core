@@ -53,7 +53,11 @@ public:
             }
         }
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
         virtual ~Policy() {
+            destroySentinelle();
+
             uninstall_requirements_t(m_links_in);
             uninstall_requirements_t(m_links_out);
             uninstall_requirements_t(m_links_list);
@@ -119,7 +123,7 @@ public:
             for (auto it=list.cbegin();it!=list.cend();it++) {
                 (*it)->signal_connection.del_requirement_on_event(m_trampoline_connection);
                 (*it)->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
-                (*it)->allocator()->del_delete_callback(this);
+                (*it)->del_delete_callback(this);
             }
         }
 
@@ -127,7 +131,7 @@ public:
         inline void delLink_t(T* link, std::set<T*> & list) {
             link->signal_connection.del_requirement_on_event(m_trampoline_connection);
             link->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             list.erase(link);
             if (check) getTask()->updateValidity();
         }
@@ -145,7 +149,7 @@ public:
             list.insert(link);
             link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);
             link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection);
-            link->allocator()->add_delete_callback(this,[this,link](){ delLink_on_delete(link); });
+            link->add_delete_callback(this,[this,link](){ delLink_on_delete(link); });
             if (! link->isConnected()) getTask()->updateValidity();
         }
 
@@ -210,7 +214,10 @@ public:
             m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>(this);
         }
 
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
         virtual ~Policy() {
+            destroySentinelle();
             // désinscription propre
             uninstall_requirements_t(m_inputs_data_link_in);
             uninstall_requirements_t(m_inputs_data_link_inout);
@@ -248,7 +255,7 @@ public:
         //     if (m_inputs_params.find(params) != m_inputs_params.cend()) return;
         //     m_inputs_params[params] = 0;
         //     // signaux connection/disconnection (si pertinents)
-        //     params->allocator()->add_delete_callback(this, [this, params]() { delLink(params); });
+        //     params->add_delete_callback(this, [this, params]() { delLink(params); });
         //     // installer signaux locaux
         //     install_data_signals_on(params);
         //     updateValidity();
@@ -262,7 +269,7 @@ public:
         //     auto it = m_inputs_params.find(params);
         //     if (it == m_inputs_params.end()) return;
         //     // cleanup callbacks and signals
-        //     params->allocator()->del_delete_callback(this);
+        //     params->del_delete_callback(this);
         //     uninstall_data_signals_on(params);
         //     m_inputs_params.erase(it);
         //     updateValidity();
@@ -383,7 +390,7 @@ public:
                 (*it)->signal_connection.del_requirement_on_event(m_trampoline_connection);
                 (*it)->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
                 // supprimer callback d'allocation
-                (*it)->allocator()->del_delete_callback(this);
+                (*it)->del_delete_callback(this);
                 // si local, aussi désinstaller les signaux de data
                 uninstall_data_signals_on(*it);
             }
@@ -393,7 +400,7 @@ public:
         // inline void uninstall_requirements_params(BaseParams* p, size_t /*idx*/) {
         //     if (!p) return;
         //     // enlever delete callback et signaux de data
-        //     p->allocator()->del_delete_callback(this);
+        //     p->del_delete_callback(this);
         //     uninstall_data_signals_on(p);
         // }
 
@@ -401,7 +408,7 @@ public:
         inline void delLink_t(T* link, std::set<T*> & list) {
             link->signal_connection.del_requirement_on_event(m_trampoline_connection);
             link->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
-            link->allocator()->del_delete_callback(this);
+            link->del_delete_callback(this);
             // si local type, désinstaller signaux localement
             uninstall_data_signals_on(link);
             list.erase(link);
@@ -417,7 +424,7 @@ public:
             link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);
             link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection);
             // callback pour la destruction du link
-            link->allocator()->add_delete_callback(this, [this,link]() { delLink(link); });
+            link->add_delete_callback(this, [this,link]() { delLink(link); });
             // si local (inout/out) on installe de suite la surveillance des signaux data
             // (pour BaseDataLinkIn, on attend la connexion pour s'abonner à la cible)
             getTask()->updateValidity();

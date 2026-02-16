@@ -24,7 +24,10 @@ public:
     , m_internalData(this)
     , m_cast_offset(0) {}
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
     virtual ~DataLinkIn() {
+        destroySentinelle();
         disconnect(m_link);
     }
 
@@ -59,7 +62,7 @@ public:
         }
 
         m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-        m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
 
@@ -69,7 +72,7 @@ public:
         if (m_link == l) {
             m_cast_offset = 0;
 
-            m_link->allocator()->del_delete_callback(this);
+            m_link->del_delete_callback(this);
             auto prev = m_link;
             m_link = NULL;
             signal_disconnection.notify_event(this,prev);
@@ -101,14 +104,10 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    Allocator * allocator() override { return &m_deallocator; }
-
 private:
     BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
-
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<class T>
@@ -121,7 +120,10 @@ public:
     , m_cast_offset(0)
     {}
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
     virtual ~DataLinkOut() {
+        destroySentinelle();
         disconnect(m_link);
     }
 
@@ -147,7 +149,7 @@ public:
         }
 
         m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-        m_link->allocator()->add_delete_callback(this,[this](){ disconnect(m_link); });
+        m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
 
@@ -156,7 +158,7 @@ public:
         if (m_link == l) {
             m_cast_offset = 0;
 
-            m_link->allocator()->del_delete_callback(this);
+            m_link->del_delete_callback(this);
             auto prev= m_link;
             m_link = NULL;
             signal_disconnection.notify_event(this,prev);
@@ -193,14 +195,10 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    Allocator * allocator() override { return &m_deallocator; }
-
 private:
     BaseDataSignal * m_link;
     InternalDataContainer m_internalData;
     int m_cast_offset;
-
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 template<class T>
@@ -219,19 +217,19 @@ public:
     , m_internalData(this)
     {}
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~DataLinkInOut() { destroySentinelle(); }
+
     const char * getName() const override { return this->m_name; }
 
     const char * getHelp() const override { return this->m_help; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    Allocator * allocator() override { return &m_deallocator; }
-
     bool isConnected(BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
 
 private:
     InternalDataContainer m_internalData;
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 /// Base class for links
@@ -248,9 +246,11 @@ public:
     , m_internalData(this)
     {}
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataListInput() {
+        destroySentinelle();
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
-            m_connectedLinks[i]->allocator()->del_delete_callback(this);
+            m_connectedLinks[i]->del_delete_callback(this);
         }
     }
 
@@ -279,7 +279,7 @@ public:
         m_connectedLinks.push_back(l);
         m_castOffset.push_back(cast_offset);
 
-        l->allocator()->add_delete_callback(this,[this,l]() { disconnect(l); });
+        l->add_delete_callback(this,[this,l]() { disconnect(l); });
 
         signal_connection.notify_event(this,l);
     }
@@ -292,7 +292,7 @@ public:
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
                 m_castOffset.erase(m_castOffset.begin()+i);
 
-                l->allocator()->del_delete_callback(this);
+                l->del_delete_callback(this);
                 signal_disconnection.notify_event(this,l);
                 return;
             }
@@ -316,14 +316,10 @@ public:
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
-    Allocator * allocator() override { return &m_deallocator; }
-
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
     InternalDataContainer m_internalData;
-
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
 };
 
 }

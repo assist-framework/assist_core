@@ -22,7 +22,7 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(this));
+        signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
     Params(InitParamsValue<T> && init)
@@ -34,10 +34,13 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(make_trampoline<&Params::notify_signal_on_modification>(this));
+        signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+
     virtual ~Params() {
+        destroySentinelle();
         m_owner->unregisterParam(this);
     }
 
@@ -46,8 +49,6 @@ public:
     const char * getHelp() const override { return m_help; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
-
-    Allocator * allocator() override { return &m_deallocator; }
 
     const std::string getOwnerPath() const override {
         return "";//m_owner->getPath();
@@ -75,7 +76,6 @@ private:
     const char * m_name;
     const char * m_help;
     InternalDataContainer m_internalData;
-    Allocator m_deallocator; //must be define at the end of the child class so that it will be called first during the delete
     std::map<size_t,std::function<void()> > m_callbacks;
 };
 
