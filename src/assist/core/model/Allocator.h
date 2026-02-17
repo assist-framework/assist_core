@@ -287,7 +287,7 @@ struct InitDefault {
     // SignalOut
     inline operator BaseInitSignalOut() const {
         static_assert(std::is_convertible<OWNER*, BaseLocalTask*>::value,
-                      "InitDefault: OWNER must inherit from TaskContainer");
+                      "InitDefault: OWNER must inherit from BaseLocalTask");
         BaseLocalTask* container = static_cast<BaseLocalTask*>(owner);
         return BaseInitSignalOut(name, help, container);
     }
