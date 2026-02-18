@@ -16,17 +16,17 @@ inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from,
                            void** ptr) {
     // Si l'objet RTTI est réellement un vmi_class_type_info, on peut appeler __do_upcast.
     if (auto * si_from = dynamic_cast<const __cxxabiv1::__si_class_type_info*>(from)) {
-        struct FriendlyClass : public __cxxabiv1::__si_class_type_info {
+        struct FriendlyClass_SI : public __cxxabiv1::__si_class_type_info {
             using __cxxabiv1::__class_type_info::__do_upcast;
         };
-        return static_cast<const FriendlyClass*>(si_from)->__do_upcast(to, ptr);
+        return static_cast<const FriendlyClass_SI*>(si_from)->__do_upcast(to, ptr);
     }
 
     if (auto * vmi_from = dynamic_cast<const __cxxabiv1::__vmi_class_type_info*>(from)) {
-        struct FriendlyClass : public __cxxabiv1::__vmi_class_type_info {
+        struct FriendlyClass_VIM : public __cxxabiv1::__vmi_class_type_info {
             using __cxxabiv1::__class_type_info::__do_upcast;
         };
-        return static_cast<const FriendlyClass*>(vmi_from)->__do_upcast(to, ptr);
+        return static_cast<const FriendlyClass_VIM*>(vmi_from)->__do_upcast(to, ptr);
     }
 
     return false;
