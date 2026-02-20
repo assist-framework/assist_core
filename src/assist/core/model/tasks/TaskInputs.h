@@ -499,8 +499,18 @@ private:
 };
 
 
+//Template dispatcher
+class BaseTaskInput_OnSignal : public virtual TaskPolicy {
+public:
+    virtual ~BaseTaskInput_OnSignal() {}
+
+    template<typename T>
+    inline typename TaskInput_OnSignal<T>::Policy& input_signal();
+};
+
+
 template<class T>
-class TaskInput_OnSignal : public virtual TaskPolicy {
+class TaskInput_OnSignal : public virtual BaseTaskInput_OnSignal {
 public:
 
     class Policy : public core::TaskInput_BaseConnectable {
@@ -575,17 +585,15 @@ public:
     };
 
     TaskInput_OnSignal(const char * name, const char * desc)
-    : m_policy(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
+    : d_signal_input(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
     {
-        registerInput(&m_policy);
+        registerInput(&d_signal_input);
     }
 
     virtual void on_signal(T * ev) = 0;
 
-    inline Policy& get_signal_policy() { return m_policy; }
+    Policy d_signal_input;
 
-private:
-    Policy m_policy;
 };
 
 class TaskInput_OnAnySignal : public virtual TaskPolicy {
@@ -656,19 +664,25 @@ public:
     };
 
     TaskInput_OnAnySignal(const char * name,const char * desc)
-    : m_policy(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
+    : d_signal_any_input(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
     {
-        registerInput(&m_policy);
+        registerInput(&d_signal_any_input);
     }
 
     virtual void on_any_signal() = 0;
 
-    inline Policy& get_any_signal_policy() { return m_policy; }
+    inline Policy * get_any_signal() { return &d_signal_any_input; }
+
+    Policy d_signal_any_input;
 
 private:
-    Policy m_policy;
-
     void on_any_event(void * ) { on_any_signal(); }
 };
+
+
+template<typename T>
+inline typename TaskInput_OnSignal<T>::Policy& BaseTaskInput_OnSignal::input_signal() {
+    return dynamic_cast<TaskInput_OnSignal<T>*>(this)->d_signal_input;
+}
 
 }

@@ -52,6 +52,9 @@ class Params;
 template<class T>
 class DataOut;
 
+template<class T>
+class TaskInput_OnSignal;
+
 class Allocator {
 public :
 
