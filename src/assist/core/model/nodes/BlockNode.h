@@ -238,13 +238,21 @@ public:
             }
         }
 
-        inline void addInput(BaseDataLinkIn * link) { m_multiplex_link.insert(link); }
+        inline void addInput(DataLinkIn<T> * link) {
+            m_multiplex_link.insert(link);
+        }
 
-        inline void addInput(BaseDataSignal * link) { m_multiplex_data.insert(link); }
+        inline void addInput(ConnectableData<T> * link) {
+            m_multiplex_data.insert(link);
+        }
 
-        inline void delInput(BaseDataLinkIn * link) { m_multiplex_link.erase(link); }
+        inline void delInput(DataLinkIn<T> * link) {
+            m_multiplex_link.erase(link);
+        }
 
-        inline void delInput(BaseDataSignal * link) { m_multiplex_data.erase(link); }
+        inline void delInput(ConnectableData<T> * link) {
+            m_multiplex_data.erase(link);
+        }
 
         bool canConnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link)
