@@ -33,28 +33,23 @@ public:
         BlockNode * block;
     };
 
-    class BlockInput : public core::BaseConnectable {
+    class BaseBlockAccessor : public core::BaseConnectable {
     public:
 
-        BlockInput(core::BaseConnectable & c,BlockNode * owner, const char* name)
+        BaseBlockAccessor(BlockNode * owner, const char* name)
         : m_owner(owner)
-        , m_input(c)
         , m_internalData(this)
-        {
-            if(strlen(name) == 0)
-                m_name = m_input.getName();
-            else
-                m_name = name;
-        }
+        , m_name(name)
+        {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~BlockInput() {
+        virtual ~BaseBlockAccessor() {
             destroySentinelle();
         }
 
         const char * getName() const { return m_name; }
 
-        const char * getHelp() const { return m_input.getHelp(); }
+        const char * getHelp() const { return "Accessor to block input (either in/out or multiplexors)"; }
 
         const std::type_info& getTypeInfo() const { return typeid(*this); }
 
@@ -62,51 +57,37 @@ public:
 
         const std::string getOwnerPath() const { return m_owner->getName(); }
 
-        inline core::BaseConnectable * getInput() { return &m_input; }
-
     private:
         BlockNode * m_owner;
-        core::BaseConnectable & m_input;
         InternalDataContainer m_internalData;
         const char* m_name;
     };
 
-    class BlockOutput : public core::BaseConnectable {
+    class BlockInput : public BaseBlockAccessor{
+    public:
+        BlockInput(core::BaseConnectable & c,BlockNode * owner, const char* name)
+        : BaseBlockAccessor(owner,name)
+        , m_input(c)
+        {}
+
+        inline core::BaseConnectable * getInput() { return &m_input; }
+
+    private:
+        core::BaseConnectable & m_input;
+    };
+
+    class BlockOutput : public BaseBlockAccessor {
     public:
 
         BlockOutput(core::BaseConnectable & c,BlockNode * owner, const char* name)
-        : m_owner(owner)
+        : BaseBlockAccessor(owner,name)
         , m_output(c)
-        , m_internalData(this)
-        {
-            if(strlen(name) == 0)
-                m_name = m_output.getName();
-            else
-                m_name = name;
-        }
-
-        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~BlockOutput() {
-            destroySentinelle();
-        }
-
-        const char * getName() const { return m_name; }
-
-        const char * getHelp() const { return m_output.getHelp(); }
-
-        const std::type_info& getTypeInfo() const { return typeid(*this); }
-
-        InternalDataContainer & internalData() { return m_internalData; }
-
-        const std::string getOwnerPath() const { return m_owner->getName(); }
+        {}
 
         inline core::BaseConnectable * getOutput() { return &m_output; }
 
     private:
-        BlockNode * m_owner;
         core::BaseConnectable & m_output;
-        InternalDataContainer m_internalData;
-        const char * m_name;
     };
 
     std::string getPath() const override { return BaseNode::getPath(); }
@@ -117,44 +98,20 @@ public:
 
     const std::vector<std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
 
-    const std::vector<BlockInput* > & getInputs() { return m_inputs; }
+    const std::vector<std::shared_ptr<BaseBlockAccessor> > & getInputs() { return m_inputs; }
 
-    const std::vector<BlockOutput* > & getOutputs() { return m_outputs; }
+    const std::vector<std::shared_ptr<BaseBlockAccessor> > & getOutputs() { return m_outputs; }
 
-    void expose_input(core::BaseDataLinkIn * c, const char* name = "") {
-        m_inputs.push_back(new BlockInput(*c,this, name));
+    template<class T>
+    inline void expose_input(T * c, const char* name = NULL) {
+        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, name)));
+        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, c->getName())));
     }
 
-    void expose_input(core::BaseDataLinkInOut * c, const char* name = "") {
-        m_inputs.push_back(new BlockInput(*c,this, name));
-    }
-
-    void expose_input(core::TaskInput_BaseConnectable * c, const char* name = "") {
-        m_inputs.push_back(new BlockInput(*c,this, name));
-    }
-
-    void expose_input(core::BaseDataSignal * c, const char* name = "") {
-        m_inputs.push_back(new BlockInput(*c,this, name));
-    }
-
-    void expose_output(core::BaseDataLinkInOut * c, const char* name = "") {
-        m_outputs.push_back(new BlockOutput(*c,this, name));
-    }
-
-    void expose_output(core::BaseDataLinkOut * c, const char* name = "") {
-        m_outputs.push_back(new BlockOutput(*c,this, name));
-    }
-
-    void expose_output(core::BaseDataOut * c, const char* name = "") {
-        m_outputs.push_back(new BlockOutput(*c,this, name));
-    }
-
-    void expose_output(core::BaseSignalOut * c, const char* name = "") {
-        m_outputs.push_back(new BlockOutput(*c,this, name));
-    }
-
-    void expose_output(core::BaseDataSignal * c, const char* name = "") {
-        m_outputs.push_back(new BlockOutput(*c,this, name));
+    template<class T>
+    inline void expose_output(T * c, const char* name = NULL) {
+        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, name)));
+        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, c->getName())));
     }
 
     // template<class T>
@@ -175,64 +132,29 @@ public:
         return BaseConnectable::connect(a,b);
     }
 
-    class BaseLinkInputMultiplexor {
+    class BaseMultiplexorInputAccessor : public BaseBlockAccessor {
     public:
-        BaseLinkInputMultiplexor(const std::string & name)
-        : m_name(name) {}
-        virtual bool canConnect(BaseDataSignal * s) const = 0;
-        virtual void connect(BaseDataSignal * s) const = 0;
-        virtual void disconnect(BaseDataSignal * s) const = 0;
-        const std::string & getName() { return m_name; }
-    private:
-        std::string m_name;
+
+        BaseMultiplexorInputAccessor(BlockNode * owner,const char * name)
+        : BaseBlockAccessor(owner,name) {}
+
     };
 
-    class BaseLinkOutputMultiplexor {
+    class BaseMultiplexorOutputAccessor : public BaseBlockAccessor {
     public:
-        BaseLinkOutputMultiplexor(const std::string & name)
-        : m_name(name) {}
-        virtual bool canConnect(BaseDataSignal * s) const = 0;
-        virtual void connect(BaseDataSignal * s) const = 0;
-        virtual void disconnect(BaseDataSignal * s) const = 0;
-        const std::string & getName() { return m_name; }
-    private:
-        std::string m_name;
+
+        BaseMultiplexorOutputAccessor(BlockNode * owner,const char * name)
+        : BaseBlockAccessor(owner,name) {}
+
     };
-
-    class BaseSignalInputMultiplexor {
-    public:
-        BaseSignalInputMultiplexor(const std::string & name)
-        : m_name(name) {}
-
-        virtual bool canConnect(BaseSignal * s) const = 0;
-        virtual void connect(BaseSignal * s) const = 0;
-        virtual void disconnect(BaseSignal * s) const = 0;
-        const std::string & getName() { return m_name; }
-    private:
-        std::string m_name;
-    };
-
-    class BaseSignalOutputMultiplexor {
-    public:
-        BaseSignalOutputMultiplexor(const std::string & name)
-        : m_name(name) {}
-
-        virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;
-        virtual void connect(TaskInput_BaseConnectable * s) const = 0;
-        virtual void disconnect(TaskInput_BaseConnectable * s) const = 0;
-        const std::string & getName() { return m_name; }
-    private:
-        std::string m_name;
-    };
-
 
     template<class T>
-    class LinkInputMultiplexor : public BaseLinkInputMultiplexor {
+    class LinkInputMultiplexor : public BaseMultiplexorInputAccessor {
     public:
         using LinkVariant = std::variant<DataLinkIn<T>*, ConnectableData<T>*>;
 
-        LinkInputMultiplexor(const std::string & name, const std::list<LinkVariant> & links)
-        : BaseLinkInputMultiplexor(name) {
+        LinkInputMultiplexor(BlockNode * owner,const char * name,const std::list<LinkVariant> & links)
+        : BaseMultiplexorInputAccessor(owner,name) {
             for (const auto& v : links) {
                 std::visit([this](auto* link) { addInput(link); }, v);
             }
@@ -254,7 +176,7 @@ public:
             m_multiplex_data.erase(link);
         }
 
-        bool canConnect(BaseDataSignal * s) const override {
+        bool canConnect(BaseDataSignal * s) const {
             for (auto l : m_multiplex_link)
                 if (! l->canConnect(s)) return false;
             for (auto l : m_multiplex_data)
@@ -262,12 +184,12 @@ public:
             return true;
         }
 
-        void connect(BaseDataSignal * s) const override {
+        void connect(BaseDataSignal * s) const {
             for (auto l : m_multiplex_link) l->connect(s);
             for (auto l : m_multiplex_data) l->connect(s);
         }
 
-        void disconnect(BaseDataSignal * s) const override {
+        void disconnect(BaseDataSignal * s) const {
             for (auto l : m_multiplex_link) l->disconnect(s);
             for (auto l : m_multiplex_data) l->disconnect(s);
         }
@@ -278,12 +200,12 @@ public:
     };
 
     template<class T>
-    class SignalInputMultiplexor : public BaseSignalInputMultiplexor {
+    class SignalInputMultiplexor : public BaseMultiplexorInputAccessor {
     public:
         using LinkVariant = std::variant<typename TaskInput_OnSignal<T>::Policy*, typename TaskInput_OnAnySignal::Policy *>;
 
-        SignalInputMultiplexor(const std::string & name, const std::list<LinkVariant> & links)
-        : BaseSignalInputMultiplexor(name) {
+        SignalInputMultiplexor(BlockNode * owner,const char * name, const std::list<LinkVariant> & links)
+        : BaseMultiplexorInputAccessor(owner,name) {
             for (const auto& v : links) {
                 std::visit([this](auto* link) { addInput(link); }, v);
             }
@@ -320,34 +242,34 @@ public:
 
     };
 
-    BaseLinkInputMultiplexor * get_multiplex_InputLink(const std::string & name) {
-        for (unsigned i=0;i<m_input_link_multiplexor.size();i++) {
-            if (m_input_link_multiplexor[i]->getName() == name) return m_input_link_multiplexor[i].get();
+    BaseBlockAccessor * get_multiplex_InputLink(const std::string & name) {
+        for (unsigned i=0;i<m_inputs.size();i++) {
+            if (m_inputs[i]->getName() == name) return m_inputs[i].get();
         }
         return NULL;
     }
 
     template<class T>
-    inline BaseLinkInputMultiplexor * create_multiplex_InputLink(const std::string & name, const std::list<typename LinkInputMultiplexor<T>::LinkVariant> & v) {
-        std::shared_ptr<BaseLinkInputMultiplexor> multiplex = std::shared_ptr<BaseLinkInputMultiplexor>(new LinkInputMultiplexor<T>(name,v));
-        m_input_link_multiplexor.push_back(multiplex);
+    inline LinkInputMultiplexor<T> * create_multiplex_InputLink(const char * name, const std::list<typename LinkInputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<LinkInputMultiplexor<T>> multiplex = std::shared_ptr<LinkInputMultiplexor<T>>(new LinkInputMultiplexor<T>(this,name,v));
+        m_inputs.push_back(multiplex);
         return multiplex.get();
     }
 
     template<class T>
-    inline BaseSignalInputMultiplexor * create_multiplex_InputSignal(const std::string & name, const std::list<typename SignalInputMultiplexor<T>::LinkVariant> & v) {
-        std::shared_ptr<BaseSignalInputMultiplexor> multiplex = std::shared_ptr<BaseSignalInputMultiplexor>(new SignalInputMultiplexor<T>(name,v));
-        m_input_signal_multiplexor.push_back(multiplex);
+    inline SignalInputMultiplexor<T> * create_multiplex_InputSignal(const char * name, const std::list<typename SignalInputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<SignalInputMultiplexor<T>> multiplex = std::shared_ptr<SignalInputMultiplexor<T>>(new SignalInputMultiplexor<T>(this,name,v));
+        m_inputs.push_back(multiplex);
         return multiplex.get();
     }
 
 private:
     std::vector<std::shared_ptr<core::BaseNode>> m_nodes;
-    std::vector<BlockInput* > m_inputs;
-    std::vector<BlockOutput* > m_outputs;
+    std::vector<std::shared_ptr<BaseBlockAccessor>> m_inputs;
+    std::vector<std::shared_ptr<BaseBlockAccessor>> m_outputs;
 
-    std::vector<std::shared_ptr<BaseLinkInputMultiplexor>> m_input_link_multiplexor;
-    std::vector<std::shared_ptr<BaseSignalInputMultiplexor>> m_input_signal_multiplexor;
+    // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_link_multiplexor;
+    // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_signal_multiplexor;
 
     //    static void ReleaseDestroyNode(core::BaseNode *) {
     //        //This function does nothing when the shared pointer is deleted (which may happen when the link is moved to another owner)

@@ -92,11 +92,11 @@ static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, co
     auto n = path.find('.');
     if (n==path.npos) {
         for (auto it = block->getInputs().cbegin();it!=block->getInputs().cend();it++) {
-            if ((*it)->getName() == path) return (*it)->getInput();
+            if ((*it)->getName() == path) return (*it).get();
         }
 
         for (auto it = block->getOutputs().cbegin();it!=block->getOutputs().cend();it++) {
-            if ((*it)->getName() == path) return (*it)->getOutput();
+            if ((*it)->getName() == path) return (*it).get();
         }
 
         return NULL;
