@@ -132,29 +132,38 @@ public:
         return BaseConnectable::connect(a,b);
     }
 
-    class BaseMultiplexorInputAccessor : public BaseBlockAccessor {
+    class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessor {
     public:
-
-        BaseMultiplexorInputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorLinkInputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
-
     };
 
-    class BaseMultiplexorOutputAccessor : public BaseBlockAccessor {
+    class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
     public:
-
-        BaseMultiplexorOutputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorLinkOutputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
-
     };
+
+    class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
+    public:
+        BaseMultiplexorSignalInputAccessor(BlockNode * owner,const char * name)
+        : BaseBlockAccessor(owner,name) {}
+    };
+
+    class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
+    public:
+        BaseMultiplexorSignalOutputAccessor(BlockNode * owner,const char * name)
+        : BaseBlockAccessor(owner,name) {}
+    };
+
 
     template<class T>
-    class LinkInputMultiplexor : public BaseMultiplexorInputAccessor {
+    class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
     public:
         using LinkVariant = std::variant<DataLinkIn<T>*, ConnectableData<T>*>;
 
         LinkInputMultiplexor(BlockNode * owner,const char * name,const std::list<LinkVariant> & links)
-        : BaseMultiplexorInputAccessor(owner,name) {
+        : BaseMultiplexorLinkInputAccessor(owner,name) {
             for (const auto& v : links) {
                 std::visit([this](auto* link) { addInput(link); }, v);
             }
@@ -200,12 +209,12 @@ public:
     };
 
     template<class T>
-    class SignalInputMultiplexor : public BaseMultiplexorInputAccessor {
+    class SignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
     public:
         using LinkVariant = std::variant<typename TaskInput_OnSignal<T>::Policy*, typename TaskInput_OnAnySignal::Policy *>;
 
         SignalInputMultiplexor(BlockNode * owner,const char * name, const std::list<LinkVariant> & links)
-        : BaseMultiplexorInputAccessor(owner,name) {
+        : BaseMultiplexorSignalInputAccessor(owner,name) {
             for (const auto& v : links) {
                 std::visit([this](auto* link) { addInput(link); }, v);
             }
