@@ -188,18 +188,31 @@ public:
     public:
         BaseMultiplexorLinkOutputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
+
     };
 
     class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
     public:
         BaseMultiplexorSignalInputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
+
+        virtual bool canConnect(BaseSignal * s) const = 0;
+
+        virtual void connect(BaseSignal * s) const = 0;
+
+        virtual void disconnect(BaseSignal * s) const = 0;
     };
 
     class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
     public:
         BaseMultiplexorSignalOutputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
+
+        virtual bool canConnect(core::TaskInput_BaseConnectable * s) const = 0;
+
+        virtual void connect(core::TaskInput_BaseConnectable * s) const = 0;
+
+        virtual void disconnect(core::TaskInput_BaseConnectable * s) const = 0;
     };
 
 
@@ -303,9 +316,120 @@ public:
 
     };
 
-    BaseBlockAccessor * get_multiplex_InputLink(const std::string & name) {
+    class AnySignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
+    public:
+
+        AnySignalInputMultiplexor(BlockNode * owner,const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & links)
+        : BaseMultiplexorSignalInputAccessor(owner,name) {
+            for (const auto& v : links) {
+                addInput(v);
+            }
+        }
+
+        void addInput(TaskInput_OnAnySignal::Policy * link) { m_multiplex_any.insert(link); }
+
+        void delInput(TaskInput_OnAnySignal::Policy * link) { m_multiplex_any.erase(link); }
+
+        bool canConnect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_any)
+                if (! l->canConnect(s)) return false;
+            return true;
+        }
+
+        void connect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_any) l->connect(s);
+        }
+
+        void disconnect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_any) l->disconnect(s);
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
+
+    private:
+        std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
+    };
+
+    template<class T>
+    class LinkOutputMultiplexor : public BaseMultiplexorLinkOutputAccessor {
+    public:
+        LinkOutputMultiplexor(BlockNode * owner,const char * name,const std::list<DataLinkOut<T>*> & links)
+        : BaseMultiplexorLinkInputAccessor(owner,name) {
+            for (const auto& v : links) {
+                addOutput(v);
+            }
+        }
+
+        inline void addOutput(DataLinkOut<T> * link) {
+            m_multiplex_link.insert(link);
+        }
+
+        inline void delOutput(DataLinkOut<T> * link) {
+            m_multiplex_link.erase(link);
+        }
+
+        bool canConnect(ConnectableData<T> * s) const {
+            for (auto l : m_multiplex_link)
+                if (! l->canConnect(s)) return false;
+            return true;
+        }
+
+        void connect(ConnectableData<T> * s) const {
+            for (auto l : m_multiplex_link) l->connect(s);
+        }
+
+        void disconnect(ConnectableData<T> * s) const {
+            for (auto l : m_multiplex_link) l->disconnect(s);
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
+    private:
+        std::unordered_set<DataLinkOut<T>*> m_multiplex_link;
+    };
+
+    template<class T>
+    class SignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
+    public:
+
+        SignalOutputMultiplexor(BlockNode * owner,const char * name, const std::list<SignalOut<T>*> & links)
+        : BaseMultiplexorSignalInputAccessor(owner,name) {
+            for (auto& v : links) {
+                addOutput(v);
+            }
+        }
+
+        void addOutput(SignalOut<T>* link) { m_multiplex_signal.insert(link); }
+
+        void delOutput(SignalOut<T>* link) { m_multiplex_signal.erase(link); }
+
+        bool canConnect(core::TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal)
+                if (! l->canConnect(s)) return false;
+            return true;
+        }
+
+        void connect(core::TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal) l->connect(s);
+        }
+
+        void disconnect(core::TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal) l->disconnect(s);
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
+    private:
+        std::unordered_set<SignalOut<T>*> m_multiplex_signal;
+
+    };
+
+    BaseBlockAccessor * get_multiplex(const std::string & name) {
         for (unsigned i=0;i<m_inputs.size();i++) {
             if (m_inputs[i]->getName() == name) return m_inputs[i].get();
+        }
+        for (unsigned i=0;i<m_outputs.size();i++) {
+            if (m_outputs[i]->getName() == name) return m_outputs[i].get();
         }
         return NULL;
     }
@@ -321,6 +445,26 @@ public:
     inline SignalInputMultiplexor<T> * create_multiplex_InputSignal(const char * name, const std::list<typename SignalInputMultiplexor<T>::LinkVariant> & v) {
         std::shared_ptr<SignalInputMultiplexor<T>> multiplex = std::shared_ptr<SignalInputMultiplexor<T>>(new SignalInputMultiplexor<T>(this,name,v));
         m_inputs.push_back(multiplex);
+        return multiplex.get();
+    }
+
+    inline AnySignalInputMultiplexor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & v) {
+        std::shared_ptr<AnySignalInputMultiplexor> multiplex = std::shared_ptr<AnySignalInputMultiplexor>(new AnySignalInputMultiplexor(this,name,v));
+        m_inputs.push_back(multiplex);
+        return multiplex.get();
+    }
+
+    template<class T>
+    inline LinkOutputMultiplexor<T> * create_multiplex_OutputLink(const char * name, const std::list<typename LinkOutputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<LinkOutputMultiplexor<T>> multiplex = std::shared_ptr<LinkOutputMultiplexor<T>>(new LinkOutputMultiplexor<T>(this,name,v));
+        m_outputs.push_back(multiplex);
+        return multiplex.get();
+    }
+
+    template<class T>
+    inline SignalOutputMultiplexor<T> * create_multiplex_OutputSignal(const char * name, const std::list<typename SignalOutputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<SignalOutputMultiplexor<T>> multiplex = std::shared_ptr<SignalOutputMultiplexor<T>>(new SignalOutputMultiplexor<T>(this,name,v));
+        m_outputs.push_back(multiplex);
         return multiplex.get();
     }
 
