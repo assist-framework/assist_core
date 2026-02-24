@@ -7,7 +7,33 @@
 
 namespace assist::core {
 
-class BlockNode : public BaseNode, public virtual BaseNodeOwner {
+class ExternalPinContainer {
+public:
+
+    virtual ~ExternalPinContainer() {}
+
+    // ------------------------------------------------------------
+    // Generate unique name automatically
+    // ------------------------------------------------------------
+    inline std::string makeUniqueName(const std::string& base) const
+    {
+        if (!nameExists(base))
+            return base;
+
+        int i = 1;
+        while (true)
+        {
+            std::string candidate = base + "_" + std::to_string(i);
+            if (!nameExists(candidate))
+                return candidate;
+            ++i;
+        }
+    }
+
+    virtual bool nameExists(const std::string & n) const = 0;
+};
+
+class BlockNode : public BaseNode, public virtual BaseNodeOwner, public ExternalPinContainer {
 public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
@@ -38,16 +64,16 @@ public:
 
         BaseBlockAccessor(BlockNode * owner, const char* name)
         : m_owner(owner)
-        , m_internalData(this)
-        , m_name(name)
-        {}
+        , m_internalData(this) {
+            setName(name);
+        }
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         virtual ~BaseBlockAccessor() {
             destroySentinelle();
         }
 
-        const char * getName() const { return m_name; }
+        const char * getName() const { return m_name.c_str(); }
 
         const char * getHelp() const { return "Accessor to block input (either in/out or multiplexors)"; }
 
@@ -57,10 +83,16 @@ public:
 
         const std::string getOwnerPath() const { return m_owner->getName(); }
 
+        virtual const std::type_info& getOwnerTypeInfo() const = 0;
+
+        void setName(const std::string & name) {
+            m_name = m_owner->makeUniqueName(name);
+        }
+
     private:
         BlockNode * m_owner;
         InternalDataContainer m_internalData;
-        const char* m_name;
+        std::string m_name;
     };
 
     class BlockInput : public BaseBlockAccessor{
@@ -71,6 +103,8 @@ public:
         {}
 
         inline core::BaseConnectable * getInput() { return &m_input; }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return m_input.getTypeInfo(); }
 
     private:
         core::BaseConnectable & m_input;
@@ -85,6 +119,8 @@ public:
         {}
 
         inline core::BaseConnectable * getOutput() { return &m_output; }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return m_output.getTypeInfo(); }
 
     private:
         core::BaseConnectable & m_output;
@@ -114,18 +150,18 @@ public:
         else m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockOutput(*c,this, c->getName())));
     }
 
-    // template<class T>
-    // class Multiplexor : public core::SimpleTaskNode
-    //                   , public core::TaskInput_OnSignal<T> {
-    // public:
-    //     SignalOut<T> d_signal_out;
+    // ------------------------------------------------------------
+    // Check if a name already exists among exported pins + mux
+    // ------------------------------------------------------------
+    bool nameExists(const std::string& name) const override {
+        for (auto& n : m_inputs)
+            if (n->getName() == name) return true;
 
-    //     Multiplexor()
-    //     : core::TaskInput_OnSignal<T>("in","input signal outside")
-    //     , d_signal_out(_init("out","Forward signal")) {}
+        for (auto& n : m_outputs)
+            if (n->getName() == name) return true;
 
-    //     void on_signal(T * ev) { d_signal_out.notify(ev); }
-    // };
+        return false;
+    }
 
     template<class T1,class T2>
     inline bool connect(T1 * a,T2 * b) {
@@ -136,6 +172,12 @@ public:
     public:
         BaseMultiplexorLinkInputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
+
+        virtual bool canConnect(BaseDataSignal * s) const = 0;
+
+        virtual void connect(BaseDataSignal * s) const = 0;
+
+        virtual void disconnect(BaseDataSignal * s) const = 0;
     };
 
     class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
@@ -185,7 +227,7 @@ public:
             m_multiplex_data.erase(link);
         }
 
-        bool canConnect(BaseDataSignal * s) const {
+        bool canConnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link)
                 if (! l->canConnect(s)) return false;
             for (auto l : m_multiplex_data)
@@ -193,15 +235,18 @@ public:
             return true;
         }
 
-        void connect(BaseDataSignal * s) const {
+        void connect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->connect(s);
             for (auto l : m_multiplex_data) l->connect(s);
         }
 
-        void disconnect(BaseDataSignal * s) const {
+        void disconnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->disconnect(s);
             for (auto l : m_multiplex_data) l->disconnect(s);
         }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
     private:
         std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
         std::unordered_set<ConnectableData<T>*> m_multiplex_data;
@@ -245,6 +290,9 @@ public:
             for (auto l : m_multiplex_signal) l->disconnect(s);
             for (auto l : m_multiplex_any) l->disconnect(s);
         }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
     private:
         std::unordered_set<typename TaskInput_OnSignal<T>::Policy *> m_multiplex_signal;
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
