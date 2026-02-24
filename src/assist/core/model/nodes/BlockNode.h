@@ -30,6 +30,8 @@ public:
         }
     }
 
+    virtual const char * getName() const = 0;
+
     virtual bool nameExists(const std::string & n) const = 0;
 };
 
@@ -62,7 +64,7 @@ public:
     class BaseBlockAccessor : public core::BaseConnectable {
     public:
 
-        BaseBlockAccessor(BlockNode * owner, const char* name)
+        BaseBlockAccessor(ExternalPinContainer * owner, const std::string & name)
         : m_owner(owner)
         , m_internalData(this) {
             setName(name);
@@ -90,14 +92,14 @@ public:
         }
 
     private:
-        BlockNode * m_owner;
+        ExternalPinContainer * m_owner;
         InternalDataContainer m_internalData;
         std::string m_name;
     };
 
     class BlockInput : public BaseBlockAccessor{
     public:
-        BlockInput(core::BaseConnectable & c,BlockNode * owner, const char* name)
+        BlockInput(core::BaseConnectable & c,ExternalPinContainer * owner, const std::string & name)
         : BaseBlockAccessor(owner,name)
         , m_input(c)
         {}
@@ -113,7 +115,7 @@ public:
     class BlockOutput : public BaseBlockAccessor {
     public:
 
-        BlockOutput(core::BaseConnectable & c,BlockNode * owner, const char* name)
+        BlockOutput(core::BaseConnectable & c,ExternalPinContainer * owner, const std::string & name)
         : BaseBlockAccessor(owner,name)
         , m_output(c)
         {}
@@ -127,6 +129,8 @@ public:
     };
 
     std::string getPath() const override { return BaseNode::getPath(); }
+
+    const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     BlockInit add_node(const char * name) { return BlockInit(name,this); }
 
