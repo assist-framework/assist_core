@@ -110,8 +110,8 @@ public:
 
     template<class T>
     inline void expose_output(T * c, const char* name = NULL) {
-        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, name)));
-        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, c->getName())));
+        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockOutput(*c,this, name)));
+        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockOutput(*c,this, c->getName())));
     }
 
     // template<class T>
