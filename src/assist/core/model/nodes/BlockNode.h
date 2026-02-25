@@ -232,7 +232,7 @@ public:
     template<class T>
     class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
     public:
-        using LinkVariant = std::variant<DataLinkIn<T>*, ConnectableData<T>*>;
+        using LinkVariant = std::variant<DataLinkIn<T>*, ConnectableData<T>*, DataListInput<T>* >;
 
         LinkInputMultiplexor(BlockNode * owner,const char * name,const std::list<LinkVariant> & links)
         : BaseMultiplexorLinkInputAccessor(owner,name) {
@@ -249,6 +249,11 @@ public:
             m_multiplex_data.insert(link);
         }
 
+        inline void addInput(DataListInput<T> * link) {
+            m_multiplex_list.insert(link);
+        }
+
+
         inline void delInput(DataLinkIn<T> * link) {
             m_multiplex_link.erase(link);
         }
@@ -257,10 +262,16 @@ public:
             m_multiplex_data.erase(link);
         }
 
+        inline void delInput(DataListInput<T> * link) {
+            m_multiplex_data.erase(link);
+        }
+
         bool canConnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link)
                 if (! l->canConnect(s)) return false;
             for (auto l : m_multiplex_data)
+                if (! l->canConnect(s)) return false;
+            for (auto l : m_multiplex_list)
                 if (! l->canConnect(s)) return false;
             return true;
         }
@@ -268,22 +279,25 @@ public:
         void connect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->connect(s);
             for (auto l : m_multiplex_data) l->connect(s);
+            for (auto l : m_multiplex_list) l->connect(s);
         }
 
         void disconnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->disconnect(s);
             for (auto l : m_multiplex_data) l->disconnect(s);
+            for (auto l : m_multiplex_list) l->disconnect(s);
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
         Iterable<BaseConnectable>::AnyIterable getConnectable() override {
-            return makeMultiIterable<BaseConnectable>(m_multiplex_link, m_multiplex_data);
+            return makeMultiIterable<BaseConnectable>(m_multiplex_link, m_multiplex_data, m_multiplex_data);
         }
 
     private:
         std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
         std::unordered_set<ConnectableData<T>*> m_multiplex_data;
+        std::unordered_set<DataListInput<T>*> m_multiplex_list;
 
     };
 
