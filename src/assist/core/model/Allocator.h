@@ -342,6 +342,128 @@ inline InitFromValue<T,VAL> make_initializer(T* obj,const VAL& val, const char *
 #define _init(...) make_initializer(this, __VA_ARGS__)
 
 
+template<typename T>
+struct is_shared_ptr : std::false_type {};
+
+template<typename T>
+struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+
+template<typename ReturnT>
+class Iterable {
+public:
+    struct AnyIterable {
+        struct IteratorConcept {
+            virtual ~IteratorConcept() = default;
+            virtual void increment() = 0;
+            virtual ReturnT* deref() const = 0;
+            virtual bool equals(const IteratorConcept* other) const = 0;
+            virtual std::unique_ptr<IteratorConcept> clone() const = 0;
+        };
+
+        template<typename It, bool IsSharedPtr = false>
+        struct IteratorModel : IteratorConcept {
+            It it;
+            It it_end;
+
+            IteratorModel(It begin, It end) : it(begin), it_end(end) {}
+
+            void increment() override { ++it; }
+
+            ReturnT* deref() const override {
+                using Elem = typename std::remove_reference<decltype(*it)>::type;
+                if constexpr (IsSharedPtr || is_shared_ptr<Elem>::value) {
+                    return it->get();
+                } else {
+                    return *it;
+                }
+            }
+
+            bool equals(const IteratorConcept* other) const override {
+                auto o = static_cast<const IteratorModel*>(other);
+                return it == o->it;
+            }
+
+            std::unique_ptr<IteratorConcept> clone() const override {
+                return std::make_unique<IteratorModel>(it, it_end);
+            }
+        };
+
+        class iterator {
+        public:
+            iterator(std::unique_ptr<IteratorConcept> impl) : m_impl(std::move(impl)) {}
+            iterator(const iterator& other) : m_impl(other.m_impl->clone()) {}
+
+            iterator& operator++() { m_impl->increment(); return *this; }
+            ReturnT* operator*() const { return m_impl->deref(); }
+
+            bool operator==(const iterator& other) const { return m_impl->equals(other.m_impl.get()); }
+            bool operator!=(const iterator& other) const { return !(*this == other); }
+
+        private:
+            std::unique_ptr<IteratorConcept> m_impl;
+        };
+
+        AnyIterable(iterator begin, iterator end) : m_begin(std::move(begin)), m_end(std::move(end)) {}
+        iterator begin() { return m_begin; }
+        iterator end()   { return m_end; }
+
+    private:
+        iterator m_begin;
+        iterator m_end;
+    };
+
+    virtual AnyIterable getIterable() = 0;
+    virtual ~Iterable() = default;
+
+};
+
+template<typename ReturnT, typename... Containers>
+class MultiIterableImpl : public Iterable<ReturnT> {
+public:
+    MultiIterableImpl(Containers&... containers)
+        : m_containers(containers...) {}
+
+    typename Iterable<ReturnT>::AnyIterable getIterable() override {
+        // Récupère un vecteur combiné de tous les éléments pour simplifier l'itérateur
+        std::vector<ReturnT*> combined;
+        applyToEach([&](auto& container){
+            for (auto& e : container) {
+                if constexpr (is_shared_ptr<typename std::remove_reference<decltype(e)>::type>::value) {
+                    combined.push_back(e.get());
+                } else {
+                    combined.push_back(e);
+                }
+            }
+        }, m_containers);
+
+        using AnyIterable = typename Iterable<ReturnT>::AnyIterable;
+        using IteratorModel = typename AnyIterable::template IteratorModel<decltype(combined.begin()), false>;
+
+        typename AnyIterable::iterator b(std::make_unique<IteratorModel>(combined.begin(), combined.end()));
+        typename AnyIterable::iterator e(std::make_unique<IteratorModel>(combined.end(), combined.end()));
+
+        return AnyIterable(b, e);
+    }
+
+private:
+    std::tuple<Containers&...> m_containers;
+
+    // helper pour appliquer une lambda à chaque élément du tuple
+    template<typename F, typename Tuple, std::size_t... I>
+    void applyToEachImpl(F&& f, Tuple& t, std::index_sequence<I...>) {
+        (f(std::get<I>(t)), ...);
+    }
+
+    template<typename F, typename Tuple>
+    void applyToEach(F&& f, Tuple& t) {
+        applyToEachImpl(std::forward<F>(f), t, std::make_index_sequence<std::tuple_size<Tuple>::value>{});
+    }
+};
+
+template<typename ReturnT, typename... Containers>
+inline typename Iterable<ReturnT>::AnyIterable makeMultiIterable(Containers&... containers) {
+    return MultiIterableImpl<ReturnT, Containers...>(containers...).getIterable();
+}
 
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode

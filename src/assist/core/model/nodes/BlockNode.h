@@ -182,6 +182,8 @@ public:
         virtual void connect(BaseDataSignal * s) const = 0;
 
         virtual void disconnect(BaseDataSignal * s) const = 0;
+
+        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
     };
 
     class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
@@ -189,6 +191,13 @@ public:
         BaseMultiplexorLinkOutputAccessor(BlockNode * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
 
+        virtual bool canConnect(BaseDataSignal * s) const = 0;
+
+        virtual void connect(BaseDataSignal * s) const = 0;
+
+        virtual void disconnect(BaseDataSignal * s) const = 0;
+
+        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
     };
 
     class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
@@ -201,6 +210,8 @@ public:
         virtual void connect(BaseSignal * s) const = 0;
 
         virtual void disconnect(BaseSignal * s) const = 0;
+
+        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
     };
 
     class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
@@ -213,6 +224,8 @@ public:
         virtual void connect(core::TaskInput_BaseConnectable * s) const = 0;
 
         virtual void disconnect(core::TaskInput_BaseConnectable * s) const = 0;
+
+        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
     };
 
 
@@ -264,6 +277,10 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
+        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+            return makeMultiIterable<BaseConnectable>(m_multiplex_link, m_multiplex_data);
+        }
+
     private:
         std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
         std::unordered_set<ConnectableData<T>*> m_multiplex_data;
@@ -310,6 +327,10 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
+        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+            return makeMultiIterable<BaseConnectable>(m_multiplex_signal, m_multiplex_any);
+        }
+
     private:
         std::unordered_set<typename TaskInput_OnSignal<T>::Policy *> m_multiplex_signal;
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
@@ -346,6 +367,10 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
 
+        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+            return makeMultiIterable<BaseConnectable>(m_multiplex_any);
+        }
+
     private:
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
     };
@@ -368,21 +393,25 @@ public:
             m_multiplex_link.erase(link);
         }
 
-        bool canConnect(ConnectableData<T> * s) const {
+        bool canConnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link)
                 if (! l->canConnect(s)) return false;
             return true;
         }
 
-        void connect(ConnectableData<T> * s) const {
+        void connect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->connect(s);
         }
 
-        void disconnect(ConnectableData<T> * s) const {
+        void disconnect(BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->disconnect(s);
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
+        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+            return makeMultiIterable<BaseConnectable>(m_multiplex_link);
+        }
 
     private:
         std::unordered_set<DataLinkOut<T>*> m_multiplex_link;
@@ -418,6 +447,10 @@ public:
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
+
+        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+            return makeMultiIterable<BaseConnectable>(m_multiplex_signal);
+        }
 
     private:
         std::unordered_set<SignalOut<T>*> m_multiplex_signal;
