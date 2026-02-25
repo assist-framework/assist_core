@@ -174,7 +174,7 @@ public:
 
     class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessor {
     public:
-        BaseMultiplexorLinkInputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorLinkInputAccessor(ExternalPinContainer * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
 
         virtual bool canConnect(BaseDataSignal * s) const = 0;
@@ -188,7 +188,7 @@ public:
 
     class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
     public:
-        BaseMultiplexorLinkOutputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorLinkOutputAccessor(ExternalPinContainer * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
 
         virtual bool canConnect(BaseDataSignal * s) const = 0;
@@ -202,7 +202,7 @@ public:
 
     class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
     public:
-        BaseMultiplexorSignalInputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorSignalInputAccessor(ExternalPinContainer * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
 
         virtual bool canConnect(BaseSignal * s) const = 0;
@@ -216,7 +216,7 @@ public:
 
     class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
     public:
-        BaseMultiplexorSignalOutputAccessor(BlockNode * owner,const char * name)
+        BaseMultiplexorSignalOutputAccessor(ExternalPinContainer * owner,const char * name)
         : BaseBlockAccessor(owner,name) {}
 
         virtual bool canConnect(core::TaskInput_BaseConnectable * s) const = 0;
