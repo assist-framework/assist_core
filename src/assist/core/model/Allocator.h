@@ -31,6 +31,8 @@ class TaskContainer;
 class LocalTask;
 class BaseLocalTask;
 
+class BaseNodeOwner;
+
 class BaseSignal;
 class TaskInput_BaseConnectable;
 

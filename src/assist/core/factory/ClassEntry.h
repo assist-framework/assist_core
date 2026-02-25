@@ -34,7 +34,7 @@ public:
 
     virtual bool isChild(const core::Base *) const = 0;
 
-    virtual BaseNode::SPtr create() = 0;
+    virtual std::shared_ptr<BaseNode> create() = 0;
 
     const char * getDescription() const { return _description; }
 
@@ -57,8 +57,8 @@ public:
 
     std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
-    BaseNode::SPtr create() override {
-        BaseNode::SPtr res(new core::DataNode<T>());
+    std::shared_ptr<BaseNode> create() override {
+        std::shared_ptr<BaseNode> res(new core::DataNode<T>());
         res->finalize();
         return res;
     }
@@ -75,8 +75,8 @@ public:
     NodeClassEntry(const char * d)
     : ClassEntry(d) {}
 
-    BaseNode::SPtr create() override {
-        BaseNode::SPtr res(new T());
+    std::shared_ptr<BaseNode> create() override {
+        std::shared_ptr<BaseNode> res(new T());
         res->finalize();
         return res;
     }

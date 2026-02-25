@@ -2,40 +2,12 @@
 
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
-#include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/links/BlockLink.h>
 #include <cstring>
 
 namespace assist::core {
 
-class ExternalPinContainer {
-public:
-
-    virtual ~ExternalPinContainer() {}
-
-    // ------------------------------------------------------------
-    // Generate unique name automatically
-    // ------------------------------------------------------------
-    inline std::string makeUniqueName(const std::string& base) const
-    {
-        if (!nameExists(base))
-            return base;
-
-        int i = 1;
-        while (true)
-        {
-            std::string candidate = base + "_" + std::to_string(i);
-            if (!nameExists(candidate))
-                return candidate;
-            ++i;
-        }
-    }
-
-    virtual const char * getName() const = 0;
-
-    virtual bool nameExists(const std::string & n) const = 0;
-};
-
-class BlockNode : public BaseNode, public virtual BaseNodeOwner, public ExternalPinContainer {
+class BlockNode : public BaseNode, public BaseNodeOwner {
 public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
@@ -50,82 +22,14 @@ public:
         template<class T>
         inline operator T &() const {
             T * res = new T();
+            res->setOwner(block);
             res->setName(name);
-            block->m_nodes.push_back(std::shared_ptr<T>(res));
-            res->m_owner = block;
             res->finalize();
             return *res;
         }
 
         std::string name;
         BlockNode * block;
-    };
-
-    class BaseBlockAccessor : public core::BaseConnectable {
-    public:
-
-        BaseBlockAccessor(ExternalPinContainer * owner, const std::string & name)
-        : m_owner(owner)
-        , m_internalData(this) {
-            setName(name);
-        }
-
-        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~BaseBlockAccessor() {
-            destroySentinelle();
-        }
-
-        const char * getName() const { return m_name.c_str(); }
-
-        const char * getHelp() const { return "Accessor to block input (either in/out or multiplexors)"; }
-
-        const std::type_info& getTypeInfo() const { return typeid(*this); }
-
-        InternalDataContainer & internalData() { return m_internalData; }
-
-        const std::string getOwnerPath() const { return m_owner->getName(); }
-
-        virtual const std::type_info& getOwnerTypeInfo() const = 0;
-
-        void setName(const std::string & name) {
-            m_name = m_owner->makeUniqueName(name);
-        }
-
-    private:
-        ExternalPinContainer * m_owner;
-        InternalDataContainer m_internalData;
-        std::string m_name;
-    };
-
-    class BlockInput : public BaseBlockAccessor{
-    public:
-        BlockInput(core::BaseConnectable & c,ExternalPinContainer * owner, const std::string & name)
-        : BaseBlockAccessor(owner,name)
-        , m_input(c)
-        {}
-
-        inline core::BaseConnectable * getInput() { return &m_input; }
-
-        const std::type_info& getOwnerTypeInfo() const override {  return m_input.getTypeInfo(); }
-
-    private:
-        core::BaseConnectable & m_input;
-    };
-
-    class BlockOutput : public BaseBlockAccessor {
-    public:
-
-        BlockOutput(core::BaseConnectable & c,ExternalPinContainer * owner, const std::string & name)
-        : BaseBlockAccessor(owner,name)
-        , m_output(c)
-        {}
-
-        inline core::BaseConnectable * getOutput() { return &m_output; }
-
-        const std::type_info& getOwnerTypeInfo() const override {  return m_output.getTypeInfo(); }
-
-    private:
-        core::BaseConnectable & m_output;
     };
 
     std::string getPath() const override { return BaseNode::getPath(); }
@@ -135,8 +39,6 @@ public:
     BlockInit add_node(const char * name) { return BlockInit(name,this); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
-    const std::vector<std::shared_ptr<core::BaseNode>> & getNodes() { return m_nodes; }
 
     const std::vector<std::shared_ptr<BaseBlockAccessor> > & getInputs() { return m_inputs; }
 
@@ -171,63 +73,6 @@ public:
     inline bool connect(T1 * a,T2 * b) {
         return BaseConnectable::connect(a,b);
     }
-
-    class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessor {
-    public:
-        BaseMultiplexorLinkInputAccessor(ExternalPinContainer * owner,const char * name)
-        : BaseBlockAccessor(owner,name) {}
-
-        virtual bool canConnect(BaseDataSignal * s) const = 0;
-
-        virtual void connect(BaseDataSignal * s) const = 0;
-
-        virtual void disconnect(BaseDataSignal * s) const = 0;
-
-        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
-    };
-
-    class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
-    public:
-        BaseMultiplexorLinkOutputAccessor(ExternalPinContainer * owner,const char * name)
-        : BaseBlockAccessor(owner,name) {}
-
-        virtual bool canConnect(BaseDataSignal * s) const = 0;
-
-        virtual void connect(BaseDataSignal * s) const = 0;
-
-        virtual void disconnect(BaseDataSignal * s) const = 0;
-
-        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
-    };
-
-    class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
-    public:
-        BaseMultiplexorSignalInputAccessor(ExternalPinContainer * owner,const char * name)
-        : BaseBlockAccessor(owner,name) {}
-
-        virtual bool canConnect(BaseSignal * s) const = 0;
-
-        virtual void connect(BaseSignal * s) const = 0;
-
-        virtual void disconnect(BaseSignal * s) const = 0;
-
-        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
-    };
-
-    class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
-    public:
-        BaseMultiplexorSignalOutputAccessor(ExternalPinContainer * owner,const char * name)
-        : BaseBlockAccessor(owner,name) {}
-
-        virtual bool canConnect(core::TaskInput_BaseConnectable * s) const = 0;
-
-        virtual void connect(core::TaskInput_BaseConnectable * s) const = 0;
-
-        virtual void disconnect(core::TaskInput_BaseConnectable * s) const = 0;
-
-        virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
-    };
-
 
     template<class T>
     class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
@@ -515,8 +360,11 @@ public:
         return multiplex.get();
     }
 
+    void notify_add(BaseNode *) const override {}
+
+    void notify_del(BaseNode *) const override {}
+
 private:
-    std::vector<std::shared_ptr<core::BaseNode>> m_nodes;
     std::vector<std::shared_ptr<BaseBlockAccessor>> m_inputs;
     std::vector<std::shared_ptr<BaseBlockAccessor>> m_outputs;
 

@@ -1,5 +1,5 @@
 #include <assist/core/model/Base.h>
-#include <assist/core/Context.h>
+#include <assist/core/model/Context.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/nodes/BlockNode.h>
 

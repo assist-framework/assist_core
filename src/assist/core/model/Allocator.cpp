@@ -2,7 +2,7 @@
 #include <cmath>
 #include <functional>
 #include <string>
-#include <assist/core/Context.h>
+#include <assist/core/model/Context.h>
 
 namespace assist::core {
 

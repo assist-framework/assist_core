@@ -629,4 +629,32 @@ protected:
     std::set<BaseSignal*> m_connected;
 };
 
+class UniqueNameContainer {
+public:
+
+    virtual ~UniqueNameContainer() {}
+
+    // ------------------------------------------------------------
+    // Generate unique name automatically
+    // ------------------------------------------------------------
+    inline std::string makeUniqueName(const std::string& base) const
+    {
+        if (!nameExists(base))
+            return base;
+
+        int i = 1;
+        while (true)
+        {
+            std::string candidate = base + "_" + std::to_string(i);
+            if (!nameExists(candidate))
+                return candidate;
+            ++i;
+        }
+    }
+
+    virtual const char * getName() const = 0;
+
+    virtual bool nameExists(const std::string & n) const = 0;
+};
+
 }

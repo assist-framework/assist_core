@@ -49,7 +49,7 @@ class ObjectFactory {
     friend class Context;
 public:
 
-    static inline BaseNode::SPtr create(BaseObjectDescription* arg) {
+    static inline std::shared_ptr<BaseNode> create(BaseObjectDescription* arg) {
         for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
             ClassEntry::SPtr entry = it->second->getEntry(arg);
             if(entry!=NULL) return create(entry);
@@ -57,11 +57,11 @@ public:
         return NULL;
     }
 
-    static inline BaseNode::SPtr create(ClassEntry::SPtr entry) {
+    static inline std::shared_ptr<BaseNode> create(ClassEntry::SPtr entry) {
         return create(entry.get());
     }
 
-    static inline BaseNode::SPtr create(ClassEntry *  entry) {
+    static inline std::shared_ptr<BaseNode> create(ClassEntry *  entry) {
         return entry->create();
     }
 

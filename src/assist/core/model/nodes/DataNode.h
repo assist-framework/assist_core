@@ -7,8 +7,23 @@
 
 namespace assist::core {
 
-template<class T>
-class DataLinkOut;
+// template<class T>
+// class DataLinkOut;
+
+class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {
+public:
+    typedef std::shared_ptr<BaseDataNode> SPtr;
+    typedef std::weak_ptr<BaseDataNode> WPtr;
+
+    virtual ~BaseDataNode() {}
+
+    virtual const std::type_info& getDataTypeInfo() const = 0;
+
+    const char * getName() const override { return BaseNode::getName(); }
+
+    const char * getHelp() const override { return BaseNode::getDescription(); }
+
+};
 
 template<class T>
 class DataNode : public virtual BaseDataNode, public virtual ConnectableData<T> {

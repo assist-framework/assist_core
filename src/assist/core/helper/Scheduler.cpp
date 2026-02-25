@@ -4,7 +4,7 @@
 #include <iostream>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
-#include <assist/core/Context.h>
+#include <assist/core/model/Context.h>
 
 namespace assist::core::helper {
 

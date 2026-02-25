@@ -22,7 +22,6 @@ namespace assist::core {
 class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer, public virtual core::SignalContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
-    typedef std::weak_ptr<TaskNode> WPtr;
 
     const char * getName() const override { return BaseNode::getName();}
 

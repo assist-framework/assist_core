@@ -6,29 +6,14 @@
 
 namespace assist::core {
 
-class BaseNodeOwner {
-public:
-
-    virtual std::string getPath() const = 0;
-
-};
-
-
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
 class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer {
     friend class ObjectFactory;
-    friend class Context;
-    friend class BlockNode;
-    friend class BlockInit;
-
-//    std::string m_name;
-//    std::string m_factory_name;//this is the name given at creation. It is unique and will never be changed. You can refer to this node either with the name or with this id
-
+    friend class BaseNodeOwner;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
-    typedef std::weak_ptr<BaseNode> WPtr;
 
     class InternalStreamOut {
     public:
@@ -197,10 +182,11 @@ public:
         return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
     }
 
-    inline std::string getPath() const {
-        if (m_owner) return m_owner->getPath() + "." + getName();
-        else return getName();
-    }
+    virtual std::string getPath() const;
+
+    void setOwner(BaseNodeOwner * o);
+
+    std::weak_ptr<BaseNode> getWptr();
 
 protected:
     std::stringstream stream;
@@ -215,23 +201,85 @@ protected:
         return typename std::weak_ptr<T>();
     }
 
-private:
-    friend class BlockNode;
 };
 
-class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {
+
+
+class BaseNodeOwner : public UniqueNameContainer {
+    friend class BaseNode;
 public:
-    typedef std::shared_ptr<BaseDataNode> SPtr;
-    typedef std::weak_ptr<BaseDataNode> WPtr;
 
-    virtual ~BaseDataNode() {}
+    virtual std::string getPath() const = 0;
 
-    virtual const std::type_info& getDataTypeInfo() const = 0;
+    const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
 
-    const char * getName() const override { return BaseNode::getName(); }
+    BaseNode * getNode(std::string name) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it)->getName() == name) {
+                return (*it).get();
+            }
+        }
+        return NULL;
+    }
 
-    const char * getHelp() const override { return BaseNode::getDescription(); }
+    bool nameExists(const std::string & id) const {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it)->getName() == id) return true;
+        }
+
+        return false;
+    }
+
+    void addNode(std::shared_ptr<BaseNode> n) {
+        if (n==NULL) {
+            std::cerr << "Cannot add a NULL node" << std::endl;
+            return;
+        }
+
+//        if (n->getName().empty()) generateName(n);
+//        if (! isFreeId(n->getName())) generateName(n);
+//        if (n->getName().find(".") != std::string::npos) generateName(n);
+
+        if (n->m_owner) {
+            if (n->m_owner != this) {
+                auto sptr = n->m_owner->getNodeSptr(n.get());
+                n->m_owner->delNode(sptr);
+            }
+        }
+
+        n->m_owner = this;
+
+        n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
+        n->d_name.endEdit();
+
+        m_nodes.push_back(n);
+
+        notify_add(n.get());
+    }
+
+    void delNode(std::shared_ptr<BaseNode> tn) {
+        notify_del(tn.get());
+
+        m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
+    }
+
+protected:
+    std::vector<std::shared_ptr<BaseNode> > m_nodes;
+
+    virtual void notify_add(BaseNode *) const = 0;
+
+    virtual void notify_del(BaseNode *) const = 0;
+
+    std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it).get() == node) {
+                return (*it);
+            }
+        }
+        return NULL;
+    }
 
 };
+
 
 }
