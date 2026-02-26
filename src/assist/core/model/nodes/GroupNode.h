@@ -70,23 +70,34 @@ public:
         , m_type(info) {}
 
         bool canConnect(core::BaseDataSignal * s) const override {
-            return false;
+            for (auto l : m_multiplex_link)
+                if (! l->canConnect(s)) return false;
+            return true;
         }
 
-        void connect(core::BaseDataSignal * s) const override {}
+        void connect(core::BaseDataSignal * s) const override {
+            for (auto l : m_multiplex_link) l->connect(s);
+        }
 
-        void disconnect(core::BaseDataSignal * s) const override {}
+        void disconnect(core::BaseDataSignal * s) const override {
+            for (auto l : m_multiplex_link) l->disconnect(s);
+        }
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        void add_connectable(BaseConnectable * s) {}
+        void add_connectable(BaseConnectable * s) {
+            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(s)) {
+                m_multiplex_link.insert(link);
+            }
+        }
 
         core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>();
+            return core::makeMultiIterable<BaseConnectable>(m_multiplex_link);
         }
 
     private:
         const std::type_info & m_type;
+        std::unordered_set<core::BaseDataLinkOut*> m_multiplex_link;
     };
 
     class GroupSignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
@@ -97,23 +108,43 @@ public:
         , m_type(info) {}
 
         bool canConnect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_signal)
+                if (! l->canConnect(s)) return false;
+            for (auto l : m_multiplex_any_signal)
+                if (! l->canConnect(s)) return false;
             return false;
         }
 
-        void connect(BaseSignal * s) const override {}
+        void connect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_signal) l->connect(s);
+            for (auto l : m_multiplex_any_signal) l->connect(s);
+        }
 
-        void disconnect(BaseSignal * s) const override {}
+        void disconnect(BaseSignal * s) const override {
+            for (auto l : m_multiplex_signal) l->disconnect(s);
+            for (auto l : m_multiplex_any_signal) l->disconnect(s);
+        }
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        void add_connectable(BaseConnectable * s) {}
+        void add_connectable(BaseConnectable * s) {
+            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(s)) {
+                if (link->getTypeInfo() == m_type) {
+                    m_multiplex_signal.insert(link);
+                }
+            } else if (auto link = dynamic_cast<core::TaskInput_OnAnySignal::Policy*>(s)) {
+                m_multiplex_any_signal.insert(link);
+            }
+        }
 
         core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>();
+            return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal,m_multiplex_any_signal);
         }
 
     private:
         const std::type_info & m_type;
+        std::unordered_set<TaskInput_BaseConnectable *> m_multiplex_signal;
+        std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any_signal;
     };
 
     class GroupSignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
@@ -123,22 +154,35 @@ public:
         : BaseMultiplexorSignalOutputAccessor(owner,name)
         , m_type(info) {}
 
-        bool canConnect(TaskInput_BaseConnectable * s) const override { return false; }
+        bool canConnect(TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal)
+                if (! l->canConnect(s)) return false;
+            return false;
+        }
 
-        void connect(TaskInput_BaseConnectable * s) const override {}
+        void connect(TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal) l->connect(s);
+        }
 
-        void disconnect(TaskInput_BaseConnectable * s) const override {}
+        void disconnect(TaskInput_BaseConnectable * s) const override {
+            for (auto l : m_multiplex_signal) l->disconnect(s);
+        }
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        void add_connectable(BaseConnectable * s) {}
+        void add_connectable(BaseConnectable * s) {
+            if (auto signal = dynamic_cast<core::BaseSignalOut*>(s)) {
+                m_multiplex_signal.insert(signal);
+            }
+        }
 
         core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>();
+            return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal);
         }
 
     private:
         const std::type_info & m_type;
+        std::unordered_set<BaseSignalOut*> m_multiplex_signal;
     };
 
     void notify_add(BaseNode *) const override {}
@@ -157,11 +201,11 @@ public:
 
     void addInput(std::shared_ptr<core::BaseBlockAccessor> in) { m_exported_inputs.insert(in); }
 
-    void addOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_inputs.insert(out); }
+    void addOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_outputs.insert(out); }
 
     void delInput(std::shared_ptr<core::BaseBlockAccessor> in) { m_exported_inputs.erase(in); }
 
-    void delOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_inputs.erase(out); }
+    void delOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_outputs.erase(out); }
 
 private:
     std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> m_exported_inputs;

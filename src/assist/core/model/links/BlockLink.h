@@ -40,9 +40,9 @@ public:
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
-    void setName(const std::string & name) {
-        m_name = m_owner->makeUniqueName(name);
-    }
+    void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
+
+    virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 
 private:
     UniqueNameContainer * m_owner;
@@ -61,6 +61,10 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_input.getTypeInfo(); }
 
+    Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        return core::makeSingleIterable<BaseConnectable>(&m_input);
+    }
+
 private:
     core::BaseConnectable & m_input;
 };
@@ -76,6 +80,10 @@ public:
     inline core::BaseConnectable * getOutput() { return &m_output; }
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_output.getTypeInfo(); }
+
+    Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        return core::makeSingleIterable<BaseConnectable>(&m_output);
+    }
 
 private:
     core::BaseConnectable & m_output;
@@ -93,7 +101,6 @@ public:
 
     virtual void disconnect(BaseDataSignal * s) const = 0;
 
-    virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 };
 
 class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
@@ -106,8 +113,6 @@ public:
     virtual void connect(BaseDataSignal * s) const = 0;
 
     virtual void disconnect(BaseDataSignal * s) const = 0;
-
-    virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 };
 
 class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
@@ -120,8 +125,6 @@ public:
     virtual void connect(BaseSignal * s) const = 0;
 
     virtual void disconnect(BaseSignal * s) const = 0;
-
-    virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 };
 
 class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
@@ -134,8 +137,6 @@ public:
     virtual void connect(TaskInput_BaseConnectable * s) const = 0;
 
     virtual void disconnect(TaskInput_BaseConnectable * s) const = 0;
-
-    virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 };
 
 }

@@ -362,22 +362,18 @@ public:
             virtual std::unique_ptr<IteratorConcept> clone() const = 0;
         };
 
-        template<typename It, bool IsSharedPtr = false>
+        template<typename It>
         struct IteratorModel : IteratorConcept {
+            std::shared_ptr<std::vector<ReturnT*>> storage;
             It it;
-            It it_end;
 
-            IteratorModel(It begin, It end) : it(begin), it_end(end) {}
+            IteratorModel(std::shared_ptr<std::vector<ReturnT*>> s, It i)
+                : storage(std::move(s)), it(i) {}
 
             void increment() override { ++it; }
 
             ReturnT* deref() const override {
-                using Elem = typename std::remove_reference<decltype(*it)>::type;
-                if constexpr (IsSharedPtr || is_shared_ptr<Elem>::value) {
-                    return it->get();
-                } else {
-                    return *it;
-                }
+                return *it;
             }
 
             bool equals(const IteratorConcept* other) const override {
@@ -386,7 +382,7 @@ public:
             }
 
             std::unique_ptr<IteratorConcept> clone() const override {
-                return std::make_unique<IteratorModel>(it, it_end);
+                return std::make_unique<IteratorModel>(storage, it);
             }
         };
 
@@ -426,25 +422,28 @@ public:
         : m_containers(containers...) {}
 
     typename Iterable<ReturnT>::AnyIterable getIterable() override {
-        // Récupère un vecteur combiné de tous les éléments pour simplifier l'itérateur
-        std::vector<ReturnT*> combined;
+        auto combined = std::make_shared<std::vector<ReturnT*>>();
+
         applyToEach([&](auto& container){
             for (auto& e : container) {
-                if constexpr (is_shared_ptr<typename std::remove_reference<decltype(e)>::type>::value) {
-                    combined.push_back(e.get());
-                } else {
-                    combined.push_back(e);
-                }
+                if constexpr (is_shared_ptr<std::remove_reference_t<decltype(e)>>::value)
+                    combined->push_back(e.get());
+                else
+                    combined->push_back(e);
             }
         }, m_containers);
 
         using AnyIterable = typename Iterable<ReturnT>::AnyIterable;
-        using IteratorModel = typename AnyIterable::template IteratorModel<decltype(combined.begin()), false>;
+        using IteratorModel = typename AnyIterable::template IteratorModel<
+            typename std::vector<ReturnT*>::iterator>;
 
-        typename AnyIterable::iterator b(std::make_unique<IteratorModel>(combined.begin(), combined.end()));
-        typename AnyIterable::iterator e(std::make_unique<IteratorModel>(combined.end(), combined.end()));
+        typename AnyIterable::iterator b(
+            std::make_unique<IteratorModel>(combined, combined->begin()));
 
-        return AnyIterable(b, e);
+        typename AnyIterable::iterator e(
+            std::make_unique<IteratorModel>(combined, combined->end()));
+
+        return AnyIterable(std::move(b), std::move(e));
     }
 
 private:
@@ -462,9 +461,57 @@ private:
     }
 };
 
+template<typename ReturnT>
+class SingleValueIterable : public Iterable<ReturnT> {
+public:
+    explicit SingleValueIterable(ReturnT* ptr)
+        : m_ptr(ptr) {}
+
+    typename Iterable<ReturnT>::AnyIterable getIterable() override {
+        using AnyIterable = typename Iterable<ReturnT>::AnyIterable;
+
+        struct SingleIterator : AnyIterable::IteratorConcept {
+            ReturnT* ptr;
+            bool is_end;
+
+            SingleIterator(ReturnT* p, bool end = false)
+                : ptr(p), is_end(end) {}
+
+            void increment() override { is_end = true; }
+
+            ReturnT* deref() const override { return ptr; }
+
+            bool equals(const typename AnyIterable::IteratorConcept* other) const override {
+                auto o = static_cast<const SingleIterator*>(other);
+                return is_end == o->is_end;
+            }
+
+            std::unique_ptr<typename AnyIterable::IteratorConcept> clone() const override {
+                return std::make_unique<SingleIterator>(ptr, is_end);
+            }
+        };
+
+        typename AnyIterable::iterator b(
+            std::make_unique<SingleIterator>(m_ptr, false));
+
+        typename AnyIterable::iterator e(
+            std::make_unique<SingleIterator>(m_ptr, true));
+
+        return AnyIterable(std::move(b), std::move(e));
+    }
+
+private:
+    ReturnT* m_ptr;
+};
+
 template<typename ReturnT, typename... Containers>
 inline typename Iterable<ReturnT>::AnyIterable makeMultiIterable(Containers&... containers) {
     return MultiIterableImpl<ReturnT, Containers...>(containers...).getIterable();
+}
+
+template<typename ReturnT>
+inline typename Iterable<ReturnT>::AnyIterable makeSingleIterable(ReturnT* ptr) {
+    return SingleValueIterable<ReturnT>(ptr).getIterable();
 }
 
 /// This is the main class for objects in the graph
