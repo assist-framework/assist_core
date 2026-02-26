@@ -505,7 +505,7 @@ public:
     virtual ~BaseTaskInput_OnSignal() {}
 
     template<typename T>
-    inline typename TaskInput_OnSignal<T>::Policy& input_signal();
+    inline typename TaskInput_OnSignal<T>::Policy& onSignal();
 };
 
 
@@ -541,7 +541,7 @@ public:
                              sig->del_input_on_event(m_trampoline_function);
                          });
 
-            if(getTask()->isValid()) {
+            if(getTask() && getTask()->isValid()) {
                 sig->add_input_on_event(this,m_trampoline_function);
             }
         }
@@ -585,14 +585,14 @@ public:
     };
 
     TaskInput_OnSignal(const char * name, const char * desc)
-    : d_signal_input(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
+    : signal_onSignal(name,desc,make_trampoline<&TaskInput_OnSignal::on_signal>(this))
     {
-        registerInput(&d_signal_input);
+        registerInput(&signal_onSignal);
     }
 
     virtual void on_signal(T * ev) = 0;
 
-    Policy d_signal_input;
+    Policy signal_onSignal;
 
 };
 
@@ -624,7 +624,7 @@ public:
                              signal->del_input_on_any_event(m_trampoline_function);
                          });
 
-            if(getTask()->isValid())
+            if(getTask() && getTask()->isValid())
                 signal->add_input_on_any_event(this,m_trampoline_function);
         }
 
@@ -664,16 +664,16 @@ public:
     };
 
     TaskInput_OnAnySignal(const char * name,const char * desc)
-    : d_signal_any_input(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
+    : signal_onAnySignal(name,desc,make_trampoline<&TaskInput_OnAnySignal::on_any_event>(this))
     {
-        registerInput(&d_signal_any_input);
+        registerInput(&signal_onAnySignal);
     }
 
     virtual void on_any_signal() = 0;
 
-    inline Policy * get_any_signal() { return &d_signal_any_input; }
+    inline Policy * get_any_signal() { return &signal_onAnySignal; }
 
-    Policy d_signal_any_input;
+    Policy signal_onAnySignal;
 
 private:
     void on_any_event(void * ) { on_any_signal(); }
@@ -681,8 +681,8 @@ private:
 
 
 template<typename T>
-inline typename TaskInput_OnSignal<T>::Policy& BaseTaskInput_OnSignal::input_signal() {
-    return dynamic_cast<TaskInput_OnSignal<T>*>(this)->d_signal_input;
+inline typename TaskInput_OnSignal<T>::Policy& BaseTaskInput_OnSignal::onSignal() {
+    return dynamic_cast<TaskInput_OnSignal<T>*>(this)->signal_onSignal;
 }
 
 }
