@@ -32,7 +32,7 @@ public:
     inline BaseLinkContainer * getOwner() const { return m_owner; }
 
     const std::string getOwnerPath() const override {
-        return m_owner->getPath();
+        return m_owner->getPath() + "."  +  getName();
     }
 
     // BaseDataSignal * getLinked() override { return NULL; }

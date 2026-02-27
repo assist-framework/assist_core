@@ -42,7 +42,9 @@ public:
 
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
 
-    const std::string getOwnerPath() const override { return getName(); }
+    const std::string getOwnerPath() const override {
+        return (m_owner) ? m_owner->getPath(getName()) : getName();
+    }
 
     void finalize() override {
         if constexpr (std::is_base_of_v<ParamsContainer, T>) {

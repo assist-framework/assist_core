@@ -36,7 +36,7 @@ public:
 
     InternalDataContainer & internalData() { return m_internalData; }
 
-    const std::string getOwnerPath() const { return m_owner->getName(); }
+    const std::string getOwnerPath() const { return m_owner->getPath(getName()); }
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 

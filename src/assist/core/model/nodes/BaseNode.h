@@ -209,7 +209,7 @@ class BaseNodeOwner : public UniqueNameContainer {
     friend class BaseNode;
 public:
 
-    virtual std::string getPath() const = 0;
+    virtual std::string getPath(const std::string &) const = 0;
 
     const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
 

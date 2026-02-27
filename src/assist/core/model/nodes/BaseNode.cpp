@@ -34,8 +34,7 @@ std::weak_ptr<BaseNode> BaseNode::getWptr() {
 }
 
 std::string BaseNode::getPath() const {
-    if (m_owner) return m_owner->getPath() + "." + getName();
-    else return getName();
+    return (m_owner) ? m_owner->getPath(getName()) : getName();
 }
 
 const char * BaseNode::getDescription() const {

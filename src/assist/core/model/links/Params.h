@@ -51,7 +51,7 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::string getOwnerPath() const override {
-        return "";//m_owner->getPath();
+        return m_owner->getPath() +  "."  +  getName();
     }
 
     inline size_t add_callback(std::function<void()> f) {

@@ -29,7 +29,7 @@ public:
 
 	static Context * getRootContext();
 
-    std::string getPath() const { return ""; }
+    std::string getPath(const std::string & c) const override { return c; }
 
     bool empty() { return m_nodes.empty(); }
 

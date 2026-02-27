@@ -193,7 +193,9 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    std::string getPath() const override { return getName(); }
+    std::string getPath(const std::string & n) const override {
+        return (m_owner) ? m_owner->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
+    }
 
     const std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> & getInputs() { return m_exported_inputs; }
 

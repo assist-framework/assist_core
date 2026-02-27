@@ -604,6 +604,8 @@ public:
         }
     }
 
+    static BaseConnectable * getConnectable(const std::string & str);
+
 };
 
 
@@ -655,6 +657,8 @@ public:
     virtual const char * getName() const = 0;
 
     virtual bool nameExists(const std::string & n) const = 0;
+
+    virtual std::string getPath(const std::string & c) const = 0;
 };
 
 }

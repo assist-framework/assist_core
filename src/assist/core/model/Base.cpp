@@ -62,6 +62,11 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
+
+
+
+
+
 static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * node,const std::string & name) {
     if (name.empty()) return node;
 
@@ -72,8 +77,6 @@ static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * nod
 
     return NULL;
 }
-
-//    std::string getPath() override { return std::string(getName())+"/"; }
 
 static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknode,const std::string & name) {
     for (auto it=tasknode->getParams().cbegin();it!=tasknode->getParams().cend();it++) if ((*it)->getName() == name) return *it;
@@ -88,35 +91,101 @@ static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknod
     return NULL;
 }
 
-static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, const std::string & path) {
-    auto n = path.find('.');
-    if (n==path.npos) {
-        for (auto it = block->getInputs().cbegin();it!=block->getInputs().cend();it++) {
-            if ((*it)->getName() == path) return (*it).get();
-        }
+static inline void splitFirst(const std::string& path,std::string& head,std::string& tail)
+{
+    size_t dot = path.find('.');
+    size_t slash = path.find('/');
 
-        for (auto it = block->getOutputs().cbegin();it!=block->getOutputs().cend();it++) {
-            if ((*it)->getName() == path) return (*it).get();
-        }
+    size_t pos;
 
-        return NULL;
+    if (dot == std::string::npos) pos = slash;
+    else if (slash == std::string::npos) pos = dot;
+    else pos = std::min(dot, slash);
+
+    if (pos == std::string::npos) {
+        head = path;
+        tail.clear();
     } else {
-        std::string name_node_dst = path.substr(0,n);
-        std::string name_pin_dst = path.substr(n+1);
+        head = path.substr(0, pos);
+        tail = path.substr(pos + 1);
+    }
+}
 
-        for (auto it = block->getNodes().cbegin();it!=block->getNodes().cend();it++) {
-            if ((*it)->getName() == name_node_dst) return BaseConnectable::GetConnectableFactory::invoke(*it,name_pin_dst);
-        }
+static core::BaseConnectable * getConnectableInBlock(core::BlockNode * block, const std::string & path) {
+    if (!block || path.empty())
+        return nullptr;
+
+    std::string head, tail;
+    splitFirst(path, head, tail);
+
+    for (auto & input : block->getInputs())
+        if (input->getName() == head)
+            return input.get();
+
+    for (auto & output : block->getOutputs())
+        if (output->getName() == head)
+            return output.get();
+
+    if (auto child = block->getNode(head)) {
+        if (tail.empty())
+            return dynamic_cast<core::BaseConnectable*>(child);
+        return core::BaseConnectable::GetConnectableFactory::invoke(child, tail);
     }
 
-    return NULL;
+    return nullptr;
+}
+
+static core::BaseConnectable * getConnectableInGroup(core::GroupNode * group, const std::string & path) {
+    if (!group || path.empty())
+        return nullptr;
+
+    std::string head, tail;
+    splitFirst(path, head, tail);
+
+    for (auto & input : group->getInputs())
+        if (input->getName() == head)
+            return input.get();
+
+    for (auto & output : group->getOutputs())
+        if (output->getName() == head)
+            return output.get();
+
+    if (auto child = group->getNode(head)) {
+        if (tail.empty())
+            return dynamic_cast<core::BaseConnectable*>(child);
+        return core::BaseConnectable::GetConnectableFactory::invoke(child, tail);
+    }
+
+    return nullptr;
+}
+
+static core::BaseConnectable * getConnectableInContext(core::Context * context, const std::string & path) {
+    if (!context || path.empty()) return nullptr;
+
+    std::string head, tail;
+    splitFirst(path, head, tail);
+
+    if (auto child = context->getNode(head)) {
+        if (tail.empty())
+            return dynamic_cast<core::BaseConnectable*>(child);
+        return core::BaseConnectable::GetConnectableFactory::invoke(child, tail);
+    }
+
+    return nullptr;
+}
+
+
+BaseConnectable * BaseConnectable::getConnectable(const std::string & str) {
+    return BaseConnectable::GetConnectableFactory::invoke(core::Context::getRootContext(),str);
 }
 
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
+    BaseConnectable::GetConnectableFactory::add<core::Context>(&getConnectableInContext);
     BaseConnectable::GetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
     BaseConnectable::GetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
     BaseConnectable::GetConnectableFactory::add<core::BlockNode>(&getConnectableInBlock);
+    BaseConnectable::GetConnectableFactory::add<core::GroupNode>(&getConnectableInGroup);
 }
 
 }

@@ -32,7 +32,9 @@ public:
         BlockNode * block;
     };
 
-    std::string getPath() const override { return BaseNode::getPath(); }
+    std::string getPath(const std::string & n) const override {
+        return (m_owner) ? m_owner->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
+    }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 

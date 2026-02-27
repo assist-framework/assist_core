@@ -42,7 +42,7 @@ public:
     const char * getHelp() const override { return m_help; }
 
     const std::string getOwnerPath() const override {
-        return m_owner->getPath();
+        return m_owner->getPath() + "."  +  getName();
     }
 
     virtual BaseSignal * getSignal() = 0;
