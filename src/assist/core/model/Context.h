@@ -12,7 +12,7 @@
 namespace assist::core {
 class ContextNode;
 
-class Context : public InternalDataOwner, public BaseNodeOwner {
+class Context : public InternalDataOwner, public UniqueNameContainer {
     friend class Allocator;
 public:
 
@@ -120,7 +120,7 @@ public:
 
     const std::unordered_map<const Allocator* ,std::map<const Allocator*,std::function<void()>>> & getAllocatorMap() { return m_allocator_map; }
 
-    void notify_add(BaseNode * n) const override {
+    void notify_add(BaseNode * n) const {
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
             it->second->notify_add(n);
         }
@@ -129,7 +129,7 @@ public:
             (*it)->node_created(n);
     }
 
-    void notify_del(BaseNode * tn) const override {
+    void notify_del(BaseNode * tn) const {
         for(auto it=m_modification_call_back.cbegin();it!=m_modification_call_back.cend();it++)
             (*it)->node_delete(tn);
 
@@ -159,8 +159,79 @@ public:
     void clear() {
         while (m_nodes.size()) {
             std::shared_ptr<BaseNode> n = *m_nodes.begin();
-            n->setOwner(NULL);
+            n->setContext(NULL);
         }
+    }
+
+    const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
+
+    BaseNode * getNode(std::string name) {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it)->getName() == name) {
+                return (*it).get();
+            }
+        }
+        return NULL;
+    }
+
+    bool nameExists(const std::string & id) const override {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it)->getName() == id) return true;
+        }
+
+        return false;
+    }
+
+
+    void addNode(std::shared_ptr<BaseNode> n) {
+        if (n==NULL) {
+            std::cerr << "Cannot add a NULL node" << std::endl;
+            return;
+        }
+
+    //        if (n->getName().empty()) generateName(n);
+    //        if (! isFreeId(n->getName())) generateName(n);
+    //        if (n->getName().find(".") != std::string::npos) generateName(n);
+
+        if (n->m_context) {
+            if (n->m_context != this) {
+                auto sptr = n->m_context->getNodeSptr(n.get());
+                n->m_context->delNode(sptr);
+            }
+        }
+
+        n->m_context = this;
+
+        n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
+        n->d_name.endEdit();
+
+        m_nodes.push_back(n);
+
+        notify_add(n.get());
+    }
+
+    void delNode(std::shared_ptr<BaseNode> tn) override {
+        notify_del(tn.get());
+
+        m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
+    }
+
+
+    std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) override {
+        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
+            if ((*it).get() == node) {
+                return (*it);
+            }
+        }
+        return NULL;
+    }
+
+    const std::vector<std::shared_ptr<BaseNode> > & getNodes() override {
+        return m_nodes;
+    }
+
+    BaseConnectable * getConnectable(const std::string & str) {
+        return BaseConnectable::GetConnectableFactory::invoke(this,str);
     }
 
 private:
@@ -173,6 +244,7 @@ private:
 
     virtual ~Context(){}
 
+    std::vector<std::shared_ptr<BaseNode> > m_nodes;
     TFastAccessor<BaseDataNode>::SPtr m_data;
     TFastAccessor<TaskNode>::SPtr m_tasks;
     TFastAccessor<GroupNode>::SPtr m_groups;
@@ -192,5 +264,6 @@ private:
         m_modification_call_back.erase(l);
     }
 };
+
 
 }

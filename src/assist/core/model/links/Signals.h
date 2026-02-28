@@ -57,6 +57,8 @@ public:
 
     virtual void disconnect(TaskInput_BaseConnectable *) = 0;
 
+    BaseConnectableOwner * getConnectableOwner() override { return m_owner->getTaskContainer(); }
+
 protected:
     InternalDataContainer m_internalData;
     BaseLocalTask * m_owner;

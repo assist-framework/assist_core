@@ -43,6 +43,8 @@ public:
 
     // void disconnect(BaseDataSignal * ) override {}
 
+    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+
 protected:
     const char * m_name;
     const char * m_help;

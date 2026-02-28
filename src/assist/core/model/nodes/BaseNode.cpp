@@ -6,14 +6,14 @@
 
 namespace assist::core {
 
-void BaseNode::setOwner(BaseNodeOwner * o) {
-    if (m_owner == o) return;
+void BaseNode::setContext(UniqueNameContainer * o) {
+    if (m_context == o) return;
 
-    if (m_owner) {
-        auto sptr = m_owner->getNodeSptr(this);
+    if (m_context) {
+        auto sptr = m_context->getNodeSptr(this);
         if (sptr) {
-            m_owner->delNode(sptr);
-            m_owner = NULL;
+            m_context->delNode(sptr);
+            m_context = NULL;
             o->addNode(sptr);
         } else {
             o->addNode(std::shared_ptr<BaseNode>(this));
@@ -24,9 +24,9 @@ void BaseNode::setOwner(BaseNodeOwner * o) {
 }
 
 std::weak_ptr<BaseNode> BaseNode::getWptr() {
-    if (! m_owner) return std::weak_ptr<BaseNode>();
+    if (! m_context) return std::weak_ptr<BaseNode>();
 
-    for (auto n : m_owner->m_nodes) {
+    for (auto n : m_context->getNodes()) {
         if (n.get() == this) return n;
     }
 
@@ -34,7 +34,7 @@ std::weak_ptr<BaseNode> BaseNode::getWptr() {
 }
 
 std::string BaseNode::getPath() const {
-    return (m_owner) ? m_owner->getPath(getName()) : getName();
+    return (m_context) ? m_context->getPath(getName()) : getName();
 }
 
 const char * BaseNode::getDescription() const {
@@ -74,13 +74,13 @@ bool BaseNode::NodeNameParam::update(const std::string & name) {
         return false;
     }
 
-    if (m_node->m_owner) {
+    if (m_node->m_context) {
         // if (m_node->m_owner->nameExists(name)) {
         //     std::cerr << "Error cannot change name of " << m_node->getName() << " to id " << name << " since another component has already this name" << std::endl;
         //     //            d_name.setValue(m_name);
         //     return false;
         // }
-        m_name = m_node->m_owner->makeUniqueName(name);
+        m_name = m_node->m_context->makeUniqueName(name);
     } else {
         m_name = name;
     }

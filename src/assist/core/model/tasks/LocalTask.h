@@ -56,6 +56,8 @@ public:
 
     std::string getPath() const override { return m_owner->getPath(); }
 
+    TaskContainer * getTaskContainer() override { return m_owner; }
+
 protected:
     TaskContainer * m_owner;
     const char * m_sub_task_name;

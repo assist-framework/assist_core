@@ -174,11 +174,6 @@ static core::BaseConnectable * getConnectableInContext(core::Context * context, 
     return nullptr;
 }
 
-
-BaseConnectable * BaseConnectable::getConnectable(const std::string & str) {
-    return BaseConnectable::GetConnectableFactory::invoke(core::Context::getRootContext(),str);
-}
-
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
     BaseConnectable::GetConnectableFactory::add<core::Context>(&getConnectableInContext);

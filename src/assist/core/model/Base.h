@@ -235,13 +235,15 @@ public:
 
     virtual std::string getPath() const = 0;
 
+    virtual TaskContainer * getTaskContainer() = 0;
+
 protected:
     bool m_executing;
     unsigned long m_numberOfExecution;
 
 };
 
-class TaskContainer {
+class TaskContainer : public virtual BaseConnectableOwner {
 public:
 
     void register_task(BaseLocalTask *t) {
@@ -275,7 +277,7 @@ private:
     std::vector<BaseLocalTask*> m_tasks;
 };
 
-class BaseLinkContainer {
+class BaseLinkContainer : public virtual BaseConnectableOwner {
 protected:
     std::vector<BaseDataOut* > m_data_out;
     std::vector<BaseLink*> m_links;
@@ -536,6 +538,7 @@ private:
 };
 
 
+
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
@@ -581,6 +584,8 @@ public:
 
     virtual const char * getHelp() const = 0;
 
+    virtual BaseConnectableOwner * getConnectableOwner() = 0;
+
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
         if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
@@ -604,7 +609,7 @@ public:
         }
     }
 
-    static BaseConnectable * getConnectable(const std::string & str);
+
 
 };
 
@@ -659,6 +664,14 @@ public:
     virtual bool nameExists(const std::string & n) const = 0;
 
     virtual std::string getPath(const std::string & c) const = 0;
+
+    virtual std::shared_ptr<core::BaseNode> getNodeSptr(BaseNode * node) = 0;
+
+    virtual void addNode(std::shared_ptr<BaseNode> n) = 0;
+
+    virtual void delNode(std::shared_ptr<BaseNode> n) = 0;
+
+    virtual const std::vector<std::shared_ptr<BaseNode> > & getNodes() = 0;
 };
 
 }

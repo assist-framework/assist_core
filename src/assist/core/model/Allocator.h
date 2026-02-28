@@ -8,6 +8,7 @@
 namespace assist::core {
 
 // Forward declarations
+class BaseNode;
 class BlockNode;
 class InternalDataContainer;
 class BaseDataLinkIn;
@@ -31,7 +32,7 @@ class TaskContainer;
 class LocalTask;
 class BaseLocalTask;
 
-class BaseNodeOwner;
+class BaseNodeContext;
 
 class BaseSignal;
 class TaskInput_BaseConnectable;
@@ -514,10 +515,19 @@ inline typename Iterable<ReturnT>::AnyIterable makeSingleIterable(ReturnT* ptr) 
     return SingleValueIterable<ReturnT>(ptr).getIterable();
 }
 
+class BaseConnectableOwner {
+public:
+
+    virtual ~BaseConnectableOwner() {}
+
+    // virtual const std::string getConnectablePath(const std::string & c_name) const = 0;
+};
+
+
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class ParamsContainer {
+class ParamsContainer : public virtual BaseConnectableOwner {
     friend class BaseData;
     friend class BaseAllocator;
 

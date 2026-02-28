@@ -9,7 +9,7 @@ namespace assist::core {
 
 
 template<class T>
-class Params : public virtual BaseParams, public virtual ConnectableData<T> {
+class Params : public virtual ConnectableData<T> {
     friend class ObjectFactory;
 
 public:
@@ -22,7 +22,7 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
+        this->signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
     Params(InitParamsValue<T> && init)
@@ -34,10 +34,10 @@ public:
     {
         m_owner->registerParam(this);
 
-        signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
+        this->signal_modification.add_requirement_on_event(this,make_trampoline<&Params::notify_signal_on_modification>(this));
     }
 
-    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    Allocator::Sentinelle destroySentinelle() const override { return Allocator::Sentinelle(this); }
 
     virtual ~Params() {
         destroySentinelle();
@@ -47,6 +47,8 @@ public:
     const char * getName() const override { return m_name; }
 
     const char * getHelp() const override { return m_help; }
+
+    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

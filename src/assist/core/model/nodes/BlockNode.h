@@ -7,7 +7,7 @@
 
 namespace assist::core {
 
-class BlockNode : public BaseNode, public BaseNodeOwner {
+class BlockNode : public BaseNode, public BaseNodeContext {
 public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
@@ -22,7 +22,7 @@ public:
         template<class T>
         inline operator T &() const {
             T * res = new T();
-            res->setOwner(block);
+            res->setContext(block);
             res->setName(name);
             res->finalize();
             return *res;
@@ -33,7 +33,7 @@ public:
     };
 
     std::string getPath(const std::string & n) const override {
-        return (m_owner) ? m_owner->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
+        return (m_context) ? m_context->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
     }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
@@ -361,10 +361,6 @@ public:
         m_outputs.push_back(multiplex);
         return multiplex.get();
     }
-
-    void notify_add(BaseNode *) const override {}
-
-    void notify_del(BaseNode *) const override {}
 
 private:
     std::vector<std::shared_ptr<BaseBlockAccessor>> m_inputs;

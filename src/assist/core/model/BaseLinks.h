@@ -43,6 +43,8 @@ public:
     //for link we can kno if it is connected or not with this function
     virtual bool isValid() = 0;
 
+    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+
 protected:
     const char * m_name;
     const char * m_help;

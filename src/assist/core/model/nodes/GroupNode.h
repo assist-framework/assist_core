@@ -5,7 +5,7 @@
 
 namespace assist::core {
 
-class GroupNode : public virtual BaseNode, public virtual BaseNodeOwner {
+class GroupNode : public virtual BaseNode, public virtual BaseNodeContext {
 public:
 
     class GroupLinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
@@ -13,7 +13,7 @@ public:
 
         using LinkVariant = std::variant<core::BaseDataLinkIn*, core::BaseDataSignal*>;
 
-        GroupLinkInputMultiplexor(UniqueNameContainer * owner,const char * name,const std::type_info & info)
+        GroupLinkInputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
         : BaseMultiplexorLinkInputAccessor(owner,name)
         , m_type(info) {}
 
@@ -65,7 +65,7 @@ public:
     class GroupLinkOutputMultiplexor : public BaseMultiplexorLinkOutputAccessor {
     public:
 
-        GroupLinkOutputMultiplexor(UniqueNameContainer * owner,const char * name,const std::type_info & info)
+        GroupLinkOutputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
         : BaseMultiplexorLinkOutputAccessor(owner,name)
         , m_type(info) {}
 
@@ -103,7 +103,7 @@ public:
     class GroupSignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
     public:
 
-        GroupSignalInputMultiplexor(UniqueNameContainer * owner,const char * name,const std::type_info & info)
+        GroupSignalInputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
         : BaseMultiplexorSignalInputAccessor(owner,name)
         , m_type(info) {}
 
@@ -150,7 +150,7 @@ public:
     class GroupSignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
     public:
 
-        GroupSignalOutputMultiplexor(UniqueNameContainer * owner,const char * name,const std::type_info & info)
+        GroupSignalOutputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
         : BaseMultiplexorSignalOutputAccessor(owner,name)
         , m_type(info) {}
 
@@ -185,16 +185,12 @@ public:
         std::unordered_set<BaseSignalOut*> m_multiplex_signal;
     };
 
-    void notify_add(BaseNode *) const override {}
-
-    void notify_del(BaseNode *) const override {}
-
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     const char * getName() const override { return BaseNode::getName();}
 
     std::string getPath(const std::string & n) const override {
-        return (m_owner) ? m_owner->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
+        return (m_context) ? m_context->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
     }
 
     const std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> & getInputs() { return m_exported_inputs; }

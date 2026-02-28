@@ -3,6 +3,8 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/Allocator.h>
 #include <assist/core/model/Base.h>
+#include <unordered_set>
+#include <unordered_map>
 
 namespace assist::core {
 
@@ -66,7 +68,7 @@ protected:
     }
 
 private:
-    std::set<CreationCallback::SPtr> m_notifyer;
+    std::unordered_set<CreationCallback::SPtr> m_notifyer;
 };
 
 class InternalData : public virtual ParamsContainer, public virtual core::Base {
@@ -183,9 +185,9 @@ public:
 
     unsigned size() const { return m_internalData.size(); }
 
-    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() const { return m_internalData.cbegin(); }
+    std::unordered_map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() const { return m_internalData.cbegin(); }
 
-    std::map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
+    std::unordered_map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
 
     static const std::set<InternalDataContainer*> & getRegisteredInternalData();
 
@@ -193,7 +195,7 @@ public:
 
 private:
     InternalDataOwner * m_owner;
-    std::map<size_t,InternalData::SPtr > m_internalData;
+    std::unordered_map<size_t,InternalData::SPtr > m_internalData;
 };
 
 }

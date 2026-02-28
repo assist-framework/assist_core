@@ -2,40 +2,17 @@
 
 #include <memory>
 #include <functional>
+#include <assist/core/model/Allocator.h>
 
 namespace assist::core {
 
-class BaseLink;
-class BaseDataSignal;
-class BaseConnectable;
-class Base;
-class BaseData;
-class BaseLocalTask;
-class BaseParams;
-
-// class TaskEvent {
-// public:
-
-//     typedef std::shared_ptr<TaskEvent> SPtr;
-
-//     virtual ~TaskEvent() {}
-
-//     inline const std::type_info * getTypeInfo() const { return &typeid(*this); }
-
-//     template<class EVENT>
-//     inline EVENT * as() { return dynamic_cast<EVENT*>(this); }
-
-//     template<class EVENT>
-//     inline bool is() { return *getTypeInfo() == typeid(EVENT); }
-
-//     template<class EVENT>
-//     inline bool is(std::function<void()> f) {
-//         if (*getTypeInfo() != typeid(EVENT)) return false;
-//         f();
-//         return true;
-//     }
-
-// };
+// class BaseLink;
+// class BaseDataSignal;
+// class BaseConnectable;
+// class Base;
+// class BaseData;
+// class BaseLocalTask;
+// class BaseParams;
 
 class TaskEvent_Connection {
 public:
@@ -80,13 +57,13 @@ private:
 
 class TaskEvent_ParamModification {
 public:
-    TaskEvent_ParamModification(BaseParams * d = NULL)
+    TaskEvent_ParamModification(core::BaseDataSignal * d = NULL)
     : m_data(d) {}
 
-    BaseParams * getParam() { return m_data;}
+    BaseDataSignal * getParam() { return m_data;}
 
 private:
-    BaseParams * m_data;
+    BaseDataSignal * m_data;
 };
 
 class TaskEvent_TaskInvalidation {

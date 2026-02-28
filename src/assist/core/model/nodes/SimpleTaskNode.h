@@ -11,7 +11,7 @@
 
 namespace assist::core {
 
-class SimpleTaskNode : public TaskNode,
+class SimpleTaskNode : public virtual TaskNode,
                        public virtual BaseLocalTask {
 public:
     typedef std::shared_ptr<SimpleTaskNode> SPtr;
@@ -31,6 +31,8 @@ public:
     core::BaseLocalTask * getTask() { return this; }
 
     unsigned execID() override { return 0; }
+
+    TaskContainer * getTaskContainer() override { return this; }
 };
 
 

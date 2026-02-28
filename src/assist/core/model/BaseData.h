@@ -165,15 +165,6 @@ inline void operator<<(const DataEvent_DefaultValue & ev,const T & val) {
     ev.out << val;
 }
 
-
-class BaseParams : public virtual BaseDataSignal {
-public:
-
-    virtual ~BaseParams() {}
-
-};
-
-
 template<class T>
 class ConnectableData : public virtual BaseDataSignal {
 public:

@@ -17,7 +17,7 @@ namespace assist::core {
 class BaseBlockAccessor : public core::BaseConnectable {
 public:
 
-    BaseBlockAccessor(UniqueNameContainer * owner, const std::string & name)
+    BaseBlockAccessor(BaseNodeContext * owner, const std::string & name)
     : m_owner(owner)
     , m_internalData(this) {
         setName(name);
@@ -44,15 +44,17 @@ public:
 
     virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 
+    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+
 private:
-    UniqueNameContainer * m_owner;
+    BaseNodeContext * m_owner;
     InternalDataContainer m_internalData;
     std::string m_name;
 };
 
 class BlockInput : public BaseBlockAccessor{
 public:
-    BlockInput(core::BaseConnectable & c,UniqueNameContainer * owner, const std::string & name)
+    BlockInput(core::BaseConnectable & c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name)
     , m_input(c)
     {}
@@ -72,7 +74,7 @@ private:
 class BlockOutput : public BaseBlockAccessor {
 public:
 
-    BlockOutput(core::BaseConnectable & c,UniqueNameContainer * owner, const std::string & name)
+    BlockOutput(core::BaseConnectable & c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name)
     , m_output(c)
     {}
@@ -92,7 +94,7 @@ private:
 
 class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessor {
 public:
-    BaseMultiplexorLinkInputAccessor(UniqueNameContainer * owner,const char * name)
+    BaseMultiplexorLinkInputAccessor(BaseNodeContext * owner,const char * name)
     : BaseBlockAccessor(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
@@ -105,7 +107,7 @@ public:
 
 class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessor {
 public:
-    BaseMultiplexorLinkOutputAccessor(UniqueNameContainer * owner,const char * name)
+    BaseMultiplexorLinkOutputAccessor(BaseNodeContext * owner,const char * name)
     : BaseBlockAccessor(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
@@ -117,7 +119,7 @@ public:
 
 class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessor {
 public:
-    BaseMultiplexorSignalInputAccessor(UniqueNameContainer * owner,const char * name)
+    BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const char * name)
     : BaseBlockAccessor(owner,name) {}
 
     virtual bool canConnect(BaseSignal * s) const = 0;
@@ -129,7 +131,7 @@ public:
 
 class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessor {
 public:
-    BaseMultiplexorSignalOutputAccessor(UniqueNameContainer * owner,const char * name)
+    BaseMultiplexorSignalOutputAccessor(BaseNodeContext * owner,const char * name)
     : BaseBlockAccessor(owner,name) {}
 
     virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;

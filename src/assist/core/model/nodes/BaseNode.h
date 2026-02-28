@@ -11,7 +11,8 @@ namespace assist::core {
 ///
 class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer {
     friend class ObjectFactory;
-    friend class BaseNodeOwner;
+    friend class BaseNodeContext;
+    friend class Context;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
 
@@ -142,7 +143,7 @@ protected:
     , d_name(_init(NodeNameParam(this), "name", "Name of the component"))
     , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
-    , m_owner(NULL)
+    , m_context(NULL)
     {}
 
 public:
@@ -184,14 +185,14 @@ public:
 
     virtual std::string getPath() const;
 
-    void setOwner(BaseNodeOwner * o);
+    void setContext(UniqueNameContainer *o);
 
     std::weak_ptr<BaseNode> getWptr();
 
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    BaseNodeOwner * m_owner;
+    UniqueNameContainer * m_context;
 
     template<class T>
     inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & vec) const {
@@ -205,7 +206,7 @@ protected:
 
 
 
-class BaseNodeOwner : public UniqueNameContainer {
+class BaseNodeContext : public UniqueNameContainer, public virtual BaseConnectableOwner  {
     friend class BaseNode;
 public:
 
@@ -240,35 +241,29 @@ public:
 //        if (! isFreeId(n->getName())) generateName(n);
 //        if (n->getName().find(".") != std::string::npos) generateName(n);
 
-        if (n->m_owner) {
-            if (n->m_owner != this) {
-                auto sptr = n->m_owner->getNodeSptr(n.get());
-                n->m_owner->delNode(sptr);
+        if (n->m_context) {
+            if (n->m_context != this) {
+                auto sptr = n->m_context->getNodeSptr(n.get());
+                n->m_context->delNode(sptr);
             }
         }
 
-        n->m_owner = this;
+        n->m_context = this;
 
         n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
         n->d_name.endEdit();
 
         m_nodes.push_back(n);
-
-        notify_add(n.get());
     }
 
     void delNode(std::shared_ptr<BaseNode> tn) {
-        notify_del(tn.get());
-
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
     }
 
+    const std::vector<std::shared_ptr<BaseNode> > & getNodes() override { return m_nodes; }
+
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
-
-    virtual void notify_add(BaseNode *) const = 0;
-
-    virtual void notify_del(BaseNode *) const = 0;
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
