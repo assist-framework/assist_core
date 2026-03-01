@@ -41,10 +41,6 @@ public:
 
     const char * getHelp() const override { return m_help; }
 
-    const std::string getOwnerPath() const override {
-        return m_owner->getPath() + "."  +  getName();
-    }
-
     virtual BaseSignal * getSignal() = 0;
 
     unsigned getNbEvent() const {
@@ -57,7 +53,7 @@ public:
 
     virtual void disconnect(TaskInput_BaseConnectable *) = 0;
 
-    BaseConnectableOwner * getConnectableOwner() override { return m_owner->getTaskContainer(); }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner->getTaskContainer(); }
 
 protected:
     InternalDataContainer m_internalData;

@@ -204,7 +204,7 @@ protected:
 
 };
 
-class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolicy {
+class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
     template<class T>
     friend class Signal;
 
@@ -578,13 +578,11 @@ public:
     , signal_disconnection(this)
     {}
 
-    virtual const std::string getOwnerPath() const = 0;
-
     virtual const char * getName() const = 0;
 
     virtual const char * getHelp() const = 0;
 
-    virtual BaseConnectableOwner * getConnectableOwner() = 0;
+    virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
@@ -620,8 +618,6 @@ public:
 
     virtual const char* getName() const override = 0;
 
-    const std::string getOwnerPath() const override { return getTask()->getPath(); }
-
     const std::type_info& getTypeInfo() const override = 0;
 
     virtual bool canConnect(const BaseSignal *) = 0;
@@ -636,10 +632,10 @@ protected:
     std::set<BaseSignal*> m_connected;
 };
 
-class UniqueNameContainer {
+class ContainerContext {
 public:
 
-    virtual ~UniqueNameContainer() {}
+    virtual ~ContainerContext() {}
 
     // ------------------------------------------------------------
     // Generate unique name automatically

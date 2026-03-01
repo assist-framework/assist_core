@@ -31,10 +31,6 @@ public:
 
     inline BaseLinkContainer * getOwner() const { return m_owner; }
 
-    const std::string getOwnerPath() const override {
-        return m_owner->getPath() + "."  +  getName();
-    }
-
     // BaseDataSignal * getLinked() override { return NULL; }
 
     // bool canConnect(BaseDataSignal * ) override { return false; }
@@ -43,7 +39,7 @@ public:
 
     // void disconnect(BaseDataSignal * ) override {}
 
-    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
 protected:
     const char * m_name;

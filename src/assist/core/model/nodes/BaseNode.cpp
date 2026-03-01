@@ -6,7 +6,7 @@
 
 namespace assist::core {
 
-void BaseNode::setContext(UniqueNameContainer * o) {
+void BaseNode::setContainerContext(ContainerContext * o) {
     if (m_context == o) return;
 
     if (m_context) {
@@ -33,8 +33,9 @@ std::weak_ptr<BaseNode> BaseNode::getWptr() {
     return std::weak_ptr<BaseNode>();
 }
 
-std::string BaseNode::getPath() const {
-    return (m_context) ? m_context->getPath(getName()) : getName();
+std::string BaseNode::getConnectablePath(const std::string & c_name) const {
+    std::string path = (m_context) ? m_context->getPath(getName()) : getName();
+    return path + "." + c_name;
 }
 
 const char * BaseNode::getDescription() const {

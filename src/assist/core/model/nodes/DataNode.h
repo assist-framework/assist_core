@@ -23,7 +23,7 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    BaseConnectableOwner * getConnectableOwner() override { return this; }
+    BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
 };
 
 template<class T>
@@ -42,10 +42,6 @@ public:
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
-
-    const std::string getOwnerPath() const override {
-        return (m_context) ? m_context->getPath(getName()) : getName();
-    }
 
     void finalize() override {
         if constexpr (std::is_base_of_v<ParamsContainer, T>) {

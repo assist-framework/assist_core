@@ -44,7 +44,7 @@ public:
 
     virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
 
-    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
 private:
     BaseNodeContext * m_owner;

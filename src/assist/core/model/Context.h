@@ -12,7 +12,7 @@
 namespace assist::core {
 class ContextNode;
 
-class Context : public InternalDataOwner, public UniqueNameContainer {
+class Context : public InternalDataOwner, public ContainerContext {
     friend class Allocator;
 public:
 
@@ -29,9 +29,9 @@ public:
 
 	static Context * getRootContext();
 
-    std::string getPath(const std::string & c) const override { return c; }
-
     bool empty() { return m_nodes.empty(); }
+
+    std::string getPath(const std::string & c) const override { return c; }
 
     // const std::vector<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
 
@@ -159,7 +159,7 @@ public:
     void clear() {
         while (m_nodes.size()) {
             std::shared_ptr<BaseNode> n = *m_nodes.begin();
-            n->setContext(NULL);
+            n->setContainerContext(NULL);
         }
     }
 

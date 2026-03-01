@@ -18,7 +18,7 @@ class TaskNode;
 class BaseLink;
 
 // Classe locale avec variadic template
-class LocalTask : public virtual BaseLocalTask, public virtual SignalContainer { // héritage multiple sur le pack Ts
+class LocalTask : public virtual BaseLocalTask, public virtual SignalContainer {
     friend class TaskConstructor;
     friend class TaskContainer;
     friend class BaseAllocator;
@@ -57,6 +57,12 @@ public:
     std::string getPath() const override { return m_owner->getPath(); }
 
     TaskContainer * getTaskContainer() override { return m_owner; }
+
+    std::string getConnectablePath(const std::string & c_name) const override { return m_owner->getConnectablePath(c_name); }
+
+    core::BaseConnectable * getConnectable(const std::string & name) override { return m_owner->getConnectable(name); }
+
+    ContainerContext * getContainerContext() const override { return m_owner->getContainerContext(); }
 
 protected:
     TaskContainer * m_owner;

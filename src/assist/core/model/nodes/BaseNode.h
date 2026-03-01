@@ -9,7 +9,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer {
+class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner  {
     friend class ObjectFactory;
     friend class BaseNodeContext;
     friend class Context;
@@ -165,13 +165,9 @@ public:
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
 
-    virtual bool canCast(const std::type_info & dst) const {
-        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst);
-    }
+    virtual bool canCast(const std::type_info & dst) const { return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst); }
 
-    virtual void * cast(const std::type_info & dst) {
-        return core::helper::AbiCast::abi_dynamic_cast(this,typeid(BaseNode),dst);
-    }
+    virtual void * cast(const std::type_info & dst) { return core::helper::AbiCast::abi_dynamic_cast(this,typeid(BaseNode),dst); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -179,34 +175,27 @@ public:
 
     const std::stringstream& getInternalStream() const { return stream; }
 
-    core::BaseConnectable * getConnectable(const std::string & name) {
-        return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
-    }
-
-    virtual std::string getPath() const;
-
-    void setContext(UniqueNameContainer *o);
+    void setContainerContext(ContainerContext *o);
 
     std::weak_ptr<BaseNode> getWptr();
+
+    std::string getConnectablePath(const std::string & c_name) const override;
+
+    core::BaseConnectable * getConnectable(const std::string & name) override { return core::BaseConnectable::GetConnectableFactory::invoke(this,name); }
+
+    ContainerContext * getContainerContext() const override { return m_context; }
+
+    void registerParam(BaseParams* p) override { ParamsContainer::registerParam(p); }
 
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
-    UniqueNameContainer * m_context;
-
-    template<class T>
-    inline typename std::weak_ptr<T> getObjectFromName(std::string name,const std::vector<std::shared_ptr<T> > & vec) const {
-        for (auto it=vec.cbegin();it!=vec.cend();it++) {
-            if ((*it)->getName() == name) return (*it);
-        }
-        return typename std::weak_ptr<T>();
-    }
-
+    ContainerContext * m_context;
 };
 
 
 
-class BaseNodeContext : public UniqueNameContainer, public virtual BaseConnectableOwner  {
+class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
 public:
 

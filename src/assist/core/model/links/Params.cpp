@@ -3,14 +3,14 @@
 
 namespace assist::core {
 
-BaseDataSignal* ParamsContainer::getParam(const std::string & name) {
+BaseParams * ParamsContainer::getParam(const std::string & name) {
     for (auto it=m_vecData.cbegin();it!=m_vecData.cend();it++) {
         if ((*it)->getName() == name) return (*it);
     }
     return NULL;
 }
 
-BaseDataSignal* ParamsContainer::getParam(const BaseData * p) {
+BaseParams * ParamsContainer::getParam(const BaseParams * p) {
     for (auto it=m_vecData.cbegin();it!=m_vecData.cend();it++) {
         if (*it == p) return (*it);
     }

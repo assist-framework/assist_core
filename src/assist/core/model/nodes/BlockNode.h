@@ -22,7 +22,7 @@ public:
         template<class T>
         inline operator T &() const {
             T * res = new T();
-            res->setContext(block);
+            res->setContainerContext(block);
             res->setName(name);
             res->finalize();
             return *res;

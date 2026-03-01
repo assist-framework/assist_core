@@ -33,17 +33,13 @@ public:
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    const std::string getOwnerPath() const override {
-        return m_owner->getPath() + "."  +  getName();
-    }
-
     //for link we can kno if it is connected or not with this function
     virtual bool isConnected() const = 0;
 
     //for link we can kno if it is connected or not with this function
     virtual bool isValid() = 0;
 
-    BaseConnectableOwner * getConnectableOwner() override { return m_owner; }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
 protected:
     const char * m_name;

@@ -8,8 +8,11 @@
 namespace assist::core {
 
 // Forward declarations
+class ContainerContext;
+
 class BaseNode;
 class BlockNode;
+class BaseParams;
 class InternalDataContainer;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
@@ -520,40 +523,39 @@ public:
 
     virtual ~BaseConnectableOwner() {}
 
-    // virtual const std::string getConnectablePath(const std::string & c_name) const = 0;
+    virtual std::string getConnectablePath(const std::string & c_name) const = 0;
+
+    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
+
+    virtual ContainerContext * getContainerContext() const = 0;
 };
 
-
-/// This is the main class for objects in the graph
-/// Nodes can have params but we still do not differentiate between datanode and tasknode
-///
-class ParamsContainer : public virtual BaseConnectableOwner {
-    friend class BaseData;
+class ParamsContainer {
+    friend class BaseParams;
     friend class BaseAllocator;
 
 private:
-    std::vector<BaseDataSignal*> m_vecData;//must be declared first because it is used in the constructor of data
+    std::vector<BaseParams*> m_vecData;//must be declared first because it is used in the constructor of data
 
 public:
 
     virtual ~ParamsContainer() {}
 
-    inline const std::vector<BaseDataSignal*> & getParams() const { return m_vecData; }
+    virtual const std::vector<BaseParams*> & getParams() const { return m_vecData; }
 
-    // wrappers pour chaque conteneur
-    void registerParam(BaseDataSignal* d)        {
+    virtual void registerParam(BaseParams* d) {
         auto it = std::find(m_vecData.begin(), m_vecData.end(), d);
         if (it == m_vecData.end()) m_vecData.push_back(d);
     }
 
-    void unregisterParam(BaseDataSignal* d)      {
+    void unregisterParam(BaseParams* d)      {
         auto it = std::find(m_vecData.begin(), m_vecData.end(), d);
         if (it != m_vecData.end()) m_vecData.erase(it);
     }
 
-    BaseDataSignal * getParam(const std::string & name);
+    BaseParams * getParam(const std::string & name);
 
-    BaseDataSignal * getParam(const BaseData * p);
+    BaseParams * getParam(const BaseParams * p);
 
     void setParam(const std::string & name, const std::string & value);
 
