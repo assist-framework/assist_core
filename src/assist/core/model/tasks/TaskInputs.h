@@ -90,15 +90,10 @@ public:
             }
         }
 
-        void addInput(BaseParams * ) {
-#ifdef PARAM_NOT_CONNECTABLE
-            // if (getTask() == NULL) {
-            //     m_to_install.push_back(link);
-            // } else {
-            //     m_inputs_data.insert(link);
-            //     link->add_delete_callback(this,[this,link](){ delInput(link); });
-            // }
-#endif
+        void addInput(BaseParams * p) {
+            if (auto c = p->getConnectable()) {
+                addInput(c);
+            }
         }
 
         void delInput(BaseDataLinkIn * link) {
@@ -115,12 +110,10 @@ public:
             uninstall_input(link);
         }
 
-        void delInput(BaseParams * ) {
-#ifdef PARAM_NOT_CONNECTABLE
-            link->del_delete_callback(this);
-            m_inputs_data.erase(link);
-            uninstall_input(link);
-#endif
+        void delInput(BaseParams * p) {
+            if (auto c = p->getConnectable()) {
+                delInput(c);
+            }
         }
 
         void install() override {

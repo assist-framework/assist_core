@@ -36,13 +36,11 @@ public:
 
     InternalDataContainer & internalData() { return m_internalData; }
 
-    const std::string getOwnerPath() const { return m_owner->getPath(getName()); }
-
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
-    void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
-
     virtual Iterable<BaseConnectable>::AnyIterable getConnectable() = 0;
+
+    void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 

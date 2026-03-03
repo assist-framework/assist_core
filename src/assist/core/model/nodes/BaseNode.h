@@ -185,7 +185,10 @@ public:
 
     ContainerContext * getContainerContext() const override { return m_context; }
 
-    void registerParam(BaseParams* p) override { ParamsContainer::registerParam(p); }
+    void registerParam(BaseParams* p) override {
+        ParamsContainer::registerParam(p);
+        p->create_connectable(this);
+    }
 
 protected:
     std::stringstream stream;

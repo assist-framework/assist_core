@@ -70,19 +70,23 @@ void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_sig
 static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * node,const std::string & name) {
     if (name.empty()) return node;
 
-#ifdef PARAM_NOT_CONNECTABLE
     for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        if ((*it)->getName() == name)
-            return *it;
+        if ((*it)->getName() == name) {
+            if (auto c = (*it)->getConnectable())
+                return c;
+        }
     }
-#endif
+
     return NULL;
 }
 
 static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknode,const std::string & name) {
-#ifdef PARAM_NOT_CONNECTABLE
-    for (auto it=tasknode->getParams().cbegin();it!=tasknode->getParams().cend();it++) if ((*it)->getName() == name) return *it;
-#endif
+    for (auto it=tasknode->getParams().cbegin();it!=tasknode->getParams().cend();it++) {
+        if ((*it)->getName() == name) {
+            if (auto c = (*it)->getConnectable())
+                return c;
+        }
+    }
     for (auto it=tasknode->getLinks().cbegin();it!=tasknode->getLinks().cend();it++) if ((*it)->getName() == name) return *it;
     for (auto it=tasknode->getDataOuts().cbegin();it!=tasknode->getDataOuts().cend();it++) if ((*it)->getName() == name) return *it;
 
