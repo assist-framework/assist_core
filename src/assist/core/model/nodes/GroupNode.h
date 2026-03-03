@@ -51,7 +51,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        core::Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
             return core::makeMultiIterable<BaseConnectable>(m_multiplex_link,m_multiplex_data,m_multiplex_list);
         }
 
@@ -91,7 +91,7 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        core::Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
             return core::makeMultiIterable<BaseConnectable>(m_multiplex_link);
         }
 
@@ -137,7 +137,7 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        core::Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
             return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal,m_multiplex_any_signal);
         }
 
@@ -176,7 +176,7 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        core::Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
             return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal);
         }
 
@@ -193,21 +193,21 @@ public:
         return (m_context) ? m_context->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
     }
 
-    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> & getInputs() { return m_exported_inputs; }
+    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> & getInputs() { return m_exported_inputs; }
 
-    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> & getOutputs() { return m_exported_outputs; }
+    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> & getOutputs() { return m_exported_outputs; }
 
-    void addInput(std::shared_ptr<core::BaseBlockAccessor> in) { m_exported_inputs.insert(in); }
+    void addInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.insert(in); }
 
-    void addOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_outputs.insert(out); }
+    void addOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.insert(out); }
 
-    void delInput(std::shared_ptr<core::BaseBlockAccessor> in) { m_exported_inputs.erase(in); }
+    void delInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.erase(in); }
 
-    void delOutput(std::shared_ptr<core::BaseBlockAccessor> out) { m_exported_outputs.erase(out); }
+    void delOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.erase(out); }
 
 private:
-    std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> m_exported_inputs;
-    std::unordered_set<std::shared_ptr<core::BaseBlockAccessor>> m_exported_outputs;
+    std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
+    std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;
 
 };
 

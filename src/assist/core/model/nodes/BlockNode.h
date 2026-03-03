@@ -42,20 +42,20 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    const std::vector<std::shared_ptr<BaseBlockAccessor> > & getInputs() { return m_inputs; }
+    const std::vector<std::shared_ptr<BaseBlockAccessorInput> > & getInputs() { return m_inputs; }
 
-    const std::vector<std::shared_ptr<BaseBlockAccessor> > & getOutputs() { return m_outputs; }
+    const std::vector<std::shared_ptr<BaseBlockAccessorOutput> > & getOutputs() { return m_outputs; }
 
     template<class T>
     inline void expose_input(T * c, const char* name = NULL) {
-        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, name)));
-        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockInput(*c,this, c->getName())));
+        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(*c,this, name)));
+        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(*c,this, c->getName())));
     }
 
     template<class T>
     inline void expose_output(T * c, const char* name = NULL) {
-        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockOutput(*c,this, name)));
-        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessor>(new BlockOutput(*c,this, c->getName())));
+        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(*c,this, name)));
+        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(*c,this, c->getName())));
     }
 
     // ------------------------------------------------------------
@@ -137,7 +137,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
             return makeMultiIterable<BaseConnectable>(m_multiplex_link, m_multiplex_data, m_multiplex_data);
         }
 
@@ -188,7 +188,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
             return makeMultiIterable<BaseConnectable>(m_multiplex_signal, m_multiplex_any);
         }
 
@@ -228,7 +228,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
 
-        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
             return makeMultiIterable<BaseConnectable>(m_multiplex_any);
         }
 
@@ -270,7 +270,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
             return makeMultiIterable<BaseConnectable>(m_multiplex_link);
         }
 
@@ -309,7 +309,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable>::AnyIterable getConnectable() override {
+        Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
             return makeMultiIterable<BaseConnectable>(m_multiplex_signal);
         }
 
@@ -363,8 +363,8 @@ public:
     }
 
 private:
-    std::vector<std::shared_ptr<BaseBlockAccessor>> m_inputs;
-    std::vector<std::shared_ptr<BaseBlockAccessor>> m_outputs;
+    std::vector<std::shared_ptr<BaseBlockAccessorInput>> m_inputs;
+    std::vector<std::shared_ptr<BaseBlockAccessorOutput>> m_outputs;
 
     // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_link_multiplexor;
     // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_signal_multiplexor;

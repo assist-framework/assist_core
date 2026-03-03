@@ -358,65 +358,68 @@ template<typename ReturnT>
 class Iterable {
 public:
     struct AnyIterable {
+
         struct IteratorConcept {
             virtual ~IteratorConcept() = default;
             virtual void increment() = 0;
             virtual ReturnT* deref() const = 0;
-            virtual bool equals(const IteratorConcept* other) const = 0;
+            virtual bool equals(const IteratorConcept& other) const = 0;
             virtual std::unique_ptr<IteratorConcept> clone() const = 0;
-        };
-
-        template<typename It>
-        struct IteratorModel : IteratorConcept {
-            std::shared_ptr<std::vector<ReturnT*>> storage;
-            It it;
-
-            IteratorModel(std::shared_ptr<std::vector<ReturnT*>> s, It i)
-                : storage(std::move(s)), it(i) {}
-
-            void increment() override { ++it; }
-
-            ReturnT* deref() const override {
-                return *it;
-            }
-
-            bool equals(const IteratorConcept* other) const override {
-                auto o = static_cast<const IteratorModel*>(other);
-                return it == o->it;
-            }
-
-            std::unique_ptr<IteratorConcept> clone() const override {
-                return std::make_unique<IteratorModel>(storage, it);
-            }
         };
 
         class iterator {
         public:
-            iterator(std::unique_ptr<IteratorConcept> impl) : m_impl(std::move(impl)) {}
-            iterator(const iterator& other) : m_impl(other.m_impl->clone()) {}
+            iterator(std::unique_ptr<IteratorConcept> impl)
+                : m_impl(std::move(impl)) {}
 
-            iterator& operator++() { m_impl->increment(); return *this; }
-            ReturnT* operator*() const { return m_impl->deref(); }
+            iterator(const iterator& other)
+                : m_impl(other.m_impl->clone()) {}
 
-            bool operator==(const iterator& other) const { return m_impl->equals(other.m_impl.get()); }
-            bool operator!=(const iterator& other) const { return !(*this == other); }
+            iterator& operator++() {
+                m_impl->increment();
+                return *this;
+            }
+
+            ReturnT* operator*() const {
+                return m_impl->deref();
+            }
+
+            bool operator==(const iterator& other) const {
+                return m_impl->equals(*other.m_impl);
+            }
+
+            bool operator!=(const iterator& other) const {
+                return !(*this == other);
+            }
 
         private:
             std::unique_ptr<IteratorConcept> m_impl;
         };
 
-        AnyIterable(iterator begin, iterator end) : m_begin(std::move(begin)), m_end(std::move(end)) {}
-        iterator begin() { return m_begin; }
-        iterator end()   { return m_end; }
+        struct RangeConcept {
+            virtual ~RangeConcept() = default;
+            virtual iterator begin() = 0;
+            virtual iterator end() = 0;
+            virtual std::size_t size() const = 0;
+            virtual bool empty() const = 0;
+        };
+
+        template<typename RangeModelT>
+        AnyIterable(RangeModelT model)
+            : m_range(std::make_unique<RangeModelT>(std::move(model))) {}
+
+        iterator begin() { return m_range->begin(); }
+        iterator end()   { return m_range->end(); }
+
+        std::size_t size() const { return m_range->size(); }
+        bool empty() const { return m_range->empty(); }
 
     private:
-        iterator m_begin;
-        iterator m_end;
+        std::unique_ptr<RangeConcept> m_range;
     };
 
     virtual AnyIterable getIterable() = 0;
     virtual ~Iterable() = default;
-
 };
 
 template<typename ReturnT, typename... Containers>
@@ -426,43 +429,75 @@ public:
         : m_containers(containers...) {}
 
     typename Iterable<ReturnT>::AnyIterable getIterable() override {
-        auto combined = std::make_shared<std::vector<ReturnT*>>();
-
-        applyToEach([&](auto& container){
-            for (auto& e : container) {
-                if constexpr (is_shared_ptr<std::remove_reference_t<decltype(e)>>::value)
-                    combined->push_back(e.get());
-                else
-                    combined->push_back(e);
-            }
-        }, m_containers);
 
         using AnyIterable = typename Iterable<ReturnT>::AnyIterable;
-        using IteratorModel = typename AnyIterable::template IteratorModel<
-            typename std::vector<ReturnT*>::iterator>;
 
-        typename AnyIterable::iterator b(
-            std::make_unique<IteratorModel>(combined, combined->begin()));
+        struct RangeModel : AnyIterable::RangeConcept {
 
-        typename AnyIterable::iterator e(
-            std::make_unique<IteratorModel>(combined, combined->end()));
+            std::shared_ptr<std::vector<ReturnT*>> storage;
 
-        return AnyIterable(std::move(b), std::move(e));
+            RangeModel(std::tuple<Containers&...>& containers) {
+                storage = std::make_shared<std::vector<ReturnT*>>();
+
+                std::apply([&](auto&... c) {
+                    (..., (
+                        [&]{
+                            for (auto& e : c) {
+                                if constexpr (is_shared_ptr<std::remove_reference_t<decltype(e)>>::value)
+                                    storage->push_back(e.get());
+                                else
+                                    storage->push_back(e);
+                            }
+                        }()
+                    ));
+                }, containers);
+            }
+
+            struct VecIterator : AnyIterable::IteratorConcept {
+
+                typename std::vector<ReturnT*>::iterator it;
+
+                VecIterator(typename std::vector<ReturnT*>::iterator i)
+                    : it(i) {}
+
+                void increment() override { ++it; }
+
+                ReturnT* deref() const override { return *it; }
+
+                bool equals(const typename AnyIterable::IteratorConcept& other) const override {
+                    auto* o = dynamic_cast<const VecIterator*>(&other);
+                    return o && it == o->it;
+                }
+
+                std::unique_ptr<typename AnyIterable::IteratorConcept> clone() const override {
+                    return std::make_unique<VecIterator>(it);
+                }
+            };
+
+            typename AnyIterable::iterator begin() override {
+                return typename AnyIterable::iterator(
+                    std::make_unique<VecIterator>(storage->begin()));
+            }
+
+            typename AnyIterable::iterator end() override {
+                return typename AnyIterable::iterator(
+                    std::make_unique<VecIterator>(storage->end()));
+            }
+
+            std::size_t size() const override {
+                return storage->size();
+            }
+
+            bool empty() const override {
+                return storage->empty();
+            }
+        };
+
+        return AnyIterable(RangeModel(m_containers));
     }
 
 private:
     std::tuple<Containers&...> m_containers;
-
-    // helper pour appliquer une lambda à chaque élément du tuple
-    template<typename F, typename Tuple, std::size_t... I>
-    void applyToEachImpl(F&& f, Tuple& t, std::index_sequence<I...>) {
-        (f(std::get<I>(t)), ...);
-    }
-
-    template<typename F, typename Tuple>
-    void applyToEach(F&& f, Tuple& t) {
-        applyToEachImpl(std::forward<F>(f), t, std::make_index_sequence<std::tuple_size<Tuple>::value>{});
-    }
 };
 
 template<typename ReturnT>
@@ -472,36 +507,57 @@ public:
         : m_ptr(ptr) {}
 
     typename Iterable<ReturnT>::AnyIterable getIterable() override {
+
         using AnyIterable = typename Iterable<ReturnT>::AnyIterable;
 
-        struct SingleIterator : AnyIterable::IteratorConcept {
+        struct RangeModel : AnyIterable::RangeConcept {
+
             ReturnT* ptr;
-            bool is_end;
 
-            SingleIterator(ReturnT* p, bool end = false)
-                : ptr(p), is_end(end) {}
+            RangeModel(ReturnT* p) : ptr(p) {}
 
-            void increment() override { is_end = true; }
+            struct SingleIterator : AnyIterable::IteratorConcept {
 
-            ReturnT* deref() const override { return ptr; }
+                ReturnT* ptr;
+                bool end;
 
-            bool equals(const typename AnyIterable::IteratorConcept* other) const override {
-                auto o = static_cast<const SingleIterator*>(other);
-                return is_end == o->is_end;
+                SingleIterator(ReturnT* p, bool e)
+                    : ptr(p), end(e) {}
+
+                void increment() override { end = true; }
+
+                ReturnT* deref() const override { return ptr; }
+
+                bool equals(const typename AnyIterable::IteratorConcept& other) const override {
+                    auto* o = dynamic_cast<const SingleIterator*>(&other);
+                    return o && end == o->end;
+                }
+
+                std::unique_ptr<typename AnyIterable::IteratorConcept> clone() const override {
+                    return std::make_unique<SingleIterator>(ptr, end);
+                }
+            };
+
+            typename AnyIterable::iterator begin() override {
+                return typename AnyIterable::iterator(
+                    std::make_unique<SingleIterator>(ptr, false));
             }
 
-            std::unique_ptr<typename AnyIterable::IteratorConcept> clone() const override {
-                return std::make_unique<SingleIterator>(ptr, is_end);
+            typename AnyIterable::iterator end() override {
+                return typename AnyIterable::iterator(
+                    std::make_unique<SingleIterator>(ptr, true));
+            }
+
+            std::size_t size() const override {
+                return ptr ? 1 : 0;
+            }
+
+            bool empty() const override {
+                return ptr == nullptr;
             }
         };
 
-        typename AnyIterable::iterator b(
-            std::make_unique<SingleIterator>(m_ptr, false));
-
-        typename AnyIterable::iterator e(
-            std::make_unique<SingleIterator>(m_ptr, true));
-
-        return AnyIterable(std::move(b), std::move(e));
+        return AnyIterable(RangeModel(m_ptr));
     }
 
 private:
