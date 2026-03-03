@@ -398,8 +398,8 @@ public:
 
         struct RangeConcept {
             virtual ~RangeConcept() = default;
-            virtual iterator begin() = 0;
-            virtual iterator end() = 0;
+            virtual iterator begin() const = 0;
+            virtual iterator end() const = 0;
             virtual std::size_t size() const = 0;
             virtual bool empty() const = 0;
         };
@@ -408,8 +408,8 @@ public:
         AnyIterable(RangeModelT model)
             : m_range(std::make_unique<RangeModelT>(std::move(model))) {}
 
-        iterator begin() { return m_range->begin(); }
-        iterator end()   { return m_range->end(); }
+        iterator begin() const { return m_range->begin(); }
+        iterator end()   const { return m_range->end(); }
 
         std::size_t size() const { return m_range->size(); }
         bool empty() const { return m_range->empty(); }
@@ -443,10 +443,12 @@ public:
                     (..., (
                         [&]{
                             for (auto& e : c) {
-                                if constexpr (is_shared_ptr<std::remove_reference_t<decltype(e)>>::value)
+                                using CleanT = std::remove_cv_t<std::remove_reference_t<decltype(e)>>;
+                                if constexpr (is_shared_ptr<CleanT>::value) {
                                     storage->push_back(e.get());
-                                else
+                                } else {
                                     storage->push_back(e);
+                                }
                             }
                         }()
                     ));
@@ -474,12 +476,12 @@ public:
                 }
             };
 
-            typename AnyIterable::iterator begin() override {
+            typename AnyIterable::iterator begin() const override {
                 return typename AnyIterable::iterator(
                     std::make_unique<VecIterator>(storage->begin()));
             }
 
-            typename AnyIterable::iterator end() override {
+            typename AnyIterable::iterator end() const override {
                 return typename AnyIterable::iterator(
                     std::make_unique<VecIterator>(storage->end()));
             }
@@ -538,12 +540,12 @@ public:
                 }
             };
 
-            typename AnyIterable::iterator begin() override {
+            typename AnyIterable::iterator begin() const override {
                 return typename AnyIterable::iterator(
                     std::make_unique<SingleIterator>(ptr, false));
             }
 
-            typename AnyIterable::iterator end() override {
+            typename AnyIterable::iterator end() const override {
                 return typename AnyIterable::iterator(
                     std::make_unique<SingleIterator>(ptr, true));
             }
