@@ -44,6 +44,8 @@ public:
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
+    BaseNodeContext * getNodeContext() { return m_owner; }
+
 private:
     BaseNodeContext * m_owner;
     InternalDataContainer m_internalData;
@@ -166,5 +168,6 @@ public:
 
     virtual void disconnect(TaskInput_BaseConnectable * s) const = 0;
 };
+
 
 }
