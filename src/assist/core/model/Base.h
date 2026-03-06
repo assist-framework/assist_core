@@ -724,6 +724,32 @@ public:
     virtual BaseBlockAccessorInput * exportInput(BaseConnectable * ) = 0;
 
     virtual BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) = 0;
+
+    //find lower common ancesor
+    static ContainerContext* findLCA(ContainerContext* a, ContainerContext* b) {
+        std::vector<ContainerContext*> pa;
+        std::vector<ContainerContext*> pb;
+
+        for (; a; a = a->getParent())
+            pa.push_back(a);
+
+        for (; b; b = b->getParent())
+            pb.push_back(b);
+
+        int i = pa.size() - 1;
+        int j = pb.size() - 1;
+
+        ContainerContext* lca = nullptr;
+
+        while (i >= 0 && j >= 0 && pa[i] == pb[j])
+        {
+            lca = pa[i];
+            i--;
+            j--;
+        }
+
+        return lca;
+    }
 };
 
 }

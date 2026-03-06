@@ -383,6 +383,15 @@ public:
         return multiplex.get();
     }
 
+    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
+        auto params = makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams * p){ return p->getConnectable(); });
+        auto input = makeTransformIterable<core::BaseConnectable>(m_inputs);
+        auto output = makeTransformIterable<core::BaseConnectable>(m_inputs);
+
+        return makeMultiIterable<core::BaseConnectable>(params,input,output);
+    }
+
+
 private:
     std::vector<std::shared_ptr<BaseBlockAccessorInput>> m_inputs;
     std::vector<std::shared_ptr<BaseBlockAccessorOutput>> m_outputs;

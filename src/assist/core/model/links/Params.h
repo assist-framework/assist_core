@@ -14,7 +14,7 @@ public:
 
     virtual ~BaseParams() {}
 
-    virtual BaseConnectableParam * getConnectable()= 0;
+    virtual BaseConnectableParam * getConnectable() = 0;
 
 private:
 

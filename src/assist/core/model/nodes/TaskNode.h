@@ -35,6 +35,11 @@ public:
         }
     }
 
+    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
+        return makeMultiIterable<core::BaseConnectable>(makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams* p){ return p->getConnectable(); }),
+                                                        m_links,m_data_out);
+    }
+
 };
 
 using AssistNode=TaskNode;

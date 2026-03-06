@@ -62,36 +62,6 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-enum class FlowDir {
-    Input,
-    Output
-};
-
-static ContainerContext* findLCA(ContainerContext* a, ContainerContext* b) {
-    std::vector<ContainerContext*> pa;
-    std::vector<ContainerContext*> pb;
-
-    for (; a; a = a->getParent())
-        pa.push_back(a);
-
-    for (; b; b = b->getParent())
-        pb.push_back(b);
-
-    int i = pa.size() - 1;
-    int j = pb.size() - 1;
-
-    ContainerContext* lca = nullptr;
-
-    while (i >= 0 && j >= 0 && pa[i] == pb[j])
-    {
-        lca = pa[i];
-        i--;
-        j--;
-    }
-
-    return lca;
-}
-
 static BaseConnectable* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
     BaseConnectable* current = start;
     if (!current) return nullptr;
@@ -136,7 +106,7 @@ bool BaseConnectable::validate_input_path(BaseConnectable * dst) {
 
     if (srcCtx == dstCtx) return true;
 
-    ContainerContext* lca = findLCA(srcCtx, dstCtx);
+    ContainerContext* lca = ContainerContext::findLCA(srcCtx, dstCtx);
 
     if (!lca) return false;
 
@@ -152,7 +122,7 @@ bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
 
     if (srcCtx == dstCtx) return true;
 
-    ContainerContext* lca = findLCA(srcCtx, dstCtx);
+    ContainerContext* lca = ContainerContext::findLCA(srcCtx, dstCtx);
 
     if (!lca) return false;
 
@@ -189,6 +159,12 @@ static core::BaseConnectable * getConnectableInTaskNode(core::TaskNode * tasknod
 
     for (unsigned i=0;i<tasknode->getTasks().size();i++) {
         auto task = tasknode->getTasks()[i];
+        for (auto p : task->get_inputs()) {
+            if (auto c = dynamic_cast<core::BaseConnectable*>(p)) {
+                if (c->getName()) return c;
+            }
+        }
+
         for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) if ((*it)->getName() == name) return *it;
     }
 

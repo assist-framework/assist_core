@@ -231,6 +231,14 @@ public:
 
     void delOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.erase(out); }
 
+    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
+        auto params = makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams * p){ return p->getConnectable(); });
+        auto input = makeTransformIterable<core::BaseConnectable>(m_exported_inputs);
+        auto output = makeTransformIterable<core::BaseConnectable>(m_exported_outputs);
+
+        return makeMultiIterable<core::BaseConnectable>(params,input,output);
+    }
+
 private:
     std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
     std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;

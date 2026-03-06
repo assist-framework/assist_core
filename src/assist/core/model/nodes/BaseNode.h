@@ -181,7 +181,11 @@ public:
 
     std::string getConnectablePath(const std::string & c_name) const override;
 
-    core::BaseConnectable * getConnectable(const std::string & name) override { return core::BaseConnectable::GetConnectableFactory::invoke(this,name); }
+    core::BaseConnectable * getConnectable(const std::string & name) override {
+        return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
+    }
+
+    virtual Iterable<core::BaseConnectable>::AnyIterable getConnectable() = 0;
 
     ContainerContext * getContainerContext() const override { return m_context; }
 

@@ -33,6 +33,12 @@ public:
     unsigned execID() override { return 0; }
 
     TaskContainer * getTaskContainer() override { return this; }
+
+    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
+        auto params = makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams* p){ return p->getConnectable(); });
+
+        return makeMultiIterable<core::BaseConnectable>(params,m_links,m_data_out);
+    }
 };
 
 
