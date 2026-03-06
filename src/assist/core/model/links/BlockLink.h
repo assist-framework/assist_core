@@ -87,6 +87,11 @@ public:
     , m_input(c)
     {}
 
+    BlockInput(core::BaseConnectable & c,BaseNodeContext * owner)
+    : BaseBlockAccessorInput(owner,c.getName())
+    , m_input(c)
+    {}
+
     inline core::BaseConnectable * getInput() { return &m_input; }
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_input.getTypeInfo(); }
@@ -104,6 +109,11 @@ public:
 
     BlockOutput(core::BaseConnectable & c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessorOutput(owner,name)
+    , m_output(c)
+    {}
+
+    BlockOutput(core::BaseConnectable & c,BaseNodeContext * owner)
+    : BaseBlockAccessorOutput(owner,c.getName())
     , m_output(c)
     {}
 

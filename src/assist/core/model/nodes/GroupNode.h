@@ -205,6 +205,30 @@ public:
 
     void delOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.erase(out); }
 
+    core::BlockInput* export_input(core::BaseConnectable * c) {
+        for (auto & in : m_exported_inputs) {
+            if (auto exp = dynamic_cast<core::BlockInput*>(in.get())) {
+                if (c == exp->getInput()) return exp;
+            }
+        }
+
+        auto res = std::make_shared<core::BlockInput>(*c,this);
+        m_exported_inputs.insert(res);
+        return res.get();
+    }
+
+    core::BlockOutput* export_output(core::BaseConnectable * c) {
+        for (auto & out : m_exported_outputs) {
+            if (auto exp = dynamic_cast<core::BlockOutput*>(out.get())) {
+                if (c == exp->getOutput()) return exp;
+            }
+        }
+
+        auto res = std::make_shared<core::BlockOutput>(*c,this);
+        m_exported_outputs.insert(res);
+        return res.get();
+    }
+
 private:
     std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
     std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;
