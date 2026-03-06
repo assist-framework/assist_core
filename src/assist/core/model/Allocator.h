@@ -10,6 +10,7 @@ namespace assist::core {
 // Forward declarations
 class ContainerContext;
 
+class ContextPath;
 class BaseNode;
 class BlockNode;
 class BaseParams;
@@ -25,6 +26,9 @@ class InternalDataOwner;
 
 class BaseLinkContainer;
 class ParamsContainer;
+
+class BaseBlockAccessorInput;
+class BaseBlockAccessorOutput;
 
 class BaseDataNode;
 class BaseData;

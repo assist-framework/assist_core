@@ -8,6 +8,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/InternalData.h>
 #include <assist/core/model/BaseData.h>
+#include <assist/core/model/links/BlockLink.h>
 
 namespace assist::core {
 
@@ -33,10 +34,8 @@ public:
 
     void setLinkOwner(BaseLinkContainer * o) { m_owner = o; }
 
-    //for link we can kno if it is connected or not with this function
     virtual bool isConnected() const = 0;
 
-    //for link we can kno if it is connected or not with this function
     virtual bool isValid() = 0;
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
@@ -60,7 +59,7 @@ public:
         m_owner->unregisterLink(this);
     }
 
-    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+    inline bool isConnected(BaseDataSignal * s) const { return getLinked() == s; }
 
     virtual BaseDataSignal * getLinked() const = 0;
 
@@ -73,6 +72,7 @@ public:
     bool isConnected() const override { return getLinked() != NULL; }
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -92,7 +92,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    inline bool isConnected(BaseDataSignal * s) { return getLinked() == s; }
+    inline bool isConnected(BaseDataSignal * s) const { return getLinked() == s; }
 
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 
@@ -103,6 +103,7 @@ public:
     bool isConnected() const override { return getLinked() != NULL; }
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+
 };
 
 class BaseDataLinkInOut : public virtual BaseLink, public virtual BaseDataSignal {
@@ -145,7 +146,7 @@ public:
 
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
 
-    virtual bool isConnected(BaseDataSignal * l) = 0;
+    virtual bool isConnected(BaseDataSignal * l) const = 0;
 
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 

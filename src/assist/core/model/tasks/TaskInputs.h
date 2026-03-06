@@ -485,10 +485,14 @@ public:
         }
 
         bool canConnect(const BaseSignal * sig) override {
+            if (isConnected(sig)) return false;
             return dynamic_cast<const Signal<T>*>(sig);
         }
 
         void connect(BaseSignal * signal) override {
+            if (! canConnect(signal)) return;
+            // if (! validate_connection(signal->getOwner())) return;
+
             Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
             if (sig == NULL) return;
 
@@ -572,11 +576,15 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal *)  override {
+        bool canConnect(const BaseSignal * signal)  override {
+            if (isConnected(signal)) return false;
             return true;
         }
 
         void connect(BaseSignal * signal) override {
+            if (! canConnect(signal)) return;
+            // if (! validate_connection(signal->getOwner())) return;
+
             m_connected.insert(signal);
 
             signal->add_delete_callback(this,[this, signal]{

@@ -62,8 +62,85 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
+static ContextPath buildPath(BaseConnectable* src, BaseConnectable* dst) {
+    std::vector<ContainerContext*> t_parents;
+    std::vector<ContainerContext*> c_parents;
+
+    for (auto p = src->getConnectableOwner()->getContainerContext(); p != nullptr; p = p->getParent())
+        t_parents.push_back(p);
+
+    for (auto p = dst->getConnectableOwner()->getContainerContext(); p != nullptr; p = p->getParent())
+        c_parents.push_back(p);
+
+    int i = (int)t_parents.size() - 1;
+    int j = (int)c_parents.size() - 1;
+
+    while (i >= 0 && j >= 0 && t_parents[i] == c_parents[j]) {
+        i--;
+        j--;
+    }
+
+    ContextPath path;
+
+    for (int k = 0; k <= i; ++k)
+        path.addExit(t_parents[k]);
+
+    for (int k = j; k >= 0; --k)
+        path.addEnter(c_parents[k]);
+
+    return path;
+}
+
+enum class FlowDir {
+    Input,
+    Output
+};
 
 
+static BaseConnectable* resolvePath(ContextPath& path, BaseConnectable* start, FlowDir dir)
+{
+    BaseConnectable* current = start;
+    bool flipped = false;
+
+    for (auto &step : path.getSteps())
+    {
+        if (!current)
+            return nullptr;
+
+        // inversion du flux au premier ENTER
+        if (!flipped && step.type == ContextPath::Type::Enter) {
+            dir = (dir == FlowDir::Input) ? FlowDir::Output : FlowDir::Input;
+            flipped = true;
+        }
+
+        // si on est sur le root on ne fait rien
+        if (step.context == assist::core::Context::getRootContext())
+            continue;
+
+        if (dir == FlowDir::Input)
+            current = step.context->exportInput(current);
+        else
+            current = step.context->exportOutput(current);
+    }
+
+    return current;
+}
+
+bool BaseConnectable::validate_input_path(BaseConnectable * c) {
+    ContextPath path = buildPath(this, c);
+
+    BaseConnectable* result = resolvePath(path, this, FlowDir::Input);
+
+    return result != nullptr;
+}
+
+bool BaseConnectable::validate_output_path(BaseConnectable * c) {
+    ContextPath path = buildPath(this, c);
+
+    BaseConnectable* result = resolvePath(path, this, FlowDir::Output);
+
+    return result != nullptr;
+}
 
 
 

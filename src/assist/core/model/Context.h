@@ -33,6 +33,10 @@ public:
 
     std::string getPath(const std::string & c) const override { return c; }
 
+    BaseBlockAccessorInput * exportInput(BaseConnectable * ) override { return NULL; }
+
+    BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) override { return NULL; }
+
     // const std::vector<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
 
     // const std::vector<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
@@ -233,6 +237,8 @@ public:
     BaseConnectable * getConnectable(const std::string & str) {
         return BaseConnectable::GetConnectableFactory::invoke(this,str);
     }
+
+    ContainerContext * getParent() override { return NULL; }
 
 private:
     Context()

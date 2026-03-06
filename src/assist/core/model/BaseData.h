@@ -202,6 +202,7 @@ public:
 
     bool canConnect(BaseDataSignal* c) const override {
         if (c==NULL) return false;
+        if (isConnected(c)) return false;
         BaseDataSignal * incoming = c;
         while(incoming) {
             if(incoming == this)
@@ -212,8 +213,9 @@ public:
     }
 
     void connect(BaseDataSignal * l) override {
-        if (l==NULL) return;
-        if (!canConnect(l)) return;
+        if (! canConnect(l)) return;
+        if (! validate_input_path(l)) return;
+
         disconnect(m_link);
 
         m_link = l;

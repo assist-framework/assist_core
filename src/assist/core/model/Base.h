@@ -10,6 +10,7 @@
 #include <list>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/factory/TreeFactory.h>
+#include <unordered_set>
 
 namespace assist::core {
 
@@ -538,6 +539,48 @@ private:
 };
 
 
+class ContextPath {
+    friend class BaseConnectable;
+
+public:
+
+    enum class Type {
+        Exit,   // on sort d'un contexte (remonte)
+        Enter   // on entre dans un contexte (descend)
+    };
+
+    struct Step {
+        Type type;
+        ContainerContext* context;
+
+        Step(Type t, ContainerContext* ctx)
+        : type(t)
+        , context(ctx)
+        {}
+    };
+
+public:
+
+    void addExit(ContainerContext* ctx) {
+        addStep(Type::Exit, ctx);
+    }
+
+    void addEnter(ContainerContext* ctx) {
+        addStep(Type::Enter, ctx);
+    }
+
+    const std::vector<Step> & getSteps() { return m_steps; }
+
+private:
+
+    void addStep(Type type, ContainerContext* ctx) {
+        m_steps.emplace_back(type, ctx);
+    }
+
+private:
+    std::vector<Step> m_steps;
+};
+
 
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
@@ -607,8 +650,11 @@ public:
         }
     }
 
+protected:
 
+    bool validate_input_path(BaseConnectable * c);
 
+    bool validate_output_path(BaseConnectable * c);
 };
 
 
@@ -620,16 +666,20 @@ public:
 
     const std::type_info& getTypeInfo() const override = 0;
 
+    bool isConnected(const BaseSignal *s) {
+        return m_connected.count((BaseSignal *)s);
+    }
+
     virtual bool canConnect(const BaseSignal *) = 0;
 
     virtual void connect(BaseSignal *) = 0;
 
     virtual void disconnect(BaseSignal *) = 0;
 
-    const std::set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
+    const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
 
 protected:
-    std::set<BaseSignal*> m_connected;
+    std::unordered_set<BaseSignal*> m_connected;
 };
 
 class ContainerContext {
@@ -668,6 +718,12 @@ public:
     virtual void delNode(std::shared_ptr<BaseNode> n) = 0;
 
     virtual const std::vector<std::shared_ptr<BaseNode> > & getNodes() = 0;
+
+    virtual ContainerContext * getParent() = 0;
+
+    virtual BaseBlockAccessorInput * exportInput(BaseConnectable * ) = 0;
+
+    virtual BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) = 0;
 };
 
 }

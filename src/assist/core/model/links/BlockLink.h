@@ -9,8 +9,7 @@
 #include <vector>
 #include <memory>
 
-#include <assist/core/model/BaseData.h>
-#include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
 
@@ -82,51 +81,51 @@ public:
 
 class BlockInput : public BaseBlockAccessorInput{
 public:
-    BlockInput(core::BaseConnectable & c,BaseNodeContext * owner, const std::string & name)
+    BlockInput(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessorInput(owner,name)
     , m_input(c)
     {}
 
-    BlockInput(core::BaseConnectable & c,BaseNodeContext * owner)
-    : BaseBlockAccessorInput(owner,c.getName())
+    BlockInput(core::BaseConnectable * c,BaseNodeContext * owner)
+    : BaseBlockAccessorInput(owner,c->getName())
     , m_input(c)
     {}
 
-    inline core::BaseConnectable * getInput() { return &m_input; }
+    inline core::BaseConnectable * getInput() { return m_input; }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return m_input.getTypeInfo(); }
+    const std::type_info& getOwnerTypeInfo() const override {  return m_input->getTypeInfo(); }
 
     Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
-        return core::makeSingleIterable<BaseConnectable>(&m_input);
+        return core::makeSingleIterable<BaseConnectable>(m_input);
     }
 
 private:
-    core::BaseConnectable & m_input;
+    core::BaseConnectable * m_input;
 };
 
 class BlockOutput : public BaseBlockAccessorOutput {
 public:
 
-    BlockOutput(core::BaseConnectable & c,BaseNodeContext * owner, const std::string & name)
+    BlockOutput(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessorOutput(owner,name)
     , m_output(c)
     {}
 
-    BlockOutput(core::BaseConnectable & c,BaseNodeContext * owner)
-    : BaseBlockAccessorOutput(owner,c.getName())
+    BlockOutput(core::BaseConnectable * c,BaseNodeContext * owner)
+    : BaseBlockAccessorOutput(owner,c->getName())
     , m_output(c)
     {}
 
-    inline core::BaseConnectable * getOutput() { return &m_output; }
+    inline core::BaseConnectable * getOutput() { return m_output; }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return m_output.getTypeInfo(); }
+    const std::type_info& getOwnerTypeInfo() const override {  return m_output->getTypeInfo(); }
 
     Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
-        return core::makeSingleIterable<BaseConnectable>(&m_output);
+        return core::makeSingleIterable<BaseConnectable>(m_output);
     }
 
 private:
-    core::BaseConnectable & m_output;
+    core::BaseConnectable * m_output;
 };
 
 

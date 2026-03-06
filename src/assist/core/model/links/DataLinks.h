@@ -44,13 +44,15 @@ public:
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
+        if (isConnected(l)) return false;
         // if (getConnectableOwner()->getContainerContext() != l->getConnectableOwner()->getContainerContext()) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
     void connect(BaseDataSignal * l) override {
-        if (l==NULL) return;
-        if (!canConnect(l)) return;
+        if (! canConnect(l)) return;
+        if (! validate_input_path(l)) return;
+
         if (m_link) disconnect(m_link);
 
         m_link = l;
@@ -132,12 +134,14 @@ public:
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
+        if (isConnected(l)) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
     void connect(BaseDataSignal * l) override {
-        if (l==NULL) return ;
-        if (!canConnect(l)) return;
+        if (! canConnect(l)) return;
+        if (! validate_output_path(l)) return;
+
         disconnect(m_link);
 
         m_link = l;
@@ -255,7 +259,7 @@ public:
         }
     }
 
-    bool isConnected(BaseDataSignal * l) override {
+    bool isConnected(BaseDataSignal * l) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }
@@ -266,9 +270,8 @@ public:
     const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
 
     void connect(BaseDataSignal * l) override {
-        if (l==NULL) return;
-        if(!canConnect(l)) return;
-        if (isConnected(l)) return;
+        if (! canConnect(l)) return;
+        if (! validate_input_path(l)) return;
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {
@@ -304,6 +307,7 @@ public:
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
+        if (isConnected(l)) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 

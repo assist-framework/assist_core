@@ -36,7 +36,27 @@ public:
         return (m_context) ? m_context->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
     }
 
+    ContainerContext * getParent() override { return m_context; }
+
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
+
+    BaseBlockAccessorInput * exportInput(BaseConnectable * c) override {
+        for (auto & in : m_inputs) {
+            if (auto exp = dynamic_cast<core::BlockInput*>(in.get())) {
+                if (c == exp->getInput()) return exp;
+            }
+        }
+        return NULL;
+    }
+
+    BaseBlockAccessorOutput * exportOutput(BaseConnectable * c) override {
+        for (auto & out : m_outputs) {
+            if (auto exp = dynamic_cast<core::BlockOutput*>(out.get())) {
+                if (c == exp->getOutput()) return exp;
+            }
+        }
+        return NULL;
+    }
 
     BlockInit add_node(const char * name) { return BlockInit(name,this); }
 
@@ -48,14 +68,14 @@ public:
 
     template<class T>
     inline void expose_input(T * c, const char* name = NULL) {
-        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(*c,this, name)));
-        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(*c,this, c->getName())));
+        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, name)));
+        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, c->getName())));
     }
 
     template<class T>
     inline void expose_output(T * c, const char* name = NULL) {
-        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(*c,this, name)));
-        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(*c,this, c->getName())));
+        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, name)));
+        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, c->getName())));
     }
 
     // ------------------------------------------------------------
@@ -124,6 +144,7 @@ public:
         }
 
         void connect(BaseDataSignal * s) const override {
+            // if (! validate_connection(s)) return;
             for (auto l : m_multiplex_link) l->connect(s);
             for (auto l : m_multiplex_data) l->connect(s);
             for (auto l : m_multiplex_list) l->connect(s);
