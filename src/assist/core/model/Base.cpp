@@ -62,84 +62,104 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-static ContextPath buildPath(BaseConnectable* src, BaseConnectable* dst) {
-    std::vector<ContainerContext*> t_parents;
-    std::vector<ContainerContext*> c_parents;
-
-    for (auto p = src->getConnectableOwner()->getContainerContext(); p != nullptr; p = p->getParent())
-        t_parents.push_back(p);
-
-    for (auto p = dst->getConnectableOwner()->getContainerContext(); p != nullptr; p = p->getParent())
-        c_parents.push_back(p);
-
-    int i = (int)t_parents.size() - 1;
-    int j = (int)c_parents.size() - 1;
-
-    while (i >= 0 && j >= 0 && t_parents[i] == c_parents[j]) {
-        i--;
-        j--;
-    }
-
-    ContextPath path;
-
-    for (int k = 0; k <= i; ++k)
-        path.addExit(t_parents[k]);
-
-    for (int k = j; k >= 0; --k)
-        path.addEnter(c_parents[k]);
-
-    return path;
-}
-
 enum class FlowDir {
     Input,
     Output
 };
 
+static ContainerContext* findLCA(ContainerContext* a, ContainerContext* b) {
+    std::vector<ContainerContext*> pa;
+    std::vector<ContainerContext*> pb;
 
-static BaseConnectable* resolvePath(ContextPath& path, BaseConnectable* start, FlowDir dir)
-{
-    BaseConnectable* current = start;
-    bool flipped = false;
+    for (; a; a = a->getParent())
+        pa.push_back(a);
 
-    for (auto &step : path.getSteps())
+    for (; b; b = b->getParent())
+        pb.push_back(b);
+
+    int i = pa.size() - 1;
+    int j = pb.size() - 1;
+
+    ContainerContext* lca = nullptr;
+
+    while (i >= 0 && j >= 0 && pa[i] == pb[j])
     {
-        if (!current)
-            return nullptr;
+        lca = pa[i];
+        i--;
+        j--;
+    }
 
-        // inversion du flux au premier ENTER
-        if (!flipped && step.type == ContextPath::Type::Enter) {
-            dir = (dir == FlowDir::Input) ? FlowDir::Output : FlowDir::Input;
-            flipped = true;
-        }
+    return lca;
+}
 
-        // si on est sur le root on ne fait rien
-        if (step.context == assist::core::Context::getRootContext())
-            continue;
+static BaseConnectable* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
+    BaseConnectable* current = start;
+    if (!current) return nullptr;
 
-        if (dir == FlowDir::Input)
-            current = step.context->exportInput(current);
-        else
-            current = step.context->exportOutput(current);
+    ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
+
+    while (ctx && ctx != target) {
+        if (ctx == assist::core::Context::getRootContext())
+            return current; // autorisé au root
+
+        current = ctx->exportInput(current);
+        if (!current) return nullptr;
+
+        ctx = ctx->getParent();
     }
 
     return current;
 }
 
-bool BaseConnectable::validate_input_path(BaseConnectable * c) {
-    ContextPath path = buildPath(this, c);
+static BaseConnectable* resolveUpOutput(BaseConnectable* start,ContainerContext* target) {
+    BaseConnectable* current = start;
+    if (!current) return nullptr;
 
-    BaseConnectable* result = resolvePath(path, this, FlowDir::Input);
+    ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
 
-    return result != nullptr;
+    while (ctx && ctx != target) {
+        if (ctx == assist::core::Context::getRootContext())
+            return current;
+
+        current = ctx->exportOutput(current);
+        if (!current) return nullptr;
+
+        ctx = ctx->getParent();
+    }
+
+    return current;
 }
 
-bool BaseConnectable::validate_output_path(BaseConnectable * c) {
-    ContextPath path = buildPath(this, c);
+bool BaseConnectable::validate_input_path(BaseConnectable * dst) {
+    auto srcCtx = getConnectableOwner()->getContainerContext();
+    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
 
-    BaseConnectable* result = resolvePath(path, this, FlowDir::Output);
+    if (srcCtx == dstCtx) return true;
 
-    return result != nullptr;
+    ContainerContext* lca = findLCA(srcCtx, dstCtx);
+
+    if (!lca) return false;
+
+    BaseConnectable* a = resolveUpInput(this, lca);
+    BaseConnectable* b = resolveUpOutput(dst, lca);
+
+    return a && b;
+}
+
+bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
+    auto srcCtx = getConnectableOwner()->getContainerContext();
+    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
+
+    if (srcCtx == dstCtx) return true;
+
+    ContainerContext* lca = findLCA(srcCtx, dstCtx);
+
+    if (!lca) return false;
+
+    BaseConnectable* a = resolveUpOutput(this, lca);
+    BaseConnectable* b = resolveUpInput(dst, lca);
+
+    return a && b;
 }
 
 
