@@ -61,10 +61,9 @@ public:
 
     std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
-    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
-        auto params = makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams* p){ return p->getConnectable(); });
-
-        return makeMultiIterable<core::BaseConnectable>(params);
+    Iterable<core::BaseConnectable> getConnectable() override {
+        return makeMultiIterable<core::BaseConnectable>()
+                .addTransform(m_params,[](BaseParams* p){ return p->getConnectable(); });
     }
 
 private:

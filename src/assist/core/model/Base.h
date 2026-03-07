@@ -209,6 +209,9 @@ class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolic
     template<class T>
     friend class Signal;
 
+    friend class SimpleTaskNode;
+    friend class TaskNode;
+
     std::vector<BaseSignalOut*> m_signals_out;
 
 public:

@@ -35,9 +35,19 @@ public:
         }
     }
 
-    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
-        return makeMultiIterable<core::BaseConnectable>(makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams* p){ return p->getConnectable(); }),
-                                                        m_links,m_data_out);
+    Iterable<core::BaseConnectable> getConnectable() override {
+        auto iterable = makeMultiIterable<core::BaseConnectable>()
+                            .addTransform(m_params,[](BaseParams* p){ return p->getConnectable(); })
+                            .addContainer(m_links)
+                            .addContainer(m_data_out);
+
+        for (unsigned i=0;i<getTasks().size();i++) {
+            auto task = getTasks()[i];
+            iterable.addFilter(task->m_inputs,[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
+            iterable.addTransform(task->m_signals_out,[](BaseSignalOut* s) -> BaseConnectable* { return s; });
+        }
+
+        return iterable;
     }
 
 };

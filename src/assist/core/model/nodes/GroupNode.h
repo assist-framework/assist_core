@@ -51,8 +51,11 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        core::Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>(m_multiplex_link,m_multiplex_data,m_multiplex_list);
+        Iterable<BaseConnectable> getInputConnectable() override {
+            return core::makeMultiIterable<BaseConnectable>()
+                    .addContainer(m_multiplex_link)
+                    .addContainer(m_multiplex_data)
+                    .addContainer(m_multiplex_list);
         }
 
     private:
@@ -91,8 +94,9 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>(m_multiplex_link);
+        Iterable<BaseConnectable> getOutputConnectable() override {
+            return core::makeMultiIterable<BaseConnectable>()
+                    .addContainer(m_multiplex_link);
         }
 
     private:
@@ -137,8 +141,10 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getInputConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal,m_multiplex_any_signal);
+        Iterable<BaseConnectable> getInputConnectable() override {
+            return core::makeMultiIterable<BaseConnectable>()
+                    .addContainer(m_multiplex_signal)
+                    .addContainer(m_multiplex_any_signal);
         }
 
     private:
@@ -176,8 +182,9 @@ public:
             }
         }
 
-        core::Iterable<BaseConnectable>::AnyIterable getOutputConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>(m_multiplex_signal);
+        Iterable<BaseConnectable> getOutputConnectable() override {
+            return core::makeMultiIterable<BaseConnectable>()
+                    .addContainer(m_multiplex_signal);
         }
 
     private:
@@ -231,12 +238,11 @@ public:
 
     void delOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.erase(out); }
 
-    Iterable<core::BaseConnectable>::AnyIterable getConnectable() override {
-        auto params = makeTransformIterable<core::BaseConnectable>(m_params,[](BaseParams * p){ return p->getConnectable(); });
-        auto input = makeTransformIterable<core::BaseConnectable>(m_exported_inputs);
-        auto output = makeTransformIterable<core::BaseConnectable>(m_exported_outputs);
-
-        return makeMultiIterable<core::BaseConnectable>(params,input,output);
+    Iterable<core::BaseConnectable> getConnectable() override {
+        return makeMultiIterable<core::BaseConnectable>()
+                .addTransform(m_params,[](BaseParams * p){ return p->getConnectable(); })
+                .addContainer(m_exported_inputs)
+                .addContainer(m_exported_outputs);
     }
 
 private:

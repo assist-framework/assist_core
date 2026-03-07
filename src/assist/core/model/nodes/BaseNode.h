@@ -185,7 +185,7 @@ public:
         return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
     }
 
-    virtual Iterable<core::BaseConnectable>::AnyIterable getConnectable() = 0;
+    virtual Iterable<core::BaseConnectable> getConnectable() = 0;
 
     ContainerContext * getContainerContext() const override { return m_context; }
 
