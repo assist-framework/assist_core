@@ -179,12 +179,6 @@ public:
 
     std::weak_ptr<BaseNode> getWptr();
 
-    std::string getConnectablePath(const std::string & c_name) const override;
-
-    core::BaseConnectable * getConnectable(const std::string & name) override {
-        return core::BaseConnectable::GetConnectableFactory::invoke(this,name);
-    }
-
     virtual Iterable<core::BaseConnectable> getConnectable() = 0;
 
     ContainerContext * getContainerContext() const override { return m_context; }
@@ -205,8 +199,6 @@ protected:
 class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
 public:
-
-    virtual std::string getPath(const std::string &) const = 0;
 
     const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
 

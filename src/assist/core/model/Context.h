@@ -31,8 +31,6 @@ public:
 
     bool empty() { return m_nodes.empty(); }
 
-    std::string getPath(const std::string & c) const override { return c; }
-
     BaseBlockAccessorInput * exportInput(BaseConnectable * ) override { return NULL; }
 
     BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) override { return NULL; }
@@ -232,10 +230,6 @@ public:
 
     const std::vector<std::shared_ptr<BaseNode> > & getNodes() override {
         return m_nodes;
-    }
-
-    BaseConnectable * getConnectable(const std::string & str) {
-        return BaseConnectable::GetConnectableFactory::invoke(this,str);
     }
 
     ContainerContext * getParent() override { return NULL; }

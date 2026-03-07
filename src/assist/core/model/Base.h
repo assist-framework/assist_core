@@ -589,15 +589,6 @@ private:
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
 
-    struct GetConnectableFactoryTag{
-        static BaseConnectable* defaultHandler(void * /*data*/, const std::type_info & runtime_type,const std::string & name) {
-            std::cerr << "[GetConnectableFactory] : Cannot find BaseConnectable for type "
-                      << core::helper::NameDecoder::decodeFullName(runtime_type) << " with name " << name
-                      << std::endl;
-            return NULL;
-        }
-    };
-
     struct ConnectFactoryTag{
         static bool defaultHandler(void * /*data*/, const std::type_info & ,void *, const std::type_info & ) {
             return NULL; //no error message it's not invalid
@@ -605,11 +596,6 @@ class BaseConnectable : public virtual Base, public virtual InternalDataOwner, p
     };
 
 public:
-
-    using GetConnectableFactory = assist::core::TreeFactory<GetConnectableFactoryTag,
-                                                            BaseConnectable*, //return
-                                                            const std::string & //params
-                                                           >;
 
     using ConnectFactory = assist::core::TreeFactory<ConnectFactoryTag,
                                                      bool, //return
@@ -711,8 +697,6 @@ public:
     virtual const char * getName() const = 0;
 
     virtual bool nameExists(const std::string & n) const = 0;
-
-    virtual std::string getPath(const std::string & c) const = 0;
 
     virtual std::shared_ptr<core::BaseNode> getNodeSptr(BaseNode * node) = 0;
 

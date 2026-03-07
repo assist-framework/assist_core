@@ -358,10 +358,6 @@ public:
 
     virtual ~BaseConnectableOwner() {}
 
-    virtual std::string getConnectablePath(const std::string & c_name) const = 0;
-
-    virtual core::BaseConnectable * getConnectable(const std::string & name) = 0;
-
     virtual ContainerContext * getContainerContext() const = 0;
 };
 

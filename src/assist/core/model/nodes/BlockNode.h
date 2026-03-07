@@ -32,9 +32,7 @@ public:
         BlockNode * block;
     };
 
-    std::string getPath(const std::string & n) const override {
-        return (m_context) ? m_context->getPath(std::string(getName()) + "." + n) : std::string(getName()) + "." + n;
-    }
+
 
     ContainerContext * getParent() override { return m_context; }
 
