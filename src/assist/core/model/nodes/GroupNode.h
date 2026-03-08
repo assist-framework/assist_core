@@ -222,17 +222,33 @@ public:
         return res.get();
     }
 
-    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> & getInputs() { return m_exported_inputs; }
+    Iterable<core::BaseBlockAccessorInput> getInputs() { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
 
-    const std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> & getOutputs() { return m_exported_outputs; }
+    Iterable<core::BaseBlockAccessorOutput> getOutputs() { return makeContainerIterable<BaseBlockAccessorOutput>(m_exported_outputs); }
 
     void addInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.insert(in); }
 
     void addOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.insert(out); }
 
-    void delInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.erase(in); }
+    void delInput(core::BaseBlockAccessorInput * in) {
+        auto it = std::find_if(m_exported_inputs.begin(), m_exported_inputs.end(),
+            [in](const std::shared_ptr<core::BaseBlockAccessorInput>& ptr) {
+                return ptr.get() == in;
+            });
 
-    void delOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.erase(out); }
+        if (it != m_exported_inputs.end())
+            m_exported_inputs.erase(it);
+    }
+
+    void delOutput(core::BaseBlockAccessorOutput * out) {
+        auto it = std::find_if(m_exported_outputs.begin(), m_exported_outputs.end(),
+            [out](const std::shared_ptr<core::BaseBlockAccessorOutput>& ptr) {
+                return ptr.get() == out;
+            });
+
+        if (it != m_exported_outputs.end())
+            m_exported_outputs.erase(it);
+    }
 
     Iterable<core::BaseConnectable> getConnectable() override {
         return makeMultiIterable<core::BaseConnectable>()

@@ -250,6 +250,10 @@ public:
             for (auto l : m_multiplex_any) l->disconnect(s);
         }
 
+        bool isConnectedTo(const BaseConnectable * c) const override {
+            return false;
+        }
+
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
 
         Iterable<BaseConnectable> getInputConnectable() override {

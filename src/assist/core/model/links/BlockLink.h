@@ -45,6 +45,10 @@ public:
 
     BaseNodeContext * getNodeContext() { return m_owner; }
 
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        return false;
+    }
+
 private:
     BaseNodeContext * m_owner;
     InternalDataContainer m_internalData;
@@ -57,9 +61,7 @@ public:
     BaseBlockAccessorInput(BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name) {}
 
-    Iterable<BaseConnectable> getConnectable() override {
-        return getInputConnectable();
-    }
+    Iterable<BaseConnectable> getConnectable() override { return getInputConnectable(); }
 
     virtual Iterable<BaseConnectable> getInputConnectable() = 0;
 
@@ -71,9 +73,7 @@ public:
     BaseBlockAccessorOutput(BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name) {}
 
-    Iterable<BaseConnectable> getConnectable() override {
-        return getOutputConnectable();
-    }
+    Iterable<BaseConnectable> getConnectable() override { return getOutputConnectable(); }
 
     virtual Iterable<BaseConnectable> getOutputConnectable() = 0;
 

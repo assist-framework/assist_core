@@ -165,8 +165,6 @@ public:
         }
     }
 
-    const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
-
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == name) {
@@ -183,7 +181,6 @@ public:
 
         return false;
     }
-
 
     void addNode(std::shared_ptr<BaseNode> n) {
         if (n==NULL) {
@@ -218,8 +215,9 @@ public:
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
     }
 
+    const std::vector<std::shared_ptr<BaseNode> > & getNodesSptr() const { return m_nodes; }
 
-    std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) override {
+    std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) const override {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it).get() == node) {
                 return (*it);
@@ -228,11 +226,15 @@ public:
         return NULL;
     }
 
-    const std::vector<std::shared_ptr<BaseNode> > & getNodes() override {
-        return m_nodes;
-    }
+    Iterable<BaseNode> getNodes() override { return makeContainerIterable<BaseNode>(m_nodes); }
 
     ContainerContext * getParent() override { return NULL; }
+
+    Iterable<BaseNode> getAllNodes() {
+        auto res = makeMultiIterable<BaseNode>();
+        concat_child_nodes(res,this);
+        return res;
+    }
 
 private:
     Context()
@@ -262,6 +264,16 @@ private:
 
     void delContextModificationCallback(ContextModificationCallback * l) {
         m_modification_call_back.erase(l);
+    }
+
+
+    void concat_child_nodes(MultiIterableBuilder<BaseNode> & builder,core::ContainerContext * c) {
+        builder.add(c->getNodes());
+        for (auto n : c->getNodes()) {
+            if (auto child_ctx = dynamic_cast<core::ContainerContext *>(n)) {
+                concat_child_nodes(builder,child_ctx);
+            }
+        }
     }
 };
 

@@ -113,6 +113,11 @@ public:
         c->disconnect(&signal_event);
     }
 
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        return false;
+    }
+
+
 };
 
 }

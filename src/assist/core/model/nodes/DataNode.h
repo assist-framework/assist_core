@@ -63,6 +63,7 @@ public:
 
     Iterable<core::BaseConnectable> getConnectable() override {
         return makeMultiIterable<core::BaseConnectable>()
+                .addSingle(this)
                 .addTransform(m_params,[](BaseParams* p){ return p->getConnectable(); });
     }
 

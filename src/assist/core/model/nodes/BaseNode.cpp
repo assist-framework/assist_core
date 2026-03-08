@@ -6,16 +6,39 @@
 
 namespace assist::core {
 
+bool check_connections(core::BaseNode * node) {
+    for (auto c : node->getConnectable()) {
+        for (auto n : core::Context::getRootContext()->getAllNodes()) {
+            for(BaseConnectable * cn : n->getConnectable()) {
+                bool connected = cn->isConnectedTo(c) || c->isConnectedTo(cn);
+
+                if (connected) {
+                    std::cout  << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
+                    // std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << std::endl;
+                    // return false;
+                } else {
+                    std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 void BaseNode::setContainerContext(ContainerContext * o) {
     if (m_context == o) return;
 
     if (m_context) {
         auto sptr = m_context->getNodeSptr(this);
+        std::cout << "Has context : " << std::endl;
+
         if (sptr) {
+            check_connections(sptr.get());
             m_context->delNode(sptr);
             m_context = NULL;
             o->addNode(sptr);
         } else {
+            std::cout << "Add node without context : " << std::endl;
             o->addNode(std::shared_ptr<BaseNode>(this));
         }
     } else {
@@ -25,12 +48,7 @@ void BaseNode::setContainerContext(ContainerContext * o) {
 
 std::weak_ptr<BaseNode> BaseNode::getWptr() {
     if (! m_context) return std::weak_ptr<BaseNode>();
-
-    for (auto n : m_context->getNodes()) {
-        if (n.get() == this) return n;
-    }
-
-    return std::weak_ptr<BaseNode>();
+    return m_context->getNodeSptr(this);
 }
 
 const char * BaseNode::getDescription() const {

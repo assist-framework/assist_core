@@ -130,7 +130,7 @@ public:
 
     virtual bool isLocalValid() const = 0;
 
-    virtual bool isConnected(BaseDataSignal * l) const = 0;
+    virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
 private:
     virtual bool updateDataValid() = 0;
@@ -398,8 +398,15 @@ public:
         return DataEvent_Validity{this} << m_value;
     }
 
-    bool isConnected(BaseDataSignal * l) const override {
+    bool isConnected(const BaseDataSignal * l) const override {
         return m_link == l ;
+    }
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
+            return isConnected(s);
+        }
+        return false;
     }
 
 private:

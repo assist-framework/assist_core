@@ -359,6 +359,8 @@ public:
     virtual ~BaseConnectableOwner() {}
 
     virtual ContainerContext * getContainerContext() const = 0;
+
+    virtual const char * getName() const = 0;
 };
 
 class ParamsContainer {

@@ -231,7 +231,7 @@ public:
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
-    bool isConnected(BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
+    bool isConnected(const BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
 
 private:
     InternalDataContainer m_internalData;
@@ -259,7 +259,7 @@ public:
         }
     }
 
-    bool isConnected(BaseDataSignal * l) const override {
+    bool isConnected(const BaseDataSignal * l) const override {
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) return true;
         }

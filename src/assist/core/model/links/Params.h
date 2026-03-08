@@ -267,7 +267,14 @@ private:
 
         bool isLocalValid() const override { return true; }
 
-        bool isConnected(BaseDataSignal * ) const override { return false; }
+        bool isConnected(const BaseDataSignal * ) const override { return false; }
+
+        bool isConnectedTo(const BaseConnectable * c) const override {
+            if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
+                return isConnected(s);
+            }
+            return false;
+        }
 
     private:
         Params<T> * m_param;

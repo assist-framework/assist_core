@@ -59,7 +59,7 @@ public:
         m_owner->unregisterLink(this);
     }
 
-    inline bool isConnected(BaseDataSignal * s) const { return getLinked() == s; }
+    inline bool isConnected(const BaseDataSignal * s) const { return getLinked() == s; }
 
     virtual BaseDataSignal * getLinked() const = 0;
 
@@ -72,6 +72,13 @@ public:
     bool isConnected() const override { return getLinked() != NULL; }
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
+            return getLinked() == s;
+        }
+        return false;
+    }
 
 };
 
@@ -92,7 +99,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    inline bool isConnected(BaseDataSignal * s) const { return getLinked() == s; }
+    inline bool isConnected(const BaseDataSignal * s) const { return getLinked() == s; }
 
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 
@@ -104,6 +111,12 @@ public:
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
+            return getLinked() == s;
+        }
+        return false;
+    }
 };
 
 class BaseDataLinkInOut : public virtual BaseLink, public virtual BaseDataSignal {
@@ -126,7 +139,7 @@ public:
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
-    virtual bool isConnected(BaseDataSignal * l) const = 0;
+    virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
 protected:
 
@@ -146,7 +159,7 @@ public:
 
     virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
 
-    virtual bool isConnected(BaseDataSignal * l) const = 0;
+    virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
     virtual bool canConnect(BaseDataSignal * ) const = 0;
 
@@ -163,6 +176,15 @@ public:
             if (! getLinked()[i]->isValid()) return false;
         }
         return true;
+    }
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
+            for (auto l : getLinked()) {
+                if (l == s) return true;
+            }
+        }
+        return false;
     }
 };
 

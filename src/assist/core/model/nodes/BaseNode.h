@@ -200,8 +200,6 @@ class BaseNodeContext : public ContainerContext, public virtual BaseConnectableO
     friend class BaseNode;
 public:
 
-    const std::vector<std::shared_ptr<BaseNode>> & getNodes() const { return m_nodes; }
-
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == name) {
@@ -248,7 +246,14 @@ public:
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
     }
 
-    const std::vector<std::shared_ptr<BaseNode> > & getNodes() override { return m_nodes; }
+    Iterable<BaseNode> getNodes() override { return makeContainerIterable<BaseNode>(m_nodes); }
+
+    std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode * s) const override {
+        for (auto n : m_nodes) {
+            if (n.get() == s) return n;
+        }
+        return NULL;
+    }
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;

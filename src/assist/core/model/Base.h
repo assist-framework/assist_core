@@ -616,6 +616,8 @@ public:
 
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
+    virtual bool isConnectedTo(const BaseConnectable *) const = 0;
+
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
         if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
@@ -655,8 +657,15 @@ public:
 
     const std::type_info& getTypeInfo() const override = 0;
 
-    bool isConnected(const BaseSignal *s) {
+    bool isConnected(const BaseSignal *s) const {
         return m_connected.count((BaseSignal *)s);
+    }
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        if (auto s = dynamic_cast<const BaseSignal*>(c)) {
+            return isConnected(s);
+        }
+        return false;
     }
 
     virtual bool canConnect(const BaseSignal *) = 0;
@@ -672,6 +681,8 @@ protected:
 };
 
 class ContainerContext {
+    friend class BaseNode;
+
 public:
 
     virtual ~ContainerContext() {}
@@ -698,19 +709,19 @@ public:
 
     virtual bool nameExists(const std::string & n) const = 0;
 
-    virtual std::shared_ptr<core::BaseNode> getNodeSptr(BaseNode * node) = 0;
-
     virtual void addNode(std::shared_ptr<BaseNode> n) = 0;
 
     virtual void delNode(std::shared_ptr<BaseNode> n) = 0;
 
-    virtual const std::vector<std::shared_ptr<BaseNode> > & getNodes() = 0;
+    virtual Iterable<BaseNode> getNodes() = 0;
 
     virtual ContainerContext * getParent() = 0;
 
     virtual BaseBlockAccessorInput * exportInput(BaseConnectable * ) = 0;
 
     virtual BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) = 0;
+
+    virtual std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode *) const = 0;
 
     //find lower common ancesor
     static ContainerContext* findLCA(ContainerContext* a, ContainerContext* b) {
@@ -737,6 +748,7 @@ public:
 
         return lca;
     }
+
 };
 
 }
