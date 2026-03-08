@@ -422,7 +422,8 @@ public:
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
                     auto* o = dynamic_cast<const Iterator*>(&other);
-                    return o && rangeIndex == o->rangeIndex;
+                    return o && rangeIndex == o->rangeIndex &&
+                           (rangeIndex >= ranges->size() || current == o->current);
                 }
 
                 std::unique_ptr<typename AnyIterable::IteratorConcept> clone() const override {
@@ -554,6 +555,11 @@ private:
 template<typename ReturnT>
 MultiIterableBuilder<ReturnT> makeMultiIterable() {
     return MultiIterableBuilder<ReturnT>();
+}
+
+template<typename ReturnT>
+auto makeEmptyIterable() {
+    return MultiIterableImpl<ReturnT>({}).getIterable();
 }
 
 }

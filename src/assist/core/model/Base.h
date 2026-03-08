@@ -133,8 +133,8 @@ public:
 
     inline bool isValid() { return m_valid;}
 
-    const std::vector<BaseTaskInput*> & get_inputs() const {
-        return m_inputs;
+    Iterable<BaseTaskInput> get_inputs() {
+        return core::makeContainerIterable<BaseTaskInput>(m_inputs);
     }
 
     const std::vector<BaseTaskRequirement*> & get_requirements() const {
@@ -209,9 +209,6 @@ class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolic
     template<class T>
     friend class Signal;
 
-    friend class SimpleTaskNode;
-    friend class TaskNode;
-
     std::vector<BaseSignalOut*> m_signals_out;
 
 public:
@@ -231,7 +228,7 @@ public:
 
     BaseSignalOut* getOutputSignal(const std::string & name);
 
-    const std::vector<BaseSignalOut*> & getOutputSignals() const { return m_signals_out; }
+    Iterable<BaseSignalOut> getOutputSignals() { return core::makeContainerIterable<BaseSignalOut>(m_signals_out); }
 
     void registerSignalOut(BaseSignalOut* d);
 

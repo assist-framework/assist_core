@@ -43,8 +43,12 @@ public:
 
         for (unsigned i=0;i<getTasks().size();i++) {
             auto task = getTasks()[i];
-            iterable.addFilter(task->m_inputs,[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
-            iterable.addTransform(task->m_signals_out,[](BaseSignalOut* s) -> BaseConnectable* { return s; });
+
+            auto input = task->get_inputs();
+            iterable.addFilter(input,[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
+
+            auto out_signals = task->getOutputSignals();
+            iterable.addTransform(out_signals,[](BaseSignalOut* s) { return s; });
         }
 
         return iterable;

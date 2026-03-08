@@ -16,9 +16,9 @@ bool check_connections(core::BaseNode * node) {
                     std::cout  << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
                     // std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << std::endl;
                     // return false;
-                } else {
+                }/* else {
                     std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
-                }
+                }*/
             }
         }
     }
@@ -33,7 +33,7 @@ void BaseNode::setContainerContext(ContainerContext * o) {
         std::cout << "Has context : " << std::endl;
 
         if (sptr) {
-            check_connections(sptr.get());
+            check_connections(this);
             m_context->delNode(sptr);
             m_context = NULL;
             o->addNode(sptr);
