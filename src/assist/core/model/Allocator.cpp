@@ -11,8 +11,7 @@ Iterable<BaseParams> ParamsContainer::getParams() const {
 }
 
 Iterable<BaseConnectable> ParamsContainer::getConnectableParams() const {
-    Iterable<BaseParams> params = getParams();
-    return makeFilterIterable<BaseConnectable>(params,[](BaseParams* p){ return p->getConnectable(); });
+    return makeFilterIterable<BaseConnectable>(getParams(),[](BaseParams* p){ return p->getConnectable(); });
 }
 
 

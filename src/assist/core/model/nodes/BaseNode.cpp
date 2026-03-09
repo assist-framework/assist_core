@@ -7,8 +7,9 @@
 namespace assist::core {
 
 bool check_connections(core::BaseNode * node) {
-    for (auto c : node->getConnectable()) {
-        for (auto n : core::Context::getRootContext()->getAllNodes()) {
+    for (auto n : core::Context::getRootContext()->getAllNodes()) {
+        if (n == node) continue;
+        for (auto c : node->getConnectable()) {
             for(BaseConnectable * cn : n->getConnectable()) {
                 bool connected = cn->isConnectedTo(c) || c->isConnectedTo(cn);
 
