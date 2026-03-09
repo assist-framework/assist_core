@@ -36,7 +36,7 @@ public:
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         auto iterable = makeMultiIterable<core::BaseConnectable>()
-                            .addFilter(getParams(),[](BaseParams * p) { return p->getConnectable(); })
+                            .add(getConnectableParams())
                             .addContainer(m_links)
                             .addContainer(m_data_out);
 

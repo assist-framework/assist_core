@@ -222,9 +222,9 @@ public:
         return res.get();
     }
 
-    Iterable<core::BaseBlockAccessorInput> getInputs() { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
+    Iterable<core::BaseBlockAccessorInput> getInputs() const { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
 
-    Iterable<core::BaseBlockAccessorOutput> getOutputs() { return makeContainerIterable<BaseBlockAccessorOutput>(m_exported_outputs); }
+    Iterable<core::BaseBlockAccessorOutput> getOutputs() const { return makeContainerIterable<BaseBlockAccessorOutput>(m_exported_outputs); }
 
     void addInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.insert(in); }
 

@@ -115,8 +115,8 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     void initContext() {
-        for (auto it = getNodes().begin(); it != getNodes().end(); ++it) {
-            (*it)->init();
+        for (auto n : getAllNodes()) {
+            n->init();
         }
     }
 

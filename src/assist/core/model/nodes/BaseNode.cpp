@@ -10,7 +10,7 @@ bool check_connections(core::BaseNode * node) {
     for (auto n : core::Context::getRootContext()->getAllNodes()) {
         if (n == node) continue;
         for (auto c : node->getConnectable()) {
-            for(BaseConnectable * cn : n->getConnectable()) {
+            for(auto cn : n->getConnectable()) {
                 bool connected = cn->isConnectedTo(c) || c->isConnectedTo(cn);
 
                 if (connected) {
@@ -31,7 +31,6 @@ void BaseNode::setContainerContext(ContainerContext * o) {
 
     if (m_context) {
         auto sptr = m_context->getNodeSptr(this);
-        std::cout << "Has context : " << std::endl;
 
         if (sptr) {
             check_connections(this);
@@ -39,7 +38,6 @@ void BaseNode::setContainerContext(ContainerContext * o) {
             m_context = NULL;
             o->addNode(sptr);
         } else {
-            std::cout << "Add node without context : " << std::endl;
             o->addNode(std::shared_ptr<BaseNode>(this));
         }
     } else {
