@@ -226,7 +226,7 @@ public:
         return NULL;
     }
 
-    Iterable<BaseNode> getNodes() override { return makeContainerIterable<BaseNode>(m_nodes); }
+    Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
 
     ContainerContext * getParent() override { return NULL; }
 

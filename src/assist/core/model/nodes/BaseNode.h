@@ -179,7 +179,7 @@ public:
 
     std::weak_ptr<BaseNode> getWptr();
 
-    virtual Iterable<core::BaseConnectable> getConnectable() = 0;
+    virtual Iterable<core::BaseConnectable> getConnectable() const = 0;
 
     ContainerContext * getContainerContext() const override { return m_context; }
 
@@ -246,7 +246,7 @@ public:
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
     }
 
-    Iterable<BaseNode> getNodes() override { return makeContainerIterable<BaseNode>(m_nodes); }
+    Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
 
     std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode * s) const override {
         for (auto n : m_nodes) {

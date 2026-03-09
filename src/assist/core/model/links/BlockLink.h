@@ -37,7 +37,7 @@ public:
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
-    virtual Iterable<BaseConnectable> getConnectable() = 0;
+    virtual Iterable<BaseConnectable> getConnectable() const = 0;
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
@@ -61,9 +61,9 @@ public:
     BaseBlockAccessorInput(BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name) {}
 
-    Iterable<BaseConnectable> getConnectable() override { return getInputConnectable(); }
+    Iterable<BaseConnectable> getConnectable() const override { return getInputConnectable(); }
 
-    virtual Iterable<BaseConnectable> getInputConnectable() = 0;
+    virtual Iterable<BaseConnectable> getInputConnectable() const = 0;
 
 };
 
@@ -73,9 +73,9 @@ public:
     BaseBlockAccessorOutput(BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessor(owner,name) {}
 
-    Iterable<BaseConnectable> getConnectable() override { return getOutputConnectable(); }
+    Iterable<BaseConnectable> getConnectable() const override { return getOutputConnectable(); }
 
-    virtual Iterable<BaseConnectable> getOutputConnectable() = 0;
+    virtual Iterable<BaseConnectable> getOutputConnectable() const = 0;
 
 };
 
@@ -95,7 +95,7 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_input->getTypeInfo(); }
 
-    Iterable<BaseConnectable> getInputConnectable() override {
+    Iterable<BaseConnectable> getInputConnectable() const override {
         return core::makeSingleIterable<BaseConnectable>(m_input);
     }
 
@@ -120,7 +120,7 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_output->getTypeInfo(); }
 
-    Iterable<BaseConnectable> getOutputConnectable() override {
+    Iterable<BaseConnectable> getOutputConnectable() const override {
         return core::makeSingleIterable<BaseConnectable>(m_output);
     }
 

@@ -22,7 +22,6 @@ public:
 
         class iterator {
         public:
-
             iterator() = default;
 
             iterator(std::unique_ptr<IteratorConcept> impl)
@@ -82,7 +81,8 @@ public:
         AnyIterable(AnyIterable&&) noexcept = default;
         AnyIterable& operator=(AnyIterable&&) noexcept = default;
 
-        template<typename RangeModelT>
+        template<typename RangeModelT,
+                 typename = std::enable_if_t<std::is_base_of_v<RangeConcept, RangeModelT>>>
         AnyIterable(RangeModelT model)
             : m_range(std::make_unique<RangeModelT>(std::move(model))) {}
 
@@ -105,16 +105,11 @@ public:
 //////////////////////////////////////////////////////////////
 
 struct IdentityPtr {
+    template<typename T>
+    T* operator()(T* v) const { return v; }
 
     template<typename T>
-    T* operator()(T* v) const {
-        return v;
-    }
-
-    template<typename T>
-    T* operator()(std::shared_ptr<T> const& v) const {
-        return v.get();
-    }
+    T* operator()(std::shared_ptr<T> const& v) const { return v.get(); }
 };
 
 //////////////////////////////////////////////////////////////
@@ -123,37 +118,32 @@ struct IdentityPtr {
 
 template<typename ReturnT, typename Container, typename Func>
 class TransformIterable : public BaseIterable<ReturnT> {
-
 public:
-
-    TransformIterable(Container& c, Func f)
+    TransformIterable(const Container& c, Func f)
         : container(c), func(f) {}
 
     typename BaseIterable<ReturnT>::AnyIterable getIterable() override {
-
         using AnyIterable = typename BaseIterable<ReturnT>::AnyIterable;
 
         struct RangeModel : AnyIterable::RangeConcept {
-
-            Container& container;
+            const Container& container;
             Func func;
 
-            RangeModel(Container& c, Func f)
+            RangeModel(const Container& c, Func f)
                 : container(c), func(f) {}
 
             struct Iterator : AnyIterable::IteratorConcept {
+                using iterator_type = decltype(std::declval<const Container&>().begin());
 
-                typename Container::iterator it;
+                iterator_type it;
                 const Func* func;
 
-                Iterator(typename Container::iterator i, const Func* f)
+                Iterator(iterator_type i, const Func* f)
                     : it(i), func(f) {}
 
                 void increment() override { ++it; }
 
-                ReturnT* deref() const override {
-                    return (*func)(*it);
-                }
+                ReturnT* deref() const override { return (*func)(*it); }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
                     auto* o = dynamic_cast<const Iterator*>(&other);
@@ -187,7 +177,7 @@ public:
     }
 
 private:
-    Container& container;
+    const Container& container;
     Func func;
 };
 
@@ -197,58 +187,43 @@ private:
 
 template<typename ReturnT, typename Container, typename Func>
 class FilterIterable : public BaseIterable<ReturnT> {
-
 public:
-
-    FilterIterable(Container& c, Func f)
+    FilterIterable(const Container& c, Func f)
         : container(c), func(f) {}
 
     typename BaseIterable<ReturnT>::AnyIterable getIterable() override {
-
         using AnyIterable = typename BaseIterable<ReturnT>::AnyIterable;
 
         struct RangeModel : AnyIterable::RangeConcept {
-
-            Container& container;
+            const Container& container;
             Func func;
 
-            RangeModel(Container& c, Func f)
+            RangeModel(const Container& c, Func f)
                 : container(c), func(f) {}
 
             struct Iterator : AnyIterable::IteratorConcept {
+                using iterator_type = decltype(std::declval<const Container&>().begin());
 
-                typename Container::iterator it;
-                typename Container::iterator end;
+                iterator_type it;
+                iterator_type end;
                 const Func* func;
                 ReturnT* current = nullptr;
 
-                Iterator(
-                    typename Container::iterator i,
-                    typename Container::iterator e,
-                    const Func* f)
-                    : it(i), end(e), func(f)
-                {
-                    advance();
-                }
+                Iterator(iterator_type i, iterator_type e, const Func* f)
+                    : it(i), end(e), func(f) { advance(); }
 
                 void advance() {
                     while (it != end) {
                         current = (*func)(*it);
-                        if (current)
-                            return;
+                        if (current) return;
                         ++it;
                     }
                     current = nullptr;
                 }
 
-                void increment() override {
-                    ++it;
-                    advance();
-                }
+                void increment() override { ++it; advance(); }
 
-                ReturnT* deref() const override {
-                    return current;
-                }
+                ReturnT* deref() const override { return current; }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
                     auto* o = dynamic_cast<const Iterator*>(&other);
@@ -262,18 +237,12 @@ public:
 
             typename AnyIterable::iterator begin() const override {
                 return typename AnyIterable::iterator(
-                    std::make_unique<Iterator>(
-                        container.begin(),
-                        container.end(),
-                        &func));
+                    std::make_unique<Iterator>(container.begin(), container.end(), &func));
             }
 
             typename AnyIterable::iterator end() const override {
                 return typename AnyIterable::iterator(
-                    std::make_unique<Iterator>(
-                        container.end(),
-                        container.end(),
-                        &func));
+                    std::make_unique<Iterator>(container.end(), container.end(), &func));
             }
 
             std::size_t size() const override { return 0; }
@@ -288,7 +257,7 @@ public:
     }
 
 private:
-    Container& container;
+    const Container& container;
     Func func;
 };
 
@@ -298,33 +267,24 @@ private:
 
 template<typename ReturnT>
 class SingleValueIterable : public BaseIterable<ReturnT> {
-
 public:
-
-    explicit SingleValueIterable(ReturnT* ptr)
+    explicit SingleValueIterable(const ReturnT* ptr)
         : m_ptr(ptr) {}
 
     typename BaseIterable<ReturnT>::AnyIterable getIterable() override {
-
         using AnyIterable = typename BaseIterable<ReturnT>::AnyIterable;
 
         struct RangeModel : AnyIterable::RangeConcept {
-
-            ReturnT* ptr;
-
-            RangeModel(ReturnT* p) : ptr(p) {}
+            const ReturnT* ptr;
+            RangeModel(const ReturnT* p) : ptr(p) {}
 
             struct Iterator : AnyIterable::IteratorConcept {
-
-                ReturnT* ptr;
+                const ReturnT* ptr;
                 bool end;
-
-                Iterator(ReturnT* p, bool e)
-                    : ptr(p), end(e) {}
+                Iterator(const ReturnT* p, bool e) : ptr(p), end(e) {}
 
                 void increment() override { end = true; }
-
-                ReturnT* deref() const override { return ptr; }
+                ReturnT* deref() const override { return (ReturnT*) ptr; }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
                     auto* o = dynamic_cast<const Iterator*>(&other);
@@ -337,13 +297,11 @@ public:
             };
 
             typename AnyIterable::iterator begin() const override {
-                return typename AnyIterable::iterator(
-                    std::make_unique<Iterator>(ptr, false));
+                return typename AnyIterable::iterator(std::make_unique<Iterator>(ptr, false));
             }
 
             typename AnyIterable::iterator end() const override {
-                return typename AnyIterable::iterator(
-                    std::make_unique<Iterator>(ptr, true));
+                return typename AnyIterable::iterator(std::make_unique<Iterator>(ptr, true));
             }
 
             std::size_t size() const override { return ptr ? 1 : 0; }
@@ -358,42 +316,34 @@ public:
     }
 
 private:
-    ReturnT* m_ptr;
+    const ReturnT* m_ptr;
 };
 
 //////////////////////////////////////////////////////////////
-// MultiIterable (concat)
+// MultiIterableImpl
 //////////////////////////////////////////////////////////////
 
 template<typename ReturnT>
 class MultiIterableImpl : public BaseIterable<ReturnT> {
-
 public:
-
     MultiIterableImpl(std::vector<typename BaseIterable<ReturnT>::AnyIterable> ranges)
         : m_ranges(std::move(ranges)) {}
 
     typename BaseIterable<ReturnT>::AnyIterable getIterable() override {
-
         using AnyIterable = typename BaseIterable<ReturnT>::AnyIterable;
 
         struct RangeModel : AnyIterable::RangeConcept {
-
             std::vector<AnyIterable> ranges;
 
-            RangeModel(std::vector<AnyIterable> r)
-                : ranges(std::move(r)) {}
+            RangeModel(std::vector<AnyIterable> r) : ranges(std::move(r)) {}
 
             struct Iterator : AnyIterable::IteratorConcept {
-
                 size_t rangeIndex;
                 std::vector<AnyIterable>* ranges;
                 typename AnyIterable::iterator current;
                 typename AnyIterable::iterator end;
 
-                Iterator(size_t idx, std::vector<AnyIterable>* r)
-                    : rangeIndex(idx), ranges(r)
-                {
+                Iterator(size_t idx, std::vector<AnyIterable>* r) : rangeIndex(idx), ranges(r) {
                     if (idx < r->size()) {
                         current = (*r)[idx].begin();
                         end = (*r)[idx].end();
@@ -411,14 +361,9 @@ public:
                     }
                 }
 
-                void increment() override {
-                    ++current;
-                    advanceIfNeeded();
-                }
+                void increment() override { ++current; advanceIfNeeded(); }
 
-                ReturnT* deref() const override {
-                    return *current;
-                }
+                ReturnT* deref() const override { return *current; }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
                     auto* o = dynamic_cast<const Iterator*>(&other);
@@ -449,8 +394,7 @@ public:
 
             bool empty() const override {
                 for (auto& r : ranges)
-                    if (!r.empty())
-                        return false;
+                    if (!r.empty()) return false;
                 return true;
             }
 
@@ -471,47 +415,33 @@ private:
 //////////////////////////////////////////////////////////////
 
 template<typename ReturnT, typename Container>
-auto makeContainerIterable(Container& c) {
+auto makeContainerIterable(const Container& c) {
     return TransformIterable<ReturnT, Container, IdentityPtr>(c, IdentityPtr{}).getIterable();
 }
 
 template<typename ReturnT, typename Container, typename Func>
-auto makeTransformIterable(Container& c, Func f) {
+auto makeTransformIterable(const Container& c, Func f) {
     return TransformIterable<ReturnT, Container, Func>(c, f).getIterable();
 }
 
 template<typename ReturnT, typename Container, typename Func>
-auto makeFilterIterable(Container& c, Func f) {
+auto makeFilterIterable(const Container& c, Func f) {
     return FilterIterable<ReturnT, Container, Func>(c, f).getIterable();
 }
 
 template<typename ReturnT>
-auto makeSingleIterable(ReturnT* ptr) {
+auto makeSingleIterable(const ReturnT* ptr) {
     return SingleValueIterable<ReturnT>(ptr).getIterable();
 }
 
-// template<typename ReturnT, typename... Args>
-// auto makeMultiIterable(Args&&... args) {
-
-//     std::vector<typename BaseIterable<ReturnT>::AnyIterable> v;
-
-//     v.reserve(sizeof...(Args));
-
-//     (v.emplace_back(std::forward<Args>(args)), ...);
-
-//     return MultiIterableImpl<ReturnT>(std::move(v)).getIterable();
-// }
-
 template<typename ReturnT>
 class MultiIterableBuilder {
-
     using AnyIterable = typename BaseIterable<ReturnT>::AnyIterable;
 
 public:
-
     MultiIterableBuilder() = default;
 
-    MultiIterableBuilder& add(AnyIterable iterable) {
+    MultiIterableBuilder& add(const AnyIterable & iterable) {
         m_ranges.emplace_back(std::move(iterable));
         return *this;
     }
@@ -523,18 +453,18 @@ public:
     }
 
     template<typename Container, typename Func>
-    MultiIterableBuilder& addTransform(Container& c, Func f) {
+    MultiIterableBuilder& addTransform(const Container& c, Func f) {
         m_ranges.emplace_back(makeTransformIterable<ReturnT>(c,f));
         return *this;
     }
 
     template<typename Container, typename Func>
-    MultiIterableBuilder& addFilter(Container& c, Func f) {
+    MultiIterableBuilder& addFilter(const Container& c, Func f) {
         m_ranges.emplace_back(makeFilterIterable<ReturnT>(c,f));
         return *this;
     }
 
-    MultiIterableBuilder& addSingle(ReturnT* ptr) {
+    MultiIterableBuilder& addSingle(const ReturnT* ptr) {
         m_ranges.emplace_back(makeSingleIterable<ReturnT>(ptr));
         return *this;
     }
@@ -548,7 +478,6 @@ public:
     }
 
 private:
-
     std::vector<AnyIterable> m_ranges;
 };
 
@@ -565,8 +494,6 @@ auto makeEmptyIterable() {
 }
 
 namespace assist {
-
 template<class ReturnT>
 using Iterable = typename core::BaseIterable<ReturnT>::AnyIterable;
-
 }

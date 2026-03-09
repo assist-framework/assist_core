@@ -18,9 +18,7 @@ BaseParams * ParamsContainer::getParam(const BaseParams * p) {
 }
 
 void ParamsContainer::setParam(const std::string & name, const std::string & value) {
-    for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-        auto data = *it;
-
+    for (auto data : getParams()) {
         if (data->getName() == name) {
             data->setValueString(value.c_str());
             return;

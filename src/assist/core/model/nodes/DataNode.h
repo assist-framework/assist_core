@@ -44,15 +44,29 @@ public:
     const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
 
     void finalize() override {
-        if constexpr (std::is_base_of_v<ParamsContainer, T>) {
-            ParamsContainer* container = static_cast<ParamsContainer*>(&this->m_value);
-            for (unsigned i = 0; i < container->getParams().size(); i++) {
-                registerParam(container->getParams()[i]);
-            }
-        }
+        // if constexpr (std::is_base_of_v<ParamsContainer, T>) {
+        //     ParamsContainer* container = static_cast<ParamsContainer*>(&this->m_value);
+        //     for (unsigned i = 0; i < container->getParams().size(); i++) {
+        //         registerParam(container->getParams()[i]);
+        //     }
+        // }
 
         core::DataEvent_Init{this} << this->getValue();
         update_validity();
+    }
+
+    Iterable<BaseParams> getParams() const override {
+        if constexpr (std::is_base_of_v<ParamsContainer, T>) {
+            auto res = makeMultiIterable<BaseParams>();
+            res.add(ParamsContainer::getParams());
+
+            const ParamsContainer* container = static_cast<const ParamsContainer*>(&this->m_value);
+            res.add(container->getParams());
+
+            return res;
+        } else {
+            return ParamsContainer::getParams();
+        }
     }
 
     std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }
@@ -61,10 +75,10 @@ public:
 
     std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
-    Iterable<core::BaseConnectable> getConnectable() override {
+    Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
                 .addSingle(this)
-                .addTransform(m_params,[](BaseParams* p){ return p->getConnectable(); });
+                .add(getConnectableParams());
     }
 
 private:

@@ -133,7 +133,7 @@ public:
 
     inline bool isValid() { return m_valid;}
 
-    Iterable<BaseTaskInput> get_inputs() {
+    Iterable<BaseTaskInput> get_inputs() const {
         return core::makeContainerIterable<BaseTaskInput>(m_inputs);
     }
 
@@ -228,7 +228,7 @@ public:
 
     BaseSignalOut* getOutputSignal(const std::string & name);
 
-    Iterable<BaseSignalOut> getOutputSignals() { return core::makeContainerIterable<BaseSignalOut>(m_signals_out); }
+    Iterable<BaseSignalOut> getOutputSignals() const { return core::makeContainerIterable<BaseSignalOut>(m_signals_out); }
 
     void registerSignalOut(BaseSignalOut* d);
 
@@ -710,7 +710,7 @@ public:
 
     virtual void delNode(std::shared_ptr<BaseNode> n) = 0;
 
-    virtual Iterable<BaseNode> getNodes() = 0;
+    virtual Iterable<BaseNode> getNodes() const = 0;
 
     virtual ContainerContext * getParent() = 0;
 

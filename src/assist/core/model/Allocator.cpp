@@ -6,6 +6,16 @@
 
 namespace assist::core {
 
+Iterable<BaseParams> ParamsContainer::getParams() const {
+    return makeContainerIterable<BaseParams>(m_params);
+}
+
+Iterable<BaseConnectable> ParamsContainer::getConnectableParams() const {
+    Iterable<BaseParams> params = getParams();
+    return makeFilterIterable<BaseConnectable>(params,[](BaseParams* p){ return p->getConnectable(); });
+}
+
+
 void Allocator::notify_delete_to_listeners() const {
     auto & map = core::Context::getRootContext()->m_allocator_map;
 

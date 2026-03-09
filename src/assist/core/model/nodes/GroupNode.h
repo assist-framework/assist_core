@@ -51,7 +51,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
-        Iterable<BaseConnectable> getInputConnectable() override {
+        Iterable<BaseConnectable> getInputConnectable() const override {
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_link)
                     .addContainer(m_multiplex_data)
@@ -94,7 +94,7 @@ public:
             }
         }
 
-        Iterable<BaseConnectable> getOutputConnectable() override {
+        Iterable<BaseConnectable> getOutputConnectable() const override {
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_link);
         }
@@ -141,7 +141,7 @@ public:
             }
         }
 
-        Iterable<BaseConnectable> getInputConnectable() override {
+        Iterable<BaseConnectable> getInputConnectable() const override {
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal)
                     .addContainer(m_multiplex_any_signal);
@@ -182,7 +182,7 @@ public:
             }
         }
 
-        Iterable<BaseConnectable> getOutputConnectable() override {
+        Iterable<BaseConnectable> getOutputConnectable() const override {
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal);
         }
@@ -250,9 +250,9 @@ public:
             m_exported_outputs.erase(it);
     }
 
-    Iterable<core::BaseConnectable> getConnectable() override {
+    Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
-                .addTransform(m_params,[](BaseParams * p){ return p->getConnectable(); })
+                .add(getConnectableParams())
                 .addContainer(m_exported_inputs)
                 .addContainer(m_exported_outputs);
     }

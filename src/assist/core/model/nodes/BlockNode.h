@@ -156,7 +156,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getInputConnectable() override {
+        Iterable<BaseConnectable> getInputConnectable() const override {
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_link)
                     .addContainer(m_multiplex_data)
@@ -210,7 +210,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getInputConnectable() override {
+        Iterable<BaseConnectable> getInputConnectable() const override {
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal)
                     .addContainer(m_multiplex_any);
@@ -256,7 +256,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
 
-        Iterable<BaseConnectable> getInputConnectable() override {
+        Iterable<BaseConnectable> getInputConnectable() const override {
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_any);
         }
@@ -299,7 +299,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getOutputConnectable() override {
+        Iterable<BaseConnectable> getOutputConnectable() const override {
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_link);
         }
@@ -339,7 +339,7 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getOutputConnectable() override {
+        Iterable<BaseConnectable> getOutputConnectable() const override {
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal);
         }
@@ -393,9 +393,9 @@ public:
         return multiplex.get();
     }
 
-    Iterable<core::BaseConnectable> getConnectable() override {
+    Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
-                .addTransform(m_params,[](BaseParams * p){ return p->getConnectable(); })
+                .add(getConnectableParams())
                 .addContainer(m_inputs)
                 .addContainer(m_outputs);
     }

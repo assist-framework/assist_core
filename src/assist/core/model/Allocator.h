@@ -367,14 +367,16 @@ class ParamsContainer {
     friend class BaseParams;
     friend class BaseAllocator;
 
-protected:
+private:
     std::vector<BaseParams*> m_params;//must be declared first because it is used in the constructor of data
 
 public:
 
     virtual ~ParamsContainer() {}
 
-    virtual const std::vector<BaseParams*> & getParams() const { return m_params; }
+    virtual Iterable<BaseParams> getParams() const;
+
+    virtual Iterable<BaseConnectable> getConnectableParams() const;
 
     virtual void registerParam(BaseParams* d) {
         auto it = std::find(m_params.begin(), m_params.end(), d);
