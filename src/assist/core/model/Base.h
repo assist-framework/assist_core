@@ -317,14 +317,14 @@ public:
         m_signals.insert(s);
     }
 
-    const std::set<BaseSignal *> & getSignals() {
+    const std::unordered_set<BaseSignal *> & getSignals() {
         return m_signals;
     }
 
     virtual const char * getName() const = 0;
 
 protected:
-    std::set<BaseSignal *> m_signals;
+    std::unordered_set<BaseSignal *> m_signals;
 };
 
 class BaseSignal : public Allocator {
@@ -332,9 +332,9 @@ class BaseSignal : public Allocator {
 public:
     virtual const std::type_info & getTypeInfo() const = 0;
 
-    virtual std::vector<BaseTaskInput*> getInstalledInputs() const = 0;
+    virtual Iterable<BaseTaskInput> getInstalledInputs() const = 0;
 
-    virtual std::vector<Allocator*> getInstalledRequirements() const  = 0;
+    virtual Iterable<Allocator> getInstalledRequirements() const  = 0;
 
     virtual SignalContainer* getOwner() const = 0;
 
@@ -439,18 +439,12 @@ public:
         return typeid(EV);
     }
 
-    std::vector<BaseTaskInput*> getInstalledInputs() const override {
-        std::vector<BaseTaskInput*> res;
-        for (unsigned i=0;i<m_tasks_inputs.size();i++)
-            res.push_back(m_tasks_inputs[i].input);
-        return res;
+    Iterable<BaseTaskInput> getInstalledInputs() const override {
+        return makeTransformIterable<BaseTaskInput>(m_tasks_inputs,[](const TaskInputEntry & e){ return e.input; });
     }
 
-    std::vector<Allocator*> getInstalledRequirements() const override {
-        std::vector<Allocator*> res;
-        for (unsigned i=0;i<m_tasks_requirements.size();i++)
-            res.push_back(m_tasks_requirements[i].requirement);
-        return res;
+    Iterable<Allocator> getInstalledRequirements() const override {
+        return makeTransformIterable<Allocator>(m_tasks_requirements,[](const TaskRequirementEntry & e){ return e.requirement; });
     }
 
     // ---- INPUTS ----
