@@ -78,19 +78,17 @@ public:
 
         public:
 
-            iterator()
-            : m_impl(std::make_unique<NullIterator>()) {}
+            iterator() = delete;
 
             iterator(std::unique_ptr<IteratorConcept> impl)
             : m_impl(std::move(impl)) {}
 
             iterator(const iterator& other)
-            : m_impl(other.m_impl ? other.m_impl->clone() : std::make_unique<NullIterator>())
+            : m_impl(other.m_impl->clone())
             {}
 
             iterator& operator=(const iterator& other) {
-                if (other.m_impl) m_impl = other.m_impl->clone();
-                else m_impl = std::make_unique<NullIterator>();
+                if (this != &other) m_impl = other.m_impl->clone();
                 return *this;
             }
 
@@ -476,8 +474,11 @@ public:
 
                 Iterator(size_t i, std::vector<AnyIterable>* r)
                 : index(i)
-                , ranges(r) {
-                    advance();
+                , ranges(r)
+                , current(i < r->size() ? (*r)[i].begin() : typename AnyIterable::iterator(std::make_unique<typename AnyIterable::NullIterator>()))
+                , end(i < r->size() ? (*r)[i].end()   : typename AnyIterable::iterator(std::make_unique<typename AnyIterable::NullIterator>()))
+                {
+                    advance(); // now advance() can safely overwrite them
                 }
 
                 void advance() {
@@ -553,11 +554,12 @@ private:
 template<typename ReturnT>
 struct EmptyIterable : BaseIterable<ReturnT> {
     struct RangeModel : BaseIterable<ReturnT>::AnyIterable::RangeConcept {
+
         typename BaseIterable<ReturnT>::AnyIterable::iterator begin() const override {
-            return typename BaseIterable<ReturnT>::AnyIterable::iterator{};
+            return typename BaseIterable<ReturnT>::AnyIterable::iterator(std::make_unique<typename BaseIterable<ReturnT>::AnyIterable::NullIterator>());
         }
         typename BaseIterable<ReturnT>::AnyIterable::iterator end() const override {
-            return typename BaseIterable<ReturnT>::AnyIterable::iterator{};
+            return typename BaseIterable<ReturnT>::AnyIterable::iterator(std::make_unique<typename BaseIterable<ReturnT>::AnyIterable::NullIterator>());
         }
         bool empty() const override { return true; }
         std::unique_ptr<typename BaseIterable<ReturnT>::AnyIterable::RangeConcept> clone() const override {
