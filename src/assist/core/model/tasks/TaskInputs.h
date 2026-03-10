@@ -409,8 +409,14 @@ public:
 
         std::string toString() const override {
             std::ostringstream oss;
+
             for (auto* sig : m_signals) {
-                oss << " " << sig << " INPUT=" << sig->getInstalledInputs().size() << " REQUIREMENT=" << sig->getInstalledRequirements().size() << std::endl;
+                unsigned sz_in = 0;
+                unsigned sz_req = 0;
+                for (auto _ : sig->getInstalledInputs()) sz_in++;
+                for (auto _ : sig->getInstalledRequirements()) sz_req++;
+
+                oss << " " << sig << " INPUT=" << sz_in << " REQUIREMENT=" << sz_req << std::endl;
             }
             return oss.str();
         }

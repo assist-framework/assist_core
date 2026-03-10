@@ -8,7 +8,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/InternalData.h>
 #include <assist/core/model/BaseData.h>
-#include <assist/core/model/links/BlockLink.h>
+#include <assist/core/model/links/ProxyLink.h>
 
 namespace assist::core {
 

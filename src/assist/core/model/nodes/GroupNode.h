@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/nodes/BlockNode.h>
-#include <assist/core/model/links/BlockLink.h>
+#include <assist/core/model/links/ProxyLink.h>
 
 namespace assist::core {
 
@@ -198,68 +198,71 @@ public:
 
     ContainerContext * getParent() override { return m_context; }
 
-    BaseBlockAccessorInput * exportInput(BaseConnectable * c) override {
-        for (auto & in : m_exported_inputs) {
-            if (auto exp = dynamic_cast<core::BlockInput*>(in.get())) {
-                if (c == exp->getInput()) return exp;
-            }
-        }
-
-        auto res = std::make_shared<core::BlockInput>(c,this);
-        m_exported_inputs.insert(res);
-        return res.get();
-    }
-
-    BaseBlockAccessorOutput * exportOutput(BaseConnectable * c) override {
-        for (auto & out : m_exported_outputs) {
-            if (auto exp = dynamic_cast<core::BlockOutput*>(out.get())) {
-                if (c == exp->getOutput()) return exp;
-            }
-        }
-
-        auto res = std::make_shared<core::BlockOutput>(c,this);
-        m_exported_outputs.insert(res);
-        return res.get();
-    }
-
-    Iterable<core::BaseBlockAccessorInput> getInputs() const { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
-
-    Iterable<core::BaseBlockAccessorOutput> getOutputs() const { return makeContainerIterable<BaseBlockAccessorOutput>(m_exported_outputs); }
-
-    void addInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.insert(in); }
-
-    void addOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.insert(out); }
-
-    void delInput(core::BaseBlockAccessorInput * in) {
-        auto it = std::find_if(m_exported_inputs.begin(), m_exported_inputs.end(),
-            [in](const std::shared_ptr<core::BaseBlockAccessorInput>& ptr) {
-                return ptr.get() == in;
-            });
-
-        if (it != m_exported_inputs.end())
-            m_exported_inputs.erase(it);
-    }
-
-    void delOutput(core::BaseBlockAccessorOutput * out) {
-        auto it = std::find_if(m_exported_outputs.begin(), m_exported_outputs.end(),
-            [out](const std::shared_ptr<core::BaseBlockAccessorOutput>& ptr) {
-                return ptr.get() == out;
-            });
-
-        if (it != m_exported_outputs.end())
-            m_exported_outputs.erase(it);
-    }
-
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
-                .add(getConnectableParams())
-                .addContainer(m_exported_inputs)
-                .addContainer(m_exported_outputs);
+                .add(getConnectableParams());
+                // .addTransform(m_proxy_input,[](const std::shared_ptr<ProxyInput> & in) { return &in; })
+                // .addTransform(m_proxy_output,[](const std::shared_ptr<ProxyOutput> & out) { return &out; });
+                // .addContainer(m_exported_inputs)
+                // .addContainer(m_exported_outputs);
+    }
+
+
+    void addMultiplexInput(std::shared_ptr<core::BaseMultiplexAccessorInput> /*in*/) {
+
+    }
+
+    void addMultiplexOutput(std::shared_ptr<core::BaseMultiplexAccessorOutput> /*out*/) {
+
+    }
+
+    InputProxy * exportInput(BaseConnectable * c) override {
+        for (auto in : m_proxy_input) {
+            if (in->getInput() == c) return in.get();
+        }
+        auto res = std::make_shared<InputProxy>(c,this);
+        m_proxy_input.insert(res);
+        return res.get();
+    }
+
+    OutputProxy * exportOutput(BaseConnectable * c) override {
+        for (auto out : m_proxy_output) {
+            if (out->getOutput() == c) return out.get();
+        }
+        auto res = std::make_shared<OutputProxy>(c,this);
+        m_proxy_output.insert(res);
+        return res.get();
+    }
+
+    void delInputProxy(BaseConnectable * it) override {
+        auto pos = std::find_if(
+            m_proxy_input.begin(),
+            m_proxy_input.end(),
+            [it](const std::shared_ptr<InputProxy>& p) {
+                return p->getInput() == it;
+            });
+
+        if (pos != m_proxy_input.end()) {
+            m_proxy_input.erase(pos);
+        }
+    }
+
+    void delOutputProxy(BaseConnectable * out) override {
+        auto pos = std::find_if(
+            m_proxy_output.begin(),
+            m_proxy_output.end(),
+            [out](const std::shared_ptr<OutputProxy>& p) {
+                return p->getOutput() == out;
+            });
+
+        if (pos != m_proxy_output.end()) {
+            m_proxy_output.erase(pos);
+        }
     }
 
 private:
-    std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
-    std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;
+    // std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
+    // std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;
 
 };
 

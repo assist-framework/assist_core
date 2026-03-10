@@ -29,8 +29,8 @@ class InternalDataOwner;
 class BaseLinkContainer;
 class ParamsContainer;
 
-class BaseBlockAccessorInput;
-class BaseBlockAccessorOutput;
+// class ProxyInput;
+// class ProxyOutput;
 
 class BaseDataNode;
 class BaseData;

@@ -195,10 +195,95 @@ protected:
 };
 
 
-
 class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
 public:
+
+    class InputProxy : public BaseConnectable {
+    public:
+
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+        : m_owner(owner)
+        , m_input(c)
+        , m_internalData(this) {
+            setName(name);
+        }
+
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
+        : InputProxy(c,owner,c->getName()) {}
+
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~InputProxy() {
+            destroySentinelle();
+        }
+
+        const char * getName() const { return m_name.c_str(); }
+
+        const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
+
+        const std::type_info& getTypeInfo() const { return typeid(*this); }
+
+        InternalDataContainer & internalData() { return m_internalData; }
+
+        void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
+
+        BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
+
+        BaseNodeContext * getNodeContext() { return m_owner; }
+
+        inline core::BaseConnectable * getInput() { return m_input; }
+
+        bool isConnectedTo(const BaseConnectable * c) const override { return m_input->isConnectedTo(c); }
+
+    private:
+        std::string m_name;
+        BaseNodeContext * m_owner;
+        core::BaseConnectable * m_input;
+        InternalDataContainer m_internalData;
+    };
+
+    class OutputProxy : public BaseConnectable {
+    public:
+
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+        : m_owner(owner)
+        , m_output(c)
+        , m_internalData(this) {
+            setName(name);
+        }
+
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
+        : OutputProxy(c,owner,c->getName()) {}
+
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~OutputProxy() {
+            destroySentinelle();
+        }
+
+        const char * getName() const { return m_name.c_str(); }
+
+        const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
+
+        const std::type_info& getTypeInfo() const { return typeid(*this); }
+
+        InternalDataContainer & internalData() { return m_internalData; }
+
+        void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
+
+        BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
+
+        BaseNodeContext * getNodeContext() { return m_owner; }
+
+        inline core::BaseConnectable * getOutput() { return m_output; }
+
+        bool isConnectedTo(const BaseConnectable * c) const override { return m_output->isConnectedTo(c); }
+
+    private:
+        std::string m_name;
+        BaseNodeContext * m_owner;
+        core::BaseConnectable * m_output;
+        InternalDataContainer m_internalData;
+    };
 
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
@@ -242,8 +327,12 @@ public:
         m_nodes.push_back(n);
     }
 
-    void delNode(std::shared_ptr<BaseNode> tn) {
-        m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
+    void delNode(std::shared_ptr<BaseNode> node) {
+        m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), node), m_nodes.end());
+        for (auto c : node->getConnectable()) {
+            delInputProxy(c);
+            delOutputProxy(c);
+        }
     }
 
     Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
@@ -255,8 +344,80 @@ public:
         return NULL;
     }
 
+    Iterable<InputProxy> inputProxies() const {
+        return makeContainerIterable<InputProxy>(m_proxy_input);
+    }
+
+    Iterable<OutputProxy> outputProxies() const {
+        return makeContainerIterable<OutputProxy>(m_proxy_output);
+    }
+
+    // Iterable<BaseConnectable> connectableProxies() const {
+    //     return makeMultiIterable<BaseConnectable>()
+    //             .addContainer(m_proxy_input)
+    //             .addContainer(m_proxy_output);
+    // }
+
+    // const Iterable<ProxyInput> proxyInputs() { return m_inputs; }
+
+    // const Iterable<ProxyOutput> proxyOutputs() { return m_outputs; }
+
+    // template<class T>
+    // inline void expose_input(T * c, const char* name = NULL) {
+    //     if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, name)));
+    //     else m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, c->getName())));
+    // }
+
+    // template<class T>
+    // inline void expose_output(T * c, const char* name = NULL) {
+    //     if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, name)));
+    //     else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, c->getName())));
+    // }
+
+    virtual InputProxy * exportInput(BaseConnectable * c) = 0;
+
+    virtual OutputProxy * exportOutput(BaseConnectable * c) = 0;
+
+    virtual void delInputProxy(BaseConnectable * it) = 0;
+
+    virtual void delOutputProxy(BaseConnectable * out) = 0;
+
+    void delInputProxy(InputProxy * it) { delInputProxy(it->getInput()); }
+
+    void delOutputProxy(OutputProxy * out) { delOutputProxy(out->getOutput());}
+
+    // Iterable<core::BaseBlockAccessorInput> getInputs() const { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
+
+    // Iterable<core::BaseBlockAccessorOutput> getOutputs() const { return makeContainerIterable<BaseBlockAccessorOutput>(m_exported_outputs); }
+
+    // void addInput(std::shared_ptr<core::BaseBlockAccessorInput> in) { m_exported_inputs.insert(in); }
+
+    // void addOutput(std::shared_ptr<core::BaseBlockAccessorOutput> out) { m_exported_outputs.insert(out); }
+
+    // void delInput(core::BaseBlockAccessorInput * in) {
+    //     auto it = std::find_if(m_exported_inputs.begin(), m_exported_inputs.end(),
+    //         [in](const std::shared_ptr<core::BaseBlockAccessorInput>& ptr) {
+    //             return ptr.get() == in;
+    //         });
+
+    //     if (it != m_exported_inputs.end())
+    //         m_exported_inputs.erase(it);
+    // }
+
+    // void delOutput(core::BaseBlockAccessorOutput * out) {
+    //     auto it = std::find_if(m_exported_outputs.begin(), m_exported_outputs.end(),
+    //         [out](const std::shared_ptr<core::BaseBlockAccessorOutput>& ptr) {
+    //             return ptr.get() == out;
+    //         });
+
+    //     if (it != m_exported_outputs.end())
+    //         m_exported_outputs.erase(it);
+    // }
+
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
+    std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
+    std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {

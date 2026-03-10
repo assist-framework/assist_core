@@ -13,10 +13,10 @@
 
 namespace assist::core {
 
-class BaseBlockAccessor : public core::BaseConnectable {
+class ProxyAccessor : public core::BaseConnectable {
 public:
 
-    BaseBlockAccessor(BaseNodeContext * owner, const std::string & name)
+    ProxyAccessor(BaseNodeContext * owner, const std::string & name)
     : m_owner(owner)
     , m_internalData(this) {
         setName(name);
@@ -29,7 +29,7 @@ public:
 
     const char * getName() const { return m_name.c_str(); }
 
-    const char * getHelp() const { return "Accessor to block input (either in/out or multiplexors)"; }
+    const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
 
     const std::type_info& getTypeInfo() const { return typeid(*this); }
 
@@ -37,17 +37,11 @@ public:
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
-    virtual Iterable<BaseConnectable> getConnectable() const = 0;
-
     void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
     BaseNodeContext * getNodeContext() { return m_owner; }
-
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        return false;
-    }
 
 private:
     BaseNodeContext * m_owner;
@@ -55,38 +49,14 @@ private:
     std::string m_name;
 };
 
-class BaseBlockAccessorInput : public BaseBlockAccessor {
+class InputProxy : public BaseBlockAccessorInput{
 public:
-
-    BaseBlockAccessorInput(BaseNodeContext * owner, const std::string & name)
-    : BaseBlockAccessor(owner,name) {}
-
-    Iterable<BaseConnectable> getConnectable() const override { return getInputConnectable(); }
-
-    virtual Iterable<BaseConnectable> getInputConnectable() const = 0;
-
-};
-
-class BaseBlockAccessorOutput : public BaseBlockAccessor {
-public:
-
-    BaseBlockAccessorOutput(BaseNodeContext * owner, const std::string & name)
-    : BaseBlockAccessor(owner,name) {}
-
-    Iterable<BaseConnectable> getConnectable() const override { return getOutputConnectable(); }
-
-    virtual Iterable<BaseConnectable> getOutputConnectable() const = 0;
-
-};
-
-class BlockInput : public BaseBlockAccessorInput{
-public:
-    BlockInput(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
     : BaseBlockAccessorInput(owner,name)
     , m_input(c)
     {}
 
-    BlockInput(core::BaseConnectable * c,BaseNodeContext * owner)
+    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
     : BaseBlockAccessorInput(owner,c->getName())
     , m_input(c)
     {}
@@ -95,15 +65,11 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return m_input->getTypeInfo(); }
 
-    Iterable<BaseConnectable> getInputConnectable() const override {
-        return core::makeSingleIterable<BaseConnectable>(m_input);
-    }
-
 private:
     core::BaseConnectable * m_input;
 };
 
-class BlockOutput : public BaseBlockAccessorOutput {
+class OutputProxy : public BaseBlockAccessorOutput {
 public:
 
     BlockOutput(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
@@ -128,6 +94,41 @@ private:
     core::BaseConnectable * m_output;
 };
 
+
+
+
+
+class MultiplexAccessorInput : public ProxyAccessor {
+public:
+
+    MultiplexAccessorInput(BaseNodeContext * owner, const std::string & name)
+    : ProxyAccessor(owner,name) {}
+
+    Iterable<BaseConnectable> getConnectable() const override { return getInputConnectable(); }
+
+    virtual Iterable<BaseConnectable> getInputConnectable() const = 0;
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        return false;
+    }
+
+};
+
+class MultiplexAccessorOutput : public ProxyAccessor {
+public:
+
+    MultiplexAccessorOutput(BaseNodeContext * owner, const std::string & name)
+    : ProxyAccessor(owner,name) {}
+
+    Iterable<BaseConnectable> getConnectable() const override { return getOutputConnectable(); }
+
+    virtual Iterable<BaseConnectable> getOutputConnectable() const = 0;
+
+    bool isConnectedTo(const BaseConnectable * c) const override {
+        return false;
+    }
+
+};
 
 class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessorInput {
 public:

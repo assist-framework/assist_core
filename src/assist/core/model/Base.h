@@ -532,50 +532,6 @@ private:
     }
 };
 
-
-class ContextPath {
-    friend class BaseConnectable;
-
-public:
-
-    enum class Type {
-        Exit,   // on sort d'un contexte (remonte)
-        Enter   // on entre dans un contexte (descend)
-    };
-
-    struct Step {
-        Type type;
-        ContainerContext* context;
-
-        Step(Type t, ContainerContext* ctx)
-        : type(t)
-        , context(ctx)
-        {}
-    };
-
-public:
-
-    void addExit(ContainerContext* ctx) {
-        addStep(Type::Exit, ctx);
-    }
-
-    void addEnter(ContainerContext* ctx) {
-        addStep(Type::Enter, ctx);
-    }
-
-    const std::vector<Step> & getSteps() { return m_steps; }
-
-private:
-
-    void addStep(Type type, ContainerContext* ctx) {
-        m_steps.emplace_back(type, ctx);
-    }
-
-private:
-    std::vector<Step> m_steps;
-};
-
-
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
@@ -671,6 +627,48 @@ protected:
     std::unordered_set<BaseSignal*> m_connected;
 };
 
+class ContextPath {
+    friend class BaseConnectable;
+
+public:
+
+    enum class Type {
+        Exit,   // on sort d'un contexte (remonte)
+        Enter   // on entre dans un contexte (descend)
+    };
+
+    struct Step {
+        Type type;
+        ContainerContext* context;
+
+        Step(Type t, ContainerContext* ctx)
+        : type(t)
+        , context(ctx)
+        {}
+    };
+
+public:
+
+    void addExit(ContainerContext* ctx) {
+        addStep(Type::Exit, ctx);
+    }
+
+    void addEnter(ContainerContext* ctx) {
+        addStep(Type::Enter, ctx);
+    }
+
+    const std::vector<Step> & getSteps() { return m_steps; }
+
+private:
+
+    void addStep(Type type, ContainerContext* ctx) {
+        m_steps.emplace_back(type, ctx);
+    }
+
+private:
+    std::vector<Step> m_steps;
+};
+
 class ContainerContext {
     friend class BaseNode;
 
@@ -708,10 +706,6 @@ public:
 
     virtual ContainerContext * getParent() = 0;
 
-    virtual BaseBlockAccessorInput * exportInput(BaseConnectable * ) = 0;
-
-    virtual BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) = 0;
-
     virtual std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode *) const = 0;
 
     //find lower common ancesor
@@ -739,7 +733,6 @@ public:
 
         return lca;
     }
-
 };
 
 }

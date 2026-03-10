@@ -2,7 +2,6 @@
 
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
-#include <assist/core/model/links/BlockLink.h>
 #include <cstring>
 
 namespace assist::core {
@@ -38,52 +37,48 @@ public:
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
-    BaseBlockAccessorInput * exportInput(BaseConnectable * c) override {
-        for (auto & in : m_inputs) {
-            if (auto exp = dynamic_cast<core::BlockInput*>(in.get())) {
-                if (c == exp->getInput()) return exp;
-            }
-        }
-        return NULL;
-    }
-
-    BaseBlockAccessorOutput * exportOutput(BaseConnectable * c) override {
-        for (auto & out : m_outputs) {
-            if (auto exp = dynamic_cast<core::BlockOutput*>(out.get())) {
-                if (c == exp->getOutput()) return exp;
-            }
-        }
-        return NULL;
-    }
-
     BlockInit add_node(const char * name) { return BlockInit(name,this); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    const std::vector<std::shared_ptr<BaseBlockAccessorInput> > & getInputs() { return m_inputs; }
-
-    const std::vector<std::shared_ptr<BaseBlockAccessorOutput> > & getOutputs() { return m_outputs; }
-
     template<class T>
     inline void expose_input(T * c, const char* name = NULL) {
-        if (name) m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, name)));
-        else m_inputs.push_back(std::shared_ptr<BaseBlockAccessorInput>(new BlockInput(c,this, c->getName())));
+        if (name) m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, name)));
+        else m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, c->getName())));
     }
 
     template<class T>
     inline void expose_output(T * c, const char* name = NULL) {
-        if (name) m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, name)));
-        else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, c->getName())));
+        if (name) m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, name)));
+        else m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, c->getName())));
     }
+
+    InputProxy * exportInput(BaseConnectable * c) override {
+        for (auto in : m_proxy_input) {
+            if (in.get() == c) return in.get();
+        }
+        return NULL;
+    }
+
+    OutputProxy * exportOutput(BaseConnectable * c) override {
+        for (auto out : m_proxy_output) {
+            if (out.get() == c) return out.get();
+        }
+        return NULL;
+    }
+
+    void delInputProxy(BaseConnectable * ) override {}
+
+    void delOutputProxy(BaseConnectable * ) override {}
 
     // ------------------------------------------------------------
     // Check if a name already exists among exported pins + mux
     // ------------------------------------------------------------
     bool nameExists(const std::string& name) const override {
-        for (auto& n : m_inputs)
+        for (auto& n : m_multiplex_inputs)
             if (n->getName() == name) return true;
 
-        for (auto& n : m_outputs)
+        for (auto& n : m_multiplex_output)
             if (n->getName() == name) return true;
 
         return false;
@@ -250,7 +245,7 @@ public:
             for (auto l : m_multiplex_any) l->disconnect(s);
         }
 
-        bool isConnectedTo(const BaseConnectable * c) const override {
+        bool isConnectedTo(const BaseConnectable * ) const override {
             return false;
         }
 
@@ -349,12 +344,12 @@ public:
 
     };
 
-    BaseBlockAccessor * get_multiplex(const std::string & name) {
-        for (unsigned i=0;i<m_inputs.size();i++) {
-            if (m_inputs[i]->getName() == name) return m_inputs[i].get();
+    BaseMultiplexProxy * get_multiplex(const std::string & name) {
+        for (unsigned i=0;i<m_multiplex_inputs.size();i++) {
+            if (m_multiplex_inputs[i]->getName() == name) return m_multiplex_inputs[i].get();
         }
-        for (unsigned i=0;i<m_outputs.size();i++) {
-            if (m_outputs[i]->getName() == name) return m_outputs[i].get();
+        for (unsigned i=0;i<m_multiplex_output.size();i++) {
+            if (m_multiplex_output[i]->getName() == name) return m_multiplex_output[i].get();
         }
         return NULL;
     }
@@ -362,48 +357,50 @@ public:
     template<class T>
     inline LinkInputMultiplexor<T> * create_multiplex_InputLink(const char * name, const std::list<typename LinkInputMultiplexor<T>::LinkVariant> & v) {
         std::shared_ptr<LinkInputMultiplexor<T>> multiplex = std::shared_ptr<LinkInputMultiplexor<T>>(new LinkInputMultiplexor<T>(this,name,v));
-        m_inputs.push_back(multiplex);
+        m_multiplex_inputs.push_back(multiplex);
         return multiplex.get();
     }
 
     template<class T>
     inline SignalInputMultiplexor<T> * create_multiplex_InputSignal(const char * name, const std::list<typename SignalInputMultiplexor<T>::LinkVariant> & v) {
         std::shared_ptr<SignalInputMultiplexor<T>> multiplex = std::shared_ptr<SignalInputMultiplexor<T>>(new SignalInputMultiplexor<T>(this,name,v));
-        m_inputs.push_back(multiplex);
+        m_multiplex_inputs.push_back(multiplex);
         return multiplex.get();
     }
 
     inline AnySignalInputMultiplexor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & v) {
         std::shared_ptr<AnySignalInputMultiplexor> multiplex = std::shared_ptr<AnySignalInputMultiplexor>(new AnySignalInputMultiplexor(this,name,v));
-        m_inputs.push_back(multiplex);
+        m_multiplex_inputs.push_back(multiplex);
         return multiplex.get();
     }
 
     template<class T>
     inline LinkOutputMultiplexor<T> * create_multiplex_OutputLink(const char * name, const std::list<typename LinkOutputMultiplexor<T>::LinkVariant> & v) {
         std::shared_ptr<LinkOutputMultiplexor<T>> multiplex = std::shared_ptr<LinkOutputMultiplexor<T>>(new LinkOutputMultiplexor<T>(this,name,v));
-        m_outputs.push_back(multiplex);
+        m_multiplex_output.push_back(multiplex);
         return multiplex.get();
     }
 
     template<class T>
     inline SignalOutputMultiplexor<T> * create_multiplex_OutputSignal(const char * name, const std::list<typename SignalOutputMultiplexor<T>::LinkVariant> & v) {
         std::shared_ptr<SignalOutputMultiplexor<T>> multiplex = std::shared_ptr<SignalOutputMultiplexor<T>>(new SignalOutputMultiplexor<T>(this,name,v));
-        m_outputs.push_back(multiplex);
+        m_multiplex_output.push_back(multiplex);
         return multiplex.get();
     }
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
-                .add(getConnectableParams())
-                .addContainer(m_inputs)
-                .addContainer(m_outputs);
+                .add(getConnectableParams());
+                // .addTransform(m_proxy_input,[](const std::shared_ptr<ProxyInput> & in) { return in.get(); })
+                // .addTransform(m_proxy_output,[](const std::shared_ptr<ProxyOutput> & out) { return out.get(); })
+                // .addTransform(m_multiplex_inputs,[](const std::shared_ptr<BaseMultiplexAccessorInput> & out) { return out.get(); })
+                // .addTransform(m_multiplex_output,[](const std::shared_ptr<BaseMultiplexAccessorOutput> & out) { return out.get(); });
     }
 
 
 private:
-    std::vector<std::shared_ptr<BaseBlockAccessorInput>> m_inputs;
-    std::vector<std::shared_ptr<BaseBlockAccessorOutput>> m_outputs;
+    std::vector<std::shared_ptr<BaseMultiplexAccessorInput>> m_multiplex_inputs;
+    std::vector<std::shared_ptr<BaseMultiplexAccessorOutput>> m_multiplex_output;
 
     // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_link_multiplexor;
     // std::vector<std::shared_ptr<BaseBlockAccessor>> m_input_signal_multiplexor;

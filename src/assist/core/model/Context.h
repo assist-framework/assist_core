@@ -31,18 +31,6 @@ public:
 
     bool empty() { return m_nodes.empty(); }
 
-    BaseBlockAccessorInput * exportInput(BaseConnectable * ) override { return NULL; }
-
-    BaseBlockAccessorOutput * exportOutput(BaseConnectable * ) override { return NULL; }
-
-    // const std::vector<BaseDataNode::SPtr> & getDatas() const { return m_data->get(); }
-
-    // const std::vector<TaskNode::SPtr> & getTasks() const { return m_tasks->get(); }
-
-    // BaseDataNode::WPtr getData(std::string name) { return m_data->find(name); }
-
-    // TaskNode::WPtr getTask(std::string name) { return m_tasks->find(name); }
-
     const std::type_info& getTypeInfo() const override { return typeid(Context); }
 
     class FastAccessor {
