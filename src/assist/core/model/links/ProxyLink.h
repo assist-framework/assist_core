@@ -8,22 +8,21 @@
 #include <sstream>
 #include <vector>
 #include <memory>
-
 #include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
 
-class ProxyAccessor : public core::BaseConnectable {
+class BaseMultiplexProxy : public core::BaseConnectable {
 public:
 
-    ProxyAccessor(BaseNodeContext * owner, const std::string & name)
+    BaseMultiplexProxy(BaseNodeContext * owner, const std::string & name)
     : m_owner(owner)
     , m_internalData(this) {
         setName(name);
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseBlockAccessor() {
+    virtual ~BaseMultiplexProxy() {
         destroySentinelle();
     }
 
@@ -49,91 +48,39 @@ private:
     std::string m_name;
 };
 
-class InputProxy : public BaseBlockAccessorInput{
-public:
-    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
-    : BaseBlockAccessorInput(owner,name)
-    , m_input(c)
-    {}
 
-    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
-    : BaseBlockAccessorInput(owner,c->getName())
-    , m_input(c)
-    {}
-
-    inline core::BaseConnectable * getInput() { return m_input; }
-
-    const std::type_info& getOwnerTypeInfo() const override {  return m_input->getTypeInfo(); }
-
-private:
-    core::BaseConnectable * m_input;
-};
-
-class OutputProxy : public BaseBlockAccessorOutput {
+class BaseMultiplexAccessorInput : public BaseMultiplexProxy {
 public:
 
-    BlockOutput(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
-    : BaseBlockAccessorOutput(owner,name)
-    , m_output(c)
-    {}
-
-    BlockOutput(core::BaseConnectable * c,BaseNodeContext * owner)
-    : BaseBlockAccessorOutput(owner,c->getName())
-    , m_output(c)
-    {}
-
-    inline core::BaseConnectable * getOutput() { return m_output; }
-
-    const std::type_info& getOwnerTypeInfo() const override {  return m_output->getTypeInfo(); }
-
-    Iterable<BaseConnectable> getOutputConnectable() const override {
-        return core::makeSingleIterable<BaseConnectable>(m_output);
-    }
-
-private:
-    core::BaseConnectable * m_output;
-};
-
-
-
-
-
-class MultiplexAccessorInput : public ProxyAccessor {
-public:
-
-    MultiplexAccessorInput(BaseNodeContext * owner, const std::string & name)
-    : ProxyAccessor(owner,name) {}
-
-    Iterable<BaseConnectable> getConnectable() const override { return getInputConnectable(); }
+    BaseMultiplexAccessorInput(BaseNodeContext * owner, const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual Iterable<BaseConnectable> getInputConnectable() const = 0;
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
+    bool isConnectedTo(const BaseConnectable * ) const override {
         return false;
     }
 
 };
 
-class MultiplexAccessorOutput : public ProxyAccessor {
+class BaseMultiplexAccessorOutput : public BaseMultiplexProxy {
 public:
 
-    MultiplexAccessorOutput(BaseNodeContext * owner, const std::string & name)
-    : ProxyAccessor(owner,name) {}
-
-    Iterable<BaseConnectable> getConnectable() const override { return getOutputConnectable(); }
+    BaseMultiplexAccessorOutput(BaseNodeContext * owner, const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual Iterable<BaseConnectable> getOutputConnectable() const = 0;
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
+    bool isConnectedTo(const BaseConnectable * ) const override {
         return false;
     }
 
 };
 
-class BaseMultiplexorLinkInputAccessor : public BaseBlockAccessorInput {
+class BaseMultiplexorLinkInputAccessor : public BaseMultiplexAccessorInput {
 public:
     BaseMultiplexorLinkInputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseBlockAccessorInput(owner,name) {}
+    : BaseMultiplexAccessorInput(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
 
@@ -143,10 +90,10 @@ public:
 
 };
 
-class BaseMultiplexorLinkOutputAccessor : public BaseBlockAccessorOutput {
+class BaseMultiplexorLinkOutputAccessor : public BaseMultiplexAccessorOutput {
 public:
     BaseMultiplexorLinkOutputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseBlockAccessorOutput(owner,name) {}
+    : BaseMultiplexAccessorOutput(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
 
@@ -155,10 +102,10 @@ public:
     virtual void disconnect(BaseDataSignal * s) const = 0;
 };
 
-class BaseMultiplexorSignalInputAccessor : public BaseBlockAccessorInput {
+class BaseMultiplexorSignalInputAccessor : public BaseMultiplexAccessorInput {
 public:
     BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseBlockAccessorInput(owner,name) {}
+    : BaseMultiplexAccessorInput(owner,name) {}
 
     virtual bool canConnect(BaseSignal * s) const = 0;
 
@@ -167,10 +114,10 @@ public:
     virtual void disconnect(BaseSignal * s) const = 0;
 };
 
-class BaseMultiplexorSignalOutputAccessor : public BaseBlockAccessorOutput {
+class BaseMultiplexorSignalOutputAccessor : public BaseMultiplexAccessorOutput {
 public:
     BaseMultiplexorSignalOutputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseBlockAccessorOutput(owner,name) {}
+    : BaseMultiplexAccessorOutput(owner,name) {}
 
     virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;
 

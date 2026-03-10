@@ -234,16 +234,20 @@ public:
         return res.get();
     }
 
-    void delInputProxy(BaseConnectable * it) override {
+    void delInputProxy(BaseConnectable * in) override {
         auto pos = std::find_if(
             m_proxy_input.begin(),
             m_proxy_input.end(),
-            [it](const std::shared_ptr<InputProxy>& p) {
-                return p->getInput() == it;
+            [in](const std::shared_ptr<InputProxy>& p) {
+                return p->getInput() == in;
             });
 
         if (pos != m_proxy_input.end()) {
             m_proxy_input.erase(pos);
+            std::cout << "FOUND POS INPUT" << std::endl;
+            if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
+                node_ctx->delInputProxy(in);
+            }
         }
     }
 
@@ -257,6 +261,10 @@ public:
 
         if (pos != m_proxy_output.end()) {
             m_proxy_output.erase(pos);
+            std::cout << "FOUND POS OUTPUT" << std::endl;
+            if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
+                node_ctx->delOutputProxy(out);
+            }
         }
     }
 

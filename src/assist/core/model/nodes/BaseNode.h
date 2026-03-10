@@ -382,9 +382,9 @@ public:
 
     virtual void delOutputProxy(BaseConnectable * out) = 0;
 
-    void delInputProxy(InputProxy * it) { delInputProxy(it->getInput()); }
+    void delProxy(InputProxy * it) { delInputProxy(it->getInput()); }
 
-    void delOutputProxy(OutputProxy * out) { delOutputProxy(out->getOutput());}
+    void delProxy(OutputProxy * out) { delOutputProxy(out->getOutput());}
 
     // Iterable<core::BaseBlockAccessorInput> getInputs() const { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
 
