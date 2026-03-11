@@ -136,9 +136,9 @@ public:
             //Warning ! uninstall is called after requirement ==> this means that the input link is not anymore connected
             //The following loop will not uninstall the signal since link->getLinked() = NULL (It's juste here for consistency)
             //That means that the input is still listening for connections. Therefore we will be notifyed opf disconnections and we can get the disonnected pin from the event
-            // for(auto link : m_inputs_data_link_in) {
-            //     uninstall_input(link,link->getLinked());
-            // }
+            for(auto link : m_inputs_data_link_in) {
+                 uninstall_input(link,link->getLinked());
+            }
             for(auto & link : m_inputs_data) {
                 uninstall_input(link);
             }
@@ -176,17 +176,16 @@ public:
         }
 
         inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
-            if (!getTask()->isValid()) {
-                link->signal_connection.del_input_on_event(m_trampoline_connection);
-                link->signal_disconnection.del_input_on_event(m_trampoline_disconnection);
-            }
-
             if (linked==NULL) return;
+
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
                 if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
                     sig->del_input_on_event(m_trampoline_modification);
                 }
             }
+
+            link->signal_connection.del_input_on_event(m_trampoline_connection);
+            link->signal_disconnection.del_input_on_event(m_trampoline_disconnection);
         }
 
         template<class T>
@@ -413,8 +412,8 @@ public:
             for (auto* sig : m_signals) {
                 unsigned sz_in = 0;
                 unsigned sz_req = 0;
-                for (auto _ : sig->getInstalledInputs()) sz_in++;
-                for (auto _ : sig->getInstalledRequirements()) sz_req++;
+                for (auto it = sig->getInstalledInputs().begin();it!=sig->getInstalledInputs().end();++it) sz_in++;
+                for (auto it = sig->getInstalledRequirements().begin();it!=sig->getInstalledRequirements().end();++it) sz_req++;
 
                 oss << " " << sig << " INPUT=" << sz_in << " REQUIREMENT=" << sz_req << std::endl;
             }

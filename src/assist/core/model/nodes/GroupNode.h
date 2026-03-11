@@ -244,7 +244,6 @@ public:
 
         if (pos != m_proxy_input.end()) {
             m_proxy_input.erase(pos);
-            std::cout << "FOUND POS INPUT" << std::endl;
             if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
                 node_ctx->delInputProxy(in);
             }

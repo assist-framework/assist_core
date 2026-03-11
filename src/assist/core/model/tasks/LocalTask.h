@@ -34,7 +34,9 @@ public:
         init.m_owner->register_task(this);
     }
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~LocalTask() {
+        destroySentinelle();
         owner()->unregister_task(this);
     }
 

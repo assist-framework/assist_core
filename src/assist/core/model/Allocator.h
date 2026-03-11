@@ -76,9 +76,9 @@ public :
         }
     };
 
-    void add_delete_callback(Allocator * key,std::function<void()> f);
+    void add_delete_callback(void * key,std::function<void()> f);
 
-    void del_delete_callback(Allocator * key);
+    void del_delete_callback(void * key);
 
 protected:
     Allocator() {}

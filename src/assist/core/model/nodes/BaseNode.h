@@ -9,7 +9,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner  {
+class BaseNode : public virtual Allocator, public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner  {
     friend class ObjectFactory;
     friend class BaseNodeContext;
     friend class Context;
@@ -146,7 +146,16 @@ protected:
     , m_context(NULL)
     {}
 
+
 public:
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~BaseNode() {
+        destroySentinelle();
+        //this sentinelle can be called lower in the class if needed
+        //The function can be cann several time
+    }
+
 
     inline void setName(const std::string & name) {
         d_name.beginEdit().update(name);

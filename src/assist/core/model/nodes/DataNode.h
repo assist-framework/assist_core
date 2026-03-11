@@ -34,7 +34,6 @@ public:
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-
     virtual ~DataNode() {
         destroySentinelle();
     }

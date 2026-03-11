@@ -22,6 +22,11 @@ public:
         register_task(this);
     }
 
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~SimpleTaskNode() {
+        destroySentinelle();
+    }
+
     std::string getPath() const override { return BaseNode::getPath(); }
 
     const char * getName() const override { return BaseNode::getName();}

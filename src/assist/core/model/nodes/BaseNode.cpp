@@ -36,7 +36,7 @@ void BaseNode::setContainerContext(ContainerContext * o) {
             check_connections(this);
             m_context->delNode(sptr);
             m_context = NULL;
-            o->addNode(sptr);
+            if (o) o->addNode(sptr);
         } else {
             o->addNode(std::shared_ptr<BaseNode>(this));
         }

@@ -205,7 +205,7 @@ protected:
 
 };
 
-class BaseLocalTask : public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
+class BaseLocalTask : public virtual Allocator, public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
     template<class T>
     friend class Signal;
 
