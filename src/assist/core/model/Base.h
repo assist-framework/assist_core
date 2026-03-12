@@ -234,8 +234,6 @@ public:
 
     void unregisterSignalOut(BaseSignalOut* d);
 
-    virtual std::string getPath() const = 0;
-
     virtual TaskContainer * getTaskContainer() = 0;
 
 protected:
@@ -272,8 +270,6 @@ public:
         return m_tasks.size();
     }
 
-    virtual std::string getPath() const = 0;
-
 private:
     std::vector<BaseLocalTask*> m_tasks;
 };
@@ -284,8 +280,6 @@ protected:
     std::vector<BaseLink*> m_links;
 
 public:
-
-    virtual std::string getPath() const = 0;
 
     BaseLink* getLink(const std::string & name);
 

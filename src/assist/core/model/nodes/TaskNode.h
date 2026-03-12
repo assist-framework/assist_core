@@ -25,8 +25,6 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    std::string getPath() const override { return BaseNode::getPath(); }
-
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     void finalize() override {

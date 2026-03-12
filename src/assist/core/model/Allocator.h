@@ -394,7 +394,6 @@ public:
 
     void setParam(const std::string & name, const std::string & value);
 
-    virtual std::string getPath() const { return ""; }
 };
 
 }

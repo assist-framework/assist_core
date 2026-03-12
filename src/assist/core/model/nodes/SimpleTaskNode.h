@@ -27,8 +27,6 @@ public:
         destroySentinelle();
     }
 
-    std::string getPath() const override { return BaseNode::getPath(); }
-
     const char * getName() const override { return BaseNode::getName();}
 
     const char * getHelp() const override { return BaseNode::getDescription(); }

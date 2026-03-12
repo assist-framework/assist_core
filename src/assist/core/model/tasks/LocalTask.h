@@ -56,8 +56,6 @@ public:
 
     unsigned execID() override { return m_owner->execID(this); }
 
-    std::string getPath() const override { return m_owner->getPath(); }
-
     TaskContainer * getTaskContainer() override { return m_owner; }
 
     ContainerContext * getContainerContext() const override { return m_owner->getContainerContext(); }

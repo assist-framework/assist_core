@@ -202,7 +202,7 @@ public:
 
             struct Iterator : AnyIterable::IteratorConcept {
                 using ContainerType = std::remove_reference_t<Container>;   // Décay si c'est une référence
-                using iterator_type = decltype(std::declval<ContainerType&>().begin());
+                using iterator_type = decltype(std::declval<const ContainerType&>().begin());
 
                 iterator_type it;
                 iterator_type end;
@@ -279,7 +279,7 @@ public:
 
             struct Iterator : AnyIterable::IteratorConcept {
                 using ContainerType = std::remove_reference_t<Container>;   // Décay si c'est une référence
-                using iterator_type = decltype(std::declval<ContainerType&>().begin());
+                using iterator_type = decltype(std::declval<const ContainerType&>().begin());
 
                 iterator_type it;
                 iterator_type end;
