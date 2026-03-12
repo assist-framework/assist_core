@@ -62,44 +62,6 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-static BaseConnectable* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
-    BaseConnectable* current = start;
-    if (!current) return nullptr;
-
-    ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-    while (ctx && ctx != target) {
-        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-            current = node_ctx->exportInput(current);
-            if (!current) return nullptr;
-            ctx = ctx->getParent();
-        } else {// autorisé au root
-            return current;
-        }
-    }
-
-    return current;
-}
-
-static BaseConnectable* resolveUpOutput(BaseConnectable* start,ContainerContext* target) {
-    BaseConnectable* current = start;
-    if (!current) return nullptr;
-
-    ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-    while (ctx && ctx != target) {
-        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-            current = node_ctx->exportOutput(current);
-            if (!current) return nullptr;
-            ctx = ctx->getParent();
-        } else {// autorisé au root
-            return current;
-        }
-    }
-
-    return current;
-}
-
 bool BaseConnectable::validate_input_path(BaseConnectable * dst) {
     auto srcCtx = getConnectableOwner()->getContainerContext();
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
@@ -110,8 +72,8 @@ bool BaseConnectable::validate_input_path(BaseConnectable * dst) {
 
     if (!lca) return false;
 
-    BaseConnectable* a = resolveUpInput(this, lca);
-    BaseConnectable* b = resolveUpOutput(dst, lca);
+    BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
+    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(dst, lca);
 
     return a && b;
 }
@@ -126,8 +88,8 @@ bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
 
     if (!lca) return false;
 
-    BaseConnectable* a = resolveUpOutput(this, lca);
-    BaseConnectable* b = resolveUpInput(dst, lca);
+    BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
+    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(dst, lca);
 
     return a && b;
 }

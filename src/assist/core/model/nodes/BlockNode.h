@@ -41,31 +41,31 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    template<class T>
-    inline void expose_input(T * c, const char* name = NULL) {
-        if (name) m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, name)));
-        else m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, c->getName())));
-    }
+    // template<class T>
+    // inline void expose_input(T * c, const char* name = NULL) {
+    //     if (name) m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, name)));
+    //     else m_proxy_input.insert(std::shared_ptr<InputProxy>(new InputProxy(c,this, c->getName())));
+    // }
 
-    template<class T>
-    inline void expose_output(T * c, const char* name = NULL) {
-        if (name) m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, name)));
-        else m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, c->getName())));
-    }
+    // template<class T>
+    // inline void expose_output(T * c, const char* name = NULL) {
+    //     if (name) m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, name)));
+    //     else m_proxy_output.insert(std::shared_ptr<OutputProxy>(new OutputProxy(c,this, c->getName())));
+    // }
 
-    InputProxy * exportInput(BaseConnectable * c) override {
-        for (auto in : m_proxy_input) {
-            if (in.get() == c) return in.get();
-        }
-        return NULL;
-    }
+    // InputProxy * exportInput(BaseConnectable * c) override {
+    //     for (auto in : m_proxy_input) {
+    //         if (in.get() == c) return in.get();
+    //     }
+    //     return NULL;
+    // }
 
-    OutputProxy * exportOutput(BaseConnectable * c) override {
-        for (auto out : m_proxy_output) {
-            if (out.get() == c) return out.get();
-        }
-        return NULL;
-    }
+    // OutputProxy * exportOutput(BaseConnectable * c) override {
+    //     for (auto out : m_proxy_output) {
+    //         if (out.get() == c) return out.get();
+    //     }
+    //     return NULL;
+    // }
 
     void delInputProxy(BaseConnectable * ) override {}
 

@@ -206,24 +206,17 @@ protected:
 
 class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
-public:
 
-    class InputProxy : public BaseConnectable {
+private:
+    template<typename Proxy_t> // CRTP to avoid code redundancy
+    class Proxy : public InternalDataOwner {
     public:
-
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+        Proxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
-        , m_input(c)
+        , m_parent(nullptr)
+        , m_connectable(c)
         , m_internalData(this) {
             setName(name);
-        }
-
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
-        : InputProxy(c,owner,c->getName()) {}
-
-        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~InputProxy() {
-            destroySentinelle();
         }
 
         const char * getName() const { return m_name.c_str(); }
@@ -236,67 +229,32 @@ public:
 
         void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
-        BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
+        inline BaseNodeContext * getNodeContext() { return m_owner; }
 
-        BaseNodeContext * getNodeContext() { return m_owner; }
+        inline BaseConnectable* getConnectable() { return m_connectable; }
 
-        inline core::BaseConnectable * getInput() { return m_input; }
-
-        Iterable<BaseConnectable> connectedTo() const override {
-            return m_input->connectedTo();
-        }
-
+        inline Proxy_t * getParent() { return m_parent; }
 
     private:
         std::string m_name;
         BaseNodeContext * m_owner;
-        core::BaseConnectable * m_input;
+        Proxy_t * m_parent;
+        core::BaseConnectable * m_connectable;
         InternalDataContainer m_internalData;
     };
 
-    class OutputProxy : public BaseConnectable {
+public:
+
+    class InputProxy : public Proxy<InputProxy> {
     public:
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {}
+    };
 
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
-        : m_owner(owner)
-        , m_output(c)
-        , m_internalData(this) {
-            setName(name);
-        }
-
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner)
-        : OutputProxy(c,owner,c->getName()) {}
-
-        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~OutputProxy() {
-            destroySentinelle();
-        }
-
-        const char * getName() const { return m_name.c_str(); }
-
-        const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
-
-        const std::type_info& getTypeInfo() const { return typeid(*this); }
-
-        InternalDataContainer & internalData() { return m_internalData; }
-
-        void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
-
-        BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
-
-        BaseNodeContext * getNodeContext() { return m_owner; }
-
-        inline core::BaseConnectable * getOutput() { return m_output; }
-
-        Iterable<BaseConnectable> connectedTo() const override {
-            return m_output->connectedTo();
-        }
-
-    private:
-        std::string m_name;
-        BaseNodeContext * m_owner;
-        core::BaseConnectable * m_output;
-        InternalDataContainer m_internalData;
+    class OutputProxy : public Proxy<OutputProxy> {
+    public:
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
     };
 
     BaseNode * getNode(std::string name) {
@@ -308,7 +266,7 @@ public:
         return NULL;
     }
 
-    bool nameExists(const std::string & id) const {
+    bool nameExists(const std::string & id) const override {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == id) return true;
         }
@@ -316,7 +274,7 @@ public:
         return false;
     }
 
-    void addNode(std::shared_ptr<BaseNode> n) {
+    void addNode(std::shared_ptr<BaseNode> n) override {
         if (n==NULL) {
             std::cerr << "Cannot add a NULL node" << std::endl;
             return;
@@ -341,7 +299,7 @@ public:
         m_nodes.push_back(n);
     }
 
-    void delNode(std::shared_ptr<BaseNode> node) {
+    void delNode(std::shared_ptr<BaseNode> node) override {
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), node), m_nodes.end());
         for (auto c : node->getConnectable()) {
             delInputProxy(c);
@@ -388,17 +346,49 @@ public:
     //     else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, c->getName())));
     // }
 
-    virtual InputProxy * exportInput(BaseConnectable * c) = 0;
+    InputProxy * isExportedAsInput(BaseConnectable * c) {
+        for(auto in : m_proxy_input) {
+            if(in->getConnectable() == c) return in.get();
+        }
+        return nullptr;
+    }
+    InputProxy * exportInput(BaseConnectable * c, std::string name = "") {
+        if(auto * i = isExportedAsInput(c)) return i;
 
-    virtual OutputProxy * exportOutput(BaseConnectable * c) = 0;
+        std::shared_ptr<InputProxy> res;
+        
+        if(name.empty()) res = std::make_shared<InputProxy>(c,this);
+        else res = std::make_shared<InputProxy>(c,this, name);
+
+        m_proxy_input.insert(res);
+        return res.get();
+    }
+
+    OutputProxy * isExportedAsOutput(BaseConnectable * c) {
+        for(auto out : m_proxy_output) {
+            if(out->getConnectable() == c) return out.get();
+        }
+        return nullptr;
+    }
+    OutputProxy * exportOutput(BaseConnectable * c, std::string name = "") {
+        if(auto * o = isExportedAsOutput(c)) return o;
+
+        std::shared_ptr<OutputProxy> res;
+
+        if(name.empty()) res = std::make_shared<OutputProxy>(c,this);
+        else res = std::make_shared<OutputProxy>(c,this, name);
+
+        m_proxy_output.insert(res);
+        return res.get();
+    }
 
     virtual void delInputProxy(BaseConnectable * it) = 0;
 
     virtual void delOutputProxy(BaseConnectable * out) = 0;
 
-    void delProxy(InputProxy * it) { delInputProxy(it->getInput()); }
+    void delProxy(InputProxy * it) { delInputProxy(it->getConnectable()); }
 
-    void delProxy(OutputProxy * out) { delOutputProxy(out->getOutput());}
+    void delProxy(OutputProxy * out) { delOutputProxy(out->getConnectable());}
 
     // Iterable<core::BaseBlockAccessorInput> getInputs() const { return makeContainerIterable<BaseBlockAccessorInput>(m_exported_inputs); }
 
@@ -427,6 +417,44 @@ public:
     //     if (it != m_exported_outputs.end())
     //         m_exported_outputs.erase(it);
     // }
+
+    static InputProxy* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
+        if (!start) return nullptr;
+
+        ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
+
+        InputProxy * current = nullptr;
+        while (ctx && ctx != target) {
+            if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
+                current = node_ctx->isExportedAsInput(start);
+                if (!current) return nullptr;
+                ctx = ctx->getParent();
+            } else {// autorisé au root
+                return current;
+            }
+        }
+
+        return current;
+    }
+
+    static OutputProxy* resolveUpOutput(BaseConnectable* start,ContainerContext* target) {
+        if (!start) return nullptr;
+
+        ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
+
+        OutputProxy * current = nullptr;
+        while (ctx && ctx != target) {
+            if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
+                current = node_ctx->isExportedAsOutput(start);
+                if (!current) return nullptr;
+                ctx = ctx->getParent();
+            } else {// autorisé au root
+                return current;
+            }
+        }
+
+        return current;
+    }
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;

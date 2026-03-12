@@ -216,30 +216,30 @@ public:
 
     }
 
-    InputProxy * exportInput(BaseConnectable * c) override {
-        for (auto in : m_proxy_input) {
-            if (in->getInput() == c) return in.get();
-        }
-        auto res = std::make_shared<InputProxy>(c,this);
-        m_proxy_input.insert(res);
-        return res.get();
-    }
+    // InputProxy * exportInput(BaseConnectable * c) override {
+    //     for (auto in : m_proxy_input) {
+    //         if (in->getInput() == c) return in.get();
+    //     }
+    //     auto res = std::make_shared<InputProxy>(c,this);
+    //     m_proxy_input.insert(res);
+    //     return res.get();
+    // }
 
-    OutputProxy * exportOutput(BaseConnectable * c) override {
-        for (auto out : m_proxy_output) {
-            if (out->getOutput() == c) return out.get();
-        }
-        auto res = std::make_shared<OutputProxy>(c,this);
-        m_proxy_output.insert(res);
-        return res.get();
-    }
+    // OutputProxy * exportOutput(BaseConnectable * c) override {
+    //     for (auto out : m_proxy_output) {
+    //         if (out->getOutput() == c) return out.get();
+    //     }
+    //     auto res = std::make_shared<OutputProxy>(c,this);
+    //     m_proxy_output.insert(res);
+    //     return res.get();
+    // }
 
     void delInputProxy(BaseConnectable * in) override {
         auto pos = std::find_if(
             m_proxy_input.begin(),
             m_proxy_input.end(),
             [in](const std::shared_ptr<InputProxy>& p) {
-                return p->getInput() == in;
+                return p->getConnectable() == in;
             });
 
         if (pos != m_proxy_input.end()) {
@@ -255,7 +255,7 @@ public:
             m_proxy_output.begin(),
             m_proxy_output.end(),
             [out](const std::shared_ptr<OutputProxy>& p) {
-                return p->getOutput() == out;
+                return p->getConnectable() == out;
             });
 
         if (pos != m_proxy_output.end()) {
