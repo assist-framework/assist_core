@@ -530,19 +530,7 @@ private:
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
 
-    struct ConnectFactoryTag{
-        static bool defaultHandler(void * /*data*/, const std::type_info & ,void *, const std::type_info & ) {
-            return NULL; //no error message it's not invalid
-        }
-    };
-
 public:
-
-    using ConnectFactory = assist::core::TreeFactory<ConnectFactoryTag,
-                                                     bool, //return
-                                                     void * //param
-                                                    >;
-
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
@@ -556,29 +544,6 @@ public:
     virtual const char * getHelp() const = 0;
 
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
-
-    template<class T1,class T2>
-    static inline bool connect(T1 * a,T2 * b) {
-        if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
-            a->connect(b);
-            return true;
-        } else if constexpr (std::is_base_of_v<BaseDataOut, T1> && std::is_base_of_v<BaseDataLinkIn, T2>) {
-            b->connect(a);
-
-            //... continue with all known types
-        } else {
-            //Fallback on factory
-            //Create container that can be dynamic_cast in the factory function
-            //test both sides
-            if (ConnectFactory::invoke(a,b,typeid(T2))) return true;
-            if (ConnectFactory::invoke(b,a,typeid(T1))) return true;
-
-            std::cerr << "[ConnectFactory] : Cannot connect "
-                      << core::helper::NameDecoder::decodeFullName(typeid(T1)) << " with " << core::helper::NameDecoder::decodeFullName(typeid(T2)) << std::endl;
-
-            return false;
-        }
-    }
 
     virtual Iterable<BaseConnectable> connectedTo() const = 0;
 

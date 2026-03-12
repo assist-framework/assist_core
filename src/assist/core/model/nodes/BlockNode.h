@@ -84,11 +84,6 @@ public:
         return false;
     }
 
-    template<class T1,class T2>
-    inline bool connect(T1 * a,T2 * b) {
-        return BaseConnectable::connect(a,b);
-    }
-
     template<class T>
     class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
     public:
