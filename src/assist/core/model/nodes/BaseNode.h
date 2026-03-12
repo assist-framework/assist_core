@@ -242,7 +242,10 @@ public:
 
         inline core::BaseConnectable * getInput() { return m_input; }
 
-        bool isConnectedTo(const BaseConnectable * c) const override { return m_input->isConnectedTo(c); }
+        Iterable<BaseConnectable> connectedTo() const override {
+            return m_input->connectedTo();
+        }
+
 
     private:
         std::string m_name;
@@ -285,7 +288,9 @@ public:
 
         inline core::BaseConnectable * getOutput() { return m_output; }
 
-        bool isConnectedTo(const BaseConnectable * c) const override { return m_output->isConnectedTo(c); }
+        Iterable<BaseConnectable> connectedTo() const override {
+            return m_output->connectedTo();
+        }
 
     private:
         std::string m_name;

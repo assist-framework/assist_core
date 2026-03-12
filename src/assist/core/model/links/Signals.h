@@ -113,10 +113,9 @@ public:
         c->disconnect(&signal_event);
     }
 
-    bool isConnectedTo(const BaseConnectable * /*c*/) const override {
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
     }
-
 
 };
 

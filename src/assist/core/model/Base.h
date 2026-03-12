@@ -557,8 +557,6 @@ public:
 
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
-    virtual bool isConnectedTo(const BaseConnectable *) const = 0;
-
     template<class T1,class T2>
     static inline bool connect(T1 * a,T2 * b) {
         if constexpr (std::is_base_of_v<BaseDataLinkIn, T1> && std::is_base_of_v<BaseDataOut, T2>) {
@@ -582,6 +580,15 @@ public:
         }
     }
 
+    virtual Iterable<BaseConnectable> connectedTo() const = 0;
+
+    virtual bool isConnectedTo(const BaseConnectable * c) const final {
+        for (auto c_to : connectedTo()) {
+            if (c_to == c) return true;
+        }
+        return false;
+    }
+
 protected:
 
     bool validate_input_path(BaseConnectable * c);
@@ -602,11 +609,9 @@ public:
         return m_connected.count((BaseSignal *)s);
     }
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        if (auto s = dynamic_cast<const BaseSignal*>(c)) {
-            return isConnected(s);
-        }
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        return core::makeFilterIterable<BaseConnectable>(m_connected,
+                                                         [](core::BaseSignal* sig) { return dynamic_cast<BaseConnectable*>(sig->getOwner()); });
     }
 
     virtual bool canConnect(const BaseSignal *) = 0;

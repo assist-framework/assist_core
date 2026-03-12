@@ -269,11 +269,8 @@ private:
 
         bool isConnected(const BaseDataSignal * ) const override { return false; }
 
-        bool isConnectedTo(const BaseConnectable * c) const override {
-            if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
-                return isConnected(s);
-            }
-            return false;
+        Iterable<BaseConnectable> connectedTo() const override {
+            return makeEmptyIterable<BaseConnectable>();
         }
 
     private:

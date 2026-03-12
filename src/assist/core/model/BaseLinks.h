@@ -73,11 +73,9 @@ public:
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
-            return getLinked() == s;
-        }
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        if (getLinked()) return makeSingleIterable<BaseConnectable>(getLinked());
+        else return makeEmptyIterable<BaseConnectable>();
     }
 
 };
@@ -111,12 +109,11 @@ public:
 
     bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
-            return getLinked() == s;
-        }
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        if (getLinked()) return makeSingleIterable<BaseConnectable>(getLinked());
+        else return makeEmptyIterable<BaseConnectable>();
     }
+
 };
 
 class BaseDataLinkInOut : public virtual BaseLink, public virtual BaseDataSignal {
@@ -178,14 +175,10 @@ public:
         return true;
     }
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
-            for (auto l : getLinked()) {
-                if (l == s) return true;
-            }
-        }
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeContainerIterable<BaseConnectable>(getLinked());
     }
+
 };
 
 

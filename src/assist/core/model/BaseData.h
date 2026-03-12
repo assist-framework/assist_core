@@ -402,11 +402,9 @@ public:
         return m_link == l ;
     }
 
-    bool isConnectedTo(const BaseConnectable * c) const override {
-        if (auto s = dynamic_cast<const BaseDataSignal*>(c)) {
-            return isConnected(s);
-        }
-        return false;
+    Iterable<BaseConnectable> connectedTo() const override {
+        if (m_link) return makeSingleIterable<BaseConnectable>(m_link);
+        else return makeEmptyIterable<BaseConnectable>();
     }
 
 private:
