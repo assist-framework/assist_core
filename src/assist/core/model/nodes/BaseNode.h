@@ -257,6 +257,8 @@ public:
         OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
     };
 
+    virtual const char * getName() const = 0;
+
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it)->getName() == name) {
