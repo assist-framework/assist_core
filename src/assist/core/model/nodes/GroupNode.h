@@ -259,7 +259,6 @@ public:
 
         if (pos != m_proxy_output.end()) {
             m_proxy_output.erase(pos);
-            std::cout << "FOUND POS OUTPUT" << std::endl;
             if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
                 node_ctx->delOutputProxy(out);
             }
