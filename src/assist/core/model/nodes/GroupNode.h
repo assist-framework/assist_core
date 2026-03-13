@@ -221,7 +221,7 @@ public:
         for(auto in : m_proxy_input) {
             if(in->getConnectable() == c) return in.get();
         }
-        return exportInput(c);
+//        return exportInput(c);
         return nullptr;
     }
     // TODO : temporary, should not export proxies automatically
@@ -229,7 +229,7 @@ public:
         for(auto out : m_proxy_output) {
             if(out->getConnectable() == c) return out.get();
         }
-        return exportOutput(c);
+//        return exportOutput(c);
         return nullptr;
     }
 
