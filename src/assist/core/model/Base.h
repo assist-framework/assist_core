@@ -556,7 +556,8 @@ public:
 
 protected:
 
-    bool validate_path(BaseConnectable * c);
+    bool validate_input_path(BaseConnectable * c);
+    bool validate_output_path(BaseConnectable * c);
 };
 
 

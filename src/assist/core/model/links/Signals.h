@@ -104,7 +104,7 @@ public:
 
     void connect(TaskInput_BaseConnectable * c) {
         if (! canConnect(c)) return;
-        if (! validate_path(c)) return;
+        if (! validate_output_path(c)) return;
 
         c->connect(&signal_event);
     }

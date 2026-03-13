@@ -62,9 +62,9 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-bool BaseConnectable::validate_path(BaseConnectable * dst) {
-    auto srcCtx = getConnectableOwner()->getContainerContext();
-    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
+bool BaseConnectable::validate_input_path(BaseConnectable * src) {
+    auto dstCtx = getConnectableOwner()->getContainerContext();
+    auto srcCtx = src->getConnectableOwner()->getContainerContext();
 
     if (srcCtx == dstCtx) return true;
 
@@ -73,10 +73,28 @@ bool BaseConnectable::validate_path(BaseConnectable * dst) {
     if (!lca) return false;
 
     BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
-    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(dst, lca);
+    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(src, lca);
 
-    bool a_ok = (bool)a || srcCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
-    bool b_ok = (bool)b || dstCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
+    bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
+    bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
+    return a_ok && b_ok;
+}
+
+bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
+    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
+    auto srcCtx = getConnectableOwner()->getContainerContext();
+
+    if (srcCtx == dstCtx) return true;
+
+    ContainerContext* lca = ContainerContext::findLCA(srcCtx, dstCtx);
+
+    if (!lca) return false;
+
+    BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(dst, lca);
+    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(this, lca);
+
+    bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
+    bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
     return a_ok && b_ok;
 }
 
