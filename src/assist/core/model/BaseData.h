@@ -214,7 +214,7 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
-        if (! validate_input_path(l)) return;
+        if (! validate_path(l)) { std::cout << "not validated\n"; return; }
 
         disconnect(m_link);
 

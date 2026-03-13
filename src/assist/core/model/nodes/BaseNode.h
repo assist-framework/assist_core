@@ -247,14 +247,22 @@ public:
 
     class InputProxy : public Proxy<InputProxy> {
     public:
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {}
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {
+            std::cout << "created InputProxy\n";
+        }
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {
+            std::cout << "created InputProxy\n";
+        }
     };
 
     class OutputProxy : public Proxy<OutputProxy> {
     public:
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {
+            std::cout << "created OutputProxy\n";
+        }
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {
+            std::cout << "created OutputProxy\n";
+        }
     };
 
     virtual const char * getName() const = 0;
@@ -348,14 +356,15 @@ public:
     //     else m_outputs.push_back(std::shared_ptr<BaseBlockAccessorOutput>(new BlockOutput(c,this, c->getName())));
     // }
 
-    InputProxy * isExportedAsInput(BaseConnectable * c) {
+    // TODO : temporary virtual so Group automatically creates proxies when needed
+    virtual InputProxy * isExportedAsInput(BaseConnectable * c) {
         for(auto in : m_proxy_input) {
             if(in->getConnectable() == c) return in.get();
         }
         return nullptr;
     }
     InputProxy * exportInput(BaseConnectable * c, std::string name = "") {
-        if(auto * i = isExportedAsInput(c)) return i;
+        // if(auto * i = isExportedAsInput(c)) return i;
 
         std::shared_ptr<InputProxy> res;
         
@@ -366,14 +375,15 @@ public:
         return res.get();
     }
 
-    OutputProxy * isExportedAsOutput(BaseConnectable * c) {
+    // TODO : temporary virtual so Group automatically creates proxies when needed
+    virtual OutputProxy * isExportedAsOutput(BaseConnectable * c) {
         for(auto out : m_proxy_output) {
             if(out->getConnectable() == c) return out.get();
         }
         return nullptr;
     }
     OutputProxy * exportOutput(BaseConnectable * c, std::string name = "") {
-        if(auto * o = isExportedAsOutput(c)) return o;
+        // if(auto * o = isExportedAsOutput(c)) return o;
 
         std::shared_ptr<OutputProxy> res;
 
@@ -421,7 +431,7 @@ public:
     // }
 
     static InputProxy* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
-        if (!start) return nullptr;
+        if (!start || !target) return nullptr;
 
         ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
 
@@ -440,7 +450,7 @@ public:
     }
 
     static OutputProxy* resolveUpOutput(BaseConnectable* start,ContainerContext* target) {
-        if (!start) return nullptr;
+        if (!start || !target) return nullptr;
 
         ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
 

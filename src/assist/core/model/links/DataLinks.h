@@ -51,7 +51,7 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
-        if (! validate_input_path(l)) return;
+        if (! validate_path(l)) return;
 
         if (m_link) disconnect(m_link);
 
@@ -140,7 +140,7 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
-        if (! validate_output_path(l)) return;
+        if (! validate_path(l)) return;
 
         disconnect(m_link);
 
@@ -271,7 +271,7 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
-        if (! validate_input_path(l)) return;
+        if (! validate_path(l)) return;
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {
