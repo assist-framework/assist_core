@@ -539,9 +539,6 @@ public:
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
 
-    class InputProxy;  // defined in BaseNode.h to mitigate includes hell
-    class OutputProxy; // defined in BaseNode.h to mitigate includes hell
-
     BaseConnectable()
     : signal_connection(this)
     , signal_disconnection(this)
@@ -562,49 +559,22 @@ public:
         return false;
     }
 
-    virtual InputProxy* exportInput(BaseNodeContext * target, std::string name = "");
-    virtual OutputProxy* exportOutput(BaseNodeContext * target, std::string name = "");
-    virtual InputProxy* isExportedAsInput(BaseNodeContext * target);
-    virtual OutputProxy* isExportedAsOutput(BaseNodeContext * target);
+    virtual bool canExportInput() const = 0;
+
+    virtual bool canExportOutput() const = 0;
+
+    virtual InputProxy * exportInput(BaseNodeContext * c, std::string name = "") final;
+
+    virtual OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "") final;
 
 protected:
 
     bool validate_input_path(BaseConnectable * c);
     bool validate_output_path(BaseConnectable * c);
+
 };
 
 
-/// Parent class for TaskInputs which expose a connectable pin
-class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
-public:
-
-    virtual const char* getName() const override = 0;
-
-    const std::type_info& getTypeInfo() const override = 0;
-
-    bool isConnected(const BaseSignal *s) const {
-        return m_connected.count((BaseSignal *)s);
-    }
-
-    Iterable<BaseConnectable> connectedTo() const override {
-        return core::makeFilterIterable<BaseConnectable>(m_connected,
-                                                         [](core::BaseSignal* sig) { return dynamic_cast<BaseConnectable*>(sig->getOwner()); });
-    }
-
-    virtual bool canConnect(const BaseSignal *) = 0;
-
-    virtual void connect(BaseSignal *) = 0;
-
-    virtual void disconnect(BaseSignal *) = 0;
-
-    OutputProxy* exportOutput(BaseNodeContext *, std::string = "") override { return nullptr; }
-    OutputProxy* isExportedAsOutput(BaseNodeContext *) override { return nullptr; }
-
-    const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
-
-protected:
-    std::unordered_set<BaseSignal*> m_connected;
-};
 
 class ContextPath {
     friend class BaseConnectable;
@@ -711,6 +681,13 @@ public:
         }
 
         return lca;
+    }
+
+    inline bool isParent(ContainerContext * ctx) {
+        for(ContainerContext * c = this;c != NULL; c = c->getParent()) {
+            if (c == ctx) return true;
+        }
+        return false;
     }
 };
 

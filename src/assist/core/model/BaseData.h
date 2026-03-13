@@ -132,6 +132,11 @@ public:
 
     virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
+    bool canExportInput() const { return true; }
+
+    bool canExportOutput() const { return true; }
+
+
 private:
     virtual bool updateDataValid() = 0;
 };

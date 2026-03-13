@@ -6,17 +6,18 @@
 
 namespace assist::core {
 
-bool check_connections(core::BaseNode * node) {
+bool check_connection_can_move(core::BaseNode * node,ContainerContext * new_ctx) {
     for (auto n : core::Context::getRootContext()->getAllNodes()) {
         if (n == node) continue;
         for (auto c : node->getConnectable()) {
-            for(auto cn : n->getConnectable()) {
-                bool connected = cn->isConnectedTo(c) || c->isConnectedTo(cn);
+            for(auto c_to : n->getConnectable()) {
+                bool connected = c_to->isConnectedTo(c) || c->isConnectedTo(c_to);
 
                 if (connected) {
-                    std::cout  << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
+                    // if (c_to->getConnectableOwner()->getContainerContext())
+                    std::cout  << c_to->getConnectableOwner()->getName() << "::" << c_to->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
                     // std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << std::endl;
-                    // return false;
+                    return false;
                 }/* else {
                     std::cerr << cn->getConnectableOwner()->getName() << "::" << cn->getName() << " is connected to " << c->getConnectableOwner()->getName() << "::" << c->getName() << " ==> " << connected << std::endl;
                 }*/
@@ -26,6 +27,61 @@ bool check_connections(core::BaseNode * node) {
     return true;
 }
 
+void BaseNodeContext::addNode(std::shared_ptr<BaseNode> n) {
+    if (n==NULL) {
+        std::cerr << "Cannot add a NULL node" << std::endl;
+        return;
+    }
+
+//        if (n->getName().empty()) generateName(n);
+//        if (! isFreeId(n->getName())) generateName(n);
+//        if (n->getName().find(".") != std::string::npos) generateName(n);
+
+    if (n->m_context) {
+        if (n->m_context != this) {
+            auto sptr = n->m_context->getNodeSptr(n.get());
+            n->m_context->delNode(sptr);
+        }
+    }
+
+    n->m_context = this;
+
+    n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
+    n->d_name.endEdit();
+
+    m_nodes.push_back(n);
+}
+
+void BaseNodeContext::delNode(std::shared_ptr<BaseNode> node) {
+    m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), node), m_nodes.end());
+    for (auto c : node->getConnectable()) {
+        delInputProxy(c);
+        delOutputProxy(c);
+    }
+}
+
+void BaseNodeContext::delProxy(InputProxy * it) {
+    delInputProxy(it->getConnectable());
+}
+
+void BaseNodeContext::delProxy(OutputProxy * out) {
+    delOutputProxy(out->getConnectable());
+}
+
+InputProxy * BaseNodeContext::isExportedAsInput(BaseConnectable * c) {
+    for(auto in : m_proxy_input) {
+        if(in->getConnectable() == c) return in.get();
+    }
+    return nullptr;
+}
+
+OutputProxy * BaseNodeContext::isExportedAsOutput(BaseConnectable * c) {
+    for(auto out : m_proxy_output) {
+        if(out->getConnectable() == c) return out.get();
+    }
+    return nullptr;
+}
+
 void BaseNode::setContainerContext(ContainerContext * o) {
     if (m_context == o) return;
 
@@ -33,7 +89,7 @@ void BaseNode::setContainerContext(ContainerContext * o) {
         auto sptr = m_context->getNodeSptr(this);
 
         if (sptr) {
-            check_connections(this);
+            if (! check_connection_can_move(this,o)) return;
             m_context->delNode(sptr);
             m_context = NULL;
             if (o) o->addNode(sptr);
@@ -83,6 +139,12 @@ bool BaseNode::NodeNameParam::update(const std::string & name) {
 
     if (name.find(".") != std::string::npos) {
         std::cerr << "Name (id) cannot contain '.' character" << std::endl;
+        //            d_name.setValue(m_name);
+        return false;
+    }
+
+    if (name.find("#") != std::string::npos) {
+        std::cerr << "Name (id) cannot contain '#' character" << std::endl;
         //            d_name.setValue(m_name);
         return false;
     }

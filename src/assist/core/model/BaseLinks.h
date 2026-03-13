@@ -78,6 +78,10 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
+    bool canExportInput() const { return true; }
+
+    bool canExportOutput() const { return false; }
+
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -113,6 +117,11 @@ public:
         if (getLinked()) return makeSingleIterable<BaseConnectable>(getLinked());
         else return makeEmptyIterable<BaseConnectable>();
     }
+
+    bool canExportInput() const { return false; }
+
+    bool canExportOutput() const { return true; }
+
 
 };
 
@@ -178,6 +187,11 @@ public:
     Iterable<BaseConnectable> connectedTo() const override {
         return makeContainerIterable<BaseConnectable>(getLinked());
     }
+
+    bool canExportInput() const { return true; }
+
+    bool canExportOutput() const { return false; }
+
 
 };
 

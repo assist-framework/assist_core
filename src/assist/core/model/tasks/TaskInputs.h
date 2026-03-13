@@ -471,6 +471,39 @@ public:
 };
 
 
+/// Parent class for TaskInputs which expose a connectable pin
+class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
+public:
+
+    virtual const char* getName() const override = 0;
+
+    const std::type_info& getTypeInfo() const override = 0;
+
+    bool isConnected(const BaseSignal *s) const {
+        return m_connected.count((BaseSignal *)s);
+    }
+
+    Iterable<BaseConnectable> connectedTo() const override {
+        return core::makeFilterIterable<BaseConnectable>(m_connected,
+                                                         [](core::BaseSignal* sig) { return dynamic_cast<BaseConnectable*>(sig->getOwner()); });
+    }
+
+    virtual bool canConnect(const BaseSignal *) = 0;
+
+    virtual void connect(BaseSignal *) = 0;
+
+    virtual void disconnect(BaseSignal *) = 0;
+
+    bool canExportInput() const { return true; }
+
+    bool canExportOutput() const { return false; }
+
+    const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
+
+protected:
+    std::unordered_set<BaseSignal*> m_connected;
+};
+
 template<class T>
 class TaskInput_OnSignal : public virtual BaseTaskInput_OnSignal {
 public:

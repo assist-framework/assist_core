@@ -117,6 +117,11 @@ public:
         return makeEmptyIterable<BaseConnectable>();
     }
 
+    bool canExportInput() const { return false; }
+
+    bool canExportOutput() const { return true; }
+
+
 };
 
 }

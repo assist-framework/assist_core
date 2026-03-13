@@ -63,41 +63,14 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
-// TODO : temporary virtual so Group automatically creates proxies when needed
-BaseConnectable::InputProxy * BaseConnectable::isExportedAsInput(BaseNodeContext * ctx) {
-    for(auto in : ctx->m_proxy_input) {
-        if(in->getConnectable() == this) return in.get();
-    }
-    return nullptr;
-}
-BaseConnectable::InputProxy * BaseConnectable::exportInput(BaseNodeContext * ctx, std::string name) {
-    if(auto * i = isExportedAsInput(ctx)) return i;
-
-    std::shared_ptr<InputProxy> res;
-    
-    if(name.empty()) res = std::make_shared<InputProxy>(this,ctx);
-    else res = std::make_shared<InputProxy>(this, ctx, name);
-
-    ctx->m_proxy_input.insert(res);
-    return res.get();
+InputProxy * BaseConnectable::exportInput(BaseNodeContext * c, std::string name) {
+    if (canExportInput()) return c->exportInput(this,name);
+    else return NULL;
 }
 
-BaseConnectable::OutputProxy * BaseConnectable::isExportedAsOutput(BaseNodeContext * ctx) {
-    for(auto out : ctx->m_proxy_output) {
-        if(out->getConnectable() == this) return out.get();
-    }
-    return nullptr;
-}
-BaseConnectable::OutputProxy * BaseConnectable::exportOutput(BaseNodeContext * ctx, std::string name) {
-    if(auto * o = isExportedAsOutput(ctx)) return o;
-
-    std::shared_ptr<OutputProxy> res;
-
-    if(name.empty()) res = std::make_shared<OutputProxy>(this, ctx);
-    else res = std::make_shared<OutputProxy>(this, ctx, name);
-
-    ctx->m_proxy_output.insert(res);
-    return res.get();
+OutputProxy * BaseConnectable::exportOutput(BaseNodeContext * c, std::string name) {
+    if (canExportOutput()) return c->exportOutput(this,name);
+    else return NULL;
 }
 
 bool BaseConnectable::validate_input_path(BaseConnectable * src) {

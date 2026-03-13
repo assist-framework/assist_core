@@ -26,6 +26,9 @@ class BaseConnectable;
 class BaseDataOut;
 class InternalDataOwner;
 
+class InputProxy;
+class OutputProxy;
+
 class BaseLinkContainer;
 class ParamsContainer;
 

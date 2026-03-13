@@ -58,6 +58,10 @@ public:
                     .addContainer(m_multiplex_list);
         }
 
+        bool canExportInput() const { return true; }
+
+        bool canExportOutput() const { return false; }
+
     private:
         const std::type_info & m_type;
         std::unordered_set<core::BaseDataLinkIn*> m_multiplex_link;
@@ -98,6 +102,11 @@ public:
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_link);
         }
+
+        bool canExportInput() const { return false; }
+
+        bool canExportOutput() const { return true; }
+
 
     private:
         const std::type_info & m_type;
@@ -147,6 +156,11 @@ public:
                     .addContainer(m_multiplex_any_signal);
         }
 
+        bool canExportInput() const { return true; }
+
+        bool canExportOutput() const { return false; }
+
+
     private:
         const std::type_info & m_type;
         std::unordered_set<TaskInput_BaseConnectable *> m_multiplex_signal;
@@ -186,6 +200,11 @@ public:
             return core::makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal);
         }
+
+        bool canExportInput() const { return false; }
+
+        bool canExportOutput() const { return true; }
+
 
     private:
         const std::type_info & m_type;

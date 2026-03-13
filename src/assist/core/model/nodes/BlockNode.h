@@ -140,6 +140,10 @@ public:
                     .addContainer(m_multiplex_data);
         }
 
+        bool canExportInput() const { return true; }
+
+        bool canExportOutput() const { return false; }
+
     private:
         std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
         std::unordered_set<ConnectableData<T>*> m_multiplex_data;
@@ -193,6 +197,10 @@ public:
                     .addContainer(m_multiplex_any);
         }
 
+        bool canExportInput() const { return true; }
+
+        bool canExportOutput() const { return false; }
+
     private:
         std::unordered_set<typename TaskInput_OnSignal<T>::Policy *> m_multiplex_signal;
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
@@ -239,6 +247,11 @@ public:
                     .addContainer(m_multiplex_any);
         }
 
+        bool canExportInput() const { return true; }
+
+        bool canExportOutput() const { return false; }
+
+
     private:
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
     };
@@ -282,6 +295,11 @@ public:
                     .addContainer(m_multiplex_link);
         }
 
+        bool canExportInput() const { return false; }
+
+        bool canExportOutput() const { return true; }
+
+
     private:
         std::unordered_set<DataLinkOut<T>*> m_multiplex_link;
     };
@@ -321,6 +339,10 @@ public:
             return makeMultiIterable<BaseConnectable>()
                     .addContainer(m_multiplex_signal);
         }
+
+        bool canExportInput() const { return false; }
+
+        bool canExportOutput() const { return true; }
 
     private:
         std::unordered_set<SignalOut<T>*> m_multiplex_signal;
