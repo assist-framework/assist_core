@@ -247,14 +247,22 @@ public:
 
     class InputProxy : public Proxy<InputProxy> {
     public:
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
-        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {}
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {
+            std::cout << "created InputProxy\n";
+        }
+        InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {
+            std::cout << "created InputProxy\n";
+        }
     };
 
     class OutputProxy : public Proxy<OutputProxy> {
     public:
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
-        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {
+            std::cout << "created OutputProxy\n";
+        }
+        OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {
+            std::cout << "created OutputProxy\n";
+        }
     };
 
     virtual const char * getName() const = 0;
@@ -359,7 +367,7 @@ public:
         // if(auto * i = isExportedAsInput(c)) return i;
 
         std::shared_ptr<InputProxy> res;
-        
+
         if(name.empty()) res = std::make_shared<InputProxy>(c,this);
         else res = std::make_shared<InputProxy>(c,this, name);
 
