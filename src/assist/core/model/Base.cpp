@@ -2,6 +2,7 @@
 #include <assist/core/model/Context.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/nodes/BlockNode.h>
+#include <assist/core/model/nodes/BaseNode.h>
 
 namespace assist::core {
 
@@ -62,6 +63,43 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d)     { doRegister(m_signa
 
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_signals_out, d); }
 
+// TODO : temporary virtual so Group automatically creates proxies when needed
+BaseConnectable::InputProxy * BaseConnectable::isExportedAsInput(BaseNodeContext * ctx) {
+    for(auto in : ctx->m_proxy_input) {
+        if(in->getConnectable() == this) return in.get();
+    }
+    return nullptr;
+}
+BaseConnectable::InputProxy * BaseConnectable::exportInput(BaseNodeContext * ctx, std::string name) {
+    if(auto * i = isExportedAsInput(ctx)) return i;
+
+    std::shared_ptr<InputProxy> res;
+    
+    if(name.empty()) res = std::make_shared<InputProxy>(this,ctx);
+    else res = std::make_shared<InputProxy>(this, ctx, name);
+
+    ctx->m_proxy_input.insert(res);
+    return res.get();
+}
+
+BaseConnectable::OutputProxy * BaseConnectable::isExportedAsOutput(BaseNodeContext * ctx) {
+    for(auto out : ctx->m_proxy_output) {
+        if(out->getConnectable() == this) return out.get();
+    }
+    return nullptr;
+}
+BaseConnectable::OutputProxy * BaseConnectable::exportOutput(BaseNodeContext * ctx, std::string name) {
+    if(auto * o = isExportedAsOutput(ctx)) return o;
+
+    std::shared_ptr<OutputProxy> res;
+
+    if(name.empty()) res = std::make_shared<OutputProxy>(this, ctx);
+    else res = std::make_shared<OutputProxy>(this, ctx, name);
+
+    ctx->m_proxy_output.insert(res);
+    return res.get();
+}
+
 bool BaseConnectable::validate_input_path(BaseConnectable * src) {
     auto dstCtx = getConnectableOwner()->getContainerContext();
     auto srcCtx = src->getConnectableOwner()->getContainerContext();
@@ -72,8 +110,8 @@ bool BaseConnectable::validate_input_path(BaseConnectable * src) {
 
     if (!lca) return false;
 
-    BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
-    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(src, lca);
+    InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
+    OutputProxy* b = BaseNodeContext::resolveUpOutput(src, lca);
 
     bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
     bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
@@ -90,8 +128,8 @@ bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
 
     if (!lca) return false;
 
-    BaseNodeContext::InputProxy* a = BaseNodeContext::resolveUpInput(dst, lca);
-    BaseNodeContext::OutputProxy* b = BaseNodeContext::resolveUpOutput(this, lca);
+    InputProxy* a = BaseNodeContext::resolveUpInput(dst, lca);
+    OutputProxy* b = BaseNodeContext::resolveUpOutput(this, lca);
 
     bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
     bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue

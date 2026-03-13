@@ -216,23 +216,6 @@ public:
 
     }
 
-    // TODO : temporary, should not export proxies automatically
-    InputProxy * isExportedAsInput(BaseConnectable * c) override {
-        for(auto in : m_proxy_input) {
-            if(in->getConnectable() == c) return in.get();
-        }
-//        return exportInput(c);
-        return nullptr;
-    }
-    // TODO : temporary, should not export proxies automatically
-    OutputProxy * isExportedAsOutput(BaseConnectable * c) override {
-        for(auto out : m_proxy_output) {
-            if(out->getConnectable() == c) return out.get();
-        }
-//        return exportOutput(c);
-        return nullptr;
-    }
-
     void delInputProxy(BaseConnectable * in) override {
         auto pos = std::find_if(
             m_proxy_input.begin(),

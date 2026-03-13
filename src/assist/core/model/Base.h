@@ -526,13 +526,21 @@ private:
     }
 };
 
+class BaseNodeContext;
+
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
 
+    template<typename Proxy_t> 
+    class Proxy; // defined in BaseNode.h to mitigate includes hell
+
 public:
     Signal<TaskEvent_Connection> signal_connection;
     Signal<TaskEvent_Disconnection> signal_disconnection;
+
+    class InputProxy;  // defined in BaseNode.h to mitigate includes hell
+    class OutputProxy; // defined in BaseNode.h to mitigate includes hell
 
     BaseConnectable()
     : signal_connection(this)
@@ -553,6 +561,11 @@ public:
         }
         return false;
     }
+
+    virtual InputProxy* exportInput(BaseNodeContext * target, std::string name = "");
+    virtual OutputProxy* exportOutput(BaseNodeContext * target, std::string name = "");
+    virtual InputProxy* isExportedAsInput(BaseNodeContext * target);
+    virtual OutputProxy* isExportedAsOutput(BaseNodeContext * target);
 
 protected:
 
@@ -583,6 +596,9 @@ public:
     virtual void connect(BaseSignal *) = 0;
 
     virtual void disconnect(BaseSignal *) = 0;
+
+    OutputProxy* exportOutput(BaseNodeContext *, std::string = "") override { return nullptr; }
+    OutputProxy* isExportedAsOutput(BaseNodeContext *) override { return nullptr; }
 
     const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
 
