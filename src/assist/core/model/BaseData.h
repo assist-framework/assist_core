@@ -208,6 +208,8 @@ public:
     bool canConnect(BaseDataSignal* c) const override {
         if (c==NULL) return false;
         if (isConnected(c)) return false;
+        if (! can_validate_input_path(c)) return false;
+
         BaseDataSignal * incoming = c;
         while(incoming) {
             if(incoming == this)

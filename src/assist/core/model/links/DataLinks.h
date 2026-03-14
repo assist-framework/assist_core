@@ -45,6 +45,8 @@ public:
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         if (isConnected(l)) return false;
+        if (! can_validate_input_path(l)) return false;
+
         // if (getConnectableOwner()->getContainerContext() != l->getConnectableOwner()->getContainerContext()) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
@@ -135,6 +137,7 @@ public:
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         if (isConnected(l)) return false;
+        if (! can_validate_output_path(l)) return false;
         return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
     }
 
@@ -308,6 +311,7 @@ public:
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
         if (isConnected(l)) return false;
+        if (! can_validate_input_path(l)) return false;
         return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
     }
 

@@ -560,27 +560,22 @@ public:
     }
 
     // Export proxy
-    bool canExportInputToContext(BaseNodeContext * c);
+    bool canExportInputToContext(BaseNodeContext * c) const;
 
-    bool canExportOutputToContext(BaseNodeContext * c);
+    bool canExportOutputToContext(BaseNodeContext * c) const;
 
     InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
 
     OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
 
     // UnExport proxy (only possible if no connection are
-    bool canUnExportInputToContext(BaseNodeContext * c);
+    bool canUnExportInputToContext(BaseNodeContext * c) const;
 
-    bool canUnExportOutputToContext(BaseNodeContext * c);
+    bool canUnExportOutputToContext(BaseNodeContext * c) const;
 
     void unExportInput(BaseNodeContext * c);
 
     void unExportOutput(BaseNodeContext * c);
-
-    //Text connections through proxies
-    bool isConnectedThrough(InputProxy * p);
-
-    bool isConnectedThrough(OutputProxy * p);
 
     InputProxy* getProxyInputInContext(BaseNodeContext* target) const;
 
@@ -591,6 +586,10 @@ protected:
     bool validate_input_path(BaseConnectable * c);
 
     bool validate_output_path(BaseConnectable * c);
+
+    bool can_validate_input_path(BaseConnectable * c) const;
+
+    bool can_validate_output_path(BaseConnectable * c) const;
 
     virtual bool canExportInput() const = 0;
 

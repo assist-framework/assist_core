@@ -5,6 +5,8 @@
 namespace assist::core {
 
 bool BaseDataSignal::canConnect(TaskInput_BaseConnectable* c) const {
+    if (! can_validate_output_path(c)) return false;
+
     return c->canConnect(&signal_modification) ||
            c->canConnect(&signal_validation) ||
            c->canConnect(&signal_invalidation);

@@ -65,168 +65,54 @@ void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d)   { doUnregister(m_sig
 
 
 
-bool BaseConnectable::canExportInputToContext(BaseNodeContext * c)
-{
-    if (!c) return false;
-
-    if (!canExportInput())
-        return false;
-
-    auto ctx =
-        getConnectableOwner()->getContainerContext();
-
-    if (!ctx)
-        return false;
-
-    // export uniquement dans un ancêtre
-    if (!ctx->isParent(c))
-        return false;
-
-    // déjà exporté ?
-    if (c->isExportedAsInput(this))
-        return false;
-
-    return true;
+bool BaseConnectable::canExportInputToContext(BaseNodeContext * target) const {
+    if (!canExportInput()) return false;
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (!ctx) return false;
+    return ctx->canExportInputFrom(this, target);
 }
 
-bool BaseConnectable::canExportOutputToContext(BaseNodeContext * c)
-{
-    if (!c) return false;
-
-    if (!canExportOutput())
-        return false;
-
-    auto ctx =
-        getConnectableOwner()->getContainerContext();
-
-    if (!ctx)
-        return false;
-
-    if (!ctx->isParent(c))
-        return false;
-
-    if (c->isExportedAsOutput(this))
-        return false;
-
-    return true;
+bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target) const {
+    if (!canExportOutput()) return false;
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (!ctx) return false;
+    return ctx->canExportOutputFrom(this, target);
 }
 
-InputProxy * BaseConnectable::exportInput(BaseNodeContext * c, std::string name)
-{
-    if (canExportInputToContext(c))
-        return c->exportInput(this, name);
-
-    return nullptr;
+InputProxy * BaseConnectable::exportInput(BaseNodeContext * target, std::string name) {
+    if (!canExportInput()) return nullptr;
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (!ctx) return nullptr;
+    return ctx->exportInputFrom(this, target, name);
 }
 
-OutputProxy * BaseConnectable::exportOutput(BaseNodeContext * c, std::string name)
-{
-    if (canExportOutputToContext(c))
-        return c->exportOutput(this, name);
-
-    return nullptr;
+OutputProxy * BaseConnectable::exportOutput(BaseNodeContext * target, std::string name) {
+    if (!canExportOutput()) return nullptr;
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (!ctx) return nullptr;
+    return ctx->exportOutputFrom(this, target, name);
 }
 
-bool BaseConnectable::canUnExportInputToContext(BaseNodeContext * c)
-{
-    if (!c) return false;
-
-    auto p = c->isExportedAsInput(this);
-    if (!p)
-        return false;
-
-    if (isConnectedThrough(p))
-        return false;
-
-    return true;
-}
-
-bool BaseConnectable::canUnExportOutputToContext(BaseNodeContext * c)
-{
-    if (!c) return false;
-
-    auto p = c->isExportedAsOutput(this);
-    if (!p)
-        return false;
-
-    if (isConnectedThrough(p))
-        return false;
-
-    return true;
-}
-
-void BaseConnectable::unExportInput(BaseNodeContext * c)
-{
-    if (!canUnExportInputToContext(c))
-        return;
-
-    c->unExportInput(this);
-}
-
-void BaseConnectable::unExportOutput(BaseNodeContext * c)
-{
-    if (!canUnExportOutputToContext(c))
-        return;
-
-    c->unExportOutput(this);
-}
-
-bool BaseConnectable::isConnectedThrough(InputProxy * p)
-{
-    if (!p) return false;
-
-    auto root = Context::getRootContext();
-
-    for (auto node : root->getAllNodes())
-    {
-        for (auto c : node->getConnectable())
-        {
-            if (c == this)
-                continue;
-
-            if (c->isConnectedTo(this))
-            {
-                auto lca = ContainerContext::findLCA(
-                    c->getConnectableOwner()->getContainerContext(),
-                    getConnectableOwner()->getContainerContext()
-                );
-
-                if (lca == p->getNodeContext())
-                    return true;
-            }
-        }
-    }
-
+bool BaseConnectable::canUnExportInputToContext(BaseNodeContext * target) const {
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (ctx) ctx->canUnExportInputFrom(this, target);
     return false;
 }
 
-bool BaseConnectable::isConnectedThrough(OutputProxy * p)
-{
-    if (!p) return false;
-
-    auto root = Context::getRootContext();
-
-    for (auto node : root->getAllNodes())
-    {
-        for (auto c : node->getConnectable())
-        {
-            if (c == this)
-                continue;
-
-            if (this->isConnectedTo(c))
-            {
-                auto lca = ContainerContext::findLCA(
-                    c->getConnectableOwner()->getContainerContext(),
-                    getConnectableOwner()->getContainerContext()
-                );
-
-                if (lca == p->getNodeContext())
-                    return true;
-            }
-        }
-    }
-
+bool BaseConnectable::canUnExportOutputToContext(BaseNodeContext * target) const {
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (ctx) ctx->canUnExportOutputFrom(this, target);
     return false;
+}
+
+void BaseConnectable::unExportInput(BaseNodeContext * target) {
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (ctx) ctx->unExportInputFrom(this, target);
+}
+
+void BaseConnectable::unExportOutput(BaseNodeContext * target) {
+    auto ctx = dynamic_cast<core::BaseNodeContext*>(getConnectableOwner()->getContainerContext());
+    if (ctx) ctx->unExportOutputFrom(this, target);
 }
 
 InputProxy* BaseConnectable::getProxyInputInContext(BaseNodeContext* target) const {
@@ -288,8 +174,15 @@ bool BaseConnectable::validate_input_path(BaseConnectable* src) {
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
     if (!lca) return false;
 
-    InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
-    OutputProxy* b = BaseNodeContext::resolveUpOutput(src, lca);
+    //search last child
+    while (dstCtx && dstCtx->getParent() !=  lca) dstCtx = dstCtx->getParent();
+    while (srcCtx && srcCtx->getParent() !=  lca) srcCtx = srcCtx->getParent();
+
+    auto nodeDst = dynamic_cast<core::BaseNodeContext*>(dstCtx);
+    auto nodeSrc = dynamic_cast<core::BaseNodeContext*>(srcCtx);
+
+    InputProxy* a = this->exportInput(nodeDst);
+    OutputProxy* b = src->exportOutput(nodeSrc);
 
     return a != nullptr && b != nullptr;
 }
@@ -303,10 +196,56 @@ bool BaseConnectable::validate_output_path(BaseConnectable* dst) {
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
     if (!lca) return false;
 
-    InputProxy* a = BaseNodeContext::resolveUpInput(dst, lca);
-    OutputProxy* b = BaseNodeContext::resolveUpOutput(this, lca);
+    //search last child
+    while (dstCtx && dstCtx->getParent() !=  lca) dstCtx = dstCtx->getParent();
+    while (srcCtx && srcCtx->getParent() !=  lca) srcCtx = srcCtx->getParent();
+
+    auto nodeDst = dynamic_cast<core::BaseNodeContext*>(dstCtx);
+    auto nodeSrc = dynamic_cast<core::BaseNodeContext*>(srcCtx);
+
+    OutputProxy* a = this->exportOutput(nodeDst);
+    InputProxy* b = dst->exportInput(nodeSrc);
 
     return a != nullptr && b != nullptr;
 }
+
+bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
+    auto dstCtx = getConnectableOwner()->getContainerContext();
+    auto srcCtx = src->getConnectableOwner()->getContainerContext();
+
+    if (dstCtx == srcCtx) return true;
+
+    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
+    if (!lca) return false;
+
+    //search last child
+    while (dstCtx && dstCtx->getParent() !=  lca) dstCtx = dstCtx->getParent();
+    while (srcCtx && srcCtx->getParent() !=  lca) srcCtx = srcCtx->getParent();
+
+    auto nodeDst = dynamic_cast<core::BaseNodeContext*>(dstCtx);
+    auto nodeSrc = dynamic_cast<core::BaseNodeContext*>(srcCtx);
+
+    return src->canExportInputToContext(nodeDst) && this->canExportOutputToContext(nodeSrc);
+}
+
+bool BaseConnectable::can_validate_output_path(BaseConnectable * dst) const {
+    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
+    auto srcCtx = getConnectableOwner()->getContainerContext();
+
+    if (dstCtx == srcCtx) return true;
+
+    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
+    if (!lca) return false;
+
+    //search last child
+    while (dstCtx && dstCtx->getParent() !=  lca) dstCtx = dstCtx->getParent();
+    while (srcCtx && srcCtx->getParent() !=  lca) srcCtx = srcCtx->getParent();
+
+    auto nodeDst = dynamic_cast<core::BaseNodeContext*>(dstCtx);
+    auto nodeSrc = dynamic_cast<core::BaseNodeContext*>(srcCtx);
+
+    return this->canExportOutputToContext(nodeDst) && dst->canExportInputToContext(nodeSrc);
+}
+
 
 }

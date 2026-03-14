@@ -344,20 +344,9 @@ public:
 
     };
 
-
-    InputProxy * exportInput(BaseConnectable * c, std::string ) override {
-        if(auto * i = isExportedAsInput(c)) return i;
-        return NULL;
+    bool canDynamicExport() override {
+        return false;
     }
-
-    OutputProxy * exportOutput(BaseConnectable * c, std::string ) override {
-        if(auto * o = isExportedAsOutput(c)) return o;
-        return NULL;
-    }
-
-    void unExportInput(BaseConnectable * ) override {}
-
-    void unExportOutput(BaseConnectable * ) override {}
 
     BaseMultiplexProxy * get_multiplex(const std::string & name) {
         for (unsigned i=0;i<m_multiplex_inputs.size();i++) {

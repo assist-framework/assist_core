@@ -279,20 +279,14 @@ public:
 
     Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
 
-    virtual InputProxy * isExportedAsInput(BaseConnectable * c);
+    virtual InputProxy * isExportedAsInput(const BaseConnectable *c);
 
-    virtual OutputProxy * isExportedAsOutput(BaseConnectable * c);
+    virtual OutputProxy * isExportedAsOutput(const BaseConnectable * c);
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
-
-    static InputProxy* resolveUpInput(BaseConnectable* start,ContainerContext* target);
-
-    static OutputProxy* resolveUpOutput(BaseConnectable* start,ContainerContext* target);
-
-    static void ensureConnectionVisible(BaseConnectable* src, BaseConnectable* dst);
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
@@ -303,18 +297,26 @@ protected:
         return NULL;
     }
 
-    virtual InputProxy * exportInput(BaseConnectable * c, std::string name) = 0;
+    virtual bool canDynamicExport() = 0;
 
-    virtual OutputProxy * exportOutput(BaseConnectable * c, std::string name) = 0;
+    bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext * target);
+    bool canExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target);
 
-    virtual void unExportInput(BaseConnectable * it) = 0;
+    InputProxy * exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
+    OutputProxy * exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
 
-    virtual void unExportOutput(BaseConnectable * out) = 0;
+    bool canUnExportInputFrom(const BaseConnectable * c, BaseNodeContext * target);
+    bool canUnExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target);
 
-    //access for derived class to export/unexport (usefull for recursion because only static method can be call if they are protected)
-    static void unExportInput(BaseNodeContext * ctx, BaseConnectable * in) { ctx->unExportInput(in); }
+    void unExportInputFrom(BaseConnectable * c, BaseNodeContext * target);
+    void unExportOutputFrom(BaseConnectable * c, BaseNodeContext * target);
 
-    static void unExportOutput(BaseNodeContext * ctx, BaseConnectable * out) { ctx->unExportOutput(out); }
+private:
+    InputProxy * local_exportInput(BaseConnectable * c, std::string name);
+    OutputProxy * local_exportOutput(BaseConnectable * c, std::string name);
+    void local_unExportInput(BaseConnectable * in);
+    void local_unExportOutput(BaseConnectable * out);
+
 };
 
 
