@@ -279,40 +279,34 @@ OutputProxy* BaseConnectable::getProxyOutputInContext(BaseNodeContext* target) c
     return nullptr;
 }
 
-bool BaseConnectable::validate_input_path(BaseConnectable * src) {
+bool BaseConnectable::validate_input_path(BaseConnectable* src) {
     auto dstCtx = getConnectableOwner()->getContainerContext();
     auto srcCtx = src->getConnectableOwner()->getContainerContext();
 
-    if (srcCtx == dstCtx) return true;
+    if (dstCtx == srcCtx) return true;
 
-    ContainerContext* lca = ContainerContext::findLCA(srcCtx, dstCtx);
-
+    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
     if (!lca) return false;
 
     InputProxy* a = BaseNodeContext::resolveUpInput(this, lca);
     OutputProxy* b = BaseNodeContext::resolveUpOutput(src, lca);
 
-    bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
-    bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
-    return a_ok && b_ok;
+    return a != nullptr && b != nullptr;
 }
 
-bool BaseConnectable::validate_output_path(BaseConnectable * dst) {
+bool BaseConnectable::validate_output_path(BaseConnectable* dst) {
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
 
-    if (srcCtx == dstCtx) return true;
+    if (dstCtx == srcCtx) return true;
 
-    ContainerContext* lca = ContainerContext::findLCA(srcCtx, dstCtx);
-
+    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
     if (!lca) return false;
 
     InputProxy* a = BaseNodeContext::resolveUpInput(dst, lca);
     OutputProxy* b = BaseNodeContext::resolveUpOutput(this, lca);
 
-    bool a_ok = (bool)a || dstCtx == lca; // when this or dst is in the root context, resoluveUpIn/Output returns a nullptr (since no proxy exists) 
-    bool b_ok = (bool)b || srcCtx == lca; // testing if their context is equal to the lca (thus the root Context) resolve this issue
-    return a_ok && b_ok;
+    return a != nullptr && b != nullptr;
 }
 
 }
