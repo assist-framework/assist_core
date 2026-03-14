@@ -275,69 +275,24 @@ public:
         return NULL;
     }
 
-    Iterable<InputProxy> inputProxies() const {
-        return makeContainerIterable<InputProxy>(m_proxy_input);
-    }
+    Iterable<InputProxy> inputProxies() const { return makeContainerIterable<InputProxy>(m_proxy_input); }
 
-    Iterable<OutputProxy> outputProxies() const {
-        return makeContainerIterable<OutputProxy>(m_proxy_output);
-    }
-
-    virtual void delInputProxy(BaseConnectable * it) = 0;
-
-    virtual void delOutputProxy(BaseConnectable * out) = 0;
-
-    void delProxy(InputProxy * it);
-
-    void delProxy(OutputProxy * out);
-
-    static InputProxy* resolveUpInput(BaseConnectable* start,ContainerContext* target) {
-        if (!start || !target) return nullptr;
-
-        ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-        InputProxy * current = nullptr;
-        while (ctx && ctx != target) {
-            if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-                current = node_ctx->isExportedAsInput(start);
-                if (!current) return nullptr;
-                ctx = ctx->getParent();
-            } else {// autorisé au root
-                return current;
-            }
-        }
-
-        return current;
-    }
-
-    static OutputProxy* resolveUpOutput(BaseConnectable* start,ContainerContext* target) {
-        if (!start || !target) return nullptr;
-
-        ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-        OutputProxy * current = nullptr;
-        while (ctx && ctx != target) {
-            if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-                current = node_ctx->isExportedAsOutput(start);
-                if (!current) return nullptr;
-                ctx = ctx->getParent();
-            } else {// autorisé au root
-                return current;
-            }
-        }
-
-        return current;
-    }
+    Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
 
     virtual InputProxy * isExportedAsInput(BaseConnectable * c);
 
     virtual OutputProxy * isExportedAsOutput(BaseConnectable * c);
 
-
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
+
+    static InputProxy* resolveUpInput(BaseConnectable* start,ContainerContext* target);
+
+    static OutputProxy* resolveUpOutput(BaseConnectable* start,ContainerContext* target);
+
+    static void ensureConnectionVisible(BaseConnectable* src, BaseConnectable* dst);
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
@@ -348,29 +303,18 @@ protected:
         return NULL;
     }
 
-    InputProxy * exportInput(BaseConnectable * c, std::string name) {
-        if(auto * i = isExportedAsInput(c)) return i;
+    virtual InputProxy * exportInput(BaseConnectable * c, std::string name) = 0;
 
-        std::shared_ptr<InputProxy> res;
+    virtual OutputProxy * exportOutput(BaseConnectable * c, std::string name) = 0;
 
-        if(name.empty()) res = std::make_shared<InputProxy>(c,this);
-        else res = std::make_shared<InputProxy>(c, this, name);
+    virtual void unExportInput(BaseConnectable * it) = 0;
 
-        m_proxy_input.insert(res);
-        return res.get();
-    }
+    virtual void unExportOutput(BaseConnectable * out) = 0;
 
-    OutputProxy * exportOutput(BaseConnectable * c, std::string name) {
-        if(auto * o = isExportedAsOutput(c)) return o;
+    //access for derived class to export/unexport (usefull for recursion because only static method can be call if they are protected)
+    static void unExportInput(BaseNodeContext * ctx, BaseConnectable * in) { ctx->unExportInput(in); }
 
-        std::shared_ptr<OutputProxy> res;
-
-        if(name.empty()) res = std::make_shared<OutputProxy>(c, this);
-        else res = std::make_shared<OutputProxy>(c, this, name);
-
-        m_proxy_output.insert(res);
-        return res.get();
-    }
+    static void unExportOutput(BaseNodeContext * ctx, BaseConnectable * out) { ctx->unExportOutput(out); }
 };
 
 

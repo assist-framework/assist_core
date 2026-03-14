@@ -559,63 +559,43 @@ public:
         return false;
     }
 
-    virtual bool canExportInput() const = 0;
+    // Export proxy
+    bool canExportInputToContext(BaseNodeContext * c);
 
-    virtual bool canExportOutput() const = 0;
+    bool canExportOutputToContext(BaseNodeContext * c);
 
-    virtual InputProxy * exportInput(BaseNodeContext * c, std::string name = "") final;
+    InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
 
-    virtual OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "") final;
+    OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
+
+    // UnExport proxy (only possible if no connection are
+    bool canUnExportInputToContext(BaseNodeContext * c);
+
+    bool canUnExportOutputToContext(BaseNodeContext * c);
+
+    void unExportInput(BaseNodeContext * c);
+
+    void unExportOutput(BaseNodeContext * c);
+
+    //Text connections through proxies
+    bool isConnectedThrough(InputProxy * p);
+
+    bool isConnectedThrough(OutputProxy * p);
+
+    InputProxy* getProxyInputInContext(BaseNodeContext* target) const;
+
+    OutputProxy* getProxyOutputInContext(BaseNodeContext* target) const;
 
 protected:
 
     bool validate_input_path(BaseConnectable * c);
+
     bool validate_output_path(BaseConnectable * c);
 
-};
+    virtual bool canExportInput() const = 0;
 
+    virtual bool canExportOutput() const = 0;
 
-
-class ContextPath {
-    friend class BaseConnectable;
-
-public:
-
-    enum class Type {
-        Exit,   // on sort d'un contexte (remonte)
-        Enter   // on entre dans un contexte (descend)
-    };
-
-    struct Step {
-        Type type;
-        ContainerContext* context;
-
-        Step(Type t, ContainerContext* ctx)
-        : type(t)
-        , context(ctx)
-        {}
-    };
-
-public:
-
-    void addExit(ContainerContext* ctx) {
-        addStep(Type::Exit, ctx);
-    }
-
-    void addEnter(ContainerContext* ctx) {
-        addStep(Type::Enter, ctx);
-    }
-
-    const std::vector<Step> & getSteps() { return m_steps; }
-
-private:
-
-    void addStep(Type type, ContainerContext* ctx) {
-        m_steps.emplace_back(type, ctx);
-    }
-
-private:
-    std::vector<Step> m_steps;
 };
 
 class ContainerContext {

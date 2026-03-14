@@ -235,7 +235,31 @@ public:
 
     }
 
-    void delInputProxy(BaseConnectable * in) override {
+    InputProxy * exportInput(BaseConnectable * c, std::string name) override {
+        if(auto * i = isExportedAsInput(c)) return i;
+
+        std::shared_ptr<InputProxy> res;
+
+        if(name.empty()) res = std::make_shared<InputProxy>(c,this);
+        else res = std::make_shared<InputProxy>(c, this, name);
+
+        m_proxy_input.insert(res);
+        return res.get();
+    }
+
+    OutputProxy * exportOutput(BaseConnectable * c, std::string name) override {
+        if(auto * o = isExportedAsOutput(c)) return o;
+
+        std::shared_ptr<OutputProxy> res;
+
+        if(name.empty()) res = std::make_shared<OutputProxy>(c, this);
+        else res = std::make_shared<OutputProxy>(c, this, name);
+
+        m_proxy_output.insert(res);
+        return res.get();
+    }
+
+    void unExportInput(BaseConnectable * in) override {
         auto pos = std::find_if(
             m_proxy_input.begin(),
             m_proxy_input.end(),
@@ -246,12 +270,12 @@ public:
         if (pos != m_proxy_input.end()) {
             m_proxy_input.erase(pos);
             if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
-                node_ctx->delInputProxy(in);
+                BaseNodeContext::unExportInput(node_ctx,in);
             }
         }
     }
 
-    void delOutputProxy(BaseConnectable * out) override {
+    void unExportOutput(BaseConnectable * out) override {
         auto pos = std::find_if(
             m_proxy_output.begin(),
             m_proxy_output.end(),
@@ -262,7 +286,7 @@ public:
         if (pos != m_proxy_output.end()) {
             m_proxy_output.erase(pos);
             if (BaseNodeContext * node_ctx = dynamic_cast<BaseNodeContext *>(m_context)) {
-                node_ctx->delOutputProxy(out);
+                BaseNodeContext::unExportOutput(node_ctx,out);
             }
         }
     }
