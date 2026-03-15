@@ -317,6 +317,27 @@ private:
     void local_unExportInput(BaseConnectable * in);
     void local_unExportOutput(BaseConnectable * out);
 
+
+
+
+
+    // // Export proxy
+    // void unExportInput(BaseNodeContext * c);
+
+    // void unExportOutput(BaseNodeContext * c);
+
+    // InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
+
+    // OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
+
+    // // UnExport proxy (only possible if no connection are
+    // bool canExportInputToContext(BaseNodeContext * c) const;
+
+    // bool canExportOutputToContext(BaseNodeContext * c) const;
+
+    // bool canUnExportInputToContext(BaseNodeContext * c) const;
+
+    // bool canUnExportOutputToContext(BaseNodeContext * c) const;
 };
 
 

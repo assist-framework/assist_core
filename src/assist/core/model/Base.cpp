@@ -77,12 +77,10 @@ void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d) { doUnregister(m_signa
 
 bool BaseConnectable::canExportInputToContext(BaseNodeContext * target) const {
 
-    if (!canExportInput())
-        return false;
+    if (!canExportInput()) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (!ctx)
-        return false;
+    if (!ctx) return false;
 
     return ctx->canExportInputFrom(this, target);
 }
@@ -286,10 +284,11 @@ void BaseConnectable::validate_output_path(BaseConnectable* dst) {
 }
 
 bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
-    if (!canExportInput())return false;
+    if (! canExportInput())return false;
+    if (! src->canExportOutput()) return false;
 
-    auto dstCtx = getConnectableOwner()->getContainerContext();
-    auto srcCtx = src->getConnectableOwner()->getContainerContext();
+    auto dstCtx = src->getConnectableOwner()->getContainerContext();
+    auto srcCtx = getConnectableOwner()->getContainerContext();
 
     if (dstCtx == srcCtx)
         return true;
@@ -307,7 +306,7 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
         if (!nodeDst)
             return false;
 
-        if (!src->canExportInputToContext(nodeDst))
+        if (!src->canExportOutputToContext(nodeDst))
             return false;
     }
 
@@ -317,7 +316,7 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
         if (!nodeSrc)
             return false;
 
-        if (!this->canExportOutputToContext(nodeSrc))
+        if (!this->canExportInputToContext(nodeSrc))
             return false;
     }
 
@@ -325,7 +324,8 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
 }
 
 bool BaseConnectable::can_validate_output_path(BaseConnectable * dst) const {
-    if (!canExportOutput()) return false;
+    if (! canExportOutput()) return false;
+    if (! dst->canExportInput()) return false;
 
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();

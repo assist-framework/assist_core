@@ -559,37 +559,37 @@ public:
         return false;
     }
 
-    // Export proxy
-    bool canExportInputToContext(BaseNodeContext * c) const;
+    InputProxy* getProxyInputInContext(BaseNodeContext* target) const;
 
-    bool canExportOutputToContext(BaseNodeContext * c) const;
+    OutputProxy* getProxyOutputInContext(BaseNodeContext* target) const;
+
+    bool can_validate_input_path(BaseConnectable * c) const;
+
+    bool can_validate_output_path(BaseConnectable * c) const;
+
+    void validate_input_path(BaseConnectable * c);
+
+    void validate_output_path(BaseConnectable * c);
+
+    // Export proxy
+    void unExportInput(BaseNodeContext * c);
+
+    void unExportOutput(BaseNodeContext * c);
 
     InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
 
     OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
 
     // UnExport proxy (only possible if no connection are
+    bool canExportInputToContext(BaseNodeContext * c) const;
+
+    bool canExportOutputToContext(BaseNodeContext * c) const;
+
     bool canUnExportInputToContext(BaseNodeContext * c) const;
 
     bool canUnExportOutputToContext(BaseNodeContext * c) const;
 
-    void unExportInput(BaseNodeContext * c);
-
-    void unExportOutput(BaseNodeContext * c);
-
-    InputProxy* getProxyInputInContext(BaseNodeContext* target) const;
-
-    OutputProxy* getProxyOutputInContext(BaseNodeContext* target) const;
-
 protected:
-
-    void validate_input_path(BaseConnectable * c);
-
-    void validate_output_path(BaseConnectable * c);
-
-    bool can_validate_input_path(BaseConnectable * c) const;
-
-    bool can_validate_output_path(BaseConnectable * c) const;
 
     virtual bool canExportInput() const = 0;
 

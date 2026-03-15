@@ -67,17 +67,17 @@ bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeCont
 }
 
 InputProxy * BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
-    if (this == target) return isExportedAsInput(c);
+    core::ContainerContext * ctx = this;
+    while (ctx != NULL) {
+        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+        if (! node_ctx) return NULL;
 
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return nullptr;
+        if (node_ctx == target) return node_ctx->local_exportInput(c,name);
+        else node_ctx->local_exportInput(c,name);
 
-    // crée proxy dans ce contexte
-    auto proxy = local_exportInput(c, name);
-
-    if (!proxy) return nullptr;
-
-    return parent->exportInputFrom(c, target, name);
+        ctx = ctx->getParent();
+    }
+    return NULL;
 }
 
 bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) {
@@ -90,16 +90,18 @@ bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeCont
     return parent->canExportOutputFrom(c, target);
 }
 
-OutputProxy * BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name)
-{
-    if (this == target) return isExportedAsOutput(c);
+OutputProxy * BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
+    core::ContainerContext * ctx = this;
+    while (ctx != NULL) {
+        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+        if (! node_ctx) return NULL;
 
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return nullptr;
+        if (node_ctx == target) return node_ctx->local_exportOutput(c,name);
+        else node_ctx->local_exportOutput(c,name);
 
-    auto proxy = local_exportOutput(c, name);
-    if (!proxy) return nullptr;
-    return parent->exportOutputFrom(c, target, name);
+        ctx = ctx->getParent();
+    }
+    return NULL;
 }
 
 InputProxy * BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
@@ -179,43 +181,23 @@ void BaseNodeContext::addNode(std::shared_ptr<BaseNode> node) {
 
     std::cout << "FOUND " << connections.size() << " connections" << std::endl;
 
-    // //----------------------------------
-    // // 2) check if node can be moved
-    // //----------------------------------
-    // node->m_context = this; // temp affect the context to check if pin can be exported !
-    // for (auto& conn : connections) {
-    //     auto ctx1 = conn.a->getConnectableOwner()->getContainerContext();
-    //     auto ctx2 = conn.b->getConnectableOwner()->getContainerContext();
-    //     auto lca = ContainerContext::findLCA(ctx1, ctx2);
+    //----------------------------------
+    // 2) check if node can be moved
+    //----------------------------------
+    node->m_context = this; // temp affect the context to check if pin can be exported !
+    for (const Connection & conn : connections) {
+        bool valid = conn.a->can_validate_input_path(conn.b) ||
+                     conn.a->can_validate_output_path(conn.b) ||
+                     conn.b->can_validate_input_path(conn.a) ||
+                     conn.b->can_validate_output_path(conn.b);
 
-    //     // déterminer l’avant-dernier LCA : le fils du LCA vers chaque node
-    //     ContainerContext* lastCtxA = ctx1;
-    //     while (lastCtxA && lastCtxA->getParent() != lca) lastCtxA = lastCtxA->getParent();
-    //     ContainerContext* lastCtxB = ctx2;
-    //     while (lastCtxB && lastCtxB->getParent() != lca) lastCtxB = lastCtxB->getParent();
-
-    //     bool canMove = true;
-    //     ContainerContext* ctx = this;
-    //     while (ctx && ctx != lca) {
-    //         auto nodeCtx = dynamic_cast<BaseNodeContext*>(ctx);
-    //         if (!nodeCtx) break;
-
-    //         // Tester les deux combinaisons pour le sens de la connexion
-    //         bool ok = (conn.a->canExportInputToContext(nodeCtx) && conn.b->canExportOutputToContext(nodeCtx)) ||
-    //                   (conn.a->canExportOutputToContext(nodeCtx) && conn.b->canExportInputToContext(nodeCtx));
-    //         if (!ok) {
-    //             canMove = false;
-    //             break;
-    //         }
-    //         ctx = ctx->getParent();
-    //     }
-
-    //     if (!canMove) {
-    //         node->m_context = old_ctx; // temp affect the context to check if pin can be exported !
-    //         std::cerr << "Cannot move node, proxy export blocked" << std::endl;
-    //         return;
-    //     }
-    // }
+        if (! valid) {
+            node->m_context = old_ctx; // temp affect the context to check if pin can be exported !
+            std::cerr << "Cannot move node, proxy export blocked" << std::endl;
+            return;
+        }
+    }
+    node->m_context = old_ctx; // temp affect the context to check if pin can be exported !
 
     //----------------------------------
     // 3) remove node from old context (cleanup proxies)
@@ -231,30 +213,15 @@ void BaseNodeContext::addNode(std::shared_ptr<BaseNode> node) {
     node->m_context = this;
     m_nodes.push_back(node);
 
-    // //----------------------------------
-    // // 5) export proxies for all connections
-    // //----------------------------------
-    // for (auto& conn : connections) {
-    //     auto ctx1 = conn.a->getConnectableOwner()->getContainerContext();
-    //     auto ctx2 = conn.b->getConnectableOwner()->getContainerContext();
-    //     auto lca = ContainerContext::findLCA(ctx1, ctx2);
-
-    //     if (!lca) continue;
-
-    //     // Exporter jusqu’aux fils du LCA, jamais au root
-    //     ContainerContext* lastCtxA = ctx1;
-    //     while (lastCtxA && lastCtxA->getParent() != lca) lastCtxA = lastCtxA->getParent();
-    //     ContainerContext* lastCtxB = ctx2;
-    //     while (lastCtxB && lastCtxB->getParent() != lca) lastCtxB = lastCtxB->getParent();
-
-    //     // Export du côté A vers le LCA
-    //     BaseNodeContext::resolveUpOutput(conn.a, lastCtxA);
-    //     BaseNodeContext::resolveUpInput(conn.a, lastCtxA);
-
-    //     // Export du côté B vers le LCA
-    //     BaseNodeContext::resolveUpOutput(conn.b, lastCtxB);
-    //     BaseNodeContext::resolveUpInput(conn.b, lastCtxB);
-    // }
+    //----------------------------------
+    // 5) export proxies for all connections
+    //----------------------------------
+    for (auto& conn : connections) {
+        if (conn.a->can_validate_input_path(conn.b)) conn.a->validate_input_path(conn.b);
+        else if (conn.a->can_validate_output_path(conn.b)) conn.a->validate_output_path(conn.b);
+        else if (conn.b->can_validate_input_path(conn.a)) conn.b->validate_input_path(conn.a);
+        else if (conn.b->can_validate_output_path(conn.b)) conn.b->validate_output_path(conn.b);
+    }
 }
 
 void BaseNodeContext::delNode(std::shared_ptr<BaseNode> node)
@@ -264,14 +231,11 @@ void BaseNodeContext::delNode(std::shared_ptr<BaseNode> node)
         m_nodes.end()
     );
 
-    // for (auto c : node->getConnectable())
-    // {
-    //     if (isExportedAsInput(c))
-    //         unExportInput(c);
-
-    //     if (isExportedAsOutput(c))
-    //         unExportOutput(c);
-    // }
+    for (auto c : node->getConnectable())
+    {
+        c->unExportInput(dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()));
+        c->unExportOutput(dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()));
+    }
 }
 
 InputProxy* BaseNodeContext::isExportedAsInput(const BaseConnectable* c)
