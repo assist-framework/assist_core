@@ -221,11 +221,12 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
-        if (! validate_input_path(l)) return;
 
         disconnect(m_link);
 
         m_link = l;
+
+        validate_input_path(l);
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {

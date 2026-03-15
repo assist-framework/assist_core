@@ -99,14 +99,14 @@ public:
     }
 
     bool canConnect(TaskInput_BaseConnectable * c) {
-        if (! can_validate_output_path(c)) return false;
+        can_validate_output_path(c);
         return c->canConnect(&signal_event);
     }
 
     void connect(TaskInput_BaseConnectable * c) {
         if (! canConnect(c)) return;
-        if (! validate_output_path(c)) return;
 
+        validate_output_path(c);
         c->connect(&signal_event);
     }
 

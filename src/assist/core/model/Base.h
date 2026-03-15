@@ -583,9 +583,9 @@ public:
 
 protected:
 
-    bool validate_input_path(BaseConnectable * c);
+    void validate_input_path(BaseConnectable * c);
 
-    bool validate_output_path(BaseConnectable * c);
+    void validate_output_path(BaseConnectable * c);
 
     bool can_validate_input_path(BaseConnectable * c) const;
 
