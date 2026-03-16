@@ -6,6 +6,20 @@
 
 namespace assist::core {
 
+static bool nodeBelongsToSubtree(BaseConnectableOwner* node, BaseNode* root) {
+    if (!node || !root) return false;
+
+    auto ctx = node->getContainerContext();
+    auto rootCtx = root->getContainerContext();
+
+    while (ctx) {
+        if (ctx == rootCtx) return true;
+        ctx = ctx->getParent();
+    }
+
+    return false;
+}
+
 void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (! sptr) return;
     if (sptr->m_context == this) return;
@@ -32,7 +46,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
 
     //----------------------------------
-    // 2) check if node can be moved
+    // 2) check all the connections in the graph to make sure the node can be moved
     //----------------------------------
     sptr->m_context = this; // temp affect the context to check if pin can be exported !
     for (const Connection & conn : connections) {
@@ -55,24 +69,28 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
 
         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
-            // std::unordered_set<core::BaseConnectable*> toDelete;
-            // for (auto c : connections) {
-            //     if (c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-            //         toDelete.insert(c.first);
-            //     }
+            while (old_node_ctx) {
+                std::unordered_set<core::BaseConnectable*> in_to_delete;
+                std::unordered_set<core::BaseConnectable*> out_to_delete;
 
-            //     if (c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-            //         toDelete.insert(c.second);
-            //     }
-            // }
-
-            for (auto c : sptr->getConnectable()) {
-                auto it_ctx = old_node_ctx;
-                while (it_ctx) {
-                    it_ctx->local_unExportInput(c);
-                    it_ctx->local_unExportOutput(c);
-                    it_ctx = dynamic_cast<BaseNodeContext*>(it_ctx->getParent());
+                //First collect since we will delete them
+                for (auto prox : old_node_ctx->inputProxies()) {
+                    if (nodeBelongsToSubtree(prox->getConnectable()->getConnectableOwner(), sptr.get()))
+                        in_to_delete.insert(prox->getConnectable());
                 }
+
+                for (auto prox : old_node_ctx->outputProxies()) {
+                    if (nodeBelongsToSubtree(prox->getConnectable()->getConnectableOwner(), sptr.get()))
+                        out_to_delete.insert(prox->getConnectable());
+                }
+
+                for (auto c : in_to_delete)
+                    old_node_ctx->local_unExportInput(c);
+
+                for (auto c : out_to_delete)
+                    old_node_ctx->local_unExportOutput(c);
+
+                old_node_ctx = dynamic_cast<BaseNodeContext*>(old_node_ctx->getParent());
             }
         }
 
@@ -86,13 +104,15 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     storeNodeSPtr(sptr);
 
     //----------------------------------
-    // 5) export proxies for all connections
+    // 5) export proxies for all connections of the moved node
     //----------------------------------
     for (auto& conn : connections) {
-        if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
-        else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
-        else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
-        else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
+        if (conn.first->getConnectableOwner() == sptr.get() || conn.second->getConnectableOwner() == sptr.get()) {
+            if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
+            else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
+            else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
+            else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
+        }
     }
 }
 
