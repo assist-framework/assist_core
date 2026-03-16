@@ -266,6 +266,19 @@ public:
         return false;
     }
 
+    inline std::string makeUniqueProxyName(const std::string& base) const {
+        if (!proxyNameExists(base))
+            return base;
+
+        int i = 1;
+        while (true) {
+            std::string candidate = base + "_" + std::to_string(i);
+            if (!proxyNameExists(candidate))
+                return candidate;
+            ++i;
+        }
+    }
+
     void storeNodeSPtr(std::shared_ptr<BaseNode> n) override;
 
     void delNodeSPtr(std::shared_ptr<BaseNode> node) override;
@@ -286,6 +299,8 @@ public:
     virtual InputProxy * findExportedAsInput(const BaseConnectable *c);
 
     virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c);
+
+    bool proxyNameExists(const std::string & id) const;
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
@@ -320,7 +335,6 @@ private:
     bool local_exportOutput(BaseConnectable * c, std::string name);
     void local_unExportInput(BaseConnectable * in);
     void local_unExportOutput(BaseConnectable * out);
-
 };
 
 
@@ -328,7 +342,6 @@ private:
 class InputProxy : public BaseNodeContext::Proxy<InputProxy> {
 public:
     InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
-    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {}
 
     void unExport() { unExportInput(); }
 };
@@ -336,7 +349,6 @@ public:
 class OutputProxy : public BaseNodeContext::Proxy<OutputProxy> {
 public:
     OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
-    OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
 
     void unExport() { unExportOutput(); }
 };

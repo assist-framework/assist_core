@@ -101,9 +101,8 @@ bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
     if (findExportedAsInput(c)) return true;
 
     std::shared_ptr<InputProxy> res;
-
-    if(name.empty()) res = std::make_shared<InputProxy>(c,this);
-    else res = std::make_shared<InputProxy>(c, this, name);
+    if(name.empty()) res = std::make_shared<InputProxy>(c,this, makeUniqueProxyName(c->getName()));
+    else res = std::make_shared<InputProxy>(c, this, makeUniqueProxyName(name));
 
     m_proxy_input.insert(res);
     return true;
@@ -115,10 +114,22 @@ bool BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) 
 
     std::shared_ptr<OutputProxy> res;
 
-    if(name.empty()) res = std::make_shared<OutputProxy>(c, this);
-    else res = std::make_shared<OutputProxy>(c, this, name);
+    if(name.empty()) res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(c->getName()));
+    else res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(name));
 
     m_proxy_output.insert(res);
+    return false;
+}
+
+bool BaseNodeContext::proxyNameExists(const std::string & id) const {
+    for (auto it=m_proxy_input.cbegin();it!=m_proxy_input.cend();it++) {
+        if ((*it)->getName() == id) return true;
+    }
+
+    for (auto it=m_proxy_output.cbegin();it!=m_proxy_output.cend();it++) {
+        if ((*it)->getName() == id) return true;
+    }
+
     return false;
 }
 
