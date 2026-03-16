@@ -23,8 +23,8 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (old_ctx) {
         for (auto n : root->getNodes()) {
             for (auto c : n->getConnections()) {
-                if (c->first->getConnectableOwner() == sptr.get() || c->second->getConnectableOwner() == sptr.get())
-                    connections.push_back(*c);
+                // if (c->first->getConnectableOwner() == sptr.get() || c->second->getConnectableOwner() == sptr.get())
+                connections.push_back(*c);
             }
         }
     }
@@ -55,22 +55,23 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
 
         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
-            std::unordered_set<core::BaseConnectable*> toDelete;
-            for (auto c : connections) {
-                if (c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-                    toDelete.insert(c.first);
-                }
+            // std::unordered_set<core::BaseConnectable*> toDelete;
+            // for (auto c : connections) {
+            //     if (c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+            //         toDelete.insert(c.first);
+            //     }
 
-                if (c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-                    toDelete.insert(c.second);
-                }
-            }
+            //     if (c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+            //         toDelete.insert(c.second);
+            //     }
+            // }
 
-            for (auto c : toDelete) {
-                while (old_node_ctx) {
-                    old_node_ctx->local_unExportInput(c);
-                    old_node_ctx->local_unExportOutput(c);
-                    old_node_ctx = dynamic_cast<BaseNodeContext*>(old_node_ctx->getParent());
+            for (auto c : sptr->getConnectable()) {
+                auto it_ctx = old_node_ctx;
+                while (it_ctx) {
+                    it_ctx->local_unExportInput(c);
+                    it_ctx->local_unExportOutput(c);
+                    it_ctx = dynamic_cast<BaseNodeContext*>(it_ctx->getParent());
                 }
             }
         }
