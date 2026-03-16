@@ -540,7 +540,7 @@ public:
                              sig->del_input_on_event(m_trampoline_function);
                          });
 
-            if(getTask() && getTask()->isValid()) {
+            if(getTask() && getTask()->isTaskValid()) {
                 sig->add_input_on_event(this,m_trampoline_function);
             }
         }
@@ -629,7 +629,7 @@ public:
                              signal->del_input_on_any_event(m_trampoline_function);
                          });
 
-            if(getTask() && getTask()->isValid())
+            if(getTask() && getTask()->isTaskValid())
                 signal->add_input_on_any_event(this,m_trampoline_function);
         }
 

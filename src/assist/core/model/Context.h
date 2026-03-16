@@ -170,24 +170,8 @@ public:
         return false;
     }
 
-    void addNode(std::shared_ptr<BaseNode> n) {
-        if (n==NULL) {
-            std::cerr << "Cannot add a NULL node" << std::endl;
-            return;
-        }
-
-    //        if (n->getName().empty()) generateName(n);
-    //        if (! isFreeId(n->getName())) generateName(n);
-    //        if (n->getName().find(".") != std::string::npos) generateName(n);
-
-        if (n->m_context) {
-            if (n->m_context != this) {
-                auto sptr = n->m_context->getNodeSptr(n.get());
-                n->m_context->delNode(sptr);
-            }
-        }
-
-        n->m_context = this;
+    void storeNodeSPtr(std::shared_ptr<BaseNode> n) {
+        if (!n) return;
 
         n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
         n->d_name.endEdit();
@@ -197,10 +181,9 @@ public:
         notify_add(n.get());
     }
 
-    void delNode(std::shared_ptr<BaseNode> tn) override {
-        notify_del(tn.get());
-
+    void delNodeSPtr(std::shared_ptr<BaseNode> tn) override {
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
+        notify_del(tn.get());
     }
 
     const std::vector<std::shared_ptr<BaseNode> > & getNodesSptr() const { return m_nodes; }

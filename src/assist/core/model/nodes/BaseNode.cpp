@@ -6,26 +6,18 @@
 
 namespace assist::core {
 
+void BaseNodeContext::unExportInput(BaseConnectable * c) {
+    local_unExportInput(c);
 
-void BaseNodeContext::unExportInputFrom(BaseConnectable * c, BaseNodeContext * target) {
-    if (!c) return;
-
-    if (this == target) return;
     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return;
-    if (isExportedAsInput(c)) local_unExportInput(c);
-    parent->unExportInputFrom(c, target);
+    if (parent) parent->unExportInput(c);
 }
 
-void BaseNodeContext::unExportOutputFrom(BaseConnectable * c, BaseNodeContext * target) {
-    if (!c) return;
+void BaseNodeContext::unExportOutput(BaseConnectable * c) {
+    local_unExportOutput(c);
 
-    if (this == target) return;
     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return;
-    if (isExportedAsOutput(c)) local_unExportOutput(c);
-
-    parent->unExportOutputFrom(c, target);
+    if (parent) parent->unExportOutput(c);
 }
 
 bool BaseNodeContext::canUnExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
@@ -33,7 +25,7 @@ bool BaseNodeContext::canUnExportInputFrom(const BaseConnectable * c, BaseNodeCo
 
     if (!canDynamicExport()) return false;
     if (this == target) return true;
-    if (!isExportedAsInput(c)) return false;
+    if (!findExportedAsInput(c)) return false;
 
      auto parent = dynamic_cast<BaseNodeContext*>(getParent());
      if (!parent) return false;
@@ -48,7 +40,7 @@ bool BaseNodeContext::canUnExportOutputFrom(const BaseConnectable * c, BaseNodeC
 
     if (this == target) return true;
 
-    if (!isExportedAsOutput(c))        return false;
+    if (!findExportedAsOutput(c)) return false;
     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
     if (!parent) return false;
 
@@ -66,7 +58,7 @@ bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeCont
     return parent->canExportInputFrom(c, target);
 }
 
-InputProxy * BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
+bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
     core::ContainerContext * ctx = this;
     while (ctx != NULL) {
         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
@@ -90,7 +82,7 @@ bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeCont
     return parent->canExportOutputFrom(c, target);
 }
 
-OutputProxy * BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
+bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
     core::ContainerContext * ctx = this;
     while (ctx != NULL) {
         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
@@ -104,8 +96,9 @@ OutputProxy * BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeCont
     return NULL;
 }
 
-InputProxy * BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
-    if(auto * i = isExportedAsInput(c)) return i;
+bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
+    if (! canDynamicExport()) return false;
+    if (findExportedAsInput(c)) return true;
 
     std::shared_ptr<InputProxy> res;
 
@@ -113,11 +106,12 @@ InputProxy * BaseNodeContext::local_exportInput(BaseConnectable * c, std::string
     else res = std::make_shared<InputProxy>(c, this, name);
 
     m_proxy_input.insert(res);
-    return res.get();
+    return true;
 }
 
-OutputProxy * BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) {
-    if(auto * o = isExportedAsOutput(c)) return o;
+bool BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) {
+    if (! canDynamicExport()) return false;
+    if (findExportedAsOutput(c)) return true;
 
     std::shared_ptr<OutputProxy> res;
 
@@ -125,7 +119,7 @@ OutputProxy * BaseNodeContext::local_exportOutput(BaseConnectable * c, std::stri
     else res = std::make_shared<OutputProxy>(c, this, name);
 
     m_proxy_output.insert(res);
-    return res.get();
+    return false;
 }
 
 
@@ -151,94 +145,23 @@ void BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
     if (pos != m_proxy_output.end()) m_proxy_output.erase(pos);
 }
 
-void BaseNodeContext::addNode(std::shared_ptr<BaseNode> node) {
+void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {
     if (!node) return;
 
-    ContainerContext* old_ctx = node->m_context;
-    auto root = Context::getRootContext();
+    node->d_name.beginEdit().update(makeUniqueName(node->getClassName()));
+    node->d_name.endEdit();
 
-    struct Connection {
-        BaseConnectable* a;
-        BaseConnectable* b;
-    };
-
-    //----------------------------------
-    // 1) collect connections BEFORE moving node
-    //----------------------------------
-    std::vector<Connection> connections;
-    if (old_ctx) {
-        for (auto n : root->getAllNodes()) {
-            if (n == node.get()) continue;
-
-            for (auto c1 : node->getConnectable()) {
-                for (auto c2 : n->getConnectable()) {
-                    if (c1->isConnectedTo(c2)) connections.push_back({c1, c2});
-                    else if (c2->isConnectedTo(c1)) connections.push_back({c1, c2});
-                }
-            }
-        }
-    }
-
-    std::cout << "FOUND " << connections.size() << " connections" << std::endl;
-
-    //----------------------------------
-    // 2) check if node can be moved
-    //----------------------------------
-    node->m_context = this; // temp affect the context to check if pin can be exported !
-    for (const Connection & conn : connections) {
-        bool valid = conn.a->can_validate_input_path(conn.b) ||
-                     conn.a->can_validate_output_path(conn.b) ||
-                     conn.b->can_validate_input_path(conn.a) ||
-                     conn.b->can_validate_output_path(conn.b);
-
-        if (! valid) {
-            node->m_context = old_ctx; // temp affect the context to check if pin can be exported !
-            std::cerr << "Cannot move node, proxy export blocked" << std::endl;
-            return;
-        }
-    }
-    node->m_context = old_ctx; // temp affect the context to check if pin can be exported !
-
-    //----------------------------------
-    // 3) remove node from old context (cleanup proxies)
-    //----------------------------------
-    if (old_ctx && old_ctx != this) {
-        auto sptr = old_ctx->getNodeSptr(node.get());
-        if (sptr) old_ctx->delNode(sptr);
-    }
-
-    //----------------------------------
-    // 4) attach node to new context
-    //----------------------------------
-    node->m_context = this;
     m_nodes.push_back(node);
-
-    //----------------------------------
-    // 5) export proxies for all connections
-    //----------------------------------
-    for (auto& conn : connections) {
-        if (conn.a->can_validate_input_path(conn.b)) conn.a->validate_input_path(conn.b);
-        else if (conn.a->can_validate_output_path(conn.b)) conn.a->validate_output_path(conn.b);
-        else if (conn.b->can_validate_input_path(conn.a)) conn.b->validate_input_path(conn.a);
-        else if (conn.b->can_validate_output_path(conn.b)) conn.b->validate_output_path(conn.b);
-    }
 }
 
-void BaseNodeContext::delNode(std::shared_ptr<BaseNode> node)
-{
+void BaseNodeContext::delNodeSPtr(std::shared_ptr<BaseNode> node) {
     m_nodes.erase(
         std::remove(m_nodes.begin(), m_nodes.end(), node),
         m_nodes.end()
     );
-
-    for (auto c : node->getConnectable())
-    {
-        c->unExportInput(dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()));
-        c->unExportOutput(dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()));
-    }
 }
 
-InputProxy* BaseNodeContext::isExportedAsInput(const BaseConnectable* c)
+InputProxy* BaseNodeContext::findExportedAsInput(const BaseConnectable* c)
 {
     for (auto in : m_proxy_input)
     {
@@ -248,7 +171,7 @@ InputProxy* BaseNodeContext::isExportedAsInput(const BaseConnectable* c)
     return nullptr;
 }
 
-OutputProxy* BaseNodeContext::isExportedAsOutput(const BaseConnectable *c)
+OutputProxy* BaseNodeContext::findExportedAsOutput(const BaseConnectable *c)
 {
     for (auto out : m_proxy_output)
     {
@@ -259,11 +182,12 @@ OutputProxy* BaseNodeContext::isExportedAsOutput(const BaseConnectable *c)
 }
 
 void BaseNode::setContainerContext(ContainerContext* newContext) {
-    if (m_context == newContext) return;
-    if (!newContext) return;
-
-    auto sptr = m_context ? m_context->getNodeSptr(this) : std::shared_ptr<BaseNode>(this);
-    newContext->addNode(sptr);
+    if (newContext) {
+        if (m_context) newContext->moveNode(m_context->getNodeSptr(this));
+        else newContext->moveNode(std::shared_ptr<BaseNode>(this));
+    } else {
+        if (m_context) m_context->delNodeSPtr(m_context->getNodeSptr(this));
+    }
 }
 
 std::weak_ptr<BaseNode> BaseNode::getWptr()

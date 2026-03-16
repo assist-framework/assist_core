@@ -131,7 +131,7 @@ public:
     : m_valid(false)
     {}
 
-    inline bool isValid() { return m_valid;}
+    inline bool isTaskValid() const { return m_valid;}
 
     Iterable<BaseTaskInput> get_inputs() const {
         return core::makeContainerIterable<BaseTaskInput>(m_inputs);
@@ -142,12 +142,12 @@ public:
     }
 
     void updateValidity() {
-        bool prev_valid = isValid();
+        bool prev_valid = isTaskValid();
 
         m_valid = is_requirement_met();
 
-        if (!prev_valid && isValid()) install_inputs_on_links();
-        else if (prev_valid && !isValid()) uninstall_inputs_on_links();
+        if (!prev_valid && isTaskValid()) install_inputs_on_links();
+        else if (prev_valid && !isTaskValid()) uninstall_inputs_on_links();
     }
 
     bool is_requirement_met() {
@@ -531,6 +531,7 @@ class BaseNodeContext;
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
+    friend class ContainerContext;
 
     template<typename Proxy_t> 
     class Proxy; // defined in BaseNode.h to mitigate includes hell
@@ -559,42 +560,25 @@ public:
         return false;
     }
 
-    InputProxy* getProxyInputInContext(BaseNodeContext* target) const;
-
-    OutputProxy* getProxyOutputInContext(BaseNodeContext* target) const;
-
     bool can_validate_input_path(BaseConnectable * c) const;
-
     bool can_validate_output_path(BaseConnectable * c) const;
 
-    void validate_input_path(BaseConnectable * c);
+    void unExportInput();
+    void unExportOutput();
 
-    void validate_output_path(BaseConnectable * c);
+    bool exportInput(BaseNodeContext * c, std::string name = "");
+    bool exportOutput(BaseNodeContext * c, std::string name = "");
 
-    // Export proxy
-    void unExportInput(BaseNodeContext * c);
-
-    void unExportOutput(BaseNodeContext * c);
-
-    InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
-
-    OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
-
-    // UnExport proxy (only possible if no connection are
     bool canExportInputToContext(BaseNodeContext * c) const;
-
     bool canExportOutputToContext(BaseNodeContext * c) const;
-
-    bool canUnExportInputToContext(BaseNodeContext * c) const;
-
-    bool canUnExportOutputToContext(BaseNodeContext * c) const;
 
 protected:
 
     virtual bool canExportInput() const = 0;
-
     virtual bool canExportOutput() const = 0;
 
+    void validate_input_path(BaseConnectable * c);
+    void validate_output_path(BaseConnectable * c);
 };
 
 class ContainerContext {
@@ -626,9 +610,7 @@ public:
 
     virtual bool nameExists(const std::string & n) const = 0;
 
-    virtual void addNode(std::shared_ptr<BaseNode> n) = 0;
-
-    virtual void delNode(std::shared_ptr<BaseNode> n) = 0;
+    void moveNode(std::shared_ptr<BaseNode> n);
 
     virtual Iterable<BaseNode> getNodes() const = 0;
 
@@ -668,6 +650,11 @@ public:
         }
         return false;
     }
+
+protected:
+    virtual void storeNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
+
+    virtual void delNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
 };
 
 }

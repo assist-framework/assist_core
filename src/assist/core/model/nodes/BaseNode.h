@@ -12,7 +12,7 @@ namespace assist::core {
 class BaseNode : public virtual Allocator, public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner  {
     friend class ObjectFactory;
     friend class BaseNodeContext;
-    friend class Context;
+    friend class ContainerContext;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
 
@@ -262,9 +262,9 @@ public:
         return false;
     }
 
-    void addNode(std::shared_ptr<BaseNode> n) override;
+    void storeNodeSPtr(std::shared_ptr<BaseNode> n) override;
 
-    void delNode(std::shared_ptr<BaseNode> node) override;
+    void delNodeSPtr(std::shared_ptr<BaseNode> node) override;
 
     Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
 
@@ -279,9 +279,9 @@ public:
 
     Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
 
-    virtual InputProxy * isExportedAsInput(const BaseConnectable *c);
+    virtual InputProxy * findExportedAsInput(const BaseConnectable *c);
 
-    virtual OutputProxy * isExportedAsOutput(const BaseConnectable * c);
+    virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c);
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
@@ -302,42 +302,21 @@ protected:
     bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext * target);
     bool canExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target);
 
-    InputProxy * exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
-    OutputProxy * exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
+    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
+    bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
 
     bool canUnExportInputFrom(const BaseConnectable * c, BaseNodeContext * target);
     bool canUnExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target);
 
-    void unExportInputFrom(BaseConnectable * c, BaseNodeContext * target);
-    void unExportOutputFrom(BaseConnectable * c, BaseNodeContext * target);
+    void unExportInput(BaseConnectable * c);
+    void unExportOutput(BaseConnectable * c);
 
 private:
-    InputProxy * local_exportInput(BaseConnectable * c, std::string name);
-    OutputProxy * local_exportOutput(BaseConnectable * c, std::string name);
+    bool local_exportInput(BaseConnectable * c, std::string name);
+    bool local_exportOutput(BaseConnectable * c, std::string name);
     void local_unExportInput(BaseConnectable * in);
     void local_unExportOutput(BaseConnectable * out);
 
-
-
-
-
-    // // Export proxy
-    // void unExportInput(BaseNodeContext * c);
-
-    // void unExportOutput(BaseNodeContext * c);
-
-    // InputProxy * exportInput(BaseNodeContext * c, std::string name = "");
-
-    // OutputProxy * exportOutput(BaseNodeContext * c, std::string name = "");
-
-    // // UnExport proxy (only possible if no connection are
-    // bool canExportInputToContext(BaseNodeContext * c) const;
-
-    // bool canExportOutputToContext(BaseNodeContext * c) const;
-
-    // bool canUnExportInputToContext(BaseNodeContext * c) const;
-
-    // bool canUnExportOutputToContext(BaseNodeContext * c) const;
 };
 
 
