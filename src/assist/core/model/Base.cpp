@@ -23,10 +23,13 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (old_ctx) {
         for (auto n : root->getNodes()) {
             for (auto c : n->getConnections()) {
-                connections.push_back(*c);
+                if (c->first->getConnectableOwner() == sptr.get() || c->second->getConnectableOwner() == sptr.get())
+                    connections.push_back(*c);
             }
         }
     }
+
+    std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
 
     //----------------------------------
     // 2) check if node can be moved
@@ -51,22 +54,25 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (old_ctx) {
         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
 
-        std::unordered_set<core::BaseConnectable*> toDelete;
-        for (auto c : connections) {
-            if (c.first->getConnectableOwner() == sptr.get() &&
-                    c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-                toDelete.insert(c.first);
+        if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
+            std::unordered_set<core::BaseConnectable*> toDelete;
+            for (auto c : connections) {
+                if (c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+                    toDelete.insert(c.first);
+                }
+
+                if (c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+                    toDelete.insert(c.second);
+                }
             }
 
-            if (c.second->getConnectableOwner() == sptr.get() &&
-                    c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
-                toDelete.insert(c.second);
+            for (auto c : toDelete) {
+                while (old_node_ctx) {
+                    old_node_ctx->local_unExportInput(c);
+                    old_node_ctx->local_unExportOutput(c);
+                    old_node_ctx = dynamic_cast<BaseNodeContext*>(old_node_ctx->getParent());
+                }
             }
-        }
-
-        for (auto c : toDelete) {
-            c->unExportInput();
-            c->unExportOutput();
         }
 
         old_ctx->delNodeSPtr(sptr);
@@ -202,14 +208,120 @@ bool BaseConnectable::exportOutput(BaseNodeContext * target, std::string name) {
     return ctx->exportOutputFrom(this, target, name);
 }
 
-void BaseConnectable::unExportInput() {
-    auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (ctx) ctx->unExportInput(this);
+static bool connectionPassesThroughContext(BaseConnectable* src, BaseConnectable* dst, BaseNodeContext* ctx) {
+    auto srcCtx = src->getConnectableOwner()->getContainerContext();
+    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
+
+    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
+    if (!lca) return false;
+
+    srcCtx = childUnderLCA(srcCtx, lca);
+    dstCtx = childUnderLCA(dstCtx, lca);
+
+    // si le contexte actuel est sur le chemin entre srcCtx et lca ou dstCtx et lca
+    BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
+    while (nodeSrc) {
+        if (nodeSrc == ctx) return true;
+        nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
+    }
+
+    BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
+    while (nodeDst) {
+        if (nodeDst == ctx) return true;
+        nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
+    }
+
+    return false;
 }
 
-void BaseConnectable::unExportOutput() {
-    auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (ctx) ctx->unExportOutput(this);
+void BaseConnectable::unExportInput(BaseNodeContext * ctx) {
+    if (!ctx) return;
+
+    // 1) Collecte des contextes non supprimables
+    std::unordered_set<BaseNodeContext*> keepContexts;
+    for (auto n : Context::getRootContext()->getNodes()) {
+        for (auto c : n->getConnections()) {
+            if (c->first != this && c->second != this) continue;
+
+            BaseConnectable* other = (c->first == this) ? c->second : c->first;
+
+            auto srcCtx = this->getConnectableOwner()->getContainerContext();
+            auto dstCtx = other->getConnectableOwner()->getContainerContext();
+            auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
+            if (!lca) continue;
+
+            // chemins vers LCA
+            BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
+            while (nodeSrc && nodeSrc != lca) {
+                keepContexts.insert(nodeSrc);
+                nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
+            }
+
+            BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
+            while (nodeDst && nodeDst != lca) {
+                keepContexts.insert(nodeDst);
+                nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
+            }
+        }
+    }
+
+    std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
+
+    // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
+    BaseNodeContext* current = ctx;
+    while (current) {
+        if (keepContexts.find(current) == keepContexts.end()) {
+            current->local_unExportInput(this);
+            current = dynamic_cast<BaseNodeContext*>(current->getParent());
+        } else {
+            break; // s'arrête dès qu'on trouve un contexte encore utilisé
+        }
+    }
+}
+
+void BaseConnectable::unExportOutput(BaseNodeContext * ctx) {
+    if (!ctx) return;
+
+    // 1) Collecte des contextes non supprimables
+    std::unordered_set<BaseNodeContext*> keepContexts;
+    for (auto n : Context::getRootContext()->getNodes()) {
+        for (auto c : n->getConnections()) {
+            if (c->first != this && c->second != this) continue;
+
+            BaseConnectable* other = (c->first == this) ? c->second : c->first;
+
+            auto srcCtx = this->getConnectableOwner()->getContainerContext();
+            auto dstCtx = other->getConnectableOwner()->getContainerContext();
+            auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
+            if (!lca) continue;
+
+            // chemins vers LCA
+            BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
+            while (nodeSrc && nodeSrc != lca) {
+                keepContexts.insert(nodeSrc);
+                nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
+            }
+
+            BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
+            while (nodeDst && nodeDst != lca) {
+                keepContexts.insert(nodeDst);
+                nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
+            }
+        }
+    }
+
+    std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
+
+    // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
+    BaseNodeContext* current = ctx;
+    while (current) {
+        if (keepContexts.find(current) == keepContexts.end()) {
+            current->local_unExportOutput(this);
+            current = dynamic_cast<BaseNodeContext*>(current->getParent());
+        } else {
+            break; // s'arrête dès qu'on trouve un contexte encore utilisé
+        }
+    }
 }
 
 void BaseConnectable::validate_input_path(BaseConnectable* src) {

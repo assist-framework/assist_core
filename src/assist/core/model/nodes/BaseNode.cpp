@@ -6,20 +6,6 @@
 
 namespace assist::core {
 
-void BaseNodeContext::unExportInput(BaseConnectable * c) {
-    if (! local_unExportInput(c)) return;
-
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (parent) parent->unExportInput(c);
-}
-
-void BaseNodeContext::unExportOutput(BaseConnectable * c) {
-    if (! local_unExportOutput(c)) return;;
-
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (parent) parent->unExportOutput(c);
-}
-
 bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
     if (! canDynamicExport()) return false;
 

@@ -563,8 +563,8 @@ public:
     bool can_validate_input_path(BaseConnectable * c) const;
     bool can_validate_output_path(BaseConnectable * c) const;
 
-    void unExportInput();
-    void unExportOutput();
+    void unExportInput(BaseNodeContext * c);
+    void unExportOutput(BaseNodeContext * c);
 
     bool exportInput(BaseNodeContext * c, std::string name = "");
     bool exportOutput(BaseNodeContext * c, std::string name = "");

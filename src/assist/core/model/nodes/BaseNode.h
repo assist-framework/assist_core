@@ -218,6 +218,7 @@ protected:
 class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
     friend class BaseConnectable;
+    friend class ContainerContext;
 public:
 
     template<typename Proxy_t>
@@ -254,9 +255,9 @@ public:
         core::BaseConnectable * m_connectable;
         InternalDataContainer m_internalData;
 
-        void unExportInput() { m_owner->unExportInput(getConnectable()); }
+        void unExportInput() { getConnectable()->unExportInput(m_owner); }
 
-        void unExportOutput() { m_owner->unExportOutput(getConnectable()); }
+        void unExportOutput() { getConnectable()->unExportOutput(m_owner); }
     };
 
     virtual const char * getName() const = 0;
@@ -335,9 +336,6 @@ protected:
 
     bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
     bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
-
-    void unExportInput(BaseConnectable * c);
-    void unExportOutput(BaseConnectable * c);
 
 private:
     bool local_exportInput(BaseConnectable * c, std::string name);
