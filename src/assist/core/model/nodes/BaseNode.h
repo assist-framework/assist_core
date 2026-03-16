@@ -235,12 +235,16 @@ public:
 
         inline Proxy_t * getParent() { return m_parent; }
 
-    private:
+    protected:
         std::string m_name;
         BaseNodeContext * m_owner;
         Proxy_t * m_parent;
         core::BaseConnectable * m_connectable;
         InternalDataContainer m_internalData;
+
+        void unExportInput() { m_owner->unExportInput(getConnectable()); }
+
+        void unExportOutput() { m_owner->unExportOutput(getConnectable()); }
     };
 
     virtual const char * getName() const = 0;
@@ -325,12 +329,16 @@ class InputProxy : public BaseNodeContext::Proxy<InputProxy> {
 public:
     InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
     InputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : InputProxy(c,owner,c->getName()) {}
+
+    void unExport() { unExportInput(); }
 };
 
 class OutputProxy : public BaseNodeContext::Proxy<OutputProxy> {
 public:
     OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
     OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner) : OutputProxy(c,owner,c->getName()) {}
+
+    void unExport() { unExportOutput(); }
 };
 
 
