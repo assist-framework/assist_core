@@ -215,7 +215,7 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    ContainerContext * getParent() override { return m_context; }
+    ContainerContext * getParent() const override { return m_context; }
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
@@ -238,6 +238,51 @@ public:
 
     bool canDynamicExport() override {
         return true;
+    }
+
+    virtual Iterable<Connection> getConnections() const {
+        auto res = makeMultiIterable<Connection>();
+
+        std::vector<Connection> connections;
+        for (auto c : getConnectableParams()) {
+            for (auto c_to : c->connectedTo()) {
+                connections.push_back({c,c_to});
+            }
+        }
+
+        // //search through proxies only since all external connections must be exposed there
+        // for (auto in : m_proxy_input) {
+        //    auto c = in->getConnectable();
+        //    for (auto c_to : c->connectedTo()) {
+        //        if (c_to->getConnectableOwner()->getContainerContext()->isParent(this)) continue;
+        //        connections.push_back({c,c_to});
+        //    }
+        // }
+
+        // //search through proxies only since all external connections must be exposed there
+        // for (auto in : m_proxy_output) {
+        //    auto c = in->getConnectable();
+        //    for (auto c_to : c->connectedTo()) {
+        //        if (c_to->getConnectableOwner()->getContainerContext()->isParent(this)) continue;
+        //        connections.push_back({c,c_to});
+        //    }
+        // }
+
+        if (!connections.empty())
+            res.addContainer(std::move(connections));
+
+        for (auto n : getNodes()) {
+            auto it_child = n->getConnections();
+            if (! it_child.empty()) res.add(std::move(it_child));
+        }
+
+        return res;
+    }
+
+    void init() override {
+        for (auto n : getNodes()) {
+            n->init();
+        }
     }
 
 private:

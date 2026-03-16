@@ -581,6 +581,8 @@ protected:
     void validate_output_path(BaseConnectable * c);
 };
 
+using Connection=std::pair<BaseConnectable*,BaseConnectable*>;
+
 class ContainerContext {
     friend class BaseNode;
 
@@ -614,7 +616,7 @@ public:
 
     virtual Iterable<BaseNode> getNodes() const = 0;
 
-    virtual ContainerContext * getParent() = 0;
+    virtual ContainerContext * getParent() const = 0;
 
     virtual std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode *) const = 0;
 
@@ -644,12 +646,14 @@ public:
         return lca;
     }
 
-    inline bool isParent(ContainerContext * ctx) {
-        for(ContainerContext * c = this;c != NULL; c = c->getParent()) {
+    inline bool isParent(const ContainerContext * ctx) const {
+        for(auto c = this;c != NULL; c = c->getParent()) {
             if (c == ctx) return true;
         }
         return false;
     }
+
+
 
 protected:
     virtual void storeNodeSPtr(std::shared_ptr<BaseNode> n) = 0;

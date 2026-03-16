@@ -7,44 +7,17 @@
 namespace assist::core {
 
 void BaseNodeContext::unExportInput(BaseConnectable * c) {
-    local_unExportInput(c);
+    if (! local_unExportInput(c)) return;
 
     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
     if (parent) parent->unExportInput(c);
 }
 
 void BaseNodeContext::unExportOutput(BaseConnectable * c) {
-    local_unExportOutput(c);
+    if (! local_unExportOutput(c)) return;;
 
     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
     if (parent) parent->unExportOutput(c);
-}
-
-bool BaseNodeContext::canUnExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
-    if (!c) return false;
-
-    if (!canDynamicExport()) return false;
-    if (this == target) return true;
-    if (!findExportedAsInput(c)) return false;
-
-     auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-     if (!parent) return false;
-
-     return parent->canUnExportInputFrom(c, target);
-}
-
-bool BaseNodeContext::canUnExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target) {
-    if (!c) return false;
-
-    if (!canDynamicExport()) return false;
-
-    if (this == target) return true;
-
-    if (!findExportedAsOutput(c)) return false;
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return false;
-
-    return parent->canUnExportOutputFrom(c, target);
 }
 
 bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
@@ -134,7 +107,7 @@ bool BaseNodeContext::proxyNameExists(const std::string & id) const {
 }
 
 
-void BaseNodeContext::local_unExportInput(BaseConnectable * in) {
+bool BaseNodeContext::local_unExportInput(BaseConnectable * in) {
     auto pos = std::find_if(
         m_proxy_input.begin(),
         m_proxy_input.end(),
@@ -142,10 +115,14 @@ void BaseNodeContext::local_unExportInput(BaseConnectable * in) {
             return p->getConnectable() == in;
         });
 
-    if (pos != m_proxy_input.end()) m_proxy_input.erase(pos);
+    if (pos != m_proxy_input.end()) {
+        m_proxy_input.erase(pos);
+        return true;
+    }
+    return false;
 }
 
-void BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
+bool BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
     auto pos = std::find_if(
         m_proxy_output.begin(),
         m_proxy_output.end(),
@@ -153,7 +130,11 @@ void BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
             return p->getConnectable() == out;
         });
 
-    if (pos != m_proxy_output.end()) m_proxy_output.erase(pos);
+    if (pos != m_proxy_output.end()) {
+        m_proxy_output.erase(pos);
+        return true;
+    }
+    return false;
 }
 
 void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {

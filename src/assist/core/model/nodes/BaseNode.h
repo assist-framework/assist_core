@@ -190,6 +190,18 @@ public:
 
     virtual Iterable<core::BaseConnectable> getConnectable() const = 0;
 
+    virtual Iterable<Connection> getConnections() const {
+        std::vector<Connection> connections;
+        for (auto c : this->getConnectable()) {
+            for (auto c_to : c->connectedTo()) {
+                connections.push_back({c,c_to});
+            }
+        }
+        if (!connections.empty()) return makeContainerIterable<Connection>(std::move(connections));
+        else return makeEmptyIterable<Connection>();
+    }
+
+
     ContainerContext * getContainerContext() const override { return m_context; }
 
     void registerParam(BaseParams* p) override {
@@ -324,17 +336,14 @@ protected:
     bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
     bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
 
-    bool canUnExportInputFrom(const BaseConnectable * c, BaseNodeContext * target);
-    bool canUnExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target);
-
     void unExportInput(BaseConnectable * c);
     void unExportOutput(BaseConnectable * c);
 
 private:
     bool local_exportInput(BaseConnectable * c, std::string name);
     bool local_exportOutput(BaseConnectable * c, std::string name);
-    void local_unExportInput(BaseConnectable * in);
-    void local_unExportOutput(BaseConnectable * out);
+    bool local_unExportInput(BaseConnectable * in);
+    bool local_unExportOutput(BaseConnectable * out);
 };
 
 

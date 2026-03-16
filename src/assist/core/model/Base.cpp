@@ -10,12 +10,8 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (! sptr) return;
     if (sptr->m_context == this) return;
 
-    struct Connection {
-        BaseConnectable* a;
-        BaseConnectable* b;
-    };
-
     ContainerContext* old_ctx = sptr->m_context;
+
     std::vector<Connection> connections;
     auto root = Context::getRootContext();
 
@@ -25,14 +21,9 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     //----------------------------------
 
     if (old_ctx) {
-        for (auto n : root->getAllNodes()) {
-            if (n == sptr.get()) continue;
-
-            for (auto c1 : sptr->getConnectable()) {
-                for (auto c2 : n->getConnectable()) {
-                    if (c1->isConnectedTo(c2)) connections.push_back({c1, c2});
-                    else if (c2->isConnectedTo(c1)) connections.push_back({c1, c2});
-                }
+        for (auto n : root->getNodes()) {
+            for (auto c : n->getConnections()) {
+                connections.push_back(*c);
             }
         }
     }
@@ -42,10 +33,10 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     //----------------------------------
     sptr->m_context = this; // temp affect the context to check if pin can be exported !
     for (const Connection & conn : connections) {
-        bool valid = conn.a->can_validate_input_path(conn.b) ||
-                     conn.a->can_validate_output_path(conn.b) ||
-                     conn.b->can_validate_input_path(conn.a) ||
-                     conn.b->can_validate_output_path(conn.b);
+        bool valid = conn.first->can_validate_input_path(conn.second) ||
+                     conn.first->can_validate_output_path(conn.second) ||
+                     conn.second->can_validate_input_path(conn.first) ||
+                     conn.second->can_validate_output_path(conn.first);
 
         if (! valid) {
             sptr->m_context = old_ctx; // temp affect the context to check if pin can be exported !
@@ -60,7 +51,20 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (old_ctx) {
         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
 
-        for (auto c : sptr->getConnectable()) {
+        std::unordered_set<core::BaseConnectable*> toDelete;
+        for (auto c : connections) {
+            if (c.first->getConnectableOwner() == sptr.get() &&
+                    c.first->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+                toDelete.insert(c.first);
+            }
+
+            if (c.second->getConnectableOwner() == sptr.get() &&
+                    c.second->getConnectableOwner()->getContainerContext()->isParent(old_ctx)) {
+                toDelete.insert(c.second);
+            }
+        }
+
+        for (auto c : toDelete) {
             c->unExportInput();
             c->unExportOutput();
         }
@@ -78,10 +82,10 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     // 5) export proxies for all connections
     //----------------------------------
     for (auto& conn : connections) {
-        if (conn.a->can_validate_input_path(conn.b)) conn.a->validate_input_path(conn.b);
-        else if (conn.a->can_validate_output_path(conn.b)) conn.a->validate_output_path(conn.b);
-        else if (conn.b->can_validate_input_path(conn.a)) conn.b->validate_input_path(conn.a);
-        else if (conn.b->can_validate_output_path(conn.b)) conn.b->validate_output_path(conn.b);
+        if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
+        else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
+        else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
+        else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
     }
 }
 
@@ -207,64 +211,6 @@ void BaseConnectable::unExportOutput() {
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (ctx) ctx->unExportOutput(this);
 }
-
-// InputProxy* BaseConnectable::getProxyInputInContext(BaseNodeContext* target) const {
-
-//     if (!target)
-//         return nullptr;
-
-//     ContainerContext* ctx = getConnectableOwner()->getContainerContext();
-
-//     while (ctx && ctx != target) {
-
-//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-//         if (!node_ctx)
-//             break;
-
-//         auto proxy = node_ctx->isExportedAsInput(const_cast<BaseConnectable*>(this));
-//         if (proxy)
-//             return proxy;
-
-//         ctx = ctx->getParent();
-//     }
-
-//     if (ctx == target) {
-//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-//         if (node_ctx)
-//             return node_ctx->isExportedAsInput(const_cast<BaseConnectable*>(this));
-//     }
-
-//     return nullptr;
-// }
-
-// OutputProxy* BaseConnectable::getProxyOutputInContext(BaseNodeContext* target) const {
-
-//     if (!target)
-//         return nullptr;
-
-//     ContainerContext* ctx = getConnectableOwner()->getContainerContext();
-
-//     while (ctx && ctx != target) {
-
-//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-//         if (!node_ctx)
-//             break;
-
-//         auto proxy = node_ctx->isExportedAsOutput(const_cast<BaseConnectable*>(this));
-//         if (proxy)
-//             return proxy;
-
-//         ctx = ctx->getParent();
-//     }
-
-//     if (ctx == target) {
-//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-//         if (node_ctx)
-//             return node_ctx->isExportedAsOutput(const_cast<BaseConnectable*>(this));
-//     }
-
-//     return nullptr;
-// }
 
 void BaseConnectable::validate_input_path(BaseConnectable* src) {
 

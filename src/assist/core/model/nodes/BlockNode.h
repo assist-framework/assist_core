@@ -33,7 +33,7 @@ public:
 
 
 
-    ContainerContext * getParent() override { return m_context; }
+    ContainerContext * getParent() const override { return m_context; }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
@@ -399,6 +399,12 @@ public:
                 // .addTransform(m_proxy_output,[](const std::shared_ptr<ProxyOutput> & out) { return out.get(); })
                 // .addTransform(m_multiplex_inputs,[](const std::shared_ptr<BaseMultiplexAccessorInput> & out) { return out.get(); })
                 // .addTransform(m_multiplex_output,[](const std::shared_ptr<BaseMultiplexAccessorOutput> & out) { return out.get(); });
+    }
+
+    void init() override {
+        for (auto n : getNodes()) {
+            n->init();
+        }
     }
 
 

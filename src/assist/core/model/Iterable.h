@@ -163,8 +163,10 @@ public:
 //////////////////////////////////////////////////////////////
 // Identity
 //////////////////////////////////////////////////////////////
-
 struct IdentityPtr {
+
+    template<typename T>
+    T* operator()(const T& v) const { return const_cast<T*>(&v); }
 
     template<typename T>
     T* operator()(T* v) const { return v; }
@@ -172,7 +174,6 @@ struct IdentityPtr {
     template<typename T>
     T* operator()(const std::shared_ptr<T>& v) const { return v.get(); }
 };
-
 //////////////////////////////////////////////////////////////
 // TransformIterable
 //////////////////////////////////////////////////////////////

@@ -103,7 +103,7 @@ public:
     const InternalDataContainer & internalData() const  { return m_internalData; }
 
     void initContext() {
-        for (auto n : getAllNodes()) {
+        for (auto n : getNodes()) {
             n->init();
         }
     }
@@ -199,13 +199,7 @@ public:
 
     Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
 
-    ContainerContext * getParent() override { return NULL; }
-
-    Iterable<BaseNode> getAllNodes() {
-        auto res = makeMultiIterable<BaseNode>();
-        concat_child_nodes(res,this);
-        return res;
-    }
+    ContainerContext * getParent() const override { return NULL; }
 
 private:
     Context()
