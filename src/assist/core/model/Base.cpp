@@ -43,7 +43,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         }
     }
 
-    std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
+    // std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
 
     //----------------------------------
     // 2) check all the connections in the graph to make sure the node can be moved
@@ -51,9 +51,10 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     sptr->m_context = this; // temp affect the context to check if pin can be exported !
     for (const Connection & conn : connections) {
         bool valid = conn.first->can_validate_input_path(conn.second) ||
-                     conn.first->can_validate_output_path(conn.second) ||
-                     conn.second->can_validate_input_path(conn.first) ||
-                     conn.second->can_validate_output_path(conn.first);
+                     conn.first->can_validate_output_path(conn.second);
+                    // ||
+                     // conn.second->can_validate_input_path(conn.first) ||
+                     // conn.second->can_validate_output_path(conn.first);
 
         if (! valid) {
             sptr->m_context = old_ctx; // temp affect the context to check if pin can be exported !
@@ -110,8 +111,8 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         if (conn.first->getConnectableOwner() == sptr.get() || conn.second->getConnectableOwner() == sptr.get()) {
             if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
             else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
-            else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
-            else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
+            // else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
+            // else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
         }
     }
 }
@@ -188,7 +189,6 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d) { doRegister(m_signals_o
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d) { doUnregister(m_signals_out, d); }
 
 bool BaseConnectable::canExportInputToContext(BaseNodeContext * target) const {
-
     if (!canExportInput()) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
@@ -198,19 +198,15 @@ bool BaseConnectable::canExportInputToContext(BaseNodeContext * target) const {
 }
 
 bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target) const {
-
-    if (!canExportOutput())
-        return false;
+    if (!canExportOutput()) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (!ctx)
-        return false;
+    if (!ctx) return false;
 
     return ctx->canExportOutputFrom(this, target);
 }
 
 bool BaseConnectable::exportInput(BaseNodeContext * target, std::string name) {
-
     if (!canExportInput()) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
@@ -220,39 +216,12 @@ bool BaseConnectable::exportInput(BaseNodeContext * target, std::string name) {
 }
 
 bool BaseConnectable::exportOutput(BaseNodeContext * target, std::string name) {
-
     if (!canExportOutput()) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return false;
 
     return ctx->exportOutputFrom(this, target, name);
-}
-
-static bool connectionPassesThroughContext(BaseConnectable* src, BaseConnectable* dst, BaseNodeContext* ctx) {
-    auto srcCtx = src->getConnectableOwner()->getContainerContext();
-    auto dstCtx = dst->getConnectableOwner()->getContainerContext();
-
-    auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca) return false;
-
-    srcCtx = childUnderLCA(srcCtx, lca);
-    dstCtx = childUnderLCA(dstCtx, lca);
-
-    // si le contexte actuel est sur le chemin entre srcCtx et lca ou dstCtx et lca
-    BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-    while (nodeSrc) {
-        if (nodeSrc == ctx) return true;
-        nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
-    }
-
-    BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-    while (nodeDst) {
-        if (nodeDst == ctx) return true;
-        nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
-    }
-
-    return false;
 }
 
 void BaseConnectable::unExportInput(BaseNodeContext * ctx) {
@@ -286,7 +255,7 @@ void BaseConnectable::unExportInput(BaseNodeContext * ctx) {
         }
     }
 
-    std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
+    // std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
 
     // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
     BaseNodeContext* current = ctx;
@@ -331,7 +300,7 @@ void BaseConnectable::unExportOutput(BaseNodeContext * ctx) {
         }
     }
 
-    std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
+    // std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
 
     // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
     BaseNodeContext* current = ctx;
@@ -346,75 +315,41 @@ void BaseConnectable::unExportOutput(BaseNodeContext * ctx) {
 }
 
 void BaseConnectable::validate_input_path(BaseConnectable* src) {
-
     auto dstCtx = getConnectableOwner()->getContainerContext();
     auto srcCtx = src->getConnectableOwner()->getContainerContext();
 
-    if (dstCtx == srcCtx)
-        return ;
+    if (dstCtx == srcCtx) return;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca)
-        return ;
+    if (!lca) return ;
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
-    if (!isRoot(dstCtx)) {
+    if (!isRoot(dstCtx) && dstCtx != lca)
+        this->exportInput(dynamic_cast<BaseNodeContext*>(dstCtx));
 
-        auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst)
-            return ;
-
-        if (!this->exportInput(nodeDst))
-            return ;
-    }
-
-    if (!isRoot(srcCtx)) {
-
-        auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc)
-            return ;
-
-        if (!src->exportOutput(nodeSrc))
-            return ;
-    }
+    if (!isRoot(srcCtx)  && srcCtx != lca)
+        src->exportOutput(dynamic_cast<BaseNodeContext*>(srcCtx));
 }
 
 void BaseConnectable::validate_output_path(BaseConnectable* dst) {
-
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
 
-    if (dstCtx == srcCtx)
-        return ;
+    if (dstCtx == srcCtx) return ;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca)
-        return ;
+    if (!lca) return ;
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
-    if (!isRoot(dstCtx)) {
+    if (!isRoot(dstCtx) && dstCtx != lca)
+        dst->exportInput(dynamic_cast<BaseNodeContext*>(dstCtx));
 
-        auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst)
-            return ;
-
-        if (!dst->exportInput(nodeDst))
-            return ;
-    }
-
-    if (!isRoot(srcCtx)) {
-
-        auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc)
-            return ;
-
-        if (!this->exportOutput(nodeSrc))
-            return ;
-    }
+    if (!isRoot(srcCtx) && srcCtx != lca)
+        this->exportOutput(dynamic_cast<BaseNodeContext*>(srcCtx));
 }
 
 bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
@@ -424,34 +359,26 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
     auto dstCtx = src->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
 
-    if (dstCtx == srcCtx)
-        return true;
+    if (dstCtx == srcCtx) return true;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca)
-        return false;
+    if (!lca) return false;
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
-    if (!isRoot(dstCtx)) {
-
+    if (!isRoot(dstCtx) && dstCtx != lca) {
         auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst)
-            return false;
+        if (!nodeDst) return false;
 
-        if (!src->canExportOutputToContext(nodeDst))
-            return false;
+        if (!src->canExportOutputToContext(nodeDst)) return false;
     }
 
-    if (!isRoot(srcCtx)) {
-
+    if (!isRoot(srcCtx) && srcCtx != lca) {
         auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc)
-            return false;
+        if (!nodeSrc) return false;
 
-        if (!this->canExportInputToContext(nodeSrc))
-            return false;
+        if (!this->canExportInputToContext(nodeSrc)) return false;
     }
 
     return true;
@@ -464,34 +391,26 @@ bool BaseConnectable::can_validate_output_path(BaseConnectable * dst) const {
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
 
-    if (dstCtx == srcCtx)
-        return true;
+    if (dstCtx == srcCtx) return true;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca)
-        return false;
+    if (!lca) return false;
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
-    if (!isRoot(dstCtx)) {
-
+    if (!isRoot(dstCtx) && dstCtx != lca) {
         auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst)
-            return false;
+        if (!nodeDst) return false;
 
-        if (!dst->canExportInputToContext(nodeDst))
-            return false;
+        if (!dst->canExportInputToContext(nodeDst)) return false;
     }
 
-    if (!isRoot(srcCtx)) {
-
+    if (!isRoot(srcCtx) && srcCtx != lca) {
         auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc)
-            return false;
+        if (!nodeSrc) return false;
 
-        if (!this->canExportOutputToContext(nodeSrc))
-            return false;
+        if (!this->canExportOutputToContext(nodeSrc)) return false;
     }
 
     return true;

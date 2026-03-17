@@ -24,14 +24,14 @@ bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * tar
     core::ContainerContext * ctx = this;
     while (ctx != NULL) {
         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return NULL;
+        if (! node_ctx) return false;
 
         if (node_ctx == target) return node_ctx->local_exportInput(c,name);
         else node_ctx->local_exportInput(c,name);
 
         ctx = ctx->getParent();
     }
-    return NULL;
+    return true;
 }
 
 bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) {
@@ -52,14 +52,14 @@ bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * tar
     core::ContainerContext * ctx = this;
     while (ctx != NULL) {
         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return NULL;
+        if (! node_ctx) return false;
 
         if (node_ctx == target) return node_ctx->local_exportOutput(c,name);
         else node_ctx->local_exportOutput(c,name);
 
         ctx = ctx->getParent();
     }
-    return NULL;
+    return true;
 }
 
 bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
