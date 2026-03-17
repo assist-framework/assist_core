@@ -221,44 +221,6 @@ class BaseNodeContext : public ContainerContext, public virtual BaseConnectableO
     friend class ContainerContext;
 public:
 
-    template<typename Proxy_t>
-    class Proxy : public InternalDataOwner {
-    public:
-        Proxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
-        : m_owner(owner)
-        , m_parent(nullptr)
-        , m_connectable(c)
-        , m_internalData(this) {
-            setName(name);
-        }
-
-        const char * getName() const { return m_name.c_str(); }
-
-        const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
-
-        const std::type_info& getTypeInfo() const { return typeid(*this); }
-
-        InternalDataContainer & internalData() { return m_internalData; }
-
-        void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
-
-        inline BaseNodeContext * getNodeContext() { return m_owner; }
-
-        inline BaseConnectable* getConnectable() { return m_connectable; }
-
-        inline Proxy_t * getParent() { return m_parent; }
-
-    protected:
-        std::string m_name;
-        BaseNodeContext * m_owner;
-        Proxy_t * m_parent;
-        core::BaseConnectable * m_connectable;
-        InternalDataContainer m_internalData;
-
-        void unExportInput() { getConnectable()->unExportInput(m_owner); }
-
-        void unExportOutput() { getConnectable()->unExportOutput(m_owner); }
-    };
 
     virtual const char * getName() const = 0;
 
@@ -342,22 +304,6 @@ private:
     bool local_exportOutput(BaseConnectable * c, std::string name);
     bool local_unExportInput(BaseConnectable * in);
     bool local_unExportOutput(BaseConnectable * out);
-};
-
-
-
-class InputProxy : public BaseNodeContext::Proxy<InputProxy> {
-public:
-    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner, name) {}
-
-    void unExport() { unExportInput(); }
-};
-
-class OutputProxy : public BaseNodeContext::Proxy<OutputProxy> {
-public:
-    OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name) : Proxy(c, owner,name) {}
-
-    void unExport() { unExportOutput(); }
 };
 
 

@@ -12,6 +12,61 @@
 
 namespace assist::core {
 
+
+class BaseProxy : public InternalDataOwner {
+public:
+    BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+    : m_owner(owner)
+    , m_connectable(c)
+    , m_internalData(this)
+    , m_multiplex(NULL) {
+        setName(name);
+    }
+
+    const char * getName() const { return m_name.c_str(); }
+
+    const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
+
+    const std::type_info& getTypeInfo() const { return typeid(*this); }
+
+    InternalDataContainer & internalData() { return m_internalData; }
+
+    void setName(const std::string & name) { m_name = m_owner->makeUniqueProxyName(name); }
+
+    inline BaseNodeContext * getNodeContext() { return m_owner; }
+
+    inline BaseConnectable* getConnectable() { return m_connectable; }
+
+    bool isMultiplex() { return m_multiplex != NULL; }
+
+protected:
+    std::string m_name;
+    BaseNodeContext * m_owner;
+    core::BaseConnectable * m_connectable;
+    InternalDataContainer m_internalData;
+    BaseMultiplexProxy * m_multiplex;
+
+    void unExportInput() { getConnectable()->unExportInput(m_owner); }
+
+    void unExportOutput() { getConnectable()->unExportOutput(m_owner); }
+};
+
+class InputProxy : public BaseProxy {
+public:
+    InputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+    : BaseProxy(c, owner, name) {}
+
+    void unExport() { unExportInput(); }
+};
+
+class OutputProxy : public BaseProxy {
+public:
+    OutputProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
+    : BaseProxy(c, owner,name) {}
+
+    void unExport() { unExportOutput(); }
+};
+
 class BaseMultiplexProxy : public core::BaseConnectable {
 public:
 
@@ -47,7 +102,6 @@ private:
     InternalDataContainer m_internalData;
     std::string m_name;
 };
-
 
 class BaseMultiplexAccessorInput : public BaseMultiplexProxy {
 public:
