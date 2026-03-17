@@ -29,12 +29,11 @@ class InternalDataOwner;
 class BaseMultiplexProxy;
 class InputProxy;
 class OutputProxy;
+class BaseMultiplexAccessorInput;
+class BaseMultiplexAccessorOutput;
 
 class BaseLinkContainer;
 class ParamsContainer;
-
-// class ProxyInput;
-// class ProxyOutput;
 
 class BaseDataNode;
 class BaseData;

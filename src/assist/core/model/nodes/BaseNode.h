@@ -271,16 +271,30 @@ public:
 
     Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
 
+    Iterable<BaseMultiplexAccessorInput> inputMultiplex() const { return makeContainerIterable<BaseMultiplexAccessorInput>(m_multiplex_inputs); }
+
+    Iterable<BaseMultiplexAccessorOutput> outputMultiplex() const { return makeContainerIterable<BaseMultiplexAccessorOutput>(m_multiplex_outputs); }
+
     virtual InputProxy * findExportedAsInput(const BaseConnectable *c);
 
     virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c);
 
     bool proxyNameExists(const std::string & id) const;
 
+    void addMultiplexInput(std::shared_ptr<BaseMultiplexAccessorInput> in) {
+        m_multiplex_inputs.insert(in);
+    }
+
+    void addMultiplexOutput(std::shared_ptr<BaseMultiplexAccessorOutput> out) {
+        m_multiplex_outputs.insert(out);
+    }
+
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
+    std::unordered_set<std::shared_ptr<BaseMultiplexAccessorInput>> m_multiplex_inputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexAccessorOutput>> m_multiplex_outputs;
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {

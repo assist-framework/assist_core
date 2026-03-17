@@ -227,15 +227,6 @@ public:
                 // .addContainer(m_exported_outputs);
     }
 
-
-    void addMultiplexInput(std::shared_ptr<core::BaseMultiplexAccessorInput> /*in*/) {
-
-    }
-
-    void addMultiplexOutput(std::shared_ptr<core::BaseMultiplexAccessorOutput> /*out*/) {
-
-    }
-
     bool canDynamicExport() override {
         return true;
     }
@@ -285,9 +276,7 @@ public:
         }
     }
 
-private:
-    // std::unordered_set<std::shared_ptr<core::BaseBlockAccessorInput>> m_exported_inputs;
-    // std::unordered_set<std::shared_ptr<core::BaseBlockAccessorOutput>> m_exported_outputs;
+
 
 };
 
