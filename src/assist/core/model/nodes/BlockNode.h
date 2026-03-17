@@ -128,13 +128,6 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getInputConnectable() const override {
-            return makeMultiIterable<BaseConnectable>()
-                    .addContainer(m_multiplex_link)
-                    .addContainer(m_multiplex_data)
-                    .addContainer(m_multiplex_data);
-        }
-
         bool canExportInput() const { return true; }
 
         bool canExportOutput() const { return false; }
@@ -186,12 +179,6 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getInputConnectable() const override {
-            return makeMultiIterable<BaseConnectable>()
-                    .addContainer(m_multiplex_signal)
-                    .addContainer(m_multiplex_any);
-        }
-
         bool canExportInput() const { return true; }
 
         bool canExportOutput() const { return false; }
@@ -234,13 +221,7 @@ public:
             return makeEmptyIterable<BaseConnectable>();
         }
 
-
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
-
-        Iterable<BaseConnectable> getInputConnectable() const override {
-            return makeMultiIterable<BaseConnectable>()
-                    .addContainer(m_multiplex_any);
-        }
 
         bool canExportInput() const { return true; }
 
@@ -285,11 +266,6 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        Iterable<BaseConnectable> getOutputConnectable() const override {
-            return makeMultiIterable<BaseConnectable>()
-                    .addContainer(m_multiplex_link);
-        }
-
         bool canExportInput() const { return false; }
 
         bool canExportOutput() const { return true; }
@@ -329,11 +305,6 @@ public:
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
-
-        Iterable<BaseConnectable> getOutputConnectable() const override {
-            return makeMultiIterable<BaseConnectable>()
-                    .addContainer(m_multiplex_signal);
-        }
 
         bool canExportInput() const { return false; }
 

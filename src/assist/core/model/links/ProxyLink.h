@@ -39,6 +39,8 @@ public:
 
     bool isMultiplex() { return m_multiplex != NULL; }
 
+    void setMultiplex(BaseMultiplexProxy * m) { m_multiplex = m; }
+
 protected:
     std::string m_name;
     BaseNodeContext * m_owner;
@@ -109,12 +111,9 @@ public:
     BaseMultiplexAccessorInput(BaseNodeContext * owner, const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual Iterable<BaseConnectable> getInputConnectable() const = 0;
-
     Iterable<BaseConnectable> connectedTo() const override {
         return makeEmptyIterable<BaseConnectable>();
     }
-
 
 };
 
@@ -124,13 +123,9 @@ public:
     BaseMultiplexAccessorOutput(BaseNodeContext * owner, const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual Iterable<BaseConnectable> getOutputConnectable() const = 0;
-
     Iterable<BaseConnectable> connectedTo() const override {
         return makeEmptyIterable<BaseConnectable>();
     }
-
-
 };
 
 class BaseMultiplexorLinkInputAccessor : public BaseMultiplexAccessorInput {
