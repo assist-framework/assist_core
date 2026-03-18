@@ -11,9 +11,9 @@ public:
     class GroupLinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
     public:
 
-        GroupLinkInputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
+        GroupLinkInputMultiplexor(BaseNodeContext * owner,const char * name)
         : BaseMultiplexorLinkInputAccessor(owner,name)
-        , m_type(info) {}
+        {}
 
         bool canConnect(core::BaseDataSignal * s) const override {
             // for (auto l : m_multiplex_link)
@@ -44,23 +44,22 @@ public:
             }
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
         bool canExportInput() const { return true; }
 
         bool canExportOutput() const { return false; }
 
     private:
-        const std::type_info & m_type;
         std::unordered_set<core::InputProxy*> m_multiplex_proxies;
     };
 
     class GroupLinkOutputMultiplexor : public BaseMultiplexorLinkOutputAccessor {
     public:
 
-        GroupLinkOutputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
+        GroupLinkOutputMultiplexor(BaseNodeContext * owner,const char * name)
         : BaseMultiplexorLinkOutputAccessor(owner,name)
-        , m_type(info) {}
+        {}
 
         bool canConnect(core::BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link)
@@ -76,7 +75,7 @@ public:
             for (auto l : m_multiplex_link) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
         void add_proxy(core::BaseProxy * s) {
             if (auto link = dynamic_cast<core::BaseDataLinkOut*>(s)) {
@@ -90,16 +89,15 @@ public:
 
 
     private:
-        const std::type_info & m_type;
         std::unordered_set<core::BaseDataLinkOut*> m_multiplex_link;
     };
 
     class GroupSignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
     public:
 
-        GroupSignalInputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
+        GroupSignalInputMultiplexor(BaseNodeContext * owner,const char * name)
         : BaseMultiplexorSignalInputAccessor(owner,name)
-        , m_type(info) {}
+        {}
 
         bool canConnect(BaseSignal * s) const override {
             for (auto l : m_multiplex_signal)
@@ -119,13 +117,13 @@ public:
             for (auto l : m_multiplex_any_signal) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this);; }
 
         void add_proxy(core::BaseProxy * s) {
             if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(s)) {
-                if (link->getTypeInfo() == m_type) {
+                // if (link->getTypeInfo() == m_type) {
                     m_multiplex_signal.insert(link);
-                }
+                // }
             } else if (auto link = dynamic_cast<core::TaskInput_OnAnySignal::Policy*>(s)) {
                 m_multiplex_any_signal.insert(link);
             }
@@ -137,7 +135,6 @@ public:
 
 
     private:
-        const std::type_info & m_type;
         std::unordered_set<TaskInput_BaseConnectable *> m_multiplex_signal;
         std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any_signal;
     };
@@ -145,9 +142,9 @@ public:
     class GroupSignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
     public:
 
-        GroupSignalOutputMultiplexor(BaseNodeContext * owner,const char * name,const std::type_info & info)
+        GroupSignalOutputMultiplexor(BaseNodeContext * owner,const char * name)
         : BaseMultiplexorSignalOutputAccessor(owner,name)
-        , m_type(info) {}
+        {}
 
         bool canConnect(TaskInput_BaseConnectable * s) const override {
             for (auto l : m_multiplex_signal)
@@ -163,7 +160,7 @@ public:
             for (auto l : m_multiplex_signal) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
         void add_proxy(core::BaseProxy * s) {
             if (auto signal = dynamic_cast<core::BaseSignalOut*>(s)) {
@@ -177,7 +174,6 @@ public:
 
 
     private:
-        const std::type_info & m_type;
         std::unordered_set<BaseSignalOut*> m_multiplex_signal;
     };
 
