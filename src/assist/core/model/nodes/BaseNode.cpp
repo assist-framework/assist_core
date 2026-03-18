@@ -7,10 +7,8 @@
 namespace assist::core {
 
 bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
-    if (! canDynamicExport()) return false;
-
-    if (auto proxy = findExportedAsInput(c)) {
-        if (proxy->isMultiplex()) return false;
+    if (! findExportedAsInput(c)) {
+        if (! canDynamicExport()) return false;
     }
 
     if (this == target) return true;
@@ -35,10 +33,8 @@ bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * tar
 }
 
 bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) {
-    if (! canDynamicExport()) return false;
-
-    if (auto proxy = findExportedAsOutput(c)) {
-        if (proxy->isMultiplex()) return false;
+    if (! findExportedAsOutput(c)) {
+        if (! canDynamicExport()) return false;
     }
 
     if (this == target) return true;

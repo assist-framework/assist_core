@@ -2,6 +2,7 @@
 
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
+#include <assist/core/model/links/ProxyLink.h>
 #include <cstring>
 
 namespace assist::core {
@@ -126,60 +127,60 @@ public:
             for (auto l : m_multiplex_list) l->disconnect(s);
         }
 
-        bool canMultiplex(BaseDataSignal * s) const {
+        bool canMultiplex(BaseDataSignal * s) const override {
             return false;
         }
 
-        bool isMultiplexed(BaseDataSignal * s) const {
+        bool isMultiplexed(BaseDataSignal * s) const override {
             return false;
         }
 
-        void addMultiplex(BaseDataSignal * s) const {
+        void addMultiplex(BaseDataSignal * s) override {
 
         }
 
-        void delMultiplex(BaseDataSignal * s) const {
+        void delMultiplex(BaseDataSignal * s) override {
 
         }
 
-        bool canMultiplex(BaseDataLinkIn* s) const {
+        bool canMultiplex(BaseDataLinkIn* s) const override {
             return false;
         }
 
-        bool isMultiplexed(BaseDataLinkIn* s) const {
+        bool isMultiplexed(BaseDataLinkIn* s) const override {
             return false;
         }
 
-        void addMultiplex(BaseDataLinkIn* s) const {
+        void addMultiplex(BaseDataLinkIn* s) override {
 
         }
 
-        void delMultiplex(BaseDataLinkIn* s) const {
+        void delMultiplex(BaseDataLinkIn* s) override {
 
         }
 
-        bool canMultiplex(BaseDataListInput* s) const {
+        bool canMultiplex(BaseDataListInput* s) const override {
             return false;
         }
 
-        bool isMultiplexed(BaseDataListInput* s) const {
+        bool isMultiplexed(BaseDataListInput* s) const override {
             return false;
         }
 
-        void addMultiplex(BaseDataListInput* s) const {
+        void addMultiplex(BaseDataListInput* s) override {
 
         }
 
-        void delMultiplex(BaseDataListInput* s) const {
+        void delMultiplex(BaseDataListInput* s) override {
 
         }
 
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        bool canExportInput() const { return true; }
+        bool canExportInput() const override { return true; }
 
-        bool canExportOutput() const { return false; }
+        bool canExportOutput() const override { return false; }
 
     private:
         std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
@@ -232,20 +233,20 @@ public:
             return false;
         }
 
-        void addMultiplex(TaskInput_BaseConnectable * s) const override {
+        void addMultiplex(TaskInput_BaseConnectable * s) override {
 
         }
 
-        void delMultiplex(TaskInput_BaseConnectable * s) const override {
+        void delMultiplex(TaskInput_BaseConnectable * s) override {
 
         }
 
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        bool canExportInput() const { return true; }
+        bool canExportInput() const override { return true; }
 
-        bool canExportOutput() const { return false; }
+        bool canExportOutput() const override { return false; }
 
     private:
         std::unordered_set<typename TaskInput_OnSignal<T>::Policy *> m_multiplex_signal;
@@ -289,11 +290,11 @@ public:
             return false;
         }
 
-        void addMultiplex(TaskInput_BaseConnectable * s) const override {
+        void addMultiplex(TaskInput_BaseConnectable * s) override {
 
         }
 
-        void delMultiplex(TaskInput_BaseConnectable * s) const override {
+        void delMultiplex(TaskInput_BaseConnectable * s) override {
 
         }
 
@@ -303,9 +304,9 @@ public:
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
 
-        bool canExportInput() const { return true; }
+        bool canExportInput() const override { return true; }
 
-        bool canExportOutput() const { return false; }
+        bool canExportOutput() const override { return false; }
 
 
     private:
@@ -352,19 +353,19 @@ public:
             return false;
         }
 
-        void addMultiplex(BaseDataLinkOut * s) const override {
+        void addMultiplex(BaseDataLinkOut * s) override {
 
         }
 
-        void delMultiplex(BaseDataLinkOut * s) const override {
+        void delMultiplex(BaseDataLinkOut * s) override {
 
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        bool canExportInput() const { return false; }
+        bool canExportInput() const override { return false; }
 
-        bool canExportOutput() const { return true; }
+        bool canExportOutput() const override { return true; }
 
 
     private:
@@ -408,19 +409,19 @@ public:
             return false;
         }
 
-        void addMultiplex(BaseSignalOut * s) const override {
+        void addMultiplex(BaseSignalOut * s) override {
 
         }
 
-        void delMultiplex(BaseSignalOut * s) const override {
+        void delMultiplex(BaseSignalOut * s) override {
 
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-        bool canExportInput() const { return false; }
+        bool canExportInput() const override { return false; }
 
-        bool canExportOutput() const { return true; }
+        bool canExportOutput() const override { return true; }
 
     private:
         std::unordered_set<SignalOut<T>*> m_multiplex_signal;

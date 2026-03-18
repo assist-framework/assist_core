@@ -44,7 +44,6 @@ public:
 
     bool canConnect(BaseDataSignal * l) const override {
         if (l==NULL) return false;
-        if (isConnected(l)) return false;
         if (! can_validate_input_path(l)) return false;
 
         // if (getConnectableOwner()->getContainerContext() != l->getConnectableOwner()->getContainerContext()) return false;
@@ -52,6 +51,7 @@ public:
     }
 
     void connect(BaseDataSignal * l) override {
+        if (isConnected(l)) return;
         if (! canConnect(l)) return;
 
         if (m_link) disconnect(m_link);
