@@ -126,13 +126,24 @@ public:
             for (auto l : m_multiplex_link) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
-        void add_proxy(core::BaseProxy * s) {
-            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(s)) {
-                m_multiplex_link.insert(link);
-            }
+        bool canMultiplex(BaseDataLinkOut * s) const override {
+            return false;
         }
+
+        bool isMultiplexed(BaseDataLinkOut * s) const override {
+            return false;
+        }
+
+        void addMultiplex(BaseDataLinkOut * s) const override {
+
+        }
+
+        void delMultiplex(BaseDataLinkOut * s) const override {
+
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
         bool canExportInput() const { return false; }
 
@@ -168,17 +179,23 @@ public:
             for (auto l : m_multiplex_any_signal) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this);; }
-
-        void add_proxy(core::BaseProxy * s) {
-            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(s)) {
-                // if (link->getTypeInfo() == m_type) {
-                    m_multiplex_signal.insert(link);
-                // }
-            } else if (auto link = dynamic_cast<core::TaskInput_OnAnySignal::Policy*>(s)) {
-                m_multiplex_any_signal.insert(link);
-            }
+        bool canMultiplex(TaskInput_BaseConnectable * s) const override {
+            return false;
         }
+
+        bool isMultiplexed(TaskInput_BaseConnectable * s) const override {
+            return false;
+        }
+
+        void addMultiplex(TaskInput_BaseConnectable * s) const override {
+
+        }
+
+        void delMultiplex(TaskInput_BaseConnectable * s) const override {
+
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this);; }
 
         bool canExportInput() const { return true; }
 
@@ -211,13 +228,23 @@ public:
             for (auto l : m_multiplex_signal) l->disconnect(s);
         }
 
-        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
-
-        void add_proxy(core::BaseProxy * s) {
-            if (auto signal = dynamic_cast<core::BaseSignalOut*>(s)) {
-                m_multiplex_signal.insert(signal);
-            }
+        bool canMultiplex(BaseSignalOut * s) const override {
+            return false;
         }
+
+        bool isMultiplexed(BaseSignalOut * s) const override {
+            return false;
+        }
+
+        void addMultiplex(BaseSignalOut * s) const override {
+
+        }
+
+        void delMultiplex(BaseSignalOut * s) const override {
+
+        }
+
+        const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
         bool canExportInput() const { return false; }
 

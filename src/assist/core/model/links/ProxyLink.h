@@ -160,10 +160,14 @@ public:
     : BaseMultiplexAccessorOutput(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
-
     virtual void connect(BaseDataSignal * s) const = 0;
-
     virtual void disconnect(BaseDataSignal * s) const = 0;
+
+    virtual bool canMultiplex(BaseDataLinkOut * s) const = 0;
+    virtual bool isMultiplexed(BaseDataLinkOut * s) const = 0;
+    virtual void addMultiplex(BaseDataLinkOut * s) const = 0;
+    virtual void delMultiplex(BaseDataLinkOut * s) const = 0;
+
 };
 
 class BaseMultiplexorSignalInputAccessor : public BaseMultiplexAccessorInput {
@@ -172,10 +176,14 @@ public:
     : BaseMultiplexAccessorInput(owner,name) {}
 
     virtual bool canConnect(BaseSignal * s) const = 0;
-
     virtual void connect(BaseSignal * s) const = 0;
-
     virtual void disconnect(BaseSignal * s) const = 0;
+
+    virtual bool canMultiplex(TaskInput_BaseConnectable * s) const = 0;
+    virtual bool isMultiplexed(TaskInput_BaseConnectable * s) const = 0;
+    virtual void addMultiplex(TaskInput_BaseConnectable * s) const = 0;
+    virtual void delMultiplex(TaskInput_BaseConnectable * s) const = 0;
+
 };
 
 class BaseMultiplexorSignalOutputAccessor : public BaseMultiplexAccessorOutput {
@@ -184,10 +192,14 @@ public:
     : BaseMultiplexAccessorOutput(owner,name) {}
 
     virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;
-
     virtual void connect(TaskInput_BaseConnectable * s) const = 0;
-
     virtual void disconnect(TaskInput_BaseConnectable * s) const = 0;
+
+    virtual bool canMultiplex(BaseSignalOut * s) const = 0;
+    virtual bool isMultiplexed(BaseSignalOut * s) const = 0;
+    virtual void addMultiplex(BaseSignalOut * s) const = 0;
+    virtual void delMultiplex(BaseSignalOut * s) const = 0;
+
 };
 
 

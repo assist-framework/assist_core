@@ -191,9 +191,7 @@ public:
     template<class T>
     class SignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
     public:
-        using LinkVariant = std::variant<typename TaskInput_OnSignal<T>::Policy*, typename TaskInput_OnAnySignal::Policy *>;
-
-        SignalInputMultiplexor(BlockNode * owner,const char * name, const std::list<LinkVariant> & links)
+        SignalInputMultiplexor(BlockNode * owner,const char * name, const std::list<TaskInput_BaseConnectable*> & links)
         : BaseMultiplexorSignalInputAccessor(owner,name) {
             for (const auto& v : links) {
                 std::visit([this](auto* link) { addInput(link); }, v);
@@ -225,6 +223,23 @@ public:
             for (auto l : m_multiplex_signal) l->disconnect(s);
             for (auto l : m_multiplex_any) l->disconnect(s);
         }
+
+        bool canMultiplex(TaskInput_BaseConnectable * s) const override {
+            return false;
+        }
+
+        bool isMultiplexed(TaskInput_BaseConnectable * s) const override {
+            return false;
+        }
+
+        void addMultiplex(TaskInput_BaseConnectable * s) const override {
+
+        }
+
+        void delMultiplex(TaskInput_BaseConnectable * s) const override {
+
+        }
+
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
@@ -264,6 +279,22 @@ public:
 
         void disconnect(BaseSignal * s) const override {
             for (auto l : m_multiplex_any) l->disconnect(s);
+        }
+
+        bool canMultiplex(TaskInput_BaseConnectable * s) const override {
+            return false;
+        }
+
+        bool isMultiplexed(TaskInput_BaseConnectable * s) const override {
+            return false;
+        }
+
+        void addMultiplex(TaskInput_BaseConnectable * s) const override {
+
+        }
+
+        void delMultiplex(TaskInput_BaseConnectable * s) const override {
+
         }
 
         Iterable<BaseConnectable> connectedTo() const override {
@@ -313,6 +344,22 @@ public:
             for (auto l : m_multiplex_link) l->disconnect(s);
         }
 
+        bool canMultiplex(BaseDataLinkOut * s) const override {
+            return false;
+        }
+
+        bool isMultiplexed(BaseDataLinkOut * s) const override {
+            return false;
+        }
+
+        void addMultiplex(BaseDataLinkOut * s) const override {
+
+        }
+
+        void delMultiplex(BaseDataLinkOut * s) const override {
+
+        }
+
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
         bool canExportInput() const { return false; }
@@ -351,6 +398,22 @@ public:
 
         void disconnect(core::TaskInput_BaseConnectable * s) const override {
             for (auto l : m_multiplex_signal) l->disconnect(s);
+        }
+
+        bool canMultiplex(BaseSignalOut * s) const override {
+            return false;
+        }
+
+        bool isMultiplexed(BaseSignalOut * s) const override {
+            return false;
+        }
+
+        void addMultiplex(BaseSignalOut * s) const override {
+
+        }
+
+        void delMultiplex(BaseSignalOut * s) const override {
+
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
