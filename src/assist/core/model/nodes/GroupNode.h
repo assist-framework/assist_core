@@ -37,11 +37,62 @@ public:
             // for (auto l : m_multiplex_list) l->disconnect(s);
         }
 
-        void add_proxy(BaseProxy * s) {
-            if (auto p = dynamic_cast<core::InputProxy*>(s)) {
-                m_multiplex_proxies.insert(p);
-                p->setMultiplex(this);
+
+        bool canMultiplex(BaseDataSignal * s) const {
+            return true;
+        }
+
+        bool isMultiplexed(BaseDataSignal * s) const {
+            return false;
+        }
+
+        void addMultiplex(BaseDataSignal * s) const {
+
+        }
+
+        void delMultiplex(BaseDataSignal * s) const {
+
+        }
+
+        bool canMultiplex(BaseDataLinkIn* s) const {
+            // if (s->getConnectableOwner()->getContainerContext() != getConnectableOwner()->getContainerContext()) return false;
+
+            return true;
+        }
+
+        bool isMultiplexed(BaseDataLinkIn* s) const {
+            auto prox = getNodeContext()->findExportedAsInput(s);
+            if (prox == NULL) return false;
+            return prox->isMultiplex();
+        }
+
+        void addMultiplex(BaseDataLinkIn* s) const {
+            auto prox = getNodeContext()->findExportedAsInput(s);
+            if (!prox) {
+                if (! s->exportInput(getNodeContext())) return;
             }
+
+            prox->setMultiplex(this);
+        }
+
+        void delMultiplex(BaseDataLinkIn* s) const {
+
+        }
+
+        bool canMultiplex(BaseDataListInput* s) const {
+            return true;
+        }
+
+        bool isMultiplexed(BaseDataListInput* s) const {
+            return true;
+        }
+
+        void addMultiplex(BaseDataListInput* s) const {
+
+        }
+
+        void delMultiplex(BaseDataListInput* s) const {
+
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }

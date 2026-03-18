@@ -275,9 +275,9 @@ public:
 
     Iterable<BaseMultiplexAccessorOutput> outputMultiplex() const { return makeContainerIterable<BaseMultiplexAccessorOutput>(m_multiplex_outputs); }
 
-    virtual InputProxy * findExportedAsInput(const BaseConnectable *c);
+    virtual InputProxy * findExportedAsInput(const BaseConnectable *c) const ;
 
-    virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c);
+    virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c) const;
 
     bool proxyNameExists(const std::string & id) const;
 

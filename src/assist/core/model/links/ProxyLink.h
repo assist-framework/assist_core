@@ -39,14 +39,14 @@ public:
 
     bool isMultiplex() { return m_multiplex != NULL; }
 
-    void setMultiplex(BaseMultiplexProxy * m) { m_multiplex = m; }
+    void setMultiplex(const BaseMultiplexProxy * m) { m_multiplex = m; }
 
 protected:
     std::string m_name;
     BaseNodeContext * m_owner;
     core::BaseConnectable * m_connectable;
     InternalDataContainer m_internalData;
-    BaseMultiplexProxy * m_multiplex;
+    const BaseMultiplexProxy * m_multiplex;
 
     void unExportInput() { getConnectable()->unExportInput(m_owner); }
 
@@ -97,7 +97,7 @@ public:
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
-    BaseNodeContext * getNodeContext() { return m_owner; }
+    BaseNodeContext * getNodeContext() const { return m_owner; }
 
 private:
     BaseNodeContext * m_owner;
@@ -134,10 +134,23 @@ public:
     : BaseMultiplexAccessorInput(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
-
     virtual void connect(BaseDataSignal * s) const = 0;
-
     virtual void disconnect(BaseDataSignal * s) const = 0;
+
+    virtual bool canMultiplex(BaseDataSignal * s) const = 0;
+    virtual bool isMultiplexed(BaseDataSignal * s) const = 0;
+    virtual void addMultiplex(BaseDataSignal * s) const = 0;
+    virtual void delMultiplex(BaseDataSignal * s) const = 0;
+
+    virtual bool canMultiplex(BaseDataLinkIn* s) const = 0;
+    virtual bool isMultiplexed(BaseDataLinkIn* s) const = 0;
+    virtual void addMultiplex(BaseDataLinkIn* s) const = 0;
+    virtual void delMultiplex(BaseDataLinkIn* s) const = 0;
+
+    virtual bool canMultiplex(BaseDataListInput* s) const = 0;
+    virtual bool isMultiplexed(BaseDataListInput* s) const = 0;
+    virtual void addMultiplex(BaseDataListInput* s) const = 0;
+    virtual void delMultiplex(BaseDataListInput* s) const = 0;
 
 };
 

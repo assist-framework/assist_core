@@ -126,6 +126,55 @@ public:
             for (auto l : m_multiplex_list) l->disconnect(s);
         }
 
+        bool canMultiplex(BaseDataSignal * s) const {
+            return false;
+        }
+
+        bool isMultiplexed(BaseDataSignal * s) const {
+            return false;
+        }
+
+        void addMultiplex(BaseDataSignal * s) const {
+
+        }
+
+        void delMultiplex(BaseDataSignal * s) const {
+
+        }
+
+        bool canMultiplex(BaseDataLinkIn* s) const {
+            return false;
+        }
+
+        bool isMultiplexed(BaseDataLinkIn* s) const {
+            return false;
+        }
+
+        void addMultiplex(BaseDataLinkIn* s) const {
+
+        }
+
+        void delMultiplex(BaseDataLinkIn* s) const {
+
+        }
+
+        bool canMultiplex(BaseDataListInput* s) const {
+            return false;
+        }
+
+        bool isMultiplexed(BaseDataListInput* s) const {
+            return false;
+        }
+
+        void addMultiplex(BaseDataListInput* s) const {
+
+        }
+
+        void delMultiplex(BaseDataListInput* s) const {
+
+        }
+
+
         const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
         bool canExportInput() const { return true; }

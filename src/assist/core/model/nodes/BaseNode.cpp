@@ -146,8 +146,7 @@ void BaseNodeContext::delNodeSPtr(std::shared_ptr<BaseNode> node) {
     );
 }
 
-InputProxy* BaseNodeContext::findExportedAsInput(const BaseConnectable* c)
-{
+InputProxy* BaseNodeContext::findExportedAsInput(const BaseConnectable* c) const {
     for (auto in : m_proxy_input)
     {
         if (in->getConnectable() == c)
@@ -156,7 +155,7 @@ InputProxy* BaseNodeContext::findExportedAsInput(const BaseConnectable* c)
     return nullptr;
 }
 
-OutputProxy* BaseNodeContext::findExportedAsOutput(const BaseConnectable *c)
+OutputProxy* BaseNodeContext::findExportedAsOutput(const BaseConnectable *c) const
 {
     for (auto out : m_proxy_output)
     {
