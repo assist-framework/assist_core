@@ -99,6 +99,8 @@ public:
 
     BaseNodeContext * getNodeContext() const { return m_owner; }
 
+    void unexport() {}
+
 private:
     BaseNodeContext * m_owner;
     InternalDataContainer m_internalData;

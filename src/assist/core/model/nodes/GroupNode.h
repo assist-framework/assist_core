@@ -128,7 +128,7 @@ public:
 
 
         bool canMultiplex(BaseDataLinkOut * s) const override {
-            return false;
+            return true;
         }
 
         bool isMultiplexed(BaseDataLinkOut * s) const override {
@@ -180,7 +180,7 @@ public:
         }
 
         bool canMultiplex(TaskInput_BaseConnectable * s) const override {
-            return false;
+            return true;
         }
 
         bool isMultiplexed(TaskInput_BaseConnectable * s) const override {
@@ -229,7 +229,7 @@ public:
         }
 
         bool canMultiplex(BaseSignalOut * s) const override {
-            return false;
+            return true;
         }
 
         bool isMultiplexed(BaseSignalOut * s) const override {
