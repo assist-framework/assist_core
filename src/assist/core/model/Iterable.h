@@ -75,8 +75,12 @@ public:
         };
 
         class iterator {
-
         public:
+            using difference_type = long;
+            using value_type = ReturnT;
+            using pointer = ReturnT*;
+            using reference = ReturnT&;
+            using iterator_category = std::forward_iterator_tag;
 
             iterator() = delete;
 
