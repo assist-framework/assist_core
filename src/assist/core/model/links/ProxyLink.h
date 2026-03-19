@@ -203,6 +203,8 @@ public:
 class LinkInputMultiplexor : public BaseMultiplexAccessorInput {
 public:
 
+    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataSignal*, BaseDataListInput* >;
+
     LinkInputMultiplexor(BaseNodeContext * owner,const char * name)
     : BaseMultiplexAccessorInput(owner,name)
     {}
@@ -290,6 +292,8 @@ private:
 class LinkOutputMultiplexor : public BaseMultiplexAccessorOutput {
 public:
 
+    using LinkVariant = std::variant<BaseDataLinkOut* >;
+
     LinkOutputMultiplexor(BaseNodeContext * owner,const char * name)
     : BaseMultiplexAccessorOutput(owner,name)
     {}
@@ -361,6 +365,8 @@ private:
 class SignalInputMultiplexor : public BaseMultiplexAccessorInput {
 public:
 
+    using LinkVariant = std::variant<TaskInput_BaseConnectable* >;
+
     SignalInputMultiplexor(BaseNodeContext * owner,const char * name)
     : BaseMultiplexAccessorInput(owner,name)
     {}
@@ -431,6 +437,8 @@ private:
 
 class SignalOutputMultiplexor : public BaseMultiplexAccessorOutput {
 public:
+
+    using LinkVariant = std::variant<BaseSignalOut* >;
 
     SignalOutputMultiplexor(BaseNodeContext * owner,const char * name)
     : BaseMultiplexAccessorOutput(owner,name)
