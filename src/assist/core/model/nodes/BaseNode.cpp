@@ -75,12 +75,11 @@ bool BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) 
     if (findExportedAsOutput(c)) return true;
 
     std::shared_ptr<OutputProxy> res;
-
     if(name.empty()) res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(c->getName()));
     else res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(name));
 
     m_proxy_output.insert(res);
-    return false;
+    return true;
 }
 
 bool BaseNodeContext::proxyNameExists(const std::string & id) const {
