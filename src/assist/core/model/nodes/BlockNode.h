@@ -81,29 +81,40 @@ public:
     //     return NULL;
     // }
 
-    inline LinkInputMultiplexor * create_multiplex_InputLink(const char * name, const std::list<typename LinkInputMultiplexor::LinkVariant> & v) {
-        std::shared_ptr<LinkInputMultiplexor> multiplex = std::shared_ptr<LinkInputMultiplexor>(new LinkInputMultiplexor(this,name));
-        // m_multiplex_inputs.push_back(multiplex);
+    template<class T>
+    inline TLinkInputMultiplexor<T> * create_multiplex_InputLink(const char * name, const std::list<typename TLinkInputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<TLinkInputMultiplexor<T>> multiplex = std::shared_ptr<TLinkInputMultiplexor<T>>(new TLinkInputMultiplexor<T>(this,name,v));
+        m_multiplex_inputs.insert(multiplex);
         return multiplex.get();
     }
 
-    inline SignalInputMultiplexor * create_multiplex_InputSignal(const char * name, const std::list<typename SignalInputMultiplexor::LinkVariant> & v) {
-        std::shared_ptr<SignalInputMultiplexor> multiplex = std::shared_ptr<SignalInputMultiplexor>(new SignalInputMultiplexor(this,name));
-        // m_multiplex_inputs.push_back(multiplex);
+    template<class T>
+    inline TSignalInputMultiplexor<T> * create_multiplex_InputSignal(const char * name, const std::list<typename TSignalInputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<TSignalInputMultiplexor<T>> multiplex = std::shared_ptr<TSignalInputMultiplexor<T>>(new TSignalInputMultiplexor<T>(this,name,v));
+        m_multiplex_inputs.insert(multiplex);
         return multiplex.get();
     }
 
-    inline LinkOutputMultiplexor * create_multiplex_OutputLink(const char * name, const std::list<typename LinkOutputMultiplexor::LinkVariant> & v) {
-        std::shared_ptr<LinkOutputMultiplexor> multiplex = std::shared_ptr<LinkOutputMultiplexor>(new LinkOutputMultiplexor(this,name));
-        // m_multiplex_output.push_back(multiplex);
+    inline TAnySignalInputMultiplexor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & v) {
+        std::shared_ptr<TAnySignalInputMultiplexor> multiplex = std::shared_ptr<TAnySignalInputMultiplexor>(new TAnySignalInputMultiplexor(this,name,v));
+        m_multiplex_inputs.insert(multiplex);
         return multiplex.get();
     }
 
-    inline SignalOutputMultiplexor * create_multiplex_OutputSignal(const char * name, const std::list<typename SignalOutputMultiplexor::LinkVariant> & v) {
-        std::shared_ptr<SignalOutputMultiplexor> multiplex = std::shared_ptr<SignalOutputMultiplexor>(new SignalOutputMultiplexor(this,name));
-        // m_multiplex_output.push_back(multiplex);
+    template<class T>
+    inline TLinkOutputMultiplexor<T> * create_multiplex_OutputLink(const char * name, const std::list<typename TLinkOutputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<TLinkOutputMultiplexor<T>> multiplex = std::shared_ptr<TLinkOutputMultiplexor<T>>(new TLinkOutputMultiplexor<T>(this,name,v));
+        m_multiplex_outputs.insert(multiplex);
         return multiplex.get();
     }
+
+    template<class T>
+    inline TSignalOutputMultiplexor<T> * create_multiplex_OutputSignal(const char * name, const std::list<typename TSignalOutputMultiplexor<T>::LinkVariant> & v) {
+        std::shared_ptr<TSignalOutputMultiplexor<T>> multiplex = std::shared_ptr<TSignalOutputMultiplexor<T>>(new TSignalOutputMultiplexor<T>(this,name,v));
+        m_multiplex_outputs.insert(multiplex);
+        return multiplex.get();
+    }
+
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
