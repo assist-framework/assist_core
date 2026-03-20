@@ -180,9 +180,7 @@ public:
     const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     inline T & beginEdit() {
-        void* test = m_link->beginEditVoid();
-        T* ptr_test = reinterpret_cast<T*>(test);
-        return *(ptr_test);
+        return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
     }
 
     inline const T & getValue() const {
