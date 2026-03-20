@@ -566,11 +566,15 @@ public:
     void unExportInput(BaseNodeContext * c);
     void unExportOutput(BaseNodeContext * c);
 
-    bool exportInput(BaseNodeContext * c, std::string name = "");
-    bool exportOutput(BaseNodeContext * c, std::string name = "");
+    InputProxy* exportInputToContext(BaseNodeContext * c, std::string name = "");
+    OutputProxy* exportOutputToContext(BaseNodeContext * c, std::string name = "");
 
     bool canExportInputToContext(BaseNodeContext * c) const;
     bool canExportOutputToContext(BaseNodeContext * c) const;
+
+    InputProxy* exportInput(std::string name = "");
+    OutputProxy* exportOutput(std::string name = "");
+
 
 protected:
 

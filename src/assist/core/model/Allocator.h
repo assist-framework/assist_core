@@ -29,8 +29,11 @@ class InternalDataOwner;
 class BaseMultiplexProxy;
 class InputProxy;
 class OutputProxy;
-class BaseMultiplexAccessorInput;
-class BaseMultiplexAccessorOutput;
+
+class BaseMultiplexorLinkInputAccessor;
+class BaseMultiplexorLinkOutputAccessor;
+class BaseMultiplexorSignalInputAccessor;
+class BaseMultiplexorSignalOutputAccessor;
 
 class BaseLinkContainer;
 class ParamsContainer;

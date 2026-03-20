@@ -62,6 +62,7 @@ public:
         : BaseProxy(c, owner, name) {}
 
     void unExport() { unExportInput(); }
+
 };
 
 class OutputProxy : public BaseProxy {
@@ -70,6 +71,7 @@ public:
         : BaseProxy(c, owner,name) {}
 
     void unExport() { unExportOutput(); }
+
 };
 
 class BaseMultiplexProxy : public core::BaseConnectable {
@@ -126,19 +128,21 @@ protected:
     }
 
     template<class T>
-    inline void T_addMultiplexInput(T* s) {
-        s->exportInput(getNodeContext());
+    inline bool T_addMultiplexInput(T* s) {
+        s->exportInputToContext(getNodeContext());
         auto prox = getNodeContext()->findExportedAsInput(s);
-        if (!prox) return;
+        if (!prox) return false;
         prox->setMultiplex(this);
+        return true;
     }
 
     template<class T>
-    inline void T_delMultiplexInput(T* s) {
+    inline bool T_delMultiplexInput(T* s) {
         auto prox = getNodeContext()->findExportedAsInput(s);
-        if (!prox) return;
-        if (prox->getMultiplex() != this) return;
+        if (!prox) return false;
+        if (prox->getMultiplex() != this) return false;
         prox->setMultiplex(NULL);
+        return true;
     }
 
     template<class T>
@@ -156,50 +160,29 @@ protected:
     }
 
     template<class T>
-    inline void T_addMultiplexOutput(T* s) {
-        s->exportOutput(getNodeContext());
+    inline bool T_addMultiplexOutput(T* s) {
+        s->exportOutputToContext(getNodeContext());
         auto prox = getNodeContext()->findExportedAsOutput(s);
-        if (!prox) return;
+        if (!prox) return false;
         prox->setMultiplex(this);
+        return true;
     }
 
     template<class T>
-    inline void T_delMultiplexOutput(T* s) {
+    inline bool T_delMultiplexOutput(T* s) {
         auto prox = getNodeContext()->findExportedAsOutput(s);
-        if (!prox) return;
-        if (prox->getMultiplex() != this) return;
+        if (!prox) return false;
+        if (prox->getMultiplex() != this) return false;
         prox->setMultiplex(NULL);
+        return true;
     }
 };
 
-class BaseMultiplexAccessorInput : public BaseMultiplexProxy {
+
+class BaseMultiplexorLinkInputAccessor : public BaseMultiplexProxy {
 public:
-
-    BaseMultiplexAccessorInput(BaseNodeContext * owner, const std::string & name)
-        : BaseMultiplexProxy(owner,name) {}
-
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
-
-};
-
-class BaseMultiplexAccessorOutput : public BaseMultiplexProxy {
-public:
-
-    BaseMultiplexAccessorOutput(BaseNodeContext * owner, const std::string & name)
-        : BaseMultiplexProxy(owner,name) {}
-
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
-
-};
-
-class BaseMultiplexorLinkInputAccessor : public BaseMultiplexAccessorInput {
-public:
-    BaseMultiplexorLinkInputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseMultiplexAccessorInput(owner,name) {}
+    BaseMultiplexorLinkInputAccessor(BaseNodeContext * owner,const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
     virtual void connect(BaseDataSignal * s) const = 0;
@@ -207,25 +190,28 @@ public:
 
     virtual bool canMultiplex(BaseDataSignal * s) const = 0;
     virtual bool isMultiplexed(BaseDataSignal * s) const = 0;
-    virtual void addMultiplex(BaseDataSignal * s) = 0;
-    virtual void delMultiplex(BaseDataSignal * s) = 0;
+    virtual bool addMultiplex(BaseDataSignal * s) = 0;
+    virtual bool delMultiplex(BaseDataSignal * s) = 0;
 
     virtual bool canMultiplex(BaseDataLinkIn* s) const = 0;
     virtual bool isMultiplexed(BaseDataLinkIn* s) const = 0;
-    virtual void addMultiplex(BaseDataLinkIn* s) = 0;
-    virtual void delMultiplex(BaseDataLinkIn* s) = 0;
+    virtual bool addMultiplex(BaseDataLinkIn* s) = 0;
+    virtual bool delMultiplex(BaseDataLinkIn* s) = 0;
 
     virtual bool canMultiplex(BaseDataListInput* s) const = 0;
     virtual bool isMultiplexed(BaseDataListInput* s) const = 0;
-    virtual void addMultiplex(BaseDataListInput* s) = 0;
-    virtual void delMultiplex(BaseDataListInput* s) = 0;
+    virtual bool addMultiplex(BaseDataListInput* s) = 0;
+    virtual bool delMultiplex(BaseDataListInput* s) = 0;
 
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
+    }
 };
 
-class BaseMultiplexorLinkOutputAccessor : public BaseMultiplexAccessorOutput {
+class BaseMultiplexorLinkOutputAccessor : public BaseMultiplexProxy {
 public:
-    BaseMultiplexorLinkOutputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseMultiplexAccessorOutput(owner,name) {}
+    BaseMultiplexorLinkOutputAccessor(BaseNodeContext * owner,const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual bool canConnect(BaseDataSignal * s) const = 0;
     virtual void connect(BaseDataSignal * s) const = 0;
@@ -233,15 +219,18 @@ public:
 
     virtual bool canMultiplex(BaseDataLinkOut * s) const = 0;
     virtual bool isMultiplexed(BaseDataLinkOut * s) const = 0;
-    virtual void addMultiplex(BaseDataLinkOut * s) = 0;
-    virtual void delMultiplex(BaseDataLinkOut * s) = 0;
+    virtual bool addMultiplex(BaseDataLinkOut * s) = 0;
+    virtual bool delMultiplex(BaseDataLinkOut * s) = 0;
 
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
+    }
 };
 
-class BaseMultiplexorSignalInputAccessor : public BaseMultiplexAccessorInput {
+class BaseMultiplexorSignalInputAccessor : public BaseMultiplexProxy {
 public:
-    BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseMultiplexAccessorInput(owner,name) {}
+    BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual bool canConnect(BaseSignal * s) const = 0;
     virtual void connect(BaseSignal * s) const = 0;
@@ -249,15 +238,18 @@ public:
 
     virtual bool canMultiplex(TaskInput_BaseConnectable * s) const = 0;
     virtual bool isMultiplexed(TaskInput_BaseConnectable * s) const = 0;
-    virtual void addMultiplex(TaskInput_BaseConnectable * s) = 0;
-    virtual void delMultiplex(TaskInput_BaseConnectable * s) = 0;
+    virtual bool addMultiplex(TaskInput_BaseConnectable * s) = 0;
+    virtual bool delMultiplex(TaskInput_BaseConnectable * s) = 0;
 
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
+    }
 };
 
-class BaseMultiplexorSignalOutputAccessor : public BaseMultiplexAccessorOutput {
+class BaseMultiplexorSignalOutputAccessor : public BaseMultiplexProxy {
 public:
-    BaseMultiplexorSignalOutputAccessor(BaseNodeContext * owner,const char * name)
-    : BaseMultiplexAccessorOutput(owner,name) {}
+    BaseMultiplexorSignalOutputAccessor(BaseNodeContext * owner,const std::string & name)
+    : BaseMultiplexProxy(owner,name) {}
 
     virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;
     virtual void connect(TaskInput_BaseConnectable * s) const = 0;
@@ -265,17 +257,20 @@ public:
 
     virtual bool canMultiplex(BaseSignalOut * s) const = 0;
     virtual bool isMultiplexed(BaseSignalOut * s) const = 0;
-    virtual void addMultiplex(BaseSignalOut * s) = 0;
-    virtual void delMultiplex(BaseSignalOut * s) = 0;
+    virtual bool addMultiplex(BaseSignalOut * s) = 0;
+    virtual bool delMultiplex(BaseSignalOut * s) = 0;
 
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
+    }
 };
 
 
 class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
 public:
 
-    LinkInputMultiplexor(BaseNodeContext * owner,const char * name)
-        : BaseMultiplexorLinkInputAccessor(owner,name)
+    LinkInputMultiplexor(BaseNodeContext * owner,const std::string & name)
+    : BaseMultiplexorLinkInputAccessor(owner,name)
     {}
 
     bool canConnect(core::BaseDataSignal * s) const override {
@@ -322,30 +317,29 @@ public:
         }
     }
 
-
     bool canMultiplex(BaseDataSignal * s) const override { return T_canMultiplexInput(s); }
 
     bool isMultiplexed(BaseDataSignal * s) const override { return T_isMultiplexedInput(s); }
 
-    void addMultiplex(BaseDataSignal * s) override { T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataSignal * s) override { return T_addMultiplexInput(s); }
 
-    void delMultiplex(BaseDataSignal * s) override { T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataSignal * s) override { return T_delMultiplexInput(s); }
 
     bool canMultiplex(BaseDataLinkIn* s) const override { return T_canMultiplexInput(s); }
 
     bool isMultiplexed(BaseDataLinkIn* s) const override { return T_isMultiplexedInput(s); }
 
-    void addMultiplex(BaseDataLinkIn* s) override { T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataLinkIn* s) override { return T_addMultiplexInput(s); }
 
-    void delMultiplex(BaseDataLinkIn* s) override { T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataLinkIn* s) override { return T_delMultiplexInput(s); }
 
     bool canMultiplex(BaseDataListInput* s) const override { return T_canMultiplexInput(s); }
 
     bool isMultiplexed(BaseDataListInput* s) const override { return T_isMultiplexedInput(s); }
 
-    void addMultiplex(BaseDataListInput* s) override { T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataListInput* s) override { return T_addMultiplexInput(s); }
 
-    void delMultiplex(BaseDataListInput* s) override { T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataListInput* s) override { return T_delMultiplexInput(s); }
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this); }
 
@@ -361,7 +355,7 @@ private:
 class LinkOutputMultiplexor : public BaseMultiplexorLinkOutputAccessor {
 public:
 
-    LinkOutputMultiplexor(BaseNodeContext * owner,const char * name)
+    LinkOutputMultiplexor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexorLinkOutputAccessor(owner,name)
     {}
 
@@ -414,9 +408,9 @@ public:
 
     bool isMultiplexed(BaseDataLinkOut * s) const override { return T_isMultiplexedOutput(s); }
 
-    void addMultiplex(BaseDataLinkOut * s) override { T_addMultiplexOutput(s); }
+    bool addMultiplex(BaseDataLinkOut * s) override { return T_addMultiplexOutput(s); }
 
-    void delMultiplex(BaseDataLinkOut * s) override { T_delMultiplexOutput(s); }
+    bool delMultiplex(BaseDataLinkOut * s) override { return T_delMultiplexOutput(s); }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
@@ -432,7 +426,7 @@ private:
 class SignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
 public:
 
-    SignalInputMultiplexor(BaseNodeContext * owner,const char * name)
+    SignalInputMultiplexor(BaseNodeContext * owner,const std::string & name)
         : BaseMultiplexorSignalInputAccessor(owner,name)
     {}
 
@@ -484,9 +478,9 @@ public:
 
     bool isMultiplexed(TaskInput_BaseConnectable * s) const override { return T_isMultiplexedInput(s); }
 
-    void addMultiplex(TaskInput_BaseConnectable * s) override { T_addMultiplexInput(s); }
+    bool addMultiplex(TaskInput_BaseConnectable * s) override { return T_addMultiplexInput(s); }
 
-    void delMultiplex(TaskInput_BaseConnectable * s) override { T_delMultiplexInput(s); }
+    bool delMultiplex(TaskInput_BaseConnectable * s) override { return T_delMultiplexInput(s); }
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this);; }
 
@@ -503,7 +497,7 @@ private:
 class SignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
 public:
 
-    SignalOutputMultiplexor(BaseNodeContext * owner,const char * name)
+    SignalOutputMultiplexor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexorSignalOutputAccessor(owner,name)
     {}
 
@@ -555,9 +549,9 @@ public:
 
     bool isMultiplexed(BaseSignalOut * s) const override { return T_isMultiplexedOutput(s); }
 
-    void addMultiplex(BaseSignalOut * s) override { T_addMultiplexOutput(s); }
+    bool addMultiplex(BaseSignalOut * s) override { return T_addMultiplexOutput(s); }
 
-    void delMultiplex(BaseSignalOut * s) override { T_delMultiplexOutput(s); }
+    bool delMultiplex(BaseSignalOut * s) override { return T_delMultiplexOutput(s); }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
@@ -638,12 +632,12 @@ public:
         return false;
     }
 
-    void addMultiplex(BaseDataSignal * s) override {
-
+    bool addMultiplex(BaseDataSignal * s) override {
+        return false;
     }
 
-    void delMultiplex(BaseDataSignal * s) override {
-
+    bool delMultiplex(BaseDataSignal * s) override {
+        return false;
     }
 
     bool canMultiplex(BaseDataLinkIn* s) const override {
@@ -654,12 +648,12 @@ public:
         return false;
     }
 
-    void addMultiplex(BaseDataLinkIn* s) override {
-
+    bool addMultiplex(BaseDataLinkIn* s) override {
+        return false;
     }
 
-    void delMultiplex(BaseDataLinkIn* s) override {
-
+    bool delMultiplex(BaseDataLinkIn* s) override {
+        return false;
     }
 
     bool canMultiplex(BaseDataListInput* s) const override {
@@ -670,12 +664,12 @@ public:
         return false;
     }
 
-    void addMultiplex(BaseDataListInput* s) override {
-
+    bool addMultiplex(BaseDataListInput* s) override {
+        return false;
     }
 
-    void delMultiplex(BaseDataListInput* s) override {
-
+    bool delMultiplex(BaseDataListInput* s) override {
+        return false;
     }
 
 
@@ -736,12 +730,12 @@ public:
         return false;
     }
 
-    void addMultiplex(TaskInput_BaseConnectable * s) override {
-
+    bool addMultiplex(TaskInput_BaseConnectable * s) override {
+        return false;
     }
 
-    void delMultiplex(TaskInput_BaseConnectable * s) override {
-
+    bool delMultiplex(TaskInput_BaseConnectable * s) override {
+        return false;
     }
 
 
@@ -793,12 +787,12 @@ public:
         return false;
     }
 
-    void addMultiplex(TaskInput_BaseConnectable * s) override {
-
+    bool addMultiplex(TaskInput_BaseConnectable * s) override {
+        return false;
     }
 
-    void delMultiplex(TaskInput_BaseConnectable * s) override {
-
+    bool delMultiplex(TaskInput_BaseConnectable * s) override {
+        return false;
     }
 
     Iterable<BaseConnectable> connectedTo() const override {
@@ -856,12 +850,12 @@ public:
         return false;
     }
 
-    void addMultiplex(BaseDataLinkOut * s) override {
-
+    bool addMultiplex(BaseDataLinkOut * s) override {
+        return false;
     }
 
-    void delMultiplex(BaseDataLinkOut * s) override {
-
+    bool delMultiplex(BaseDataLinkOut * s) override {
+        return false;
     }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }

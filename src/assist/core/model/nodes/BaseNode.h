@@ -271,30 +271,65 @@ public:
 
     Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
 
-    Iterable<BaseMultiplexAccessorInput> inputMultiplex() const { return makeContainerIterable<BaseMultiplexAccessorInput>(m_multiplex_inputs); }
+    Iterable<BaseMultiplexProxy> inputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+                .addTransform(inputLinkMultiplex(),[](const auto* v) { return (BaseMultiplexProxy*) v; })
+                .addTransform(inputSignalMultiplex(),[](const auto* v) { return (BaseMultiplexProxy*) v; });
+    }
 
-    Iterable<BaseMultiplexAccessorOutput> outputMultiplex() const { return makeContainerIterable<BaseMultiplexAccessorOutput>(m_multiplex_outputs); }
+    Iterable<BaseMultiplexProxy> outputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+                .addTransform(outputLinkMultiplex(),[](const auto* v) { return (BaseMultiplexProxy* ) v; })
+                .addTransform(outputSignalMultiplex(),[](const auto* v) { return (BaseMultiplexProxy*) v; });
+    }
+
+
+    Iterable<BaseMultiplexorLinkInputAccessor> inputLinkMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorLinkInputAccessor>(m_multiplex_link_inputs);
+    }
+
+    Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorSignalInputAccessor>(m_multiplex_signal_inputs);
+    }
+
+    Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorLinkOutputAccessor>(m_multiplex_link_outputs);
+    }
+
+    Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorSignalOutputAccessor>(m_multiplex_signal_outputs);
+    }
+
+    bool proxyNameExists(const std::string & id) const;
 
     virtual InputProxy * findExportedAsInput(const BaseConnectable *c) const ;
 
     virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c) const;
 
-    bool proxyNameExists(const std::string & id) const;
+    BaseMultiplexorLinkInputAccessor * findLinkInputMultiplex(const std::string & name);
 
-    void addMultiplexInput(std::shared_ptr<BaseMultiplexAccessorInput> in) {
-        m_multiplex_inputs.insert(in);
-    }
+    BaseMultiplexorSignalInputAccessor * findSignalInputMultiplex(const std::string & name);
 
-    void addMultiplexOutput(std::shared_ptr<BaseMultiplexAccessorOutput> out) {
-        m_multiplex_outputs.insert(out);
-    }
+    BaseMultiplexorLinkOutputAccessor * findLinkOutputMultiplex(const std::string & name);
+
+    BaseMultiplexorSignalOutputAccessor * findSignalOutputMultiplex(const std::string & name);
+
+    virtual BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) = 0;
+
+    virtual BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) = 0;
+
+    virtual BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) = 0;
+
+    virtual BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) = 0;
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
-    std::unordered_set<std::shared_ptr<BaseMultiplexAccessorInput>> m_multiplex_inputs;
-    std::unordered_set<std::shared_ptr<BaseMultiplexAccessorOutput>> m_multiplex_outputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>> m_multiplex_link_inputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorLinkOutputAccessor>> m_multiplex_link_outputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorSignalInputAccessor>> m_multiplex_signal_inputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorSignalOutputAccessor>> m_multiplex_signal_outputs;
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {

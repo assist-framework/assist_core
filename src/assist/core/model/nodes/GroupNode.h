@@ -74,7 +74,29 @@ public:
     }
 
 
+    BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) override {
+        std::shared_ptr<BaseMultiplexorLinkInputAccessor> res(new LinkInputMultiplexor(this,makeUniqueProxyName(name)));
+        m_multiplex_link_inputs.insert(res);
+        return res.get();
+    }
 
+    BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) override {
+        std::shared_ptr<BaseMultiplexorSignalInputAccessor> res(new SignalInputMultiplexor(this,makeUniqueProxyName(name)));
+        m_multiplex_signal_inputs.insert(res);
+        return res.get();
+    }
+
+    BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) override {
+        std::shared_ptr<BaseMultiplexorLinkOutputAccessor> res(new LinkOutputMultiplexor(this,makeUniqueProxyName(name)));
+        m_multiplex_link_outputs.insert(res);
+        return res.get();
+    }
+
+    BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) override {
+        std::shared_ptr<BaseMultiplexorSignalOutputAccessor> res(new SignalOutputMultiplexor(this,makeUniqueProxyName(name)));
+        m_multiplex_signal_outputs.insert(res);
+        return res.get();
+    }
 };
 
 }

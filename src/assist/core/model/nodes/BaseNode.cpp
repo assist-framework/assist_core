@@ -83,13 +83,14 @@ bool BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) 
 }
 
 bool BaseNodeContext::proxyNameExists(const std::string & id) const {
-    for (auto it=m_proxy_input.cbegin();it!=m_proxy_input.cend();it++) {
-        if ((*it)->getName() == id) return true;
-    }
+    for (auto p : m_proxy_input) if (p->getName() == id) return true;
+    for (auto p : m_proxy_output) if (p->getName() == id) return true;
 
-    for (auto it=m_proxy_output.cbegin();it!=m_proxy_output.cend();it++) {
-        if ((*it)->getName() == id) return true;
-    }
+    for (auto p : m_multiplex_link_inputs) if (p->getName() == id) return true;
+    for (auto p : m_multiplex_link_outputs) if (p->getName() == id) return true;
+
+    for (auto p : m_multiplex_signal_inputs) if (p->getName() == id) return true;
+    for (auto p : m_multiplex_signal_outputs) if (p->getName() == id) return true;
 
     return false;
 }
@@ -158,6 +159,35 @@ OutputProxy* BaseNodeContext::findExportedAsOutput(const BaseConnectable *c) con
             return out.get();
     }
     return nullptr;
+}
+
+
+BaseMultiplexorLinkInputAccessor * BaseNodeContext::findLinkInputMultiplex(const std::string & name) {
+    for (auto mp : m_multiplex_link_inputs) {
+        if (mp->getName() == name) return mp.get();
+    }
+    return NULL;
+}
+
+BaseMultiplexorSignalInputAccessor * BaseNodeContext::findSignalInputMultiplex(const std::string & name) {
+    for (auto mp : m_multiplex_signal_inputs) {
+        if (mp->getName() == name) return mp.get();
+    }
+    return NULL;
+}
+
+BaseMultiplexorLinkOutputAccessor * BaseNodeContext::findLinkOutputMultiplex(const std::string & name) {
+    for (auto mp : m_multiplex_link_outputs) {
+        if (mp->getName() == name) return mp.get();
+    }
+    return NULL;
+}
+
+BaseMultiplexorSignalOutputAccessor * BaseNodeContext::findSignalOutputMultiplex(const std::string & name) {
+    for (auto mp : m_multiplex_signal_outputs) {
+        if (mp->getName() == name) return mp.get();
+    }
+    return NULL;
 }
 
 void BaseNode::setContainerContext(ContainerContext* newContext) {
