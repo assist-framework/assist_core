@@ -14,7 +14,7 @@
 namespace assist::core {
 
 
-class BaseProxy : public InternalDataOwner {
+class BaseProxy : public InternalDataOwner, public core::Allocator {
 public:
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
@@ -23,6 +23,9 @@ public:
         , m_multiplex(NULL) {
         setName(name);
     }
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~BaseProxy() { destroySentinelle(); }
 
     const char * getName() const { return m_name.c_str(); }
 
@@ -74,7 +77,7 @@ public:
 
 };
 
-class BaseMultiplexProxy : public core::BaseConnectable {
+class BaseMultiplexProxy : public InternalDataOwner, public core::Allocator {
 public:
 
     BaseMultiplexProxy(BaseNodeContext * owner, const std::string & name)
@@ -100,7 +103,7 @@ public:
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
-    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
+//    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
     BaseNodeContext * getNodeContext() const { return m_owner; }
 
@@ -203,9 +206,6 @@ public:
     virtual bool addMultiplex(BaseDataListInput* s) = 0;
     virtual bool delMultiplex(BaseDataListInput* s) = 0;
 
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
 };
 
 class BaseMultiplexorLinkOutputAccessor : public BaseMultiplexProxy {
@@ -222,9 +222,6 @@ public:
     virtual bool addMultiplex(BaseDataLinkOut * s) = 0;
     virtual bool delMultiplex(BaseDataLinkOut * s) = 0;
 
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
 };
 
 class BaseMultiplexorSignalInputAccessor : public BaseMultiplexProxy {
@@ -241,9 +238,6 @@ public:
     virtual bool addMultiplex(TaskInput_BaseConnectable * s) = 0;
     virtual bool delMultiplex(TaskInput_BaseConnectable * s) = 0;
 
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
 };
 
 class BaseMultiplexorSignalOutputAccessor : public BaseMultiplexProxy {
@@ -260,9 +254,6 @@ public:
     virtual bool addMultiplex(BaseSignalOut * s) = 0;
     virtual bool delMultiplex(BaseSignalOut * s) = 0;
 
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
 };
 
 
@@ -343,10 +334,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this); }
 
-    bool canExportInput() const override { return true; }
-
-    bool canExportOutput() const override { return false; }
-
 private:
     std::unordered_set<core::InputProxy*> m_multiplex_proxies;
 
@@ -414,11 +401,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
-    bool canExportInput() const override { return false; }
-
-    bool canExportOutput() const override { return true; }
-
-
 private:
     std::unordered_set<core::BaseDataLinkOut*> m_multiplex_link;
 };
@@ -483,11 +465,6 @@ public:
     bool delMultiplex(TaskInput_BaseConnectable * s) override { return T_delMultiplexInput(s); }
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this);; }
-
-    bool canExportInput() const override { return true; }
-
-    bool canExportOutput() const override { return false; }
-
 
 private:
     std::unordered_set<TaskInput_BaseConnectable *> m_multiplex_signal;
@@ -554,11 +531,6 @@ public:
     bool delMultiplex(BaseSignalOut * s) override { return T_delMultiplexOutput(s); }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
-
-    bool canExportInput() const override { return false; }
-
-    bool canExportOutput() const override { return true; }
-
 
 private:
     std::unordered_set<BaseSignalOut*> m_multiplex_signal;
@@ -672,12 +644,7 @@ public:
         return false;
     }
 
-
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
-
-    bool canExportInput() const override { return true; }
-
-    bool canExportOutput() const override { return false; }
 
 private:
     std::unordered_set<DataLinkIn<T>*> m_multiplex_link;
@@ -738,12 +705,7 @@ public:
         return false;
     }
 
-
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
-
-    bool canExportInput() const override { return true; }
-
-    bool canExportOutput() const override { return false; }
 
 private:
     std::unordered_set<typename TaskInput_OnSignal<T>::Policy *> m_multiplex_signal;
@@ -795,16 +757,7 @@ public:
         return false;
     }
 
-    Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
-    }
-
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(TaskInput_OnAnySignal::Policy); }
-
-    bool canExportInput() const override { return true; }
-
-    bool canExportOutput() const override { return false; }
-
 
 private:
     std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any;
@@ -860,11 +813,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
 
-    bool canExportInput() const override { return false; }
-
-    bool canExportOutput() const override { return true; }
-
-
 private:
     std::unordered_set<DataLinkOut<T>*> m_multiplex_link;
 };
@@ -915,10 +863,6 @@ public:
     }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(T); }
-
-    bool canExportInput() const override { return false; }
-
-    bool canExportOutput() const override { return true; }
 
 private:
     std::unordered_set<SignalOut<T>*> m_multiplex_signal;
