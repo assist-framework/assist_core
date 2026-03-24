@@ -4,6 +4,6 @@
 namespace assist::core {
 
 int GroupClass = RegisterObject()
-.add_block<GroupNode>("Group node to structure the graph");
+.add_block<GroupNode>();
 
 }

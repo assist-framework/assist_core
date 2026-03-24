@@ -8,6 +8,8 @@ namespace assist::core {
 class GroupNode : public virtual BaseNode, public virtual BaseNodeContext {
 public:
 
+    static const char* getDescription() { return "Group node to structure the graph"; }
+
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     const char * getName() const override { return BaseNode::getName();}

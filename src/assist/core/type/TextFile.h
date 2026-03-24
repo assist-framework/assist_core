@@ -11,6 +11,8 @@ namespace assist::core {
 class TextFile : public ParamsContainer {
 public:
 
+    static const char* getDescription() { return "Text file representation for file content"; }
+
     Params<Filename> p_filename;
 
     friend std::istream& operator >> ( std::istream& in, TextFile & d) {

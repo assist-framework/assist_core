@@ -15,6 +15,13 @@ namespace assist::core {
 class TypeConv : public SimpleTaskNode,
                  public TaskRequirement_Connected, public core::TaskInput_OnModification, public core::TaskInput_OnTaskValidation {
 public:
+    static const char* getDescription() {
+        return R"(* The `TypeConv` component performs data type conversion between two
+                 * types registered in the `TypeConvFactory`. It dynamically checks
+                 * compatibility between the input (`d_conv_in`) and the output (`d_conv_out`),
+                 * then applies the appropriate conversion function. This mechanism enables
+                 * seamless adaptation of data flows within the task graph.)";
+    }
 
     class TypeConvLinkIn : public BaseDataLinkIn {
     public:

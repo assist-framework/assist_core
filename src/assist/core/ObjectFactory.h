@@ -146,8 +146,22 @@ public:
 
     template<class RealObject>
     RegisterObject& add_block() {
-        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(RealObject::description()));
+        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(RealObject::getDescription()));
         ObjectFactory::register_entry_to_factory<BlockNode>(entry);
+        return *this;
+    }
+
+    template<class RealObject>
+    RegisterObject& add_task() {
+        ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(RealObject::getDescription()));
+        ObjectFactory::register_entry_to_factory<TaskNode>(entry);
+        return *this;
+    }
+
+    template<class RealObject>
+    RegisterObject& add_data() {
+        ClassEntry::SPtr entry(new DataClassEntry<RealObject>(RealObject::getDescription()));
+        ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
         return *this;
     }
 

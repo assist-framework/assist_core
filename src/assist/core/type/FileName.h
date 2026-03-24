@@ -7,6 +7,8 @@ namespace assist::core {
 class Filename {
 public:
 
+    static const char* getDescription() { return "File name representation"; }
+
     friend std::istream& operator >> ( std::istream& in, Filename & d) {
         std::string read;
         in >> read;

@@ -17,6 +17,14 @@ namespace assist::core {
  */
 class FrequencySignal : public core::SimpleTaskNode, public core::TaskInput_OnAnySignal {
 public:
+    static const char* getDescription() {
+        return R"(
+**FrequencySignal** is a real-time component for tracking the elapsed time between events and updating frequency data for performance monitoring and analysis.
+
+Tracks elapsed time between events and stores frequency data in real-time.
+Used for performance analysis and monitoring event frequencies.
+)";
+    }
     /**
      * @brief A parameter that stores frequency data.
      *

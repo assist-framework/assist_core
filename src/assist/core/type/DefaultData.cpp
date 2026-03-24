@@ -61,8 +61,8 @@ int DataBoolClass = RegisterObject()
     .add_data<std::vector<RigidDeriv3d>>("Vector of 3D rigid body derivatives")
     .add_data<std::vector<std::vector<double>>>("Nested vector of doubles")
     .add_data<std::vector<std::vector<Vec3d>>>("Nested vector of 3D double vectors")
-    .add_data<Filename>("File name representation")
-    .add_data<TextFile>("Text file representation for file content");
+    .add_data<Filename>()
+    .add_data<TextFile>();
 
 int conv = assist::core::TypeConvFactory::RegisterConversion("")
 .add<std::vector<Rigid3d>,Rigid3d>([](const std::vector<Rigid3d> *res,Rigid3d *data){
