@@ -334,9 +334,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this); }
 
-private:
-    std::unordered_set<core::InputProxy*> m_multiplex_proxies;
-
 };
 
 class LinkOutputMultiplexor : public BaseMultiplexorLinkOutputAccessor {
@@ -347,46 +344,34 @@ public:
     {}
 
     bool canConnect(core::BaseDataSignal * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     if (! link->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else return false;
+            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable())) {
+                if (! link->canConnect(s)) return false;
+            } else return false;
         }
 
         return true;
     }
 
     void connect(core::BaseDataSignal * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->connect(s);
-            // }
+            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable())) {
+                link->connect(s);
+            }
         }
     }
 
     void disconnect(core::BaseDataSignal * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // }
+            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable())) {
+                link->disconnect(s);
+            }
         }
     }
 
@@ -401,8 +386,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
-private:
-    std::unordered_set<core::BaseDataLinkOut*> m_multiplex_link;
 };
 
 class SignalInputMultiplexor : public BaseMultiplexorSignalInputAccessor {
@@ -416,13 +399,9 @@ public:
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     if (! link->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else return false;
+            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) {
+                if (! link->canConnect(s)) return false;
+            } else return false;
         }
 
         return true;
@@ -432,13 +411,9 @@ public:
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->connect(s);
-            // }
+            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) {
+                link->connect(s);
+            }
         }
     }
 
@@ -446,13 +421,9 @@ public:
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // }
+            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) {
+                link->disconnect(s);
+            }
         }
     }
 
@@ -466,9 +437,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this);; }
 
-private:
-    std::unordered_set<TaskInput_BaseConnectable *> m_multiplex_signal;
-    std::unordered_set<TaskInput_OnAnySignal::Policy *> m_multiplex_any_signal;
 };
 
 class SignalOutputMultiplexor : public BaseMultiplexorSignalOutputAccessor {
@@ -479,46 +447,34 @@ public:
     {}
 
     bool canConnect(TaskInput_BaseConnectable * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     if (! link->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     if (! data->canConnect(s)) return false;
-            // } else return false;
+            if (auto link = dynamic_cast<core::BaseSignalOut*>(p->getConnectable())) {
+                if (! link->canConnect(s)) return false;
+            } else return false;
         }
 
         return true;
     }
 
     void connect(TaskInput_BaseConnectable * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->connect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->connect(s);
-            // }
+            if (auto link = dynamic_cast<core::BaseSignalOut*>(p->getConnectable())) {
+                link->connect(s);
+            }
         }
     }
 
     void disconnect(TaskInput_BaseConnectable * s) const override {
-        for (auto p : getNodeContext()->inputProxies()) {
+        for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            // if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-            //     link->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-            //     data->disconnect(s);
-            // }
+            if (auto link = dynamic_cast<core::BaseSignalOut*>(p->getConnectable())) {
+                link->disconnect(s);
+            }
         }
     }
 
@@ -532,8 +488,6 @@ public:
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
-private:
-    std::unordered_set<BaseSignalOut*> m_multiplex_signal;
 };
 
 template<class T>
