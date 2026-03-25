@@ -38,6 +38,8 @@
 
  + Data<\ref DataDataassistcoreMat44double>
 
+ + Data<\ref DataDataassistcoreMat66double>
+
  + Data<\ref DataDatastdvectorassistcorefixed_arrayunsignedint3ulstdallocatorassistcorefixed_arrayunsignedint3ul>
 
  + Data<\ref DataDatastdvectorunsignedintstdallocatorunsignedint>
@@ -91,6 +93,8 @@
  + \ref ComponentassistcoreRTScheduler
 
  + \ref ComponentassistcoreTypeConv
+
+ + \ref ComponentassistcoreGroupNode
 
 
 \defgroup Component Component
@@ -151,6 +155,30 @@ Used for performance analysis and monitoring event frequencies.
  Get  a pointer to a parameter of the task</li>
 <li><b>print_tasks(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get a pointer to an output link</li>
+</ul>
+</details>
+
+
+\defgroup ComponentassistcoreGroupNode GroupNode
+\ingroup Componentassistcore
+<h2>Description:</h2>
+<p>Group node to structure the graph</p>
+<hr/>
+<details open>
+<summary><strong><h3>Parameters & Links</h3></strong></summary>
+<div style='margin-left: 1em'>
+<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li></ul></div>
+</details>
+<hr/>
+<details open>
+<summary><strong>Python Binding</strong></summary>
+<p><strong>Attributes</strong></p>
+<ul>
+<li><b>name</b> : Name of the component</li>
+<li><b>printLog</b> : Print the log of the component on terminal</li>
+</ul>
+<p><strong>Methods</strong></p>
+<ul>
 </ul>
 </details>
 
@@ -218,7 +246,7 @@ Used for performance analysis and monitoring event frequencies.
 <details open>
 <summary><strong><h3>Parameters & Links</h3></strong></summary>
 <div style='margin-left: 1em'>
-<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li></ul><h3>Input Links:</h3><ul><li><strong>in</strong>: pin conversion in</li></ul><h3>Output Links:</h3><ul><li><strong>out</strong>: pin conversion out</li></ul></div>
+<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li></ul><h3>Input Links:</h3><ul><li><strong>in</strong>: pin conversion in</li></ul><h3>Output Links:</h3><ul><li><strong>out</strong>: pin conversion out</li></ul><h3>InOutput Links:</h3><ul></ul><h2>Data List Input:</h2><ul></ul></div>
 </details>
 <hr/>
 <details open>
@@ -365,6 +393,40 @@ Used for performance analysis and monitoring event frequencies.
 </details>
 
 
+\defgroup DataDataassistcoreMat66double <6, 6, double>
+\ingroup DataDataassistcoreMat
+<h2>Description:</h2>
+<p>6x6 matrix of doubles for transformations</p>
+<hr/>
+<details open>
+<summary><strong><h3>Parameters & Links</h3></strong></summary>
+<div style='margin-left: 1em'>
+<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li></ul></div>
+</details>
+<hr/>
+<details open>
+<summary><strong>Python Binding</strong></summary>
+<p><strong>Attributes</strong></p>
+<ul>
+<li><b>name</b> : Name of the component</li>
+<li><b>printLog</b> : Print the log of the component on terminal</li>
+</ul>
+<p><strong>Methods</strong></p>
+<ul>
+<li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Connect to a node</li>
+<li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Connect to a node</li>
+<li><b>get_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+</ul>
+</details>
+
+
 \defgroup DataDataassistcoreQuater Data<assist::core::Quater>
 \ingroup Data
 
@@ -389,10 +451,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -402,6 +460,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -431,6 +493,10 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -440,10 +506,6 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -457,7 +519,7 @@ Used for performance analysis and monitoring event frequencies.
 <details open>
 <summary><strong><h3>Parameters & Links</h3></strong></summary>
 <div style='margin-left: 1em'>
-<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li></ul></div>
+<h3>Parameters:</h3><ul><li><strong>name</strong> (<em>assist::core::BaseNode::NodeNameParam</em>): Name of the component</li><li><strong>printLog</strong> (<em>bool</em>): Print the log of the component on terminal</li><li><strong>filename</strong> (<em>assist::core::Filename</em>): file to load</li></ul></div>
 </details>
 <hr/>
 <details open>
@@ -466,6 +528,7 @@ Used for performance analysis and monitoring event frequencies.
 <ul>
 <li><b>name</b> : Name of the component</li>
 <li><b>printLog</b> : Print the log of the component on terminal</li>
+<li><b>filename</b> : file to load</li>
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
@@ -613,6 +676,10 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -622,10 +689,6 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -727,10 +790,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -740,6 +799,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -765,6 +828,10 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -774,10 +841,6 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -871,10 +934,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -884,6 +943,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -1065,6 +1128,10 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1074,10 +1141,6 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -1243,10 +1306,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1256,6 +1315,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -1357,10 +1420,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1370,6 +1429,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -1467,10 +1530,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1480,6 +1539,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
@@ -1543,10 +1606,6 @@ Used for performance analysis and monitoring event frequencies.
 </ul>
 <p><strong>Methods</strong></p>
 <ul>
-<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
-<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
- Get an object from the graph</li>
 <li><b>connect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Connect to a node</li>
 <li><b>disconnect(ARGS...) </b> : from <i>assist_pylib_core</i><br>
@@ -1556,6 +1615,10 @@ Used for performance analysis and monitoring event frequencies.
 <li><b>print(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 <li><b>set_value_str(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>get_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
+ Get an object from the graph</li>
+<li><b>set_value(ARGS...) </b> : from <i>assist_pylib_core</i><br>
  Get an object from the graph</li>
 </ul>
 </details>
