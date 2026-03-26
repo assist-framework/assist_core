@@ -146,7 +146,6 @@ protected:
     , m_context(NULL)
     {}
 
-
 public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
