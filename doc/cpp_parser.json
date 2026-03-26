@@ -3363,7 +3363,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_timestamp": 1774531561,
+            "file_timestamp": 1774533403,
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BaseNode.h": {
@@ -3403,7 +3403,7 @@
                                 "sout(this)",
                                 "serr(this)",
                                 "sendl(this)",
-                                "d_name(_init(NodeNameParam(this), \"name\", \"Name of the component\"))",
+                                "d_name(_init(NodeNameParam(this), \"nasdfsdooooofsdfsme\", \"Name of the component\"))",
                                 "d_printLog(_init(false, \"printLog\", \"Print the log of the component on terminal\"))",
                                 "m_internalData(this)",
                                 "m_context(NULL)"
@@ -3579,7 +3579,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774532156,
+            "file_timestamp": 1774533971,
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BlockNode.h": {
