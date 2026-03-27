@@ -31,9 +31,9 @@ public:
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
 
-    const std::type_info& getTypeInfo() const { return typeid(*this); }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    InternalDataContainer & internalData() { return m_internalData; }
+    InternalDataContainer & internalData() override { return m_internalData; }
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueProxyName(name); }
 
@@ -95,9 +95,9 @@ public:
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
 
-    const std::type_info& getTypeInfo() const { return typeid(*this); }
+    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    InternalDataContainer & internalData() { return m_internalData; }
+    InternalDataContainer & internalData() override { return m_internalData; }
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
@@ -267,7 +267,7 @@ public:
 
     bool delMultiplex(BaseDataListInput* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const {  return typeid(*this); }
+    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
 };
 
@@ -370,7 +370,7 @@ public:
 
     bool delMultiplex(TaskInput_BaseConnectable * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const {  return typeid(*this);; }
+    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this);; }
 
 };
 
