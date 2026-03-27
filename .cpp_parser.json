@@ -2,7 +2,7 @@
     "dependencies": "",
     "module": "assist_core",
     "sources": {
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/ObjectFactory.cpp": {
+        "src/assist/core/ObjectFactory.cpp": {
             "classes": {
                 "GenericFactory": {
                     "bases": [
@@ -33,7 +33,7 @@
             "file_timestamp": 1772437439,
             "include_path": "assist/core/ObjectFactory.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/ObjectFactory.h": {
+        "src/assist/core/ObjectFactory.h": {
             "classes": {
                 "DefaultFactoryIterator": {
                     "bases": [
@@ -99,7 +99,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/ObjectFactory.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/FrequencySignal.cpp": {
+        "src/assist/core/components/FrequencySignal.cpp": {
             "factory": {
                 "add_task": {
                     "FrequencySignal": {
@@ -110,7 +110,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/components/FrequencySignal.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/FrequencySignal.h": {
+        "src/assist/core/components/FrequencySignal.h": {
             "classes": {
                 "FrequencySignal": {
                     "bases": [
@@ -144,11 +144,11 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/components/FrequencySignal.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/RTScheduler.cpp": {
+        "src/assist/core/components/RTScheduler.cpp": {
             "file_timestamp": 1765265909,
             "include_path": "assist/core/components/RTScheduler.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/RTScheduler.h": {
+        "src/assist/core/components/RTScheduler.h": {
             "classes": {
                 "RTEvent": {
                     "constructors": [
@@ -198,7 +198,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/components/RTScheduler.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/TypeConv.cpp": {
+        "src/assist/core/components/TypeConv.cpp": {
             "factory": {
                 "add_task": {
                     "TypeConv": {
@@ -209,7 +209,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/components/TypeConv.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/components/TypeConv.h": {
+        "src/assist/core/components/TypeConv.h": {
             "classes": {
                 "TypeConv": {
                     "bases": [
@@ -395,7 +395,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/components/TypeConv.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/factory/ClassEntry.h": {
+        "src/assist/core/factory/ClassEntry.h": {
             "classes": {
                 "BaseObjectDescription": {
                     "members": {
@@ -472,11 +472,11 @@
             "file_timestamp": 1772437439,
             "include_path": "assist/core/factory/ClassEntry.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/factory/TreeFactory.cpp": {
+        "src/assist/core/factory/TreeFactory.cpp": {
             "file_timestamp": 1765265909,
             "include_path": "assist/core/factory/TreeFactory.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/factory/TreeFactory.h": {
+        "src/assist/core/factory/TreeFactory.h": {
             "classes": {
                 "FactoryEntry": {
                     "internal-class": "TreeFactoryRegistry",
@@ -547,11 +547,11 @@
             "file_timestamp": 1765273810,
             "include_path": "assist/core/factory/TreeFactory.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/factory/TypeConvFactory.cpp": {
+        "src/assist/core/factory/TypeConvFactory.cpp": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/factory/TypeConvFactory.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/factory/TypeConvFactory.h": {
+        "src/assist/core/factory/TypeConvFactory.h": {
             "classes": {
                 "RegisterConversion": {
                     "internal-class": "TypeConvFactory",
@@ -624,11 +624,11 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/factory/TypeConvFactory.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/AdvancedTimer.cpp": {
+        "src/assist/core/helper/AdvancedTimer.cpp": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/helper/AdvancedTimer.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/AdvancedTimer.h": {
+        "src/assist/core/helper/AdvancedTimer.h": {
             "classes": {
                 "AdvancedTimer": {
                     "members": {
@@ -744,11 +744,11 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/helper/AdvancedTimer.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/BackTrace.cpp": {
+        "src/assist/core/helper/BackTrace.cpp": {
             "file_timestamp": 1770808783,
             "include_path": "assist/core/helper/BackTrace.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/BackTrace.h": {
+        "src/assist/core/helper/BackTrace.h": {
             "classes": {
                 "BackTrace": {
                     "namespace": "assist::core::helper"
@@ -757,7 +757,7 @@
             "file_timestamp": 1770808788,
             "include_path": "assist/core/helper/BackTrace.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/Cast.cpp": {
+        "src/assist/core/helper/Cast.cpp": {
             "classes": {
                 "FriendlyClass_SI": {
                     "bases": [
@@ -775,7 +775,7 @@
             "file_timestamp": 1771431329,
             "include_path": "assist/core/helper/Cast.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/Cast.h": {
+        "src/assist/core/helper/Cast.h": {
             "classes": {
                 "AbiCast": {
                     "methods": [
@@ -788,11 +788,11 @@
             "file_timestamp": 1762961938,
             "include_path": "assist/core/helper/Cast.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/FileRepository.cpp": {
+        "src/assist/core/helper/FileRepository.cpp": {
             "file_timestamp": 1761639580,
             "include_path": "assist/core/helper/FileRepository.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/FileRepository.h": {
+        "src/assist/core/helper/FileRepository.h": {
             "classes": {
                 "FileRepository": {
                     "namespace": "assist::core::helper"
@@ -801,11 +801,11 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/helper/FileRepository.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/NameDecoder.cpp": {
+        "src/assist/core/helper/NameDecoder.cpp": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/helper/NameDecoder.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/NameDecoder.h": {
+        "src/assist/core/helper/NameDecoder.h": {
             "classes": {
                 "NameDecoder": {
                     "namespace": "assist::core::helper"
@@ -814,7 +814,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/helper/NameDecoder.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/PluginRepository.cpp": {
+        "src/assist/core/helper/PluginRepository.cpp": {
             "classes": {
                 "LibraryInfo": {
                     "members": {
@@ -837,7 +837,7 @@
             "file_timestamp": 1770819006,
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/PluginRepository.h": {
+        "src/assist/core/helper/PluginRepository.h": {
             "classes": {
                 "PluginRepository": {
                     "namespace": "assist::core::helper"
@@ -846,11 +846,11 @@
             "file_timestamp": 1770818973,
             "include_path": "assist/core/helper/PluginRepository.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/Scheduler.cpp": {
+        "src/assist/core/helper/Scheduler.cpp": {
             "file_timestamp": 1772437439,
             "include_path": "assist/core/helper/Scheduler.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/helper/Scheduler.h": {
+        "src/assist/core/helper/Scheduler.h": {
             "classes": {
                 "Scheduler": {
                     "members": {
@@ -894,11 +894,11 @@
             "file_timestamp": 1768904857,
             "include_path": "assist/core/helper/Scheduler.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Allocator.cpp": {
+        "src/assist/core/model/Allocator.cpp": {
             "file_timestamp": 1773233927,
             "include_path": "assist/core/model/Allocator.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Allocator.h": {
+        "src/assist/core/model/Allocator.h": {
             "classes": {
                 "Allocator": {
                     "methods": [
@@ -1202,11 +1202,11 @@
             "file_timestamp": 1774023372,
             "include_path": "assist/core/model/Allocator.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Base.cpp": {
+        "src/assist/core/model/Base.cpp": {
             "file_timestamp": 1774023372,
             "include_path": "assist/core/model/Base.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Base.h": {
+        "src/assist/core/model/Base.h": {
             "classes": {
                 "Base": {
                     "namespace": "assist::core"
@@ -1471,11 +1471,11 @@
             "file_timestamp": 1774023372,
             "include_path": "assist/core/model/Base.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/BaseData.cpp": {
+        "src/assist/core/model/BaseData.cpp": {
             "file_timestamp": 1773664397,
             "include_path": "assist/core/model/BaseData.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/BaseData.h": {
+        "src/assist/core/model/BaseData.h": {
             "classes": {
                 "BaseData": {
                     "bases": [
@@ -1621,11 +1621,11 @@
             "file_timestamp": 1773664397,
             "include_path": "assist/core/model/BaseData.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/BaseLinks.cpp": {
+        "src/assist/core/model/BaseLinks.cpp": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/model/BaseLinks.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/BaseLinks.h": {
+        "src/assist/core/model/BaseLinks.h": {
             "classes": {
                 "BaseDataLinkIn": {
                     "bases": [
@@ -1759,11 +1759,11 @@
             "file_timestamp": 1773907304,
             "include_path": "assist/core/model/BaseLinks.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Context.cpp": {
+        "src/assist/core/model/Context.cpp": {
             "file_timestamp": 1772437439,
             "include_path": "assist/core/model/Context.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Context.h": {
+        "src/assist/core/model/Context.h": {
             "classes": {
                 "Context": {
                     "bases": [
@@ -1875,11 +1875,11 @@
             "file_timestamp": 1773907304,
             "include_path": "assist/core/model/Context.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/InternalData.cpp": {
+        "src/assist/core/model/InternalData.cpp": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/model/InternalData.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/InternalData.h": {
+        "src/assist/core/model/InternalData.h": {
             "classes": {
                 "CreationCallback": {
                     "namespace": "assist::core"
@@ -1935,7 +1935,7 @@
             "file_timestamp": 1772437439,
             "include_path": "assist/core/model/InternalData.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/Iterable.h": {
+        "src/assist/core/model/Iterable.h": {
             "classes": {
                 "AnyIterable": {
                     "bases": [
@@ -2410,11 +2410,11 @@
             "file_timestamp": 1773907304,
             "include_path": "assist/core/model/Iterable.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/DataLinks.cpp": {
+        "src/assist/core/model/links/DataLinks.cpp": {
             "file_timestamp": 1772437439,
             "include_path": "assist/core/model/links/DataLinks.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/DataLinks.h": {
+        "src/assist/core/model/links/DataLinks.h": {
             "classes": {
                 "DataLinkIn": {
                     "bases": [
@@ -2574,7 +2574,7 @@
             "file_timestamp": 1773907304,
             "include_path": "assist/core/model/links/DataLinks.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/DataOut.h": {
+        "src/assist/core/model/links/DataOut.h": {
             "classes": {
                 "BaseDataOut": {
                     "bases": [
@@ -2666,11 +2666,11 @@
             "file_timestamp": 1773324535,
             "include_path": "assist/core/model/links/DataOut.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/Params.cpp": {
+        "src/assist/core/model/links/Params.cpp": {
             "file_timestamp": 1773217256,
             "include_path": "assist/core/model/links/Params.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/Params.h": {
+        "src/assist/core/model/links/Params.h": {
             "classes": {
                 "BaseConnectableParam": {
                     "bases": [
@@ -2821,7 +2821,7 @@
             "file_timestamp": 1773324587,
             "include_path": "assist/core/model/links/Params.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/ProxyLink.h": {
+        "src/assist/core/model/links/ProxyLink.h": {
             "classes": {
                 "BaseMultiplexProxy": {
                     "bases": [
@@ -3285,11 +3285,11 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/Signals.cpp": {
+        "src/assist/core/model/links/Signals.cpp": {
             "file_timestamp": 1772437439,
             "include_path": "assist/core/model/links/Signals.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/links/Signals.h": {
+        "src/assist/core/model/links/Signals.h": {
             "classes": {
                 "BaseSignalOut": {
                     "bases": [
@@ -3362,11 +3362,11 @@
             "file_timestamp": 1773664397,
             "include_path": "assist/core/model/links/Signals.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BaseNode.cpp": {
+        "src/assist/core/model/nodes/BaseNode.cpp": {
             "file_timestamp": 1774533403,
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BaseNode.h": {
+        "src/assist/core/model/nodes/BaseNode.h": {
             "classes": {
                 "BaseNode": {
                     "bases": [
@@ -3582,7 +3582,7 @@
             "file_timestamp": 1774535850,
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/BlockNode.h": {
+        "src/assist/core/model/nodes/BlockNode.h": {
             "classes": {
                 "BlockInit": {
                     "constructors": [
@@ -3649,7 +3649,7 @@
             "file_timestamp": 1774023372,
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/DataNode.h": {
+        "src/assist/core/model/nodes/DataNode.h": {
             "classes": {
                 "BaseDataNode": {
                     "bases": [
@@ -3687,7 +3687,7 @@
             "file_timestamp": 1773234949,
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/GroupNode.cpp": {
+        "src/assist/core/model/nodes/GroupNode.cpp": {
             "factory": {
                 "add_block": {
                     "GroupNode": {
@@ -3698,7 +3698,7 @@
             "file_timestamp": 1774522189,
             "include_path": "assist/core/model/nodes/GroupNode.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/GroupNode.h": {
+        "src/assist/core/model/nodes/GroupNode.h": {
             "classes": {
                 "GroupNode": {
                     "bases": [
@@ -3726,7 +3726,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/SimpleTaskNode.h": {
+        "src/assist/core/model/nodes/SimpleTaskNode.h": {
             "classes": {
                 "SimpleTaskNode": {
                     "bases": [
@@ -3758,7 +3758,7 @@
             "file_timestamp": 1773301347,
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/nodes/TaskNode.h": {
+        "src/assist/core/model/nodes/TaskNode.h": {
             "classes": {
                 "TaskNode": {
                     "bases": [
@@ -3779,11 +3779,11 @@
             "file_timestamp": 1773301356,
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/tasks/LocalTask.cpp": {
+        "src/assist/core/model/tasks/LocalTask.cpp": {
             "file_timestamp": 1765265909,
             "include_path": "assist/core/model/tasks/LocalTask.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/tasks/LocalTask.h": {
+        "src/assist/core/model/tasks/LocalTask.h": {
             "classes": {
                 "LocalTask": {
                     "bases": [
@@ -3826,7 +3826,7 @@
             "file_timestamp": 1773301362,
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/tasks/TaskEvent.h": {
+        "src/assist/core/model/tasks/TaskEvent.h": {
             "classes": {
                 "TaskEvent_Connection": {
                     "constructors": [
@@ -3956,7 +3956,7 @@
             "file_timestamp": 1772437439,
             "include_path": "assist/core/model/tasks/TaskEvent.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/tasks/TaskInputs.h": {
+        "src/assist/core/model/tasks/TaskInputs.h": {
             "classes": {
                 "BaseTaskInput_OnSignal": {
                     "bases": [
@@ -4320,7 +4320,7 @@
             "file_timestamp": 1773664397,
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/model/tasks/TaskRequirements.h": {
+        "src/assist/core/model/tasks/TaskRequirements.h": {
             "classes": {
                 "Policy": {
                     "bases": [
@@ -4488,7 +4488,7 @@
             "file_timestamp": 1771245948,
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/DataListOption.h": {
+        "src/assist/core/type/DataListOption.h": {
             "classes": {
                 "ListOption": {
                     "constructors": [
@@ -4538,7 +4538,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/DataListOption.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/DefaultData.cpp": {
+        "src/assist/core/type/DefaultData.cpp": {
             "factory": {
                 "add_data": {
                     "Filename": {
@@ -4782,7 +4782,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/type/DefaultData.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/FileName.h": {
+        "src/assist/core/type/FileName.h": {
             "classes": {
                 "Filename": {
                     "constructors": [
@@ -4817,7 +4817,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/type/FileName.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/Mat.h": {
+        "src/assist/core/type/Mat.h": {
             "classes": {
                 "Mat": {
                     "bases": [
@@ -4898,11 +4898,11 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/Mat.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/Pair.h": {
+        "src/assist/core/type/Pair.h": {
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/Pair.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/Quat.h": {
+        "src/assist/core/type/Quat.h": {
             "classes": {
                 "Quater": {
                     "bases": [
@@ -4972,7 +4972,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/Quat.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/RangeData.h": {
+        "src/assist/core/type/RangeData.h": {
             "classes": {
                 "TRange": {
                     "constructors": [
@@ -5031,7 +5031,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/RangeData.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/RigidDeriv.h": {
+        "src/assist/core/type/RigidDeriv.h": {
             "classes": {
                 "RigidDeriv<3, real>": {
                     "members": {
@@ -5086,7 +5086,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/RigidDeriv.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/RigidTypes.h": {
+        "src/assist/core/type/RigidTypes.h": {
             "classes": {
                 "Rigid": {
                     "constructors": [
@@ -5128,7 +5128,7 @@
             "file_timestamp": 1750403867,
             "include_path": "assist/core/type/RigidTypes.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/TextFile.h": {
+        "src/assist/core/type/TextFile.h": {
             "classes": {
                 "TextFile": {
                     "bases": [
@@ -5181,7 +5181,7 @@
             "file_timestamp": 1774427729,
             "include_path": "assist/core/type/TextFile.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/Vec.h": {
+        "src/assist/core/type/Vec.h": {
             "classes": {
                 "Vec": {
                     "bases": [
@@ -5271,7 +5271,7 @@
             "file_timestamp": 1759907554,
             "include_path": "assist/core/type/Vec.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/VectorGraph.h": {
+        "src/assist/core/type/VectorGraph.h": {
             "classes": {
                 "GraphData": {
                     "internal-class": "VectorGraph",
@@ -5323,7 +5323,7 @@
             "file_timestamp": 1770026888,
             "include_path": "assist/core/type/VectorGraph.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/fixed_array.h": {
+        "src/assist/core/type/fixed_array.h": {
             "classes": {
                 "fixed_array": {
                     "methods": [
@@ -5370,7 +5370,7 @@
             "file_timestamp": 1759907554,
             "include_path": "assist/core/type/fixed_array.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/lib/assist_core/src/assist/core/type/vector.h": {
+        "src/assist/core/type/vector.h": {
             "file_timestamp": 1759479077,
             "include_path": "assist/core/type/vector.h"
         }
