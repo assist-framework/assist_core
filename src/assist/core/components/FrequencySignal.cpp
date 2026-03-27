@@ -3,7 +3,7 @@
 
 namespace assist::core {
 
-int FrequencySignalClass = core::RegisterObject()
-.add_task<FrequencySignal>();
+int FrequencySignalClass = ObjectFactory::RegisterObject()
+.add<FrequencySignal>();
 
 }

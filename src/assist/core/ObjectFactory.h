@@ -111,6 +111,66 @@ public:
 
     static const char * getObjectDescription(const Base *n);
 
+    class RegisterObject {
+    public:
+
+        template<class RealObject>
+        RegisterObject& add(const char * d) {
+            ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(d));
+            ObjectFactory::register_entry_to_factory<TaskNode>(entry);
+            return *this;
+        }
+
+        template<class RealObject>
+        RegisterObject& add() {
+            ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(RealObject::getDescription()));
+            ObjectFactory::register_entry_to_factory<TaskNode>(entry);
+            return *this;
+        }
+
+        operator int() { return 0; }
+    };
+
+    class RegisterData {
+    public:
+
+        template<class RealObject>
+        RegisterData& add(const char * d) {
+            ClassEntry::SPtr entry(new DataClassEntry<RealObject >(d));
+            ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
+            return *this;
+        }
+
+        template<class RealObject>
+        RegisterData& add() {
+            ClassEntry::SPtr entry(new DataClassEntry<RealObject>(RealObject::getDescription()));
+            ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
+            return *this;
+        }
+
+        operator int() { return 0; }
+    };
+
+    class RegisterBlock {
+    public:
+
+        template<class RealObject>
+        RegisterBlock& add(const char * d) {
+            ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(d));
+            ObjectFactory::register_entry_to_factory<BlockNode>(entry);
+            return *this;
+        }
+
+        template<class RealObject>
+        RegisterBlock& add() {
+            ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(RealObject::getDescription()));
+            ObjectFactory::register_entry_to_factory<BlockNode>(entry);
+            return *this;
+        }
+
+        operator int() { return 0; }
+    };
+
 private:
 
     virtual void register_entry(ClassEntry::SPtr arg) = 0;
@@ -120,82 +180,6 @@ protected:
     static BaseNode::SPtr setup(BaseNode::SPtr node, const char * name,const char * templatename,const char * namespacename,const char * description);
 };
 
-class RegisterObject {
-public:
 
-    template<class RealObject>
-    RegisterObject& add_task(const char * d) {
-        ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(d));
-        ObjectFactory::register_entry_to_factory<TaskNode>(entry);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterObject& add_data(const char * d) {
-        ClassEntry::SPtr entry(new DataClassEntry<RealObject >(d));
-        ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterObject& add_block(const char * d) {
-        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(d));
-        ObjectFactory::register_entry_to_factory<BlockNode>(entry);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterObject& add_block() {
-        ClassEntry::SPtr entry(new NodeClassEntry<RealObject >(RealObject::getDescription()));
-        ObjectFactory::register_entry_to_factory<BlockNode>(entry);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterObject& add_task() {
-        ClassEntry::SPtr entry(new NodeClassEntry<RealObject>(RealObject::getDescription()));
-        ObjectFactory::register_entry_to_factory<TaskNode>(entry);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterObject& add_data() {
-        ClassEntry::SPtr entry(new DataClassEntry<RealObject>(RealObject::getDescription()));
-        ObjectFactory::register_entry_to_factory<BaseDataNode>(entry);
-        return *this;
-    }
-
-    operator int() { return 0; }
-};
-
-class RegisterTemplateObject {
-public:
-
-    RegisterTemplateObject(const char * d)
-    : m_description(d) {}
-
-    template<class RealObject>
-    RegisterTemplateObject& add_task() {
-        RegisterObject().add_task<RealObject>(m_description);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterTemplateObject& add_data() {
-        RegisterObject().add_data<RealObject>(m_description);
-        return *this;
-    }
-
-    template<class RealObject>
-    RegisterTemplateObject& add_block() {
-        RegisterObject().add_block<RealObject>(m_description);
-        return *this;
-    }
-
-    operator int() { return 0; }
-
-private:
-    const char * m_description;
-};
 
 }

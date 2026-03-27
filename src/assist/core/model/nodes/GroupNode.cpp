@@ -3,7 +3,7 @@
 
 namespace assist::core {
 
-int GroupClass = RegisterObject()
-.add_block<GroupNode>();
+int GroupClass = ObjectFactory::RegisterBlock()
+.add<GroupNode>();
 
 }
