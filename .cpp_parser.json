@@ -30,7 +30,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772047960,
             "include_path": "assist/core/ObjectFactory.cpp"
         },
         "src/assist/core/ObjectFactory.h": {
@@ -61,53 +61,60 @@
                         "std::shared_ptr<BaseNode> create(ClassEntry *  entry)",
                         "int register_factory(FACTORY * f)",
                         "void register_entry_to_factory(ClassEntry::SPtr entry)",
-                        "core::ClassEntry::SPtr getEntry(core::BaseObjectDescription* arg)"
+                        "core::ClassEntry::SPtr getEntry(core::BaseObjectDescription* arg)",
+                        "RegisterObject & add(const char * d)",
+                        "RegisterObject & add()",
+                        "operator int()",
+                        "RegisterData & add(const char * d)",
+                        "RegisterData & add()",
+                        "RegisterBlock & add(const char * d)",
+                        "RegisterBlock & add()"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "RegisterBlock": {
+                    "internal-class": "ObjectFactory",
+                    "methods": [
+                        "RegisterBlock & add(const char * d)",
+                        "RegisterBlock & add()",
+                        "operator int()"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "RegisterData": {
+                    "internal-class": "ObjectFactory",
+                    "methods": [
+                        "RegisterData & add(const char * d)",
+                        "RegisterData & add()",
+                        "operator int()"
                     ],
                     "namespace": "assist::core"
                 },
                 "RegisterObject": {
+                    "internal-class": "ObjectFactory",
                     "methods": [
-                        "RegisterObject & add_task(const char * d)",
-                        "RegisterObject & add_data(const char * d)",
-                        "RegisterObject & add_block(const char * d)",
-                        "RegisterObject & add_block()",
-                        "RegisterObject & add_task()",
-                        "RegisterObject & add_data()",
-                        "operator int()"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "RegisterTemplateObject": {
-                    "constructors": [
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "m_description(d)"
-                            ]
-                        }
-                    ],
-                    "methods": [
-                        "RegisterTemplateObject(const char * d)",
-                        "RegisterTemplateObject & add_task()",
-                        "RegisterTemplateObject & add_data()",
-                        "RegisterTemplateObject & add_block()",
+                        "RegisterObject & add(const char * d)",
+                        "RegisterObject & add()",
                         "operator int()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774639332,
             "include_path": "assist/core/ObjectFactory.h"
         },
         "src/assist/core/components/FrequencySignal.cpp": {
-            "factory": {
-                "add_task": {
-                    "FrequencySignal": {
-                        "docs": []
-                    }
+            "factories": {
+                "ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "FrequencySignal",
+                            "params": []
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774639398,
             "include_path": "assist/core/components/FrequencySignal.cpp"
         },
         "src/assist/core/components/FrequencySignal.h": {
@@ -141,11 +148,21 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380133,
             "include_path": "assist/core/components/FrequencySignal.h"
         },
         "src/assist/core/components/RTScheduler.cpp": {
-            "file_timestamp": 1765265909,
+            "factories": {
+                "ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "RTScheduler",
+                            "params": []
+                        }
+                    ]
+                }
+            },
+            "file_timestamp": 1774639392,
             "include_path": "assist/core/components/RTScheduler.cpp"
         },
         "src/assist/core/components/RTScheduler.h": {
@@ -195,18 +212,39 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380142,
             "include_path": "assist/core/components/RTScheduler.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
-            "factory": {
-                "add_task": {
-                    "TypeConv": {
-                        "docs": []
-                    }
+            "factories": {
+                "ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "TypeConv",
+                            "params": []
+                        }
+                    ]
+                },
+                "TypeConvFactory": {
+                    "RegisterConversion": [
+                        {
+                            "class": "string",
+                            "namespace": "int,std",
+                            "params": [
+                                "[](const int * res,std::string * data){    const int & r = *res;    *data = std::to_string(r);}"
+                            ]
+                        },
+                        {
+                            "class": "string,int",
+                            "namespace": "std",
+                            "params": [
+                                "[](const std::string * res,int * data){    std::stringstream ss(res->c_str());    ss >> *data;}"
+                            ]
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774639358,
             "include_path": "assist/core/components/TypeConv.cpp"
         },
         "src/assist/core/components/TypeConv.h": {
@@ -392,7 +430,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380124,
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -469,11 +507,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772052839,
             "include_path": "assist/core/factory/ClassEntry.h"
         },
         "src/assist/core/factory/TreeFactory.cpp": {
-            "file_timestamp": 1765265909,
+            "file_timestamp": 1765220117,
             "include_path": "assist/core/factory/TreeFactory.cpp"
         },
         "src/assist/core/factory/TreeFactory.h": {
@@ -544,11 +582,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1765273810,
+            "file_timestamp": 1765371599,
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/factory/TypeConvFactory.cpp"
         },
         "src/assist/core/factory/TypeConvFactory.h": {
@@ -621,11 +659,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/factory/TypeConvFactory.h"
         },
         "src/assist/core/helper/AdvancedTimer.cpp": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/AdvancedTimer.cpp"
         },
         "src/assist/core/helper/AdvancedTimer.h": {
@@ -741,11 +779,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1765664669,
             "include_path": "assist/core/helper/AdvancedTimer.h"
         },
         "src/assist/core/helper/BackTrace.cpp": {
-            "file_timestamp": 1770808783,
+            "file_timestamp": 1770836838,
             "include_path": "assist/core/helper/BackTrace.cpp"
         },
         "src/assist/core/helper/BackTrace.h": {
@@ -754,7 +792,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770808788,
+            "file_timestamp": 1770836838,
             "include_path": "assist/core/helper/BackTrace.h"
         },
         "src/assist/core/helper/Cast.cpp": {
@@ -772,7 +810,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1771431329,
+            "file_timestamp": 1771437360,
             "include_path": "assist/core/helper/Cast.cpp"
         },
         "src/assist/core/helper/Cast.h": {
@@ -785,11 +823,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1762961938,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/Cast.h"
         },
         "src/assist/core/helper/FileRepository.cpp": {
-            "file_timestamp": 1761639580,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/FileRepository.cpp"
         },
         "src/assist/core/helper/FileRepository.h": {
@@ -798,11 +836,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/FileRepository.h"
         },
         "src/assist/core/helper/NameDecoder.cpp": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/NameDecoder.cpp"
         },
         "src/assist/core/helper/NameDecoder.h": {
@@ -811,7 +849,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/helper/NameDecoder.h"
         },
         "src/assist/core/helper/PluginRepository.cpp": {
@@ -834,7 +872,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770819006,
+            "file_timestamp": 1770836838,
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
         "src/assist/core/helper/PluginRepository.h": {
@@ -843,11 +881,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770818973,
+            "file_timestamp": 1770836838,
             "include_path": "assist/core/helper/PluginRepository.h"
         },
         "src/assist/core/helper/Scheduler.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772047950,
             "include_path": "assist/core/helper/Scheduler.cpp"
         },
         "src/assist/core/helper/Scheduler.h": {
@@ -891,11 +929,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1768904857,
+            "file_timestamp": 1768901073,
             "include_path": "assist/core/helper/Scheduler.h"
         },
         "src/assist/core/model/Allocator.cpp": {
-            "file_timestamp": 1773233927,
+            "file_timestamp": 1773245206,
             "include_path": "assist/core/model/Allocator.cpp"
         },
         "src/assist/core/model/Allocator.h": {
@@ -1199,11 +1237,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774023372,
+            "file_timestamp": 1774288568,
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_timestamp": 1774023372,
+            "file_timestamp": 1774288568,
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1468,11 +1506,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774023372,
+            "file_timestamp": 1774288568,
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
-            "file_timestamp": 1773664397,
+            "file_timestamp": 1773556669,
             "include_path": "assist/core/model/BaseData.cpp"
         },
         "src/assist/core/model/BaseData.h": {
@@ -1618,11 +1656,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773664397,
+            "file_timestamp": 1773556634,
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/model/BaseLinks.cpp"
         },
         "src/assist/core/model/BaseLinks.h": {
@@ -1756,11 +1794,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773907304,
+            "file_timestamp": 1773854386,
             "include_path": "assist/core/model/BaseLinks.h"
         },
         "src/assist/core/model/Context.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772047763,
             "include_path": "assist/core/model/Context.cpp"
         },
         "src/assist/core/model/Context.h": {
@@ -1872,11 +1910,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773907304,
+            "file_timestamp": 1773690755,
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/model/InternalData.cpp"
         },
         "src/assist/core/model/InternalData.h": {
@@ -1932,7 +1970,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772276708,
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {
@@ -2407,11 +2445,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773907304,
+            "file_timestamp": 1773848892,
             "include_path": "assist/core/model/Iterable.h"
         },
         "src/assist/core/model/links/DataLinks.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772047970,
             "include_path": "assist/core/model/links/DataLinks.cpp"
         },
         "src/assist/core/model/links/DataLinks.h": {
@@ -2571,7 +2609,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773907304,
+            "file_timestamp": 1773865352,
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2663,11 +2701,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773324535,
+            "file_timestamp": 1773342682,
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
-            "file_timestamp": 1773217256,
+            "file_timestamp": 1773054854,
             "include_path": "assist/core/model/links/Params.cpp"
         },
         "src/assist/core/model/links/Params.h": {
@@ -2818,7 +2856,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773324587,
+            "file_timestamp": 1773342682,
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3282,11 +3320,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774384336,
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772047965,
             "include_path": "assist/core/model/links/Signals.cpp"
         },
         "src/assist/core/model/links/Signals.h": {
@@ -3359,11 +3397,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773664397,
+            "file_timestamp": 1773556761,
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_timestamp": 1774533403,
+            "file_timestamp": 1774288568,
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3579,7 +3617,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774535850,
+            "file_timestamp": 1774552633,
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3646,7 +3684,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774023372,
+            "file_timestamp": 1774288568,
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -3684,18 +3722,21 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773234949,
+            "file_timestamp": 1773245206,
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
-            "factory": {
-                "add_block": {
-                    "GroupNode": {
-                        "docs": []
-                    }
+            "factories": {
+                "ObjectFactory": {
+                    "RegisterBlock": [
+                        {
+                            "class": "GroupNode",
+                            "params": []
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1774522189,
+            "file_timestamp": 1774639344,
             "include_path": "assist/core/model/nodes/GroupNode.cpp"
         },
         "src/assist/core/model/nodes/GroupNode.h": {
@@ -3723,7 +3764,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380686,
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {
@@ -3755,7 +3796,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773301347,
+            "file_timestamp": 1773342682,
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -3776,11 +3817,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773301356,
+            "file_timestamp": 1773342682,
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {
-            "file_timestamp": 1765265909,
+            "file_timestamp": 1765220117,
             "include_path": "assist/core/model/tasks/LocalTask.cpp"
         },
         "src/assist/core/model/tasks/LocalTask.h": {
@@ -3823,7 +3864,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773301362,
+            "file_timestamp": 1773342682,
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -3953,7 +3994,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772271079,
             "include_path": "assist/core/model/tasks/TaskEvent.h"
         },
         "src/assist/core/model/tasks/TaskInputs.h": {
@@ -4317,7 +4358,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773664397,
+            "file_timestamp": 1773658715,
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
@@ -4485,7 +4526,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1771245948,
+            "file_timestamp": 1771235121,
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {
@@ -4535,251 +4576,369 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/DataListOption.h"
         },
         "src/assist/core/type/DefaultData.cpp": {
-            "factory": {
-                "add_data": {
-                    "Filename": {
-                        "docs": []
-                    },
-                    "Mat3x3d": {
-                        "docs": [
-                            "3x3 matrix of doubles for transformations"
-                        ]
-                    },
-                    "Mat4x4d": {
-                        "docs": [
-                            "4x4 matrix of doubles for transformations"
-                        ]
-                    },
-                    "Mat6x6": {
-                        "docs": [
-                            "6x6 matrix of doubles for transformations"
-                        ]
-                    },
-                    "Quatd": {
-                        "docs": [
-                            "Quaternion representation in double precision"
-                        ]
-                    },
-                    "Rigid3dTypes::Coord": {
-                        "docs": [
-                            "3D coordinate for rigid body in double precision"
-                        ]
-                    },
-                    "TextFile": {
-                        "docs": []
-                    },
-                    "Vec2d": {
-                        "docs": [
-                            "2D vector of doubles"
-                        ]
-                    },
-                    "Vec2f": {
-                        "docs": [
-                            "2D vector of floats"
-                        ]
-                    },
-                    "Vec2i": {
-                        "docs": [
-                            "2D vector of integers"
-                        ]
-                    },
-                    "Vec2u": {
-                        "docs": [
-                            "2D vector of unsigned integers"
-                        ]
-                    },
-                    "Vec3d": {
-                        "docs": [
-                            "3D vector of doubles"
-                        ]
-                    },
-                    "Vec3f": {
-                        "docs": [
-                            "3D vector of floats"
-                        ]
-                    },
-                    "Vec3i": {
-                        "docs": [
-                            "3D vector of integers"
-                        ]
-                    },
-                    "Vec3u": {
-                        "docs": [
-                            "3D vector of unsigned integers"
-                        ]
-                    },
-                    "Vec4d": {
-                        "docs": [
-                            "4D vector of doubles"
-                        ]
-                    },
-                    "Vec4f": {
-                        "docs": [
-                            "4D vector of floats"
-                        ]
-                    },
-                    "Vec4i": {
-                        "docs": [
-                            "4D vector of integers"
-                        ]
-                    },
-                    "Vec4u": {
-                        "docs": [
-                            "4D vector of unsigned integers"
-                        ]
-                    },
-                    "Vec6d": {
-                        "docs": [
-                            "6D vector of doubles"
-                        ]
-                    },
-                    "Vec6f": {
-                        "docs": [
-                            "6D vector of floats"
-                        ]
-                    },
-                    "bool": {
-                        "docs": [
-                            "Boolean data type for true/false values"
-                        ]
-                    },
-                    "double": {
-                        "docs": [
-                            "Double precision floating-point data type"
-                        ]
-                    },
-                    "float": {
-                        "docs": [
-                            "Single precision floating-point data type"
-                        ]
-                    },
-                    "int": {
-                        "docs": [
-                            "Integer data type for whole numbers"
-                        ]
-                    },
-                    "std::string": {
-                        "docs": [
-                            "String data type for text"
-                        ]
-                    },
-                    "std::vector<Rigid3dTypes::Coord>": {
-                        "docs": [
-                            "Vector of 3D rigid body coordinates"
-                        ]
-                    },
-                    "std::vector<Rigid3fTypes::Coord>": {
-                        "docs": [
-                            "Vector of 3D rigid body coordinates in float precision"
-                        ]
-                    },
-                    "std::vector<RigidDeriv3d>": {
-                        "docs": [
-                            "Vector of 3D rigid body derivatives"
-                        ]
-                    },
-                    "std::vector<Vec2d>": {
-                        "docs": [
-                            "Vector of 2D double vectors"
-                        ]
-                    },
-                    "std::vector<Vec2i>": {
-                        "docs": [
-                            "Vector of 2D integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec2u>": {
-                        "docs": [
-                            "Vector of 2D unsigned integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec3d>": {
-                        "docs": [
-                            "Vector of 3D double vectors"
-                        ]
-                    },
-                    "std::vector<Vec3f>": {
-                        "docs": [
-                            "Vector of 3D float vectors"
-                        ]
-                    },
-                    "std::vector<Vec3i>": {
-                        "docs": [
-                            "Vector of 3D integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec3u>": {
-                        "docs": [
-                            "Vector of 3D unsigned integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec4d>": {
-                        "docs": [
-                            "Vector of 4D double vectors"
-                        ]
-                    },
-                    "std::vector<Vec4i>": {
-                        "docs": [
-                            "Vector of 4D integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec4u>": {
-                        "docs": [
-                            "Vector of 4D unsigned integer vectors"
-                        ]
-                    },
-                    "std::vector<Vec6d>": {
-                        "docs": [
-                            "Vector of 6D double vectors"
-                        ]
-                    },
-                    "std::vector<Vec6f>": {
-                        "docs": [
-                            "Vector of 6D float vectors"
-                        ]
-                    },
-                    "std::vector<double>": {
-                        "docs": [
-                            "Vector of doubles"
-                        ]
-                    },
-                    "std::vector<float>": {
-                        "docs": [
-                            "Vector of floats"
-                        ]
-                    },
-                    "std::vector<int>": {
-                        "docs": [
-                            "Vector of integers"
-                        ]
-                    },
-                    "std::vector<std::vector<Vec3d>>": {
-                        "docs": [
-                            "Nested vector of 3D double vectors"
-                        ]
-                    },
-                    "std::vector<std::vector<double>>": {
-                        "docs": [
-                            "Nested vector of doubles"
-                        ]
-                    },
-                    "std::vector<unsigned>": {
-                        "docs": [
-                            "Vector of unsigned integers"
-                        ]
-                    },
-                    "unsigned": {
-                        "docs": [
-                            "Unsigned integer data type for non-negative values"
-                        ]
-                    }
+            "factories": {
+                "(\"Nested vector of 3D double vectors\")    ": {
+                    "": [
+                        {
+                            "class": "Filename",
+                            "params": []
+                        },
+                        {
+                            "class": "TextFile",
+                            "params": []
+                        }
+                    ]
+                },
+                "ObjectFactory": {
+                    "RegisterData": [
+                        {
+                            "class": "bool",
+                            "params": [
+                                "\"Boolean data type for true/false values\""
+                            ]
+                        },
+                        {
+                            "class": "int",
+                            "params": [
+                                "\"Integer data type for whole numbers\""
+                            ]
+                        },
+                        {
+                            "class": "unsigned",
+                            "params": [
+                                "\"Unsigned integer data type for non-negative values\""
+                            ]
+                        },
+                        {
+                            "class": "double",
+                            "params": [
+                                "\"Double precision floating-point data type\""
+                            ]
+                        },
+                        {
+                            "class": "float",
+                            "params": [
+                                "\"Single precision floating-point data type\""
+                            ]
+                        },
+                        {
+                            "class": "string",
+                            "namespace": "std",
+                            "params": [
+                                "\"String data type for text\""
+                            ]
+                        },
+                        {
+                            "class": "Coord",
+                            "namespace": "Rigid3dTypes",
+                            "params": [
+                                "\"3D coordinate for rigid body in double precision\""
+                            ]
+                        },
+                        {
+                            "class": "Quatd",
+                            "params": [
+                                "\"Quaternion representation in double precision\""
+                            ]
+                        },
+                        {
+                            "class": "Vec2u",
+                            "params": [
+                                "\"2D vector of unsigned integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec2i",
+                            "params": [
+                                "\"2D vector of integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec2f",
+                            "params": [
+                                "\"2D vector of floats\""
+                            ]
+                        },
+                        {
+                            "class": "Vec2d",
+                            "params": [
+                                "\"2D vector of doubles\""
+                            ]
+                        },
+                        {
+                            "class": "Vec3u",
+                            "params": [
+                                "\"3D vector of unsigned integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec3i",
+                            "params": [
+                                "\"3D vector of integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec3f",
+                            "params": [
+                                "\"3D vector of floats\""
+                            ]
+                        },
+                        {
+                            "class": "Vec3d",
+                            "params": [
+                                "\"3D vector of doubles\""
+                            ]
+                        },
+                        {
+                            "class": "Vec4u",
+                            "params": [
+                                "\"4D vector of unsigned integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec4i",
+                            "params": [
+                                "\"4D vector of integers\""
+                            ]
+                        },
+                        {
+                            "class": "Vec4f",
+                            "params": [
+                                "\"4D vector of floats\""
+                            ]
+                        },
+                        {
+                            "class": "Vec4d",
+                            "params": [
+                                "\"4D vector of doubles\""
+                            ]
+                        },
+                        {
+                            "class": "Vec6f",
+                            "params": [
+                                "\"6D vector of floats\""
+                            ]
+                        },
+                        {
+                            "class": "Vec6d",
+                            "params": [
+                                "\"6D vector of doubles\""
+                            ]
+                        },
+                        {
+                            "class": "Mat3x3d",
+                            "params": [
+                                "\"3x3 matrix of doubles for transformations\""
+                            ]
+                        },
+                        {
+                            "class": "Mat4x4d",
+                            "params": [
+                                "\"4x4 matrix of doubles for transformations\""
+                            ]
+                        },
+                        {
+                            "class": "Mat6x6",
+                            "params": [
+                                "\"6x6 matrix of doubles for transformations\""
+                            ]
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of fixed_array of 3 unsigned integers\""
+                            ],
+                            "template": "fixed_array<unsigned int, 3"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of unsigned integers\""
+                            ],
+                            "template": "unsigned"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of integers\""
+                            ],
+                            "template": "int"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of floats\""
+                            ],
+                            "template": "float"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of doubles\""
+                            ],
+                            "template": "double"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 2D double vectors\""
+                            ],
+                            "template": "Vec2d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D unsigned integer vectors\""
+                            ],
+                            "template": "Vec3u"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D integer vectors\""
+                            ],
+                            "template": "Vec3i"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D float vectors\""
+                            ],
+                            "template": "Vec3f"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D double vectors\""
+                            ],
+                            "template": "Vec3d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 6D double vectors\""
+                            ],
+                            "template": "Vec6d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 6D float vectors\""
+                            ],
+                            "template": "Vec6f"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 4D unsigned integer vectors\""
+                            ],
+                            "template": "Vec4u"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 4D double vectors\""
+                            ],
+                            "template": "Vec4d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 4D integer vectors\""
+                            ],
+                            "template": "Vec4i"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 2D unsigned integer vectors\""
+                            ],
+                            "template": "Vec2u"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 2D integer vectors\""
+                            ],
+                            "template": "Vec2i"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D rigid body coordinates\""
+                            ],
+                            "template": "Rigid3dTypes::Coord"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D rigid body coordinates in float precision\""
+                            ],
+                            "template": "Rigid3fTypes::Coord"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Vector of 3D rigid body derivatives\""
+                            ],
+                            "template": "RigidDeriv3d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "\"Nested vector of doubles\""
+                            ],
+                            "template": "std::vector<double"
+                        }
+                    ]
+                },
+                "assist::core::TypeConvFactory": {
+                    "RegisterConversion": [
+                        {
+                            "class": "vector",
+                            "namespace": "std",
+                            "params": [
+                                "[](const std::vector<Rigid3d> *res,Rigid3d *data){    *data=(*res)[0];}"
+                            ],
+                            "template": "Rigid3d"
+                        },
+                        {
+                            "class": "vector",
+                            "namespace": "Rigid3d,std",
+                            "params": [
+                                "[](const Rigid3d *res, std::vector<Rigid3d> *data){    data->clear();    data->push_back(*res);}"
+                            ],
+                            "template": "Rigid3d"
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774639382,
             "include_path": "assist/core/type/DefaultData.cpp"
         },
         "src/assist/core/type/FileName.h": {
@@ -4814,7 +4973,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380693,
             "include_path": "assist/core/type/FileName.h"
         },
         "src/assist/core/type/Mat.h": {
@@ -4895,11 +5054,11 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/Mat.h"
         },
         "src/assist/core/type/Pair.h": {
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/Pair.h"
         },
         "src/assist/core/type/Quat.h": {
@@ -4969,7 +5128,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/Quat.h"
         },
         "src/assist/core/type/RangeData.h": {
@@ -5028,7 +5187,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/RangeData.h"
         },
         "src/assist/core/type/RigidDeriv.h": {
@@ -5083,7 +5242,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/RigidDeriv.h"
         },
         "src/assist/core/type/RigidTypes.h": {
@@ -5125,7 +5284,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1750403867,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/RigidTypes.h"
         },
         "src/assist/core/type/TextFile.h": {
@@ -5178,7 +5337,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774427729,
+            "file_timestamp": 1774380693,
             "include_path": "assist/core/type/TextFile.h"
         },
         "src/assist/core/type/Vec.h": {
@@ -5268,7 +5427,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1759907554,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/Vec.h"
         },
         "src/assist/core/type/VectorGraph.h": {
@@ -5320,7 +5479,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1770026888,
+            "file_timestamp": 1770050969,
             "include_path": "assist/core/type/VectorGraph.h"
         },
         "src/assist/core/type/fixed_array.h": {
@@ -5367,11 +5526,11 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1759907554,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/fixed_array.h"
         },
         "src/assist/core/type/vector.h": {
-            "file_timestamp": 1759479077,
+            "file_timestamp": 1763158910,
             "include_path": "assist/core/type/vector.h"
         }
     }
