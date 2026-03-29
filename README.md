@@ -15,4 +15,3 @@ The Assist Core Plugin serves as the foundational component of the Assist softwa
 The Assist Core Plugin is a foundational component of the Assist software stack and is typically included in every installation of Assist. It forms the backbone of data processing workflows and serves as the interface for integrating with other plugins and external libraries.
 
 For more information about the Assist Core Plugin and its functionalities, please refer to the official documentation available on the Assist website: [https://assist.cnrs.fr/](https://assist.cnrs.fr/)
-
