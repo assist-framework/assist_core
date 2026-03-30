@@ -6,6 +6,16 @@
 
 namespace assist::core {
 
+void BaseNodeContext::unexportAll(core::BaseConnectable * c) {
+    auto current = this;
+    while (current) {
+        current->local_unExportInput(c);
+        current->local_unExportOutput(c);
+
+        current = dynamic_cast<BaseNodeContext*>(current->getParent());
+    }
+}
+
 bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
     if (! findExportedAsInput(c)) {
         if (! canDynamicExport()) return false;
@@ -106,6 +116,7 @@ bool BaseNodeContext::local_unExportInput(BaseConnectable * in) {
 
     if (pos != m_proxy_input.end()) {
         m_proxy_input.erase(pos);
+
         return true;
     }
     return false;

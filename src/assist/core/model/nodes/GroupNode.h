@@ -99,6 +99,13 @@ public:
         m_multiplex_signal_outputs.insert(res);
         return res.get();
     }
+
+    bool isChild(core::BaseConnectableOwner * o) override {
+        for (auto n : getNodes()) {
+            if (n->isChild(o)) return true;
+        }
+        return false;
+    }
 };
 
 }

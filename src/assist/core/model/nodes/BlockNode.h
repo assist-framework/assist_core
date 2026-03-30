@@ -154,6 +154,13 @@ public:
     //        //until the link is registered to the component it is supoosed to be valid
     //        //most of the time the pointer is a class member of this component
     //    }
+
+    bool isChild(core::BaseConnectableOwner * o) override {
+        for (auto n : getNodes()) {
+            if (n->isChild(o)) return true;
+        }
+        return false;
+    }
 };
 
 

@@ -208,6 +208,10 @@ public:
         p->create_connectable(this);
     }
 
+    virtual bool isChild(core::BaseConnectableOwner * o) {
+        return o == this;
+    }
+
 protected:
     std::stringstream stream;
     InternalDataContainer m_internalData;
@@ -352,6 +356,8 @@ private:
     bool local_exportOutput(BaseConnectable * c, std::string name);
     bool local_unExportInput(BaseConnectable * in);
     bool local_unExportOutput(BaseConnectable * out);
+
+    void unexportAll(core::BaseConnectable * c);
 };
 
 

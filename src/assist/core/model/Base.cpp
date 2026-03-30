@@ -6,20 +6,6 @@
 
 namespace assist::core {
 
-static bool nodeBelongsToSubtree(BaseConnectableOwner* node, BaseNode* root) {
-    if (!node || !root) return false;
-
-    auto ctx = node->getContainerContext();
-    auto rootCtx = root->getContainerContext();
-
-    while (ctx) {
-        if (ctx == rootCtx) return true;
-        ctx = ctx->getParent();
-    }
-
-    return false;
-}
-
 void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     if (! sptr) return;
     if (sptr->m_context == this) return;
@@ -36,9 +22,10 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
 
     if (old_ctx) {
         for (auto n : root->getNodes()) {
-            for (auto c : n->getConnections()) {
-                // if (c->first->getConnectableOwner() == sptr.get() || c->second->getConnectableOwner() == sptr.get())
-                connections.push_back(*c);
+            for (auto conn : n->getConnections()) {
+                if (sptr->isChild(conn->first->getConnectableOwner()) || sptr->isChild(conn->second->getConnectableOwner())) {
+                    connections.push_back(*conn);
+                }
             }
         }
     }
@@ -70,28 +57,14 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
 
         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
-            while (old_node_ctx) {
-                std::unordered_set<core::BaseConnectable*> in_to_delete;
-                std::unordered_set<core::BaseConnectable*> out_to_delete;
-
-                //First collect since we will delete them
-                for (auto prox : old_node_ctx->inputProxies()) {
-                    if (nodeBelongsToSubtree(prox->getConnectable()->getConnectableOwner(), sptr.get()))
-                        in_to_delete.insert(prox->getConnectable());
+            for (auto& conn : connections) {
+                if (sptr->isChild(conn.first->getConnectableOwner())) {
+                    old_node_ctx->unexportAll(conn.first);
                 }
 
-                for (auto prox : old_node_ctx->outputProxies()) {
-                    if (nodeBelongsToSubtree(prox->getConnectable()->getConnectableOwner(), sptr.get()))
-                        out_to_delete.insert(prox->getConnectable());
+                if (sptr->isChild(conn.second->getConnectableOwner())) {
+                    old_node_ctx->unexportAll(conn.second);
                 }
-
-                for (auto c : in_to_delete)
-                    old_node_ctx->local_unExportInput(c);
-
-                for (auto c : out_to_delete)
-                    old_node_ctx->local_unExportOutput(c);
-
-                old_node_ctx = dynamic_cast<BaseNodeContext*>(old_node_ctx->getParent());
             }
         }
 
@@ -108,12 +81,12 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     // 5) export proxies for all connections of the moved node
     //----------------------------------
     for (auto& conn : connections) {
-        if (conn.first->getConnectableOwner() == sptr.get() || conn.second->getConnectableOwner() == sptr.get()) {
+        // if (sptr->isChild(conn.first->getConnectableOwner()) || sptr->isChild(conn.second->getConnectableOwner())) {
             if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
             else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
             // else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
             // else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
-        }
+        // }
     }
 }
 
