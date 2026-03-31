@@ -30,7 +30,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
         }
     }
 
-    // std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
+//    std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
 
     //----------------------------------
     // 2) check all the connections in the graph to make sure the node can be moved

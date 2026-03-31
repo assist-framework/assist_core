@@ -50,6 +50,15 @@ public:
         return iterable;
     }
 
+    bool isChild(core::BaseConnectableOwner * o) override {
+        if (o == this) return true;
+        for (auto t : getTasks()) {
+            if (o == t) return true;
+        }
+        return false;
+    }
+
+
 };
 
 using AssistNode=TaskNode;
