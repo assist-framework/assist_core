@@ -30,7 +30,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772047960,
+            "file_hash": "fe05e29d9b0b6e38",
             "include_path": "assist/core/ObjectFactory.cpp"
         },
         "src/assist/core/ObjectFactory.h": {
@@ -100,7 +100,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774639332,
+            "file_hash": "e5258da42f17b6b",
             "include_path": "assist/core/ObjectFactory.h"
         },
         "src/assist/core/components/FrequencySignal.cpp": {
@@ -114,7 +114,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639398,
+            "file_hash": "a52ada606576e25d",
             "include_path": "assist/core/components/FrequencySignal.cpp"
         },
         "src/assist/core/components/FrequencySignal.h": {
@@ -148,7 +148,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380133,
+            "file_hash": "37c2726c030b4a8f",
             "include_path": "assist/core/components/FrequencySignal.h"
         },
         "src/assist/core/components/RTScheduler.cpp": {
@@ -162,7 +162,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639392,
+            "file_hash": "2f4ce99abb21be43",
             "include_path": "assist/core/components/RTScheduler.cpp"
         },
         "src/assist/core/components/RTScheduler.h": {
@@ -212,7 +212,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380142,
+            "file_hash": "79fcb66578fd65df",
             "include_path": "assist/core/components/RTScheduler.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
@@ -244,7 +244,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639358,
+            "file_hash": "12796db3cedf2af1",
             "include_path": "assist/core/components/TypeConv.cpp"
         },
         "src/assist/core/components/TypeConv.h": {
@@ -430,7 +430,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380124,
+            "file_hash": "a89824282e3a4aa4",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -507,11 +507,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772052839,
+            "file_hash": "a66ed77c446b0309",
             "include_path": "assist/core/factory/ClassEntry.h"
         },
         "src/assist/core/factory/TreeFactory.cpp": {
-            "file_timestamp": 1765220117,
+            "file_hash": "ad367526c9858800",
             "include_path": "assist/core/factory/TreeFactory.cpp"
         },
         "src/assist/core/factory/TreeFactory.h": {
@@ -582,11 +582,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1765371599,
+            "file_hash": "8306a6570841661a",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "5fdf8120aaade01c",
             "include_path": "assist/core/factory/TypeConvFactory.cpp"
         },
         "src/assist/core/factory/TypeConvFactory.h": {
@@ -659,11 +659,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "40d471d388a0e9fa",
             "include_path": "assist/core/factory/TypeConvFactory.h"
         },
         "src/assist/core/helper/AdvancedTimer.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "dbaed932fcb48f8f",
             "include_path": "assist/core/helper/AdvancedTimer.cpp"
         },
         "src/assist/core/helper/AdvancedTimer.h": {
@@ -779,11 +779,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1765664669,
+            "file_hash": "c50b8040acd0ca7c",
             "include_path": "assist/core/helper/AdvancedTimer.h"
         },
         "src/assist/core/helper/BackTrace.cpp": {
-            "file_timestamp": 1770836838,
+            "file_hash": "e285a81c379ced98",
             "include_path": "assist/core/helper/BackTrace.cpp"
         },
         "src/assist/core/helper/BackTrace.h": {
@@ -792,7 +792,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770836838,
+            "file_hash": "c6847a8758c16601",
             "include_path": "assist/core/helper/BackTrace.h"
         },
         "src/assist/core/helper/Cast.cpp": {
@@ -810,7 +810,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1771437360,
+            "file_hash": "d5a798b1662b7a9c",
             "include_path": "assist/core/helper/Cast.cpp"
         },
         "src/assist/core/helper/Cast.h": {
@@ -823,11 +823,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "3a8a6f2c8ea60302",
             "include_path": "assist/core/helper/Cast.h"
         },
         "src/assist/core/helper/FileRepository.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "3d6caf452eaf5e7c",
             "include_path": "assist/core/helper/FileRepository.cpp"
         },
         "src/assist/core/helper/FileRepository.h": {
@@ -836,11 +836,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "e4534905dad63ce6",
             "include_path": "assist/core/helper/FileRepository.h"
         },
         "src/assist/core/helper/NameDecoder.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "6ce2a71e21d68b7c",
             "include_path": "assist/core/helper/NameDecoder.cpp"
         },
         "src/assist/core/helper/NameDecoder.h": {
@@ -849,7 +849,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "eb51b2a8162157cc",
             "include_path": "assist/core/helper/NameDecoder.h"
         },
         "src/assist/core/helper/PluginRepository.cpp": {
@@ -872,7 +872,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770836838,
+            "file_hash": "dd6ea7f5e41d8d4a",
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
         "src/assist/core/helper/PluginRepository.h": {
@@ -881,11 +881,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1770836838,
+            "file_hash": "11f70e132076e55",
             "include_path": "assist/core/helper/PluginRepository.h"
         },
         "src/assist/core/helper/Scheduler.cpp": {
-            "file_timestamp": 1772047950,
+            "file_hash": "e050e0a9c23b25e3",
             "include_path": "assist/core/helper/Scheduler.cpp"
         },
         "src/assist/core/helper/Scheduler.h": {
@@ -929,11 +929,11 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_timestamp": 1768901073,
+            "file_hash": "bcbf95dd03bda9a",
             "include_path": "assist/core/helper/Scheduler.h"
         },
         "src/assist/core/model/Allocator.cpp": {
-            "file_timestamp": 1773245206,
+            "file_hash": "32a61cd8c3359c02",
             "include_path": "assist/core/model/Allocator.cpp"
         },
         "src/assist/core/model/Allocator.h": {
@@ -1237,11 +1237,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774288568,
+            "file_hash": "94e3a1734ba1807a",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_timestamp": 1774288568,
+            "file_hash": "27d93f0be0f0e58d",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1506,11 +1506,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774288568,
+            "file_hash": "49d4c26d529371c2",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
-            "file_timestamp": 1773556669,
+            "file_hash": "d5852591b2058093",
             "include_path": "assist/core/model/BaseData.cpp"
         },
         "src/assist/core/model/BaseData.h": {
@@ -1656,11 +1656,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773556634,
+            "file_hash": "80d263131d020883",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "180d2e3edb4f2958",
             "include_path": "assist/core/model/BaseLinks.cpp"
         },
         "src/assist/core/model/BaseLinks.h": {
@@ -1794,11 +1794,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773854386,
+            "file_hash": "e2066231117c98d1",
             "include_path": "assist/core/model/BaseLinks.h"
         },
         "src/assist/core/model/Context.cpp": {
-            "file_timestamp": 1772047763,
+            "file_hash": "956318db007e2c5f",
             "include_path": "assist/core/model/Context.cpp"
         },
         "src/assist/core/model/Context.h": {
@@ -1910,11 +1910,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773690755,
+            "file_hash": "df9664e2299c41a5",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
-            "file_timestamp": 1763158910,
+            "file_hash": "57aca75dcdafe520",
             "include_path": "assist/core/model/InternalData.cpp"
         },
         "src/assist/core/model/InternalData.h": {
@@ -1970,7 +1970,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772276708,
+            "file_hash": "b80507a413209d5a",
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {
@@ -2445,11 +2445,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773848892,
+            "file_hash": "ba678c2f3bc38107",
             "include_path": "assist/core/model/Iterable.h"
         },
         "src/assist/core/model/links/DataLinks.cpp": {
-            "file_timestamp": 1772047970,
+            "file_hash": "7868a9b6871ca68",
             "include_path": "assist/core/model/links/DataLinks.cpp"
         },
         "src/assist/core/model/links/DataLinks.h": {
@@ -2609,7 +2609,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773865352,
+            "file_hash": "94a1d48a91fc3490",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2701,11 +2701,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773342682,
+            "file_hash": "db2c8f003feed1eb",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
-            "file_timestamp": 1773054854,
+            "file_hash": "b4171c00303e6ee2",
             "include_path": "assist/core/model/links/Params.cpp"
         },
         "src/assist/core/model/links/Params.h": {
@@ -2856,7 +2856,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773342682,
+            "file_hash": "8fb7226854b036e7",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3320,11 +3320,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774384336,
+            "file_hash": "3f86ee360f3320ed",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
-            "file_timestamp": 1772047965,
+            "file_hash": "96dd0bf50ef4c976",
             "include_path": "assist/core/model/links/Signals.cpp"
         },
         "src/assist/core/model/links/Signals.h": {
@@ -3397,11 +3397,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773556761,
+            "file_hash": "385cddbdd67317a8",
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_timestamp": 1774288568,
+            "file_hash": "bf49bbec14b8c757",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3494,7 +3494,8 @@
                         "std::stringstream & getInternalStream() const",
                         "Iterable<Connection> getConnections() const",
                         "ContainerContext * getContainerContext() const override",
-                        "void registerParam(BaseParams* p) override"
+                        "void registerParam(BaseParams* p) override",
+                        "bool isChild(core::BaseConnectableOwner * o)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3617,7 +3618,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774552633,
+            "file_hash": "733fd6d81687bfc",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3679,12 +3680,13 @@
                         "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & ) override",
                         "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & ) override",
                         "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & ) override",
-                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override"
+                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override",
+                        "bool isChild(core::BaseConnectableOwner * o) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774288568,
+            "file_hash": "5b58ef86754f629c",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -3722,7 +3724,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773245206,
+            "file_hash": "ae89edbf1f972045",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -3736,7 +3738,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639344,
+            "file_hash": "f984b27fc4d4c9d2",
             "include_path": "assist/core/model/nodes/GroupNode.cpp"
         },
         "src/assist/core/model/nodes/GroupNode.h": {
@@ -3759,12 +3761,13 @@
                         "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) override",
                         "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) override",
                         "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) override",
-                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) override"
+                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) override",
+                        "bool isChild(core::BaseConnectableOwner * o) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380686,
+            "file_hash": "e148a5b39bce8903",
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {
@@ -3796,7 +3799,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773342682,
+            "file_hash": "795e7b8de8d7c07",
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -3817,11 +3820,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773342682,
+            "file_hash": "4df24bb688ceb4b4",
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {
-            "file_timestamp": 1765220117,
+            "file_hash": "488bd53620aa8af3",
             "include_path": "assist/core/model/tasks/LocalTask.cpp"
         },
         "src/assist/core/model/tasks/LocalTask.h": {
@@ -3864,7 +3867,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773342682,
+            "file_hash": "49d2f7b742919915",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -3994,7 +3997,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1772271079,
+            "file_hash": "bc86acd2c139d6f5",
             "include_path": "assist/core/model/tasks/TaskEvent.h"
         },
         "src/assist/core/model/tasks/TaskInputs.h": {
@@ -4358,7 +4361,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1773658715,
+            "file_hash": "5524cf71adff8a01",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
@@ -4526,7 +4529,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1771235121,
+            "file_hash": "350eb57d1aa8b325",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {
@@ -4576,7 +4579,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "68993ed0b3c2c34a",
             "include_path": "assist/core/type/DataListOption.h"
         },
         "src/assist/core/type/DefaultData.cpp": {
@@ -4938,7 +4941,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639382,
+            "file_hash": "c670930a23c5da98",
             "include_path": "assist/core/type/DefaultData.cpp"
         },
         "src/assist/core/type/FileName.h": {
@@ -4973,7 +4976,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380693,
+            "file_hash": "5c5652e6f24bbd46",
             "include_path": "assist/core/type/FileName.h"
         },
         "src/assist/core/type/Mat.h": {
@@ -5054,11 +5057,11 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "9277cff554adec77",
             "include_path": "assist/core/type/Mat.h"
         },
         "src/assist/core/type/Pair.h": {
-            "file_timestamp": 1763158910,
+            "file_hash": "40beae28e1ffd6d1",
             "include_path": "assist/core/type/Pair.h"
         },
         "src/assist/core/type/Quat.h": {
@@ -5128,7 +5131,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "200dd6d1c468728b",
             "include_path": "assist/core/type/Quat.h"
         },
         "src/assist/core/type/RangeData.h": {
@@ -5187,7 +5190,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "9ab917bff0121465",
             "include_path": "assist/core/type/RangeData.h"
         },
         "src/assist/core/type/RigidDeriv.h": {
@@ -5242,7 +5245,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "786244825fe011d5",
             "include_path": "assist/core/type/RigidDeriv.h"
         },
         "src/assist/core/type/RigidTypes.h": {
@@ -5284,7 +5287,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "4e9fa691943d2489",
             "include_path": "assist/core/type/RigidTypes.h"
         },
         "src/assist/core/type/TextFile.h": {
@@ -5337,7 +5340,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1774380693,
+            "file_hash": "1b2a21face5adefc",
             "include_path": "assist/core/type/TextFile.h"
         },
         "src/assist/core/type/Vec.h": {
@@ -5427,7 +5430,7 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "1d38bc1de7f1346b",
             "include_path": "assist/core/type/Vec.h"
         },
         "src/assist/core/type/VectorGraph.h": {
@@ -5479,7 +5482,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_timestamp": 1770050969,
+            "file_hash": "3444edafc7dc4486",
             "include_path": "assist/core/type/VectorGraph.h"
         },
         "src/assist/core/type/fixed_array.h": {
@@ -5526,11 +5529,11 @@
                     "namespace": "core"
                 }
             },
-            "file_timestamp": 1763158910,
+            "file_hash": "10370dad28ca79de",
             "include_path": "assist/core/type/fixed_array.h"
         },
         "src/assist/core/type/vector.h": {
-            "file_timestamp": 1763158910,
+            "file_hash": "25ca41252bcf2f10",
             "include_path": "assist/core/type/vector.h"
         }
     }
