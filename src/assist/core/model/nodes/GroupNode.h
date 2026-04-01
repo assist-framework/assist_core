@@ -21,9 +21,11 @@ public:
                 .add(getConnectableParams())
                 .addTransform(m_proxy_input,[](const std::shared_ptr<InputProxy> & in) { return in->getConnectable(); })
                 .addTransform(m_proxy_output,[](const std::shared_ptr<OutputProxy> & out) { return out->getConnectable(); })
+                // .addTransform(m_multiplex_link_inputs,[](const std::shared_ptr<BaseMultiplexorLinkInputAccessor> & m) { return m.get(); })
+                // .addTransform(m_multiplex_signal_inputs,[](const std::shared_ptr<BaseMultiplexorLinkOutputAccessor> & m) { return m.get(); })
+                // .addTransform(m_multiplex_link_outputs,[](const std::shared_ptr<BaseMultiplexorSignalInputAccessor> & m) { return m.get(); })
+                // .addTransform(m_multiplex_signal_outputs,[](const std::shared_ptr<BaseMultiplexorSignalOutputAccessor> & m) { return m.get(); })
                 ;
-                // .addContainer(m_exported_inputs)
-                // .addContainer(m_exported_outputs);
     }
 
     bool canDynamicExport() override {
@@ -39,24 +41,6 @@ public:
                 connections.push_back({c,c_to});
             }
         }
-
-        // //search through proxies only since all external connections must be exposed there
-        // for (auto in : m_proxy_input) {
-        //    auto c = in->getConnectable();
-        //    for (auto c_to : c->connectedTo()) {
-        //        if (c_to->getConnectableOwner()->getContainerContext()->isParent(this)) continue;
-        //        connections.push_back({c,c_to});
-        //    }
-        // }
-
-        // //search through proxies only since all external connections must be exposed there
-        // for (auto in : m_proxy_output) {
-        //    auto c = in->getConnectable();
-        //    for (auto c_to : c->connectedTo()) {
-        //        if (c_to->getConnectableOwner()->getContainerContext()->isParent(this)) continue;
-        //        connections.push_back({c,c_to});
-        //    }
-        // }
 
         if (!connections.empty())
             res.addContainer(std::move(connections));
@@ -75,6 +59,12 @@ public:
         }
     }
 
+    bool isChild(core::BaseConnectableOwner * o) override {
+        for (auto n : getNodes()) {
+            if (n->isChild(o)) return true;
+        }
+        return false;
+    }
 
     BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) override {
         std::shared_ptr<BaseMultiplexorLinkInputAccessor> res(new LinkInputMultiplexor(this,makeUniqueProxyName(name)));
@@ -98,13 +88,6 @@ public:
         std::shared_ptr<BaseMultiplexorSignalOutputAccessor> res(new SignalOutputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_signal_outputs.insert(res);
         return res.get();
-    }
-
-    bool isChild(core::BaseConnectableOwner * o) override {
-        for (auto n : getNodes()) {
-            if (n->isChild(o)) return true;
-        }
-        return false;
     }
 };
 

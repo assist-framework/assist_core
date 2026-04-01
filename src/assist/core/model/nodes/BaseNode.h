@@ -305,24 +305,17 @@ public:
 
     bool proxyNameExists(const std::string & id) const;
 
-    virtual InputProxy * findExportedAsInput(const BaseConnectable *c) const ;
-
-    virtual OutputProxy * findExportedAsOutput(const BaseConnectable * c) const;
+    InputProxy * findExportedAsInput(const BaseConnectable *c) const ;
+    OutputProxy * findExportedAsOutput(const BaseConnectable * c) const;
 
     BaseMultiplexorLinkInputAccessor * findLinkInputMultiplex(const std::string & name);
-
     BaseMultiplexorSignalInputAccessor * findSignalInputMultiplex(const std::string & name);
-
     BaseMultiplexorLinkOutputAccessor * findLinkOutputMultiplex(const std::string & name);
-
     BaseMultiplexorSignalOutputAccessor * findSignalOutputMultiplex(const std::string & name);
 
     virtual BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) = 0;
-
     virtual BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) = 0;
-
     virtual BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) = 0;
-
     virtual BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) = 0;
 
 protected:
