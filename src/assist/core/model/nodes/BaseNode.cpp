@@ -16,6 +16,17 @@ void BaseNodeContext::unexportAll(core::BaseConnectable * c) {
     }
 }
 
+bool BaseNodeContext::isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) {
+    auto prox = findExportedAsInput(s);
+    if (prox == NULL) return false;
+    return prox->getMultiplex() == m;
+}
+
+bool BaseNodeContext::isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m) {
+    auto prox = findExportedAsOutput(s);
+    if (prox == NULL) return false;
+    return prox->getMultiplex() == m;
+}
 
 bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
     if (findExportedAsInput(c)) return true;

@@ -176,62 +176,17 @@ private:
 
     BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override { return NULL; }
 
+    bool canMultiplexInput(core::BaseConnectable* , const BaseMultiplexProxy * ) override { return false; }
 
-    bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override {
-        auto proxy = findExportedAsInput(s);
-        if (proxy) return true;
-        return s->canExportInputToContext(this);
-    }
+    bool addMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
-    bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsInput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == m;
-    }
+    bool delMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
-    bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
-        s->exportInputToContext(this);
-        auto prox = findExportedAsInput(s);
-        if (!prox) return false;
-        prox->setMultiplex(m);
-        return true;
-    }
+    bool canMultiplexOutput(core::BaseConnectable* , const BaseMultiplexProxy * ) override { return false; }
 
-    bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsInput(s);
-        if (!prox) return false;
-        if (prox->getMultiplex() != m) return false;
-        prox->setMultiplex(NULL);
-        return true;
-    }
+    bool addMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
-    bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override {
-        auto proxy = findExportedAsOutput(s);
-        if (proxy) return true;
-        return s->canExportOutputToContext(this);
-    }
-
-    bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsOutput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == m;
-    }
-
-    bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
-        s->exportOutputToContext(this);
-        auto prox = findExportedAsOutput(s);
-        if (!prox) return false;
-        prox->setMultiplex(m);
-        return true;
-    }
-
-    bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsOutput(s);
-        if (!prox) return false;
-        if (prox->getMultiplex() != m) return false;
-        prox->setMultiplex(NULL);
-        return true;
-    }
+    bool delMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
     bool canExportInputFrom(const BaseConnectable * , BaseNodeContext * ) override {return false; }
 

@@ -363,14 +363,15 @@ private:
     virtual bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) = 0;
 
     virtual bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) = 0;
-    virtual bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) = 0;
     virtual bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
     virtual bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
 
     virtual bool canMultiplexOutput(core::BaseConnectable* s,const BaseMultiplexProxy * m) = 0;
-    virtual bool isMultiplexedOutput(core::BaseConnectable* s,const BaseMultiplexProxy * m) = 0;
     virtual bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
     virtual bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
+
+    bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
+    bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
 
 };
 

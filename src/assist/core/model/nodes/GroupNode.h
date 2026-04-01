@@ -100,12 +100,6 @@ public:
         return s->canExportInputToContext(this);
     }
 
-    bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsInput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == m;
-    }
-
     bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
         s->exportInputToContext(this);
         auto prox = findExportedAsInput(s);
@@ -126,12 +120,6 @@ public:
         auto proxy = findExportedAsOutput(s);
         if (proxy) return true;
         return s->canExportOutputToContext(this);
-    }
-
-    bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
-        auto prox = findExportedAsOutput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == m;
     }
 
     bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
