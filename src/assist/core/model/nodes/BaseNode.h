@@ -218,12 +218,16 @@ protected:
     ContainerContext * m_context;
 };
 
-class BaseNodeContext : public ContainerContext, public virtual BaseConnectableOwner  {
+class BaseNodeContext : public virtual BaseNode, public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
     friend class BaseConnectable;
     friend class ContainerContext;
-public:
+    friend class LinkInputMultiplexor;
+    friend class SignalInputMultiplexor;
+    friend class LinkOutputMultiplexor;
+    friend class SignalOutputMultiplexor;
 
+public:
 
     virtual const char * getName() const = 0;
 
@@ -336,21 +340,38 @@ protected:
         return NULL;
     }
 
-    virtual bool canDynamicExport() = 0;
+    static inline bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportInput(c,name); }
+    static inline bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportOutput(c,name); }
+    static inline bool local_unExportInput(BaseNodeContext * n, BaseConnectable * in) { return n->local_unExportInput(in); }
+    static inline bool local_unExportOutput(BaseNodeContext * n, BaseConnectable * out) { return n->local_unExportOutput(out); }
 
-    bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext * target);
-    bool canExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target);
-
-    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
-    bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
+    static inline bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target) { return n->canExportInputFrom(c,target); }
+    static inline bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target) { return n->canExportOutputFrom(c,target); }
 
 private:
+    void unexportAll(core::BaseConnectable * c);
+
     bool local_exportInput(BaseConnectable * c, std::string name);
     bool local_exportOutput(BaseConnectable * c, std::string name);
     bool local_unExportInput(BaseConnectable * in);
     bool local_unExportOutput(BaseConnectable * out);
 
-    void unexportAll(core::BaseConnectable * c);
+    virtual bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext * target) = 0;
+    virtual bool canExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target) = 0;
+
+    virtual bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) = 0;
+    virtual bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) = 0;
+
+    virtual bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) = 0;
+    virtual bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) = 0;
+    virtual bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
+    virtual bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
+
+    virtual bool canMultiplexOutput(core::BaseConnectable* s,const BaseMultiplexProxy * m) = 0;
+    virtual bool isMultiplexedOutput(core::BaseConnectable* s,const BaseMultiplexProxy * m) = 0;
+    virtual bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
+    virtual bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
+
 };
 
 

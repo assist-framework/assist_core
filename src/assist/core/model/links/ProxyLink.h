@@ -114,71 +114,6 @@ private:
     InternalDataContainer m_internalData;
     std::string m_name;
 
-protected:
-
-    template<class T>
-    inline bool T_canMultiplexInput(T* s) const {
-        auto proxy = getNodeContext()->findExportedAsInput(s);
-        if (proxy) return true;
-        return s->canExportInputToContext(getNodeContext());
-    }
-
-    template<class T>
-    inline bool T_isMultiplexedInput(T* s) const {
-        auto prox = getNodeContext()->findExportedAsInput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == this;
-    }
-
-    template<class T>
-    inline bool T_addMultiplexInput(T* s) {
-        s->exportInputToContext(getNodeContext());
-        auto prox = getNodeContext()->findExportedAsInput(s);
-        if (!prox) return false;
-        prox->setMultiplex(this);
-        return true;
-    }
-
-    template<class T>
-    inline bool T_delMultiplexInput(T* s) {
-        auto prox = getNodeContext()->findExportedAsInput(s);
-        if (!prox) return false;
-        if (prox->getMultiplex() != this) return false;
-        prox->setMultiplex(NULL);
-        return true;
-    }
-
-    template<class T>
-    inline bool T_canMultiplexOutput(T* s) const {
-        auto proxy = getNodeContext()->findExportedAsOutput(s);
-        if (proxy) return true;
-        return s->canExportOutputToContext(getNodeContext());
-    }
-
-    template<class T>
-    inline bool T_isMultiplexedOutput(T* s) const {
-        auto prox = getNodeContext()->findExportedAsOutput(s);
-        if (prox == NULL) return false;
-        return prox->getMultiplex() == this;
-    }
-
-    template<class T>
-    inline bool T_addMultiplexOutput(T* s) {
-        s->exportOutputToContext(getNodeContext());
-        auto prox = getNodeContext()->findExportedAsOutput(s);
-        if (!prox) return false;
-        prox->setMultiplex(this);
-        return true;
-    }
-
-    template<class T>
-    inline bool T_delMultiplexOutput(T* s) {
-        auto prox = getNodeContext()->findExportedAsOutput(s);
-        if (!prox) return false;
-        if (prox->getMultiplex() != this) return false;
-        prox->setMultiplex(NULL);
-        return true;
-    }
 };
 
 
@@ -308,29 +243,29 @@ public:
         }
     }
 
-    bool canMultiplex(BaseDataSignal * s) const override { return T_canMultiplexInput(s); }
+    bool canMultiplex(BaseDataSignal * s) const override { return getNodeContext()->canMultiplexInput(s,this); }
 
-    bool isMultiplexed(BaseDataSignal * s) const override { return T_isMultiplexedInput(s); }
+    bool isMultiplexed(BaseDataSignal * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataSignal * s) override { return T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataSignal * s) override { return getNodeContext()->addMultiplexInput(s,this); }
 
-    bool delMultiplex(BaseDataSignal * s) override { return T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataSignal * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    bool canMultiplex(BaseDataLinkIn* s) const override { return T_canMultiplexInput(s); }
+    bool canMultiplex(BaseDataLinkIn* s) const override { return getNodeContext()->canMultiplexInput(s,this); }
 
-    bool isMultiplexed(BaseDataLinkIn* s) const override { return T_isMultiplexedInput(s); }
+    bool isMultiplexed(BaseDataLinkIn* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataLinkIn* s) override { return T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataLinkIn* s) override { return getNodeContext()->addMultiplexInput(s,this); }
 
-    bool delMultiplex(BaseDataLinkIn* s) override { return T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataLinkIn* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    bool canMultiplex(BaseDataListInput* s) const override { return T_canMultiplexInput(s); }
+    bool canMultiplex(BaseDataListInput* s) const override { return getNodeContext()->canMultiplexInput(s,this); }
 
-    bool isMultiplexed(BaseDataListInput* s) const override { return T_isMultiplexedInput(s); }
+    bool isMultiplexed(BaseDataListInput* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataListInput* s) override { return T_addMultiplexInput(s); }
+    bool addMultiplex(BaseDataListInput* s) override { return getNodeContext()->addMultiplexInput(s,this); }
 
-    bool delMultiplex(BaseDataListInput* s) override { return T_delMultiplexInput(s); }
+    bool delMultiplex(BaseDataListInput* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this); }
 
@@ -376,13 +311,13 @@ public:
     }
 
 
-    bool canMultiplex(BaseDataLinkOut * s) const override { return T_canMultiplexOutput(s); }
+    bool canMultiplex(BaseDataLinkOut * s) const override { return getNodeContext()->canMultiplexOutput(s,this); }
 
-    bool isMultiplexed(BaseDataLinkOut * s) const override { return T_isMultiplexedOutput(s); }
+    bool isMultiplexed(BaseDataLinkOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
 
-    bool addMultiplex(BaseDataLinkOut * s) override { return T_addMultiplexOutput(s); }
+    bool addMultiplex(BaseDataLinkOut * s) override { return getNodeContext()->addMultiplexOutput(s,this); }
 
-    bool delMultiplex(BaseDataLinkOut * s) override { return T_delMultiplexOutput(s); }
+    bool delMultiplex(BaseDataLinkOut * s) override { return getNodeContext()->delMultiplexOutput(s,this); }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 
@@ -427,13 +362,13 @@ public:
         }
     }
 
-    bool canMultiplex(TaskInput_BaseConnectable * s) const override { return T_canMultiplexInput(s); }
+    bool canMultiplex(TaskInput_BaseConnectable * s) const override { return getNodeContext()->canMultiplexInput(s,this); }
 
-    bool isMultiplexed(TaskInput_BaseConnectable * s) const override { return T_isMultiplexedInput(s); }
+    bool isMultiplexed(TaskInput_BaseConnectable * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(TaskInput_BaseConnectable * s) override { return T_addMultiplexInput(s); }
+    bool addMultiplex(TaskInput_BaseConnectable * s) override { return getNodeContext()->addMultiplexInput(s,this); }
 
-    bool delMultiplex(TaskInput_BaseConnectable * s) override { return T_delMultiplexInput(s); }
+    bool delMultiplex(TaskInput_BaseConnectable * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
     const std::type_info& getOwnerTypeInfo() const {  return typeid(*this);; }
 
@@ -478,13 +413,13 @@ public:
         }
     }
 
-    bool canMultiplex(BaseSignalOut * s) const override { return T_canMultiplexOutput(s); }
+    bool canMultiplex(BaseSignalOut * s) const override { return getNodeContext()->canMultiplexOutput(s,this); }
 
-    bool isMultiplexed(BaseSignalOut * s) const override { return T_isMultiplexedOutput(s); }
+    bool isMultiplexed(BaseSignalOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
 
-    bool addMultiplex(BaseSignalOut * s) override { return T_addMultiplexOutput(s); }
+    bool addMultiplex(BaseSignalOut * s) override { return getNodeContext()->addMultiplexOutput(s,this); }
 
-    bool delMultiplex(BaseSignalOut * s) override { return T_delMultiplexOutput(s); }
+    bool delMultiplex(BaseSignalOut * s) override { return getNodeContext()->delMultiplexOutput(s,this); }
 
     const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
 

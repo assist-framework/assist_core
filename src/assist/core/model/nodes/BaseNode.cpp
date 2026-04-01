@@ -16,60 +16,8 @@ void BaseNodeContext::unexportAll(core::BaseConnectable * c) {
     }
 }
 
-bool BaseNodeContext::canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) {
-    if (! findExportedAsInput(c)) {
-        if (! canDynamicExport()) return false;
-    }
-
-    if (this == target) return true;
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return false;
-
-    return parent->canExportInputFrom(c, target);
-}
-
-bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
-    core::ContainerContext * ctx = this;
-    while (ctx != NULL) {
-        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return false;
-
-        if (node_ctx == target) return node_ctx->local_exportInput(c,name);
-        else node_ctx->local_exportInput(c,name);
-
-        ctx = ctx->getParent();
-    }
-    return true;
-}
-
-bool BaseNodeContext::canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) {
-    if (! findExportedAsOutput(c)) {
-        if (! canDynamicExport()) return false;
-    }
-
-    if (this == target) return true;
-    auto parent = dynamic_cast<BaseNodeContext*>(getParent());
-    if (!parent) return false;
-
-    return parent->canExportOutputFrom(c, target);
-}
-
-bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
-    core::ContainerContext * ctx = this;
-    while (ctx != NULL) {
-        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return false;
-
-        if (node_ctx == target) return node_ctx->local_exportOutput(c,name);
-        else node_ctx->local_exportOutput(c,name);
-
-        ctx = ctx->getParent();
-    }
-    return true;
-}
 
 bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
-    if (! canDynamicExport()) return false;
     if (findExportedAsInput(c)) return true;
 
     std::shared_ptr<InputProxy> res;
@@ -81,7 +29,6 @@ bool BaseNodeContext::local_exportInput(BaseConnectable * c, std::string name) {
 }
 
 bool BaseNodeContext::local_exportOutput(BaseConnectable * c, std::string name) {
-    if (! canDynamicExport()) return false;
     if (findExportedAsOutput(c)) return true;
 
     std::shared_ptr<OutputProxy> res;

@@ -5,8 +5,14 @@
 
 namespace assist::core {
 
-class GroupNode : public virtual BaseNode, public virtual BaseNodeContext {
+class GroupNode : public BaseNodeContext {
 public:
+
+    Params<bool> d_dynamic;
+
+    GroupNode()
+    : d_dynamic(_init(true, "dynamic","Set the group in dynamic mode (can or not export proxies/multiplex"))
+    {}
 
     static const char* getDescription() { return "Group node to structure the graph"; }
 
@@ -26,10 +32,6 @@ public:
                 // .addTransform(m_multiplex_link_outputs,[](const std::shared_ptr<BaseMultiplexorSignalInputAccessor> & m) { return m.get(); })
                 // .addTransform(m_multiplex_signal_outputs,[](const std::shared_ptr<BaseMultiplexorSignalOutputAccessor> & m) { return m.get(); })
                 ;
-    }
-
-    bool canDynamicExport() override {
-        return true;
     }
 
     virtual Iterable<Connection> getConnections() const {
@@ -88,6 +90,116 @@ public:
         std::shared_ptr<BaseMultiplexorSignalOutputAccessor> res(new SignalOutputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_signal_outputs.insert(res);
         return res.get();
+    }
+
+    bool canDynamicExport() { return d_dynamic.getValue(); }
+
+    bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override {
+        auto proxy = findExportedAsInput(s);
+        if (proxy) return true;
+        return s->canExportInputToContext(this);
+    }
+
+    bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
+        auto prox = findExportedAsInput(s);
+        if (prox == NULL) return false;
+        return prox->getMultiplex() == m;
+    }
+
+    bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
+        s->exportInputToContext(this);
+        auto prox = findExportedAsInput(s);
+        if (!prox) return false;
+        prox->setMultiplex(m);
+        return true;
+    }
+
+    bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
+        auto prox = findExportedAsInput(s);
+        if (!prox) return false;
+        if (prox->getMultiplex() != m) return false;
+        prox->setMultiplex(NULL);
+        return true;
+    }
+
+    bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override {
+        auto proxy = findExportedAsOutput(s);
+        if (proxy) return true;
+        return s->canExportOutputToContext(this);
+    }
+
+    bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m) override {
+        auto prox = findExportedAsOutput(s);
+        if (prox == NULL) return false;
+        return prox->getMultiplex() == m;
+    }
+
+    bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
+        s->exportOutputToContext(this);
+        auto prox = findExportedAsOutput(s);
+        if (!prox) return false;
+        prox->setMultiplex(m);
+        return true;
+    }
+
+    bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override {
+        auto prox = findExportedAsOutput(s);
+        if (!prox) return false;
+        if (prox->getMultiplex() != m) return false;
+        prox->setMultiplex(NULL);
+        return true;
+    }
+
+    bool canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) override {
+        if (! findExportedAsInput(c)) {
+            if (! canDynamicExport()) return false;
+        }
+
+        if (this == target) return true;
+        auto parent = dynamic_cast<BaseNodeContext*>(getParent());
+        if (!parent) return false;
+
+        return BaseNodeContext::canExportInputFrom(parent, c, target);
+    }
+
+    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) override {
+        core::ContainerContext * ctx = this;
+        while (ctx != NULL) {
+            auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+            if (! node_ctx) return false;
+
+            if (node_ctx == target) return BaseNodeContext::local_exportInput(node_ctx, c,name);
+            else BaseNodeContext::local_exportInput(node_ctx, c,name);
+
+            ctx = ctx->getParent();
+        }
+        return true;
+    }
+
+    bool canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) override {
+        if (! findExportedAsOutput(c)) {
+            if (! canDynamicExport()) return false;
+        }
+
+        if (this == target) return true;
+        auto parent = dynamic_cast<BaseNodeContext*>(getParent());
+        if (!parent) return false;
+
+        return BaseNodeContext::canExportOutputFrom(parent,c, target);
+    }
+
+    bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) override {
+        core::ContainerContext * ctx = this;
+        while (ctx != NULL) {
+            auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+            if (! node_ctx) return false;
+
+            if (node_ctx == target) return BaseNodeContext::local_exportOutput(node_ctx,c,name);
+            else BaseNodeContext::local_exportOutput(node_ctx,c,name);
+
+            ctx = ctx->getParent();
+        }
+        return true;
     }
 };
 
