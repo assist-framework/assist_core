@@ -2,12 +2,14 @@
 
 #include <memory>
 #include <iostream>
-#include <set>
+#include <unordered_set>
 #include <vector>
 #include <typeinfo>
 #include <type_traits>
 #include <functional>
+#include <unordered_map>
 
+#include <assist/core/model/Iterable.h>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
 
@@ -18,7 +20,10 @@ class TreeFactoryBase {
 public:
     virtual ~TreeFactoryBase() = default;
     virtual const std::type_info& getType() const = 0;
-    virtual std::set<std::shared_ptr<TreeFactoryBase>> getChilds() const = 0;
+
+    virtual Iterable<TreeFactoryBase> getChilds() const = 0;
+    virtual Iterable<const std::type_info> getCached() const = 0;
+
     virtual bool hasHandler() const = 0;
 };
 
@@ -58,6 +63,17 @@ public:
     using Handler = std::function<RETURN(void*, ARGS...)>;
     using DefaultHandler = std::function<RETURN(void*, const std::type_info&, ARGS...)>;
 
+    struct CachedHandler {
+        Handler handler;
+        unsigned offset;
+    };
+
+    struct Candidate {
+        TreeFactory* node;
+        int depth;
+        std::vector<const std::type_info*> path;
+    };
+
     // node ctor
     TreeFactory(const std::type_info& t, Handler h)
         : m_type(t), m_handler(std::move(h)) {}
@@ -72,17 +88,15 @@ public:
     // --- accessors ---
     const std::type_info& getType() const override { return m_type; }
 
-    std::set<std::shared_ptr<TreeFactoryBase>> getChilds() const override {
-        std::set<std::shared_ptr<TreeFactoryBase>> result;
-        for (auto& child : m_childs) {
-            result.insert(std::static_pointer_cast<TreeFactoryBase>(child));
-        }
-        return result;
+    Iterable<TreeFactoryBase> getChilds() const override {
+        return core::makeTransformIterable<TreeFactoryBase>(m_childs,[](const SPtr & v){ return v.get(); });
     }
 
-    bool hasHandler() const override {
-        return m_handler != nullptr;
+    Iterable<const std::type_info> getCached() const override {
+        return core::makeTransformIterable<const std::type_info>(getCache(),[](const auto & v){ return v.first; });
     }
+
+    bool hasHandler() const override { return m_handler != nullptr; }
 
     // --- Register a handler for type T ---
     // Accepts function pointer or any callable that is invocable as RETURN(T*, ARGS...)
@@ -103,39 +117,96 @@ public:
         return 0;
     }
 
-//    // Set default fallback handler (type + pointer + args)
-//    static void setDefaultHandler(DefaultHandler handler) {
-//        getRoot()->m_defaultHandler = std::move(handler);
-//    }
-
     // --- Invocation API ---
     // Call with raw pointer and runtime type info
     static inline RETURN invoke(void* data, const std::type_info& runtime_type, ARGS... args) {
-        for (const auto& child : getRoot()->m_childs) {
-            if (child->canCast(runtime_type)) {
-                return child->doInvoke(data, runtime_type, std::forward<ARGS>(args)...);
+
+        // Check cache first
+        auto it = getCache().find(&runtime_type);
+        if (it != getCache().cend()) {
+            const auto & cached = it->second;
+
+            //fast cast with offset
+            void* cast_ptr = (char*) data + cached.offset;
+            if constexpr (std::is_void_v<RETURN>) {
+                cached.handler(cast_ptr, std::forward<ARGS>(args)...);
+                return;
+            } else {
+                return cached.handler(cast_ptr, std::forward<ARGS>(args)...);
             }
         }
 
-        return TagFactory::defaultHandler(data, runtime_type,std::forward<ARGS>(args)...);
+        std::vector<Candidate> candidates;
+        for (const auto& child : getRoot()->m_childs) {
+            if (child->canCast(runtime_type)) {
+                std::vector<const std::type_info*> path;
+                child->findBest(data, runtime_type, 1, candidates, path);
+            }
+        }
 
-//        // not found in top-level children
-//        std::cerr << "[TreeFactory:" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] Cannot find handler for type "
-//                  << core::helper::NameDecoder::decodeFullName(runtime_type)
-//                  << std::endl;
+        if (candidates.empty()) {
+            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+        }
 
-//        if (getRoot()->m_defaultHandler) {
-//            if constexpr (std::is_void_v<RETURN>) {
-//                getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-//                return;
-//            } else {
-//                return getRoot()->m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-//            }
-//        }
+        int best_depth = -1;
+        Candidate* best = nullptr;
+        bool ambiguous = false;
 
-//        if constexpr (!std::is_void_v<RETURN>) {
-//            return RETURN();
-//        }
+        for (auto& c : candidates) {
+            if (c.depth > best_depth) {
+                best_depth = c.depth;
+                best = &c;
+                ambiguous = false;
+            } else if (c.depth == best_depth) {
+                if (best->node != c.node) {
+                    ambiguous = true;
+                }
+            }
+        }
+
+        if (!best || !best->node) {
+            std::cerr << "[TreeFactory] No valid handler found for type "
+                      << core::helper::NameDecoder::decodeFullName(runtime_type)
+                      << std::endl;
+            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
+        }
+
+        if (ambiguous) {
+            std::cerr << "[TreeFactory] Ambiguous handler for type "
+                      << core::helper::NameDecoder::decodeFullName(runtime_type)
+                      << std::endl;
+
+            for (auto& c : candidates) {
+                if (c.depth == best_depth) {
+                    std::cerr << "  candidate: ";
+
+                    for (auto* t : c.path) {
+                        std::cerr
+                            << core::helper::NameDecoder::decodeFullName(*t)
+                            << " -> ";
+                    }
+
+                    std::cerr
+                        << core::helper::NameDecoder::decodeFullName(c.node->getType())
+                        << " depth=" << c.depth
+                        << std::endl;
+                }
+            }
+        }
+
+        //cast data for the handler
+        void* cast_ptr = core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, best->node->m_type);
+
+        // Save handler in cache with cast offset
+        unsigned offset = (char *) cast_ptr - (char *) data;
+        getCache()[&runtime_type] = { best->node->m_handler, offset};
+
+        //Appel du handler choisi
+        if constexpr (std::is_void_v<RETURN>) {
+            best->node->m_handler(cast_ptr, std::forward<ARGS>(args)...);
+        } else {
+            return best->node->m_handler(cast_ptr, std::forward<ARGS>(args)...);
+        }
     }
 
     // Call with typed pointer (will compute runtime type and do abi_dynamic_cast)
@@ -155,8 +226,13 @@ public:
 private:
     const std::type_info& m_type;
     Handler m_handler;
-    std::set<SPtr> m_childs;
-//    DefaultHandler m_defaultHandler = nullptr;
+    std::vector<SPtr> m_childs;
+
+    static std::unordered_map<const std::type_info *, CachedHandler> & getCache() {
+        static std::unordered_map<const std::type_info *, CachedHandler> * s_cache_map = NULL;
+        if (! s_cache_map) s_cache_map = new std::unordered_map<const std::type_info *, CachedHandler>();
+        return *s_cache_map;
+    }
 
     // root ctor
     TreeFactory() : m_type(typeid(TreeFactory)), m_handler(nullptr) {
@@ -180,6 +256,8 @@ private:
 
     // Add under this node
     void add(const std::type_info& type, Handler h) {
+        getCache().clear();
+
         for (const auto& child : m_childs) {
             if (canUpCast(type, child->getType())) {
                 child->add(type, std::move(h));
@@ -210,43 +288,11 @@ private:
         void* data_cast = core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type);
         if (!data_cast) {
             return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-
-//            std::cerr << "[TreeFactory] Error cannot cast "
-//                      << core::helper::NameDecoder::decodeFullName(runtime_type)
-//                      << " to "
-//                      << core::helper::NameDecoder::decodeFullName(m_type)
-//                      << std::endl;
-
-//            if (m_defaultHandler) {
-//                if constexpr (std::is_void_v<RETURN>) {
-//                    m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-//                    return;
-//                } else {
-//                    return m_defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-//                }
-//            }
-
-//            if constexpr (std::is_void_v<RETURN>)
-//                return;
-//            else
-//                return RETURN{};
         }
 
         // We have a casted pointer to this node's declared type -> call handler
         if (!m_handler) {
             return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-//            // if no handler on this node, fallback to root default handler
-//            if (getRoot()->m_defaultHandler) {
-//                if constexpr (std::is_void_v<RETURN>) {
-//                    getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
-//                    return;
-//                } else {
-//                    return getRoot()->m_defaultHandler(data_cast, runtime_type, std::forward<ARGS>(args)...);
-//                }
-//            }
-
-//            if constexpr (std::is_void_v<RETURN>) return;
-//            else return RETURN{};
         }
 
         if constexpr (std::is_void_v<RETURN>) {
@@ -260,27 +306,24 @@ private:
     // Create new child node and reorganize existing children under it if necessary
     void insert_child(const std::type_info& type, Handler h) {
         if (type == getType()) return;
-        // avoid duplicate type nodes
+
         for (const auto& c : m_childs) {
-            if (c->getType() == type) return;
+            if (c->getType() == type)
+                return;
         }
 
         SPtr new_child = std::make_shared<TreeFactory>(type, std::move(h));
 
-        // move existing children that are subtypes of 'type' under new_child
-        std::vector<SPtr> toMove;
-        for (const auto& child : m_childs) {
-            if (canUpCast(child->getType(), type)) {
-                toMove.push_back(child);
+        for (auto it = m_childs.begin(); it != m_childs.end(); ) {
+            if (canUpCast((*it)->getType(), type)) {
+                new_child->m_childs.push_back(*it);
+                it = m_childs.erase(it);
+            } else {
+                ++it;
             }
         }
 
-        for (auto & rm : toMove) {
-            new_child->m_childs.insert(rm);
-            m_childs.erase(rm);
-        }
-
-        m_childs.insert(new_child);
+        m_childs.push_back(new_child);
     }
 
     bool canCast(const std::type_info& from) const {
@@ -290,6 +333,28 @@ private:
     // wrapper around your helper to check upcast possibility
     static inline bool canUpCast(const std::type_info& from, const std::type_info& to) {
         return core::helper::AbiCast::can_UpCast(from, to);
+    }
+
+
+    void findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path) {
+        if (core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type) == NULL)
+            return;
+
+        path.push_back(&m_type);
+
+        bool found_deeper = false;
+        for (auto& child : m_childs) {
+            if (child->canCast(runtime_type)) {
+                found_deeper = true;
+                child->findBest(data, runtime_type, depth + 1, results, path);
+            }
+        }
+        path.pop_back();
+
+        if (!found_deeper && m_handler)
+        {
+            results.push_back({this, depth, path});
+        }
     }
 };
 
