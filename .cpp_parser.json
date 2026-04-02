@@ -1237,11 +1237,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "94e3a1734ba1807a",
+            "file_hash": "64c2e56be239c093",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "27d93f0be0f0e58d",
+            "file_hash": "3dad02e155451b77",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1796,6 +1796,31 @@
             },
             "file_hash": "e2066231117c98d1",
             "include_path": "assist/core/model/BaseLinks.h"
+        },
+        "src/assist/core/model/ConnectionError.h": {
+            "classes": {
+                "ConnectionStatus": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_error_code((int)err)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_error_code": "uint8_t"
+                    },
+                    "methods": [
+                        "ConnectionStatus(Error const& err)",
+                        "operator bool() const",
+                        "ConnectionStatus & operator ||(ConnectionStatus const& other)",
+                        "std::ostream & operator<<(std::ostream & stream, ConnectionStatus const& cs)"
+                    ]
+                }
+            },
+            "file_hash": "de50fe44e7a37d43",
+            "include_path": "assist/core/model/ConnectionError.h"
         },
         "src/assist/core/model/Context.cpp": {
             "file_hash": "956318db007e2c5f",
@@ -2885,19 +2910,11 @@
                         "~BaseMultiplexProxy()",
                         "char * getName() const",
                         "char * getHelp() const",
-                        "std::type_info & getTypeInfo() const",
-                        "InternalDataContainer & internalData()",
+                        "std::type_info & getTypeInfo() const override",
+                        "InternalDataContainer & internalData() override",
                         "void setName(const std::string & name)",
                         "BaseNodeContext * getNodeContext() const",
-                        "void unexport()",
-                        "bool T_canMultiplexInput(T* s) const",
-                        "bool T_isMultiplexedInput(T* s) const",
-                        "bool T_addMultiplexInput(T* s)",
-                        "bool T_delMultiplexInput(T* s)",
-                        "bool T_canMultiplexOutput(T* s) const",
-                        "bool T_isMultiplexedOutput(T* s) const",
-                        "bool T_addMultiplexOutput(T* s)",
-                        "bool T_delMultiplexOutput(T* s)"
+                        "void unexport()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2995,8 +3012,8 @@
                         "~BaseProxy()",
                         "char * getName() const",
                         "char * getHelp() const",
-                        "std::type_info & getTypeInfo() const",
-                        "InternalDataContainer & internalData()",
+                        "std::type_info & getTypeInfo() const override",
+                        "InternalDataContainer & internalData() override",
                         "void setName(const std::string & name)",
                         "BaseNodeContext * getNodeContext()",
                         "BaseConnectable * getConnectable()",
@@ -3055,7 +3072,7 @@
                         "bool isMultiplexed(BaseDataListInput* s) const override",
                         "bool addMultiplex(BaseDataListInput* s) override",
                         "bool delMultiplex(BaseDataListInput* s) override",
-                        "std::type_info & getOwnerTypeInfo() const"
+                        "std::type_info & getOwnerTypeInfo() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3123,7 +3140,7 @@
                         "bool isMultiplexed(TaskInput_BaseConnectable * s) const override",
                         "bool addMultiplex(TaskInput_BaseConnectable * s) override",
                         "bool delMultiplex(TaskInput_BaseConnectable * s) override",
-                        "std::type_info & getOwnerTypeInfo() const"
+                        "std::type_info & getOwnerTypeInfo() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3151,176 +3168,9 @@
                         "std::type_info & getOwnerTypeInfo() const override"
                     ],
                     "namespace": "assist::core"
-                },
-                "TAnySignalInputMultiplexor": {
-                    "bases": [
-                        "BaseMultiplexorSignalInputAccessor"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "BaseMultiplexorSignalInputAccessor(owner,name)"
-                            ],
-                            "initializers": []
-                        }
-                    ],
-                    "members": {
-                        "m_multiplex_any": "std::unordered_set<TaskInput_OnAnySignal::Policy *>"
-                    },
-                    "methods": [
-                        "TAnySignalInputMultiplexor(BaseNodeContext * owner,const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & links)",
-                        "void addInput(TaskInput_OnAnySignal::Policy * link)",
-                        "void delInput(TaskInput_OnAnySignal::Policy * link)",
-                        "bool canConnect(BaseSignal * s) const override",
-                        "void connect(BaseSignal * s) const override",
-                        "void disconnect(BaseSignal * s) const override",
-                        "bool canMultiplex(TaskInput_BaseConnectable * s) const override",
-                        "bool isMultiplexed(TaskInput_BaseConnectable * s) const override",
-                        "bool addMultiplex(TaskInput_BaseConnectable * s) override",
-                        "bool delMultiplex(TaskInput_BaseConnectable * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "TLinkInputMultiplexor": {
-                    "bases": [
-                        "BaseMultiplexorLinkInputAccessor"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "BaseMultiplexorLinkInputAccessor(owner,name)"
-                            ],
-                            "initializers": []
-                        }
-                    ],
-                    "members": {
-                        "m_multiplex_data": "std::unordered_set<ConnectableData<T>*>",
-                        "m_multiplex_link": "std::unordered_set<DataLinkIn<T>*>",
-                        "m_multiplex_list": "std::unordered_set<DataListInput<T>*>"
-                    },
-                    "methods": [
-                        "TLinkInputMultiplexor(BaseNodeContext * owner,const char * name,const std::list<LinkVariant> & links)",
-                        "void addInput(DataLinkIn<T> * link)",
-                        "void addInput(ConnectableData<T> * link)",
-                        "void addInput(DataListInput<T> * link)",
-                        "void delInput(DataLinkIn<T> * link)",
-                        "void delInput(ConnectableData<T> * link)",
-                        "void delInput(DataListInput<T> * link)",
-                        "bool canConnect(BaseDataSignal * s) const override",
-                        "void connect(BaseDataSignal * s) const override",
-                        "void disconnect(BaseDataSignal * s) const override",
-                        "bool canMultiplex(BaseDataSignal * s) const override",
-                        "bool isMultiplexed(BaseDataSignal * s) const override",
-                        "bool addMultiplex(BaseDataSignal * s) override",
-                        "bool delMultiplex(BaseDataSignal * s) override",
-                        "bool canMultiplex(BaseDataLinkIn* s) const override",
-                        "bool isMultiplexed(BaseDataLinkIn* s) const override",
-                        "bool addMultiplex(BaseDataLinkIn* s) override",
-                        "bool delMultiplex(BaseDataLinkIn* s) override",
-                        "bool canMultiplex(BaseDataListInput* s) const override",
-                        "bool isMultiplexed(BaseDataListInput* s) const override",
-                        "bool addMultiplex(BaseDataListInput* s) override",
-                        "bool delMultiplex(BaseDataListInput* s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "TLinkOutputMultiplexor": {
-                    "bases": [
-                        "BaseMultiplexorLinkOutputAccessor"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "BaseMultiplexorLinkInputAccessor(owner,name)"
-                            ],
-                            "initializers": []
-                        }
-                    ],
-                    "members": {
-                        "m_multiplex_link": "std::unordered_set<DataLinkOut<T>*>"
-                    },
-                    "methods": [
-                        "TLinkOutputMultiplexor(BaseNodeContext * owner,const char * name,const std::list<DataLinkOut<T>*> & links)",
-                        "void addOutput(DataLinkOut<T> * link)",
-                        "void delOutput(DataLinkOut<T> * link)",
-                        "bool canConnect(BaseDataSignal * s) const override",
-                        "void connect(BaseDataSignal * s) const override",
-                        "void disconnect(BaseDataSignal * s) const override",
-                        "bool canMultiplex(BaseDataLinkOut * s) const override",
-                        "bool isMultiplexed(BaseDataLinkOut * s) const override",
-                        "bool addMultiplex(BaseDataLinkOut * s) override",
-                        "bool delMultiplex(BaseDataLinkOut * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "TSignalInputMultiplexor": {
-                    "bases": [
-                        "BaseMultiplexorSignalInputAccessor"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "BaseMultiplexorSignalInputAccessor(owner,name)"
-                            ],
-                            "initializers": []
-                        }
-                    ],
-                    "members": {
-                        "m_multiplex_any": "std::unordered_set<TaskInput_OnAnySignal::Policy *>",
-                        "m_multiplex_signal": "std::unordered_set<TaskInput_OnSignal<T>::Policy *>"
-                    },
-                    "methods": [
-                        "TSignalInputMultiplexor(BaseNodeContext * owner,const char * name, const std::list<TaskInput_BaseConnectable*> & links)",
-                        "void addInput(TaskInput_OnSignal<T>::Policy* link)",
-                        "void addInput(TaskInput_OnAnySignal::Policy * link)",
-                        "void delInput(TaskInput_OnSignal<T>::Policy * link)",
-                        "void delInput(TaskInput_OnAnySignal::Policy * link)",
-                        "bool canConnect(BaseSignal * s) const override",
-                        "void connect(BaseSignal * s) const override",
-                        "void disconnect(BaseSignal * s) const override",
-                        "bool canMultiplex(TaskInput_BaseConnectable * s) const override",
-                        "bool isMultiplexed(TaskInput_BaseConnectable * s) const override",
-                        "bool addMultiplex(TaskInput_BaseConnectable * s) override",
-                        "bool delMultiplex(TaskInput_BaseConnectable * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "TSignalOutputMultiplexor": {
-                    "bases": [
-                        "BaseMultiplexorSignalOutputAccessor"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "BaseMultiplexorSignalInputAccessor(owner,name)"
-                            ],
-                            "initializers": []
-                        }
-                    ],
-                    "members": {
-                        "m_multiplex_signal": "std::unordered_set<SignalOut<T>*>"
-                    },
-                    "methods": [
-                        "TSignalOutputMultiplexor(BaseNodeContext * owner,const char * name, const std::list<SignalOut<T>*> & links)",
-                        "void addOutput(SignalOut<T>* link)",
-                        "void delOutput(SignalOut<T>* link)",
-                        "bool canConnect(core::TaskInput_BaseConnectable * s) const override",
-                        "void connect(core::TaskInput_BaseConnectable * s) const override",
-                        "void disconnect(core::TaskInput_BaseConnectable * s) const override",
-                        "bool canMultiplex(BaseSignalOut * s) const override",
-                        "bool isMultiplexed(BaseSignalOut * s) const override",
-                        "void addMultiplex(BaseSignalOut * s) override",
-                        "void delMultiplex(BaseSignalOut * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
-                    ],
-                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "3f86ee360f3320ed",
+            "file_hash": "b577ba6bb509b893",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
@@ -3401,7 +3251,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "bf49bbec14b8c757",
+            "file_hash": "fa3ed2d7c0217997",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3501,6 +3351,7 @@
                 },
                 "BaseNodeContext": {
                     "bases": [
+                        "BaseNode",
                         "ContainerContext",
                         "BaseConnectableOwner"
                     ],
@@ -3527,7 +3378,13 @@
                         "Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const",
                         "Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const",
                         "Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const",
-                        "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)"
+                        "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)",
+                        "bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
+                        "bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
+                        "bool local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
+                        "bool local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
+                        "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target)",
+                        "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3618,7 +3475,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "733fd6d81687bfc",
+            "file_hash": "dd529bac26722607",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3645,7 +3502,6 @@
                 },
                 "BlockNode": {
                     "bases": [
-                        "BaseNode",
                         "BaseNodeContext"
                     ],
                     "constructors": [
@@ -3667,26 +3523,35 @@
                         "char * getName() const override",
                         "BlockInit add_node(const char * name)",
                         "std::type_info & getTypeInfo() const override",
-                        "void expose_input(T * c, const char* name = NULL)",
-                        "void expose_output(T * c, const char* name = NULL)",
-                        "bool canDynamicExport() override",
-                        "TLinkInputMultiplexor<T> * create_multiplex_InputLink(const char * name, const std::list<TLinkInputMultiplexor<T>::LinkVariant> & v)",
-                        "TSignalInputMultiplexor<T> * create_multiplex_InputSignal(const char * name, const std::list<TSignalInputMultiplexor<T>::LinkVariant> & v)",
-                        "TAnySignalInputMultiplexor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & v)",
-                        "TLinkOutputMultiplexor<T> * create_multiplex_OutputLink(const char * name, const std::list<TLinkOutputMultiplexor<T>::LinkVariant> & v)",
-                        "TSignalOutputMultiplexor<T> * create_multiplex_OutputSignal(const char * name, const std::list<TSignalOutputMultiplexor<T>::LinkVariant> & v)",
+                        "InputProxy * expose_input(BaseConnectable * c, const std::string & name = \"\")",
+                        "OutputProxy * expose_output(BaseConnectable * c, const std::string & name = \"\")",
                         "Iterable<core::BaseConnectable> getConnectable() const override",
                         "void init() override",
+                        "BaseMultiplexorLinkInputAccessor * create_multiplex_InputLink(const char * name, const std::list<std::variant<DataLinkIn<T>*, ConnectableData<T>*, DataListInput<T>* > > & links)",
+                        "BaseMultiplexorSignalInputAccessor * create_multiplex_InputSignal(const char * name, const std::list<std::variant<TaskInput_OnSignal<T>::Policy *, TaskInput_OnAnySignal::Policy* > > & links)",
+                        "BaseMultiplexorSignalInputAccessor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & links)",
+                        "BaseMultiplexorLinkOutputAccessor * create_multiplex_OutputLink(const char * name, const std::list<DataLinkOut<T>*> & links)",
+                        "BaseMultiplexorSignalOutputAccessor * create_multiplex_OutputSignal(const char * name, const std::list<SignalOut<T>*> & links)",
+                        "bool isChild(core::BaseConnectableOwner * o) override",
                         "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & ) override",
                         "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & ) override",
                         "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & ) override",
                         "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override",
-                        "bool isChild(core::BaseConnectableOwner * o) override"
+                        "bool canMultiplexInput(core::BaseConnectable* , const BaseMultiplexProxy * ) override",
+                        "bool addMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
+                        "bool delMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
+                        "bool canMultiplexOutput(core::BaseConnectable* , const BaseMultiplexProxy * ) override",
+                        "bool addMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
+                        "bool delMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
+                        "bool canExportInputFrom(const BaseConnectable * , BaseNodeContext * ) override",
+                        "bool exportInputFrom(BaseConnectable * , BaseNodeContext * , const std::string & ) override",
+                        "bool canExportOutputFrom(const BaseConnectable * , BaseNodeContext * ) override",
+                        "bool exportOutputFrom(BaseConnectable * ,BaseNodeContext * ,const std::string & ) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5b58ef86754f629c",
+            "file_hash": "be89f0d462bab097",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -3745,29 +3610,50 @@
             "classes": {
                 "GroupNode": {
                     "bases": [
-                        "BaseNode",
                         "BaseNodeContext"
                     ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "d_dynamic(_init(true, \"dynamic\",\"Set the group in dynamic mode (can or not export proxies/multiplex\"))"
+                            ]
+                        }
+                    ],
                     "description": "Group node to structure the graph",
+                    "members": {
+                        "d_dynamic": "Params<bool>"
+                    },
                     "methods": [
+                        "GroupNode()",
                         "char * getDescription()",
                         "std::type_info & getTypeInfo() const override",
                         "char * getName() const override",
                         "ContainerContext * getParent() const override",
                         "Iterable<core::BaseConnectable> getConnectable() const override",
-                        "bool canDynamicExport() override",
                         "Iterable<Connection> getConnections() const",
                         "void init() override",
+                        "bool isChild(core::BaseConnectableOwner * o) override",
                         "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) override",
                         "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) override",
                         "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) override",
                         "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) override",
-                        "bool isChild(core::BaseConnectableOwner * o) override"
+                        "bool canDynamicExport()",
+                        "bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override",
+                        "bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
+                        "bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
+                        "bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override",
+                        "bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
+                        "bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
+                        "bool canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) override",
+                        "bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) override",
+                        "bool canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) override",
+                        "bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e148a5b39bce8903",
+            "file_hash": "7d49b9215847fb09",
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {
@@ -3815,12 +3701,13 @@
                         "char * getName() const override",
                         "std::type_info & getTypeInfo() const override",
                         "void finalize() override",
-                        "Iterable<core::BaseConnectable> getConnectable() const override"
+                        "Iterable<core::BaseConnectable> getConnectable() const override",
+                        "bool isChild(core::BaseConnectableOwner * o) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "4df24bb688ceb4b4",
+            "file_hash": "d857749fdac0f487",
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {

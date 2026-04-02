@@ -13,7 +13,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     ContainerContext* old_ctx = sptr->m_context;
 
     std::vector<Connection> connections;
-    auto root = Context::getRootContext();
+    // auto root = Context::getRootContext();
 
     //If new context == NULL we simply need to delete the sptr if it exists and cleanup proxies
     //----------------------------------
@@ -21,7 +21,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     //----------------------------------
 
     if (old_ctx) {
-        for (auto n : root->getNodes()) {
+        for (auto n : old_ctx->getNodes()) {
             for (auto conn : n->getConnections()) {
                 if (sptr->isChild(conn->first->getConnectableOwner()) || sptr->isChild(conn->second->getConnectableOwner())) {
                     connections.push_back(*conn);

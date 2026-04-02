@@ -51,6 +51,14 @@ std::string FileRepository::getFullPath(const std::string & fn) {
     std::string path_scene = std::filesystem::path(s_scenePath).parent_path().append(fn);
     if (exists(path_scene)) return std::filesystem::canonical(path_scene);
 
+#if linux
+    std::string path_exe = std::filesystem::canonical("/proc/self/exe").parent_path().append(fn);
+    if(exists(path_exe)) return std::filesystem::canonical(path_exe);
+#else
+    #warning Searching executable folder is only available for linux OS
+#endif
+    
+
     return std::string("");
 }
 
