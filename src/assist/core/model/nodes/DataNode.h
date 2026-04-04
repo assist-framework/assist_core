@@ -17,8 +17,6 @@ public:
 
     virtual ~BaseDataNode() {}
 
-    virtual const std::type_info& getDataTypeInfo() const = 0;
-
     const char * getName() const override { return BaseNode::getName(); }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
@@ -40,16 +38,9 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    const std::type_info& getDataTypeInfo() const override { return typeid(DataNode<T>); }
+    const std::type_info & getTypeInfo() const override { return typeid(DataNode<T>); }
 
     void finalize() override {
-        // if constexpr (std::is_base_of_v<ParamsContainer, T>) {
-        //     ParamsContainer* container = static_cast<ParamsContainer*>(&this->m_value);
-        //     for (unsigned i = 0; i < container->getParams().size(); i++) {
-        //         registerParam(container->getParams()[i]);
-        //     }
-        // }
-
         core::DataEvent_Init{this} << this->getValue();
         update_validity();
     }

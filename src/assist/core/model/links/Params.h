@@ -91,13 +91,15 @@ public:
 //    }
 
 
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
+
+    const std::type_info & getTypeInfo() const override { return typeid(Params<T>); }
 
     void copyVoidValueFromData(BaseData * data) override {
-        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
+        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
 
         if (src == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
             return;
         }
 
@@ -106,10 +108,10 @@ public:
     }
 
     void copyVoidValueToData(BaseData * data) const override {
-        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
+        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
 
         if (dst == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
             return;
         }
 
@@ -209,12 +211,7 @@ private:
 
         ConnectableParam(core::BaseNode * owner, Params<T> * p)
         : m_param(p)
-        , m_owner(owner) {
-//            m_param->add_callback([this]() {
-//                TaskEvent_Modification m(this->m_param);
-//                signal_modification.notify(&m);
-//            });
-        }
+        , m_owner(owner) {}
 
         Allocator::Sentinelle destroySentinelle() const override { return m_param->destroySentinelle(); }
 
@@ -256,7 +253,6 @@ private:
 
         void update_validity() override { m_param->update_validity(); }
 
-
         bool canConnect(BaseDataSignal* ) const override { return false; }
 
         void disconnect(BaseDataSignal * ) override {}
@@ -269,9 +265,9 @@ private:
 
         bool isConnected(const BaseDataSignal * ) const override { return false; }
 
-        Iterable<BaseConnectable> connectedTo() const override {
-            return makeEmptyIterable<BaseConnectable>();
-        }
+        Iterable<BaseConnectable> connectedTo() const override { return makeEmptyIterable<BaseConnectable>(); }
+
+        const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     private:
         Params<T> * m_param;

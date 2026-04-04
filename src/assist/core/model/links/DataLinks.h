@@ -47,7 +47,7 @@ public:
         if (! can_validate_input_path(l)) return false;
 
         // if (getConnectableOwner()->getContainerContext() != l->getConnectableOwner()->getContainerContext()) return false;
-        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
+        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getDataTypeInfo());
     }
 
     void connect(BaseDataSignal * l) override {
@@ -59,9 +59,9 @@ public:
         m_link = l;
 
         validate_input_path(l);
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataLinkIn] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataLinkIn] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
             m_link = NULL;
             return;
         }
@@ -138,7 +138,7 @@ public:
         if (l==NULL) return false;
         if (isConnected(l)) return false;
         if (! can_validate_output_path(l)) return false;
-        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getTypeInfo());
+        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getDataTypeInfo());
     }
 
     void connect(BaseDataSignal * l) override {
@@ -151,7 +151,7 @@ public:
         validate_output_path(l);
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
         if (! value) {
-            std::cerr << "[DataLinkOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataLinkOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
             m_link = NULL;
             return;
         }
@@ -232,6 +232,8 @@ public:
 
     const char * getHelp() const override { return this->m_help; }
 
+    const std::type_info & getTypeInfo() const override { return typeid(DataLinkInOut<T>); }
+
     InternalDataContainer & internalData() override { return m_internalData; }
 
     bool isConnected(const BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
@@ -276,9 +278,9 @@ public:
         if (! canConnect(l)) return;
 
         validate_input_path(l);
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getTypeInfo());
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataListInput] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataListInput] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
             return;
         }
         unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
@@ -312,7 +314,7 @@ public:
         if (l==NULL) return false;
         if (isConnected(l)) return false;
         if (! can_validate_input_path(l)) return false;
-        return core::helper::AbiCast::can_dynamic_cast(l->getTypeInfo(),typeid(T));
+        return core::helper::AbiCast::can_dynamic_cast(l->getDataTypeInfo(),typeid(T));
     }
 
     inline InternalDataContainer & internalData() override { return m_internalData; }

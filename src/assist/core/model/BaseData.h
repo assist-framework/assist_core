@@ -53,6 +53,8 @@ public:
 
     virtual bool isValid() const { return m_valid; }
 
+    virtual const std::type_info& getDataTypeInfo() const = 0;
+
 private:
     int m_flag;
 
@@ -291,7 +293,7 @@ public:
         }
     }
 
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     void copyVoidValueFromData(BaseData * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
