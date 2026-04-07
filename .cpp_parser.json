@@ -516,6 +516,22 @@
         },
         "src/assist/core/factory/TreeFactory.h": {
             "classes": {
+                "CachedHandler": {
+                    "internal-class": "TreeFactory",
+                    "members": {
+                        "handler": "Handler",
+                        "offset": "unsigned"
+                    },
+                    "namespace": "assist::core"
+                },
+                "Candidate": {
+                    "internal-class": "TreeFactory",
+                    "members": {
+                        "depth": "int",
+                        "path": "std::vector<const std::type_info*>"
+                    },
+                    "namespace": "assist::core"
+                },
                 "FactoryEntry": {
                     "internal-class": "TreeFactoryRegistry",
                     "namespace": "assist::core"
@@ -541,26 +557,33 @@
                         }
                     ],
                     "members": {
-                        "m_childs": "std::set<SPtr>",
-                        "m_handler": "Handler"
+                        "depth": "int",
+                        "handler": "Handler",
+                        "m_childs": "std::vector<SPtr>",
+                        "m_handler": "Handler",
+                        "offset": "unsigned",
+                        "path": "std::vector<const std::type_info*>"
                     },
                     "methods": [
                         "TreeFactory(const std::type_info& t, Handler h)",
                         "TreeFactory * getRoot()",
                         "std::type_info & getType() const override",
-                        "std::set<std::shared_ptr<TreeFactoryBase>> getChilds() const override",
+                        "Iterable<TreeFactoryBase> getChilds() const override",
+                        "Iterable<const std::type_info> getCached() const override",
                         "bool hasHandler() const override",
                         "int add(F&& f)",
                         "RETURN invoke(void* data, const std::type_info& runtime_type, ARGS... args)",
                         "RETURN invoke(T* typed_ptr, ARGS... args)",
                         "RETURN invoke(std::shared_ptr<T> sp, ARGS... args)",
+                        "std::unordered_map<const std::type_info *, CachedHandler> & getCache()",
                         "TreeFactory()",
                         "void add_root(const std::type_info& type, Handler h)",
                         "void add(const std::type_info& type, Handler h)",
                         "RETURN doInvoke(void* data, const std::type_info& runtime_type, ARGS... args)",
                         "void insert_child(const std::type_info& type, Handler h)",
                         "bool canCast(const std::type_info& from) const",
-                        "bool canUpCast(const std::type_info& from, const std::type_info& to)"
+                        "bool canUpCast(const std::type_info& from, const std::type_info& to)",
+                        "void findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -582,7 +605,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "8306a6570841661a",
+            "file_hash": "1f71a9f2f2e66e8e",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
@@ -827,7 +850,7 @@
             "include_path": "assist/core/helper/Cast.h"
         },
         "src/assist/core/helper/FileRepository.cpp": {
-            "file_hash": "3d6caf452eaf5e7c",
+            "file_hash": "a43f97891193a236",
             "include_path": "assist/core/helper/FileRepository.cpp"
         },
         "src/assist/core/helper/FileRepository.h": {
@@ -1615,7 +1638,7 @@
                         "bool isValid() const override",
                         "BaseDataSignal * getLinked() const override",
                         "void disconnect(BaseDataSignal * l) override",
-                        "std::type_info & getTypeInfo() const override",
+                        "std::type_info & getDataTypeInfo() const override",
                         "void copyVoidValueFromData(BaseData * data) override",
                         "void copyVoidValueToData(BaseData * data) const override",
                         "T & beginEdit()",
@@ -1656,7 +1679,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "80d263131d020883",
+            "file_hash": "7fc42bc10f6305b4",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2554,6 +2577,7 @@
                         "~DataLinkInOut()",
                         "char * getName() const override",
                         "char * getHelp() const override",
+                        "std::type_info & getTypeInfo() const override",
                         "InternalDataContainer & internalData() override",
                         "bool isConnected(const BaseDataSignal * l) const override"
                     ],
@@ -2634,7 +2658,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "94a1d48a91fc3490",
+            "file_hash": "3cd63d7cb562d0d6",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2701,6 +2725,7 @@
                         "~DataOut()",
                         "char * getName() const override",
                         "InternalDataContainer & internalData() override",
+                        "std::type_info & getDataTypeInfo() const override",
                         "std::type_info & getTypeInfo() const override",
                         "T & beginEdit()",
                         "T & getValue() const",
@@ -2726,7 +2751,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "db2c8f003feed1eb",
+            "file_hash": "aaf31cd18b5724f0",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -2797,7 +2822,8 @@
                         "BaseDataSignal * getLinked() const override",
                         "bool isLocalValid() const override",
                         "bool isConnected(const BaseDataSignal * ) const override",
-                        "Iterable<BaseConnectable> connectedTo() const override"
+                        "Iterable<BaseConnectable> connectedTo() const override",
+                        "std::type_info & getDataTypeInfo() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2850,6 +2876,7 @@
                         "InternalDataContainer & internalData() override",
                         "size_t add_callback(std::function<void()> f)",
                         "void del_callback(size_t key)",
+                        "std::type_info & getDataTypeInfo() const override",
                         "std::type_info & getTypeInfo() const override",
                         "void copyVoidValueFromData(BaseData * data) override",
                         "void copyVoidValueToData(BaseData * data) const override",
@@ -2881,7 +2908,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "8fb7226854b036e7",
+            "file_hash": "256168425439ef2a",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3578,7 +3605,7 @@
                         "Sentinelle destroySentinelle() const override",
                         "~DataNode()",
                         "char * getHelp() const override",
-                        "std::type_info & getDataTypeInfo() const override",
+                        "std::type_info & getTypeInfo() const override",
                         "void finalize() override",
                         "Iterable<BaseParams> getParams() const override",
                         "std::string getClassName() const override",
@@ -3589,7 +3616,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ae89edbf1f972045",
+            "file_hash": "fc44561399a07bbe",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
