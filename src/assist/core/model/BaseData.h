@@ -84,9 +84,22 @@ public:
 
 };
 
+
+template<class T>
+class TBaseData : public virtual BaseData {
+public:
+
+    virtual T & beginEdit() = 0;
+
+    virtual const T & getValue() const = 0;
+
+    virtual void setValue(const T & v) = 0;
+
+};
+
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
-class BaseDataSignal : public BaseData, public virtual BaseConnectable {
+class BaseDataSignal : public virtual BaseData, public virtual BaseConnectable {
 public:
 
     Signal<TaskEvent_Modification> signal_modification;
@@ -173,7 +186,7 @@ inline void operator<<(const DataEvent_DefaultValue & ev,const T & val) {
 }
 
 template<class T>
-class ConnectableData : public virtual BaseDataSignal {
+class ConnectableData : public virtual BaseDataSignal, public virtual TBaseData<T> {
 public:
 
     ConnectableData()
@@ -318,7 +331,7 @@ public:
         data->endEdit();
     }
 
-    T & beginEdit() {
+    T & beginEdit() override {
         if (m_link && m_link_valid) {
                        // std::cout << "BE BEFORE VAL " << this->m_value << std::endl;
             //            std::cout << "BE BEFORE LINK " << *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)) << std::endl;
@@ -336,7 +349,7 @@ public:
         return this->m_value;
     }
 
-    const T & getValue() const {
+    const T & getValue() const override {
         if (m_link && m_link_valid) {
             return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
@@ -374,7 +387,7 @@ public:
         return (void*) &this->m_value;
     }
 
-    inline void setValue(const T & v) {
+    void setValue(const T & v) override {
         beginEdit() = v;
         endEdit();
     }

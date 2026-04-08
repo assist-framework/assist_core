@@ -8,7 +8,7 @@ namespace assist::core {
 
 class BaseConnectableParam;
 
-class BaseParams : public BaseData, public virtual Allocator {
+class BaseParams : public virtual BaseData, public virtual Allocator {
     friend class BaseNode;
 public:
 
@@ -28,7 +28,7 @@ public:
 };
 
 template<class T>
-class Params : public BaseParams {
+class Params : public virtual BaseParams, public virtual TBaseData<T> {
     friend class ObjectFactory;
 
 public:
@@ -119,11 +119,11 @@ public:
         data->endEdit();
     }
 
-    T & beginEdit() {
+    T & beginEdit() override {
         return this->m_value;
     }
 
-    const T & getValue() const {
+    const T & getValue() const override {
         return this->m_value;
     }
 
@@ -139,7 +139,7 @@ public:
         return (void*) &this->m_value;
     }
 
-    inline void setValue(const T & v) {
+    void setValue(const T & v) override {
         beginEdit() = v;
         endEdit();
     }
