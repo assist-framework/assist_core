@@ -15,6 +15,8 @@ namespace assist::core {
 
 
 class BaseProxy : public InternalDataOwner, public core::Allocator {
+    friend class GroupNode;
+    friend class BlockNode;
 public:
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
@@ -43,7 +45,6 @@ public:
 
     bool isMultiplex() { return m_multiplex != NULL; }
 
-    void setMultiplex(BaseMultiplexProxy * m) { m_multiplex = m; }
 
     BaseMultiplexProxy * getMultiplex() const { return m_multiplex; }
 
@@ -57,6 +58,8 @@ protected:
     void unExportInput() { getConnectable()->unExportInput(m_owner); }
 
     void unExportOutput() { getConnectable()->unExportOutput(m_owner); }
+
+    void setMultiplex(BaseMultiplexProxy * m) { m_multiplex = m; }
 };
 
 class InputProxy : public BaseProxy {
@@ -243,31 +246,92 @@ public:
         }
     }
 
-    bool canMultiplex(BaseDataSignal * s) const override { return getNodeContext()->canMultiplexInput(s,this); }
+    bool canMultiplex(BaseDataSignal * s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s,this);
+    }
 
     bool isMultiplexed(BaseDataSignal * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataSignal * s) override { return getNodeContext()->addMultiplexInput(s,this); }
+    bool addMultiplex(BaseDataSignal * s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexInput(s,this);
+    }
 
     bool delMultiplex(BaseDataSignal * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    bool canMultiplex(BaseDataLinkIn* s) const override { return getNodeContext()->canMultiplexInput(s,this); }
+    bool canMultiplex(BaseDataLinkIn* s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s,this);
+    }
 
     bool isMultiplexed(BaseDataLinkIn* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataLinkIn* s) override { return getNodeContext()->addMultiplexInput(s,this); }
+    bool addMultiplex(BaseDataLinkIn* s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexInput(s,this);
+    }
 
     bool delMultiplex(BaseDataLinkIn* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    bool canMultiplex(BaseDataListInput* s) const override { return getNodeContext()->canMultiplexInput(s,this); }
+
+    bool canMultiplex(BaseDataListInput* s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s,this);
+    }
 
     bool isMultiplexed(BaseDataListInput* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(BaseDataListInput* s) override { return getNodeContext()->addMultiplexInput(s,this); }
+    bool addMultiplex(BaseDataListInput* s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexInput(s,this);
+    }
 
     bool delMultiplex(BaseDataListInput* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
+
+    const std::type_info& getOwnerTypeInfo() const override {
+        for (auto p : getNodeContext()->inputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            return p->getConnectable()->getTypeInfo();
+        }
+        return typeid(*this);
+    }
+
+    std::unordered_set<core::BaseDataSignal *> getLinked() const {
+        std::unordered_set<core::BaseDataSignal *> res;
+        for (auto p : getNodeContext()->inputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            for (auto l : p->getConnectable()->connectedTo()) {
+                if (auto linked = dynamic_cast<core::BaseDataSignal *>(l))
+                    res.insert(linked);
+            }
+        }
+        return res;
+    }
 
 };
 
@@ -311,15 +375,48 @@ public:
     }
 
 
-    bool canMultiplex(BaseDataLinkOut * s) const override { return getNodeContext()->canMultiplexOutput(s,this); }
+    bool canMultiplex(BaseDataLinkOut * s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexOutput(s,this);
+    }
 
     bool isMultiplexed(BaseDataLinkOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
 
-    bool addMultiplex(BaseDataLinkOut * s) override { return getNodeContext()->addMultiplexOutput(s,this); }
+    bool addMultiplex(BaseDataLinkOut * s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexOutput(s,this);
+    }
 
     bool delMultiplex(BaseDataLinkOut * s) override { return getNodeContext()->delMultiplexOutput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
+    const std::type_info& getOwnerTypeInfo() const override {
+        for (auto p : getNodeContext()->outputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            return p->getConnectable()->getTypeInfo();
+        }
+        return typeid(*this);
+    }
+
+    std::unordered_set<core::BaseDataSignal *> getLinked() const {
+        std::unordered_set<core::BaseDataSignal *> res;
+        for (auto p : getNodeContext()->outputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            for (auto l : p->getConnectable()->connectedTo()) {
+                if (auto linked = dynamic_cast<core::BaseDataSignal *>(l))
+                    res.insert(linked);
+            }
+        }
+        return res;
+    }
 
 };
 
@@ -362,15 +459,57 @@ public:
         }
     }
 
-    bool canMultiplex(TaskInput_BaseConnectable * s) const override { return getNodeContext()->canMultiplexInput(s,this); }
+    bool canMultiplex(TaskInput_BaseConnectable * s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && type != typeid(core::TaskInput_OnAnySignal)) {
+            if (s->getTypeInfo() != typeid(core::TaskInput_OnAnySignal) && s->getTypeInfo() != type)
+                return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s,this);
+    }
 
     bool isMultiplexed(TaskInput_BaseConnectable * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
 
-    bool addMultiplex(TaskInput_BaseConnectable * s) override { return getNodeContext()->addMultiplexInput(s,this); }
+    bool addMultiplex(TaskInput_BaseConnectable * s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexInput(s,this);
+    }
 
     bool delMultiplex(TaskInput_BaseConnectable * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this);; }
+    const std::type_info& getOwnerTypeInfo() const override {
+        bool any = false;
+        for (auto p : getNodeContext()->inputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            if (p->getConnectable()->getTypeInfo() == typeid(core::TaskInput_OnAnySignal)) any = true;
+            else return p->getConnectable()->getTypeInfo();
+        }
+        if (any) return typeid(core::TaskInput_OnAnySignal);
+        return typeid(*this);
+    }
+
+    std::unordered_set<core::BaseSignal *> getLinked() const {
+        std::unordered_set<core::BaseSignal *> res;
+        for (auto p : getNodeContext()->inputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            auto sin = dynamic_cast<TaskInput_BaseConnectable*>(p->getConnectable());
+            if (!sin) continue;
+
+
+            for (auto l : sin->connectedSignals()) {
+                res.insert(l);
+            }
+        }
+        return res;
+    }
 
 };
 
@@ -413,15 +552,48 @@ public:
         }
     }
 
-    bool canMultiplex(BaseSignalOut * s) const override { return getNodeContext()->canMultiplexOutput(s,this); }
+    bool canMultiplex(BaseSignalOut * s) const override {
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l)) return false;
+        }
+
+        return getNodeContext()->canMultiplexOutput(s,this);
+    }
 
     bool isMultiplexed(BaseSignalOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
 
-    bool addMultiplex(BaseSignalOut * s) override { return getNodeContext()->addMultiplexOutput(s,this); }
+    bool addMultiplex(BaseSignalOut * s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexOutput(s,this);
+    }
 
     bool delMultiplex(BaseSignalOut * s) override { return getNodeContext()->delMultiplexOutput(s,this); }
 
-    const std::type_info& getOwnerTypeInfo() const override {  return typeid(*this); }
+    const std::type_info& getOwnerTypeInfo() const override {
+        for (auto p : getNodeContext()->outputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            return p->getConnectable()->getTypeInfo();
+        }
+        return typeid(*this);
+    }
+
+    std::unordered_set<core::TaskInput_BaseConnectable *> getLinked() const {
+        std::unordered_set<core::TaskInput_BaseConnectable *> res;
+        for (auto p : getNodeContext()->outputProxies()) {
+            if (p->getMultiplex() != this) continue;
+
+            for (auto l : p->getConnectable()->connectedTo()) {
+                if (auto linked = dynamic_cast<core::TaskInput_BaseConnectable *>(l))
+                    res.insert(linked);
+            }
+        }
+        return res;
+    }
 
 };
 

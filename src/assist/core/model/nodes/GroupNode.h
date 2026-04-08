@@ -104,7 +104,7 @@ public:
         s->exportInputToContext(this);
         auto prox = findExportedAsInput(s);
         if (!prox) return false;
-        prox->setMultiplex(m);
+        prox->m_multiplex = m;
         return true;
     }
 
@@ -112,7 +112,7 @@ public:
         auto prox = findExportedAsInput(s);
         if (!prox) return false;
         if (prox->getMultiplex() != m) return false;
-        prox->setMultiplex(NULL);
+        prox->m_multiplex = NULL;
         return true;
     }
 
@@ -126,7 +126,7 @@ public:
         s->exportOutputToContext(this);
         auto prox = findExportedAsOutput(s);
         if (!prox) return false;
-        prox->setMultiplex(m);
+        prox->m_multiplex = m;
         return true;
     }
 
@@ -134,7 +134,7 @@ public:
         auto prox = findExportedAsOutput(s);
         if (!prox) return false;
         if (prox->getMultiplex() != m) return false;
-        prox->setMultiplex(NULL);
+        prox->m_multiplex = NULL;
         return true;
     }
 

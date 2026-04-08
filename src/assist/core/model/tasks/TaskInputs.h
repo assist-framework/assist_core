@@ -484,9 +484,14 @@ public:
     }
 
     Iterable<BaseConnectable> connectedTo() const override {
-        return core::makeFilterIterable<BaseConnectable>(m_connected,
-                                                         [](core::BaseSignal* sig) { return dynamic_cast<BaseConnectable*>(sig->getOwner()); });
+        std::unordered_set<BaseConnectable*> res;
+        for (auto s : m_connected) {
+            if (auto c = dynamic_cast<BaseConnectable*>(s->getOwner())) res.insert(c);
+        }
+        return core::makeContainerIterable<BaseConnectable>(std::move(res));
     }
+
+    Iterable<BaseSignal> connectedSignals() const { return core::makeContainerIterable<BaseSignal>(m_connected); }
 
     virtual bool canConnect(const BaseSignal *) = 0;
 
@@ -523,13 +528,12 @@ public:
         }
 
         bool canConnect(const BaseSignal * sig) override {
-            if (isConnected(sig)) return false;
             return dynamic_cast<const Signal<T>*>(sig);
         }
 
         void connect(BaseSignal * signal) override {
+            if (isConnected(signal)) return;
             if (! canConnect(signal)) return;
-            // if (! validate_connection(signal->getOwner())) return;
 
             Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
             if (sig == NULL) return;
@@ -614,14 +618,13 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal * signal)  override {
-            if (isConnected(signal)) return false;
+        bool canConnect(const BaseSignal * /*signal*/)  override {
             return true;
         }
 
         void connect(BaseSignal * signal) override {
+            if (isConnected(signal)) return;
             if (! canConnect(signal)) return;
-            // if (! validate_connection(signal->getOwner())) return;
 
             m_connected.insert(signal);
 

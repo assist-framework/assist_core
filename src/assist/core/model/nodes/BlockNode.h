@@ -126,7 +126,10 @@ public:
 
         std::shared_ptr<BaseMultiplexorSignalInputAccessor> res(new SignalInputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_signal_inputs.insert(res);
-        for (auto p : proxies) p->setMultiplex(res.get());
+        for (const auto& link : links) {
+            res->addMultiplex(link);
+//            p->setMultiplex(res.get());
+        }
         return res.get();
     }
 

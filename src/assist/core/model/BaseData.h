@@ -209,7 +209,6 @@ public:
 
     bool canConnect(BaseDataSignal* c) const override {
         if (c==NULL) return false;
-        if (isConnected(c)) return false;
         if (! can_validate_input_path(c)) return false;
 
         BaseDataSignal * incoming = c;
@@ -223,12 +222,12 @@ public:
 
     void connect(BaseDataSignal * l) override {
         if (! canConnect(l)) return;
+        if (isConnected(l)) return;
+        validate_input_path(l);
 
         disconnect(m_link);
 
         m_link = l;
-
-        validate_input_path(l);
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {

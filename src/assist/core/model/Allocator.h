@@ -74,6 +74,8 @@ class DataOut;
 template<class T>
 class TaskInput_OnSignal;
 
+class TaskInput_OnAnySignal;
+
 class Allocator {
 public :
 
