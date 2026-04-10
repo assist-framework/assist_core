@@ -234,7 +234,7 @@ public:
 
     void unregisterSignalOut(BaseSignalOut* d);
 
-    virtual TaskContainer * getTaskContainer() = 0;
+    virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
 protected:
     bool m_executing;

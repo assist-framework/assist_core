@@ -35,7 +35,7 @@ public:
 
     unsigned execID() override { return 0; }
 
-    TaskContainer * getTaskContainer() override { return this; }
+    BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         auto iterable = makeMultiIterable<core::BaseConnectable>()

@@ -53,7 +53,7 @@ public:
 
     virtual void disconnect(TaskInput_BaseConnectable *) = 0;
 
-    BaseConnectableOwner * getConnectableOwner() const override { return m_owner->getTaskContainer(); }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner->getConnectableOwner(); }
 
     bool canExportInput(std::stringstream* err = nullptr) const {
         if (err) *err << "Export input failed: BaseSignalOut cannot export input proxy.";

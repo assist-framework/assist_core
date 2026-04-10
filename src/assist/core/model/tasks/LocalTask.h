@@ -56,7 +56,7 @@ public:
 
     unsigned execID() override { return m_owner->execID(this); }
 
-    TaskContainer * getTaskContainer() override { return m_owner; }
+    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
     ContainerContext * getContainerContext() const override { return m_owner->getContainerContext(); }
 

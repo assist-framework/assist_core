@@ -106,8 +106,6 @@ public:
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueName(name); }
 
-//    BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
-
     BaseNodeContext * getNodeContext() const { return m_owner; }
 
     void unexport() {}
