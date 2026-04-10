@@ -179,23 +179,39 @@ private:
 
     BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override { return NULL; }
 
-    bool canMultiplexInput(core::BaseConnectable* , const BaseMultiplexProxy * ) override { return false; }
+    bool canMultiplexInput(core::BaseConnectable*, const BaseMultiplexProxy*, std::stringstream* err = nullptr) override {
+        if (err) *err << "Multiplex input failed: block does not support dynamic multiplexing.";
+        return false;
+    }
+
+    bool canMultiplexOutput(core::BaseConnectable*, const BaseMultiplexProxy*, std::stringstream* err = nullptr) override {
+        if (err) *err << "Multiplex output failed: block does not support dynamic multiplexing.";
+        return false;
+    }
+
+    bool canExportInputFrom(const BaseConnectable*c, BaseNodeContext*, std::stringstream* err = nullptr) override {
+        if (findExportedAsInput(c)) return true;
+
+        if (err) *err << "Export input failed: block does not support context export.";
+        return false;
+    }
+
+    bool canExportOutputFrom(const BaseConnectable* c, BaseNodeContext*, std::stringstream* err = nullptr) override {
+        if (findExportedAsOutput(c)) return true;
+
+        if (err) *err << "Export output failed: block does not support context export.";
+        return false;
+    }
 
     bool addMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
     bool delMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
-    bool canMultiplexOutput(core::BaseConnectable* , const BaseMultiplexProxy * ) override { return false; }
-
     bool addMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
     bool delMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
 
-    bool canExportInputFrom(const BaseConnectable * , BaseNodeContext * ) override {return false; }
-
     bool exportInputFrom(BaseConnectable * , BaseNodeContext * , const std::string & ) override { return false; }
-
-    bool canExportOutputFrom(const BaseConnectable * , BaseNodeContext * ) override { return false; }
 
     bool exportOutputFrom(BaseConnectable * ,BaseNodeContext * ,const std::string & ) override { return false; }
 };

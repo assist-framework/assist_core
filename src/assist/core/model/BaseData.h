@@ -129,13 +129,13 @@ public:
         }
     }
 
-    virtual bool canConnect(BaseDataSignal* c) const = 0;
+    virtual bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const = 0;
+
+    bool canConnect(TaskInput_BaseConnectable* c, std::stringstream* err = nullptr) const;
 
     virtual void connect(BaseDataSignal * l) = 0;
 
     virtual void disconnect(BaseDataSignal * l) = 0;
-
-    bool canConnect(TaskInput_BaseConnectable* c) const;
 
     void connect(TaskInput_BaseConnectable * c);
 
@@ -147,10 +147,9 @@ public:
 
     virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
-    bool canExportInput() const { return true; }
+    bool canExportInput(std::stringstream* = nullptr) const override { return true; }
 
-    bool canExportOutput() const { return true; }
-
+    bool canExportOutput(std::stringstream* = nullptr) const override { return true; }
 
 private:
     virtual bool updateDataValid() = 0;
@@ -220,17 +219,34 @@ public:
         signal_modification.notify_event(this);
     }
 
-    bool canConnect(BaseDataSignal* c) const override {
-        if (c==NULL) return false;
-        if (! can_validate_input_path(c)) return false;
+    bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override {
+        if (c == nullptr) {
+            if (err) *err << "Connection failed: source signal pointer is null.";
+            return false;
+        }
 
-        BaseDataSignal * incoming = c;
-        while(incoming) {
-            if(incoming == this)
+        if (!can_validate_input_path(c,err))
+            return false;
+
+        BaseDataSignal* incoming = c;
+        while (incoming) {
+            if (incoming == this) {
+                if (err) *err << "Connection failed: cyclic signal connection detected.";
                 return false;
+            }
             incoming = incoming->getLinked();
         }
-        return core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(),getTypeInfo());
+
+        if (!core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(), getTypeInfo())) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                          << core::helper::NameDecoder::decodeFullName(c->getTypeInfo())
+                          << " -> "
+                          << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                          << ").";
+            return false;
+        }
+
+        return true;
     }
 
     void connect(BaseDataSignal * l) override {

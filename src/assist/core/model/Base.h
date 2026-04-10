@@ -560,8 +560,8 @@ public:
         return false;
     }
 
-    bool can_validate_input_path(BaseConnectable * c) const;
-    bool can_validate_output_path(BaseConnectable * c) const;
+    bool can_validate_input_path(BaseConnectable * c, std::stringstream* err = nullptr) const;
+    bool can_validate_output_path(BaseConnectable * c, std::stringstream *err = nullptr) const;
 
     void unExportInput(BaseNodeContext * c);
     void unExportOutput(BaseNodeContext * c);
@@ -569,8 +569,8 @@ public:
     InputProxy* exportInputToContext(BaseNodeContext * c, std::string name = "");
     OutputProxy* exportOutputToContext(BaseNodeContext * c, std::string name = "");
 
-    bool canExportInputToContext(BaseNodeContext * c) const;
-    bool canExportOutputToContext(BaseNodeContext * c) const;
+    bool canExportInputToContext(BaseNodeContext * c, std::stringstream* err = nullptr) const;
+    bool canExportOutputToContext(BaseNodeContext * c, std::stringstream *err = nullptr) const;
 
     InputProxy* exportInput(std::string name = "");
     OutputProxy* exportOutput(std::string name = "");
@@ -578,8 +578,8 @@ public:
 
 protected:
 
-    virtual bool canExportInput() const = 0;
-    virtual bool canExportOutput() const = 0;
+    virtual bool canExportInput(std::stringstream* err = nullptr) const = 0;
+    virtual bool canExportOutput(std::stringstream* err = nullptr) const = 0;
 
     void validate_input_path(BaseConnectable * c);
     void validate_output_path(BaseConnectable * c);

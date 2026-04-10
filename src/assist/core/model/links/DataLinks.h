@@ -42,10 +42,25 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    bool canConnect(BaseDataSignal * l) const override {
-        if (l==NULL) return false;
-        if (! can_validate_input_path(l)) return false;
-        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getDataTypeInfo());
+    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
+        if (l == nullptr) {
+            if (err) *err << "Connection failed: target signal pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_input_path(l,err))
+            return false;
+
+        if (!core::helper::AbiCast::can_dynamic_cast(getTypeInfo(), l->getDataTypeInfo())) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                     << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                     << " -> "
+                     << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                     << ").";
+            return false;
+        }
+
+        return true;
     }
 
     void connect(BaseDataSignal * l) override {
@@ -132,10 +147,25 @@ public:
 
     bool isValid() const { return m_link!=NULL && m_link->isValid(); }
 
-    bool canConnect(BaseDataSignal * l) const override {
-        if (l==NULL) return false;
-        if (! can_validate_output_path(l)) return false;
-        return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),l->getDataTypeInfo());
+    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
+        if (l == nullptr) {
+            if (err) *err << "Connection failed: target signal pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_output_path(l,err))
+            return false;
+
+        if (!core::helper::AbiCast::can_dynamic_cast(getTypeInfo(), l->getDataTypeInfo())) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                          << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                          << " -> "
+                          << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                          << ").";
+            return false;
+        }
+
+        return true;
     }
 
     void connect(BaseDataSignal * l) override {
@@ -309,10 +339,25 @@ public:
         std::cerr << "[DataListInput] Disconnection to a link that is not connected " << l->getName() << std::endl;
     }
 
-    bool canConnect(BaseDataSignal * l) const override {
-        if (l==NULL) return false;
-        if (! can_validate_input_path(l)) return false;
-        return core::helper::AbiCast::can_dynamic_cast(l->getDataTypeInfo(),typeid(T));
+    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
+        if (l == nullptr) {
+            if (err) *err << "Connection failed: source signal pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_input_path(l,err))
+            return false;
+
+        if (!core::helper::AbiCast::can_dynamic_cast(l->getDataTypeInfo(), typeid(T))) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                          << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                          << " -> "
+                          << core::helper::NameDecoder::decodeFullName(typeid(T))
+                          << ").";
+            return false;
+        }
+
+        return true;
     }
 
     inline InternalDataContainer & internalData() override { return m_internalData; }

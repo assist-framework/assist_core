@@ -95,8 +95,11 @@ public:
         BaseDataSignal * getLinked() const override { return m_link_in; }
 
         bool isConnected() const override { return getLinked()!=NULL; }
-        bool canConnect(BaseDataSignal*) const override { return false; }
+
+        bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override { return false; }
+
         void connect(BaseDataSignal*) override {}
+
         void disconnect(BaseDataSignal*) override {}
 
         bool canAddInput(BaseConnectable * c) {
@@ -193,8 +196,11 @@ public:
         bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
 
         bool isConnected() const override { return getLinked()!=NULL; }
-        bool canConnect(BaseDataSignal*) const override { return false; }
+
+        bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override { return false; }
+
         void connect(BaseDataSignal*) override {}
+
         void disconnect(BaseDataSignal*) override {}
 
         bool canAddOutput(BaseConnectable * t) {

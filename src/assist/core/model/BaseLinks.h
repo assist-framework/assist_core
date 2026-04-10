@@ -62,7 +62,7 @@ public:
 
     virtual BaseDataSignal * getLinked() const = 0;
 
-    virtual bool canConnect(BaseDataSignal * ) const = 0;
+    virtual bool canConnect(BaseDataSignal * , std::stringstream* err = nullptr) const = 0;
 
     virtual void connect(BaseDataSignal * ) = 0;
 
@@ -77,10 +77,12 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
-    bool canExportInput() const { return true; }
+    bool canExportInput(std::stringstream* = nullptr) const { return true; }
 
-    bool canExportOutput() const { return false; }
-
+    bool canExportOutput(std::stringstream* err = nullptr) const {
+        if (err) *err << "Export output failed: BaseDataLinkIn cannot export output proxy.";
+        return false;
+    }
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -102,7 +104,7 @@ public:
 
     inline bool isConnected(const BaseDataSignal * s) const { return getLinked() == s; }
 
-    virtual bool canConnect(BaseDataSignal * ) const = 0;
+    virtual bool canConnect(BaseDataSignal * , std::stringstream* err = nullptr) const = 0;
 
     virtual void connect(BaseDataSignal * ) = 0;
 
@@ -117,10 +119,12 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
-    bool canExportInput() const { return false; }
+    bool canExportInput(std::stringstream* err = nullptr) const {
+        if (err) *err << "Export input failed: BaseDataLinkOut cannot export input proxy.";
+        return false;
+    }
 
-    bool canExportOutput() const { return true; }
-
+    bool canExportOutput(std::stringstream* = nullptr) const { return true; }
 
 };
 
@@ -166,7 +170,7 @@ public:
 
     virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
-    virtual bool canConnect(BaseDataSignal * ) const = 0;
+    virtual bool canConnect(BaseDataSignal * , std::stringstream* err = nullptr) const = 0;
 
     virtual void connect(BaseDataSignal * ) = 0;
 
@@ -187,9 +191,12 @@ public:
         return makeContainerIterable<BaseConnectable>(getLinked());
     }
 
-    bool canExportInput() const { return true; }
+    bool canExportInput(std::stringstream* = nullptr) const { return true; }
 
-    bool canExportOutput() const { return false; }
+    bool canExportOutput(std::stringstream* err = nullptr) const {
+        if (err) *err << "Export output failed: BaseDataListInput cannot export output proxy.";
+        return false;
+    }
 
 
 };

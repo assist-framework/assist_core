@@ -125,21 +125,21 @@ public:
     BaseMultiplexorLinkInputAccessor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual bool canConnect(BaseDataSignal * s) const = 0;
+    virtual bool canConnect(BaseDataSignal * s, std::stringstream* err = nullptr) const = 0;
     virtual void connect(BaseDataSignal * s) const = 0;
     virtual void disconnect(BaseDataSignal * s) const = 0;
 
-    virtual bool canMultiplex(BaseDataSignal * s) const = 0;
+    virtual bool canMultiplex(BaseDataSignal * s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(BaseDataSignal * s) const = 0;
     virtual bool addMultiplex(BaseDataSignal * s) = 0;
     virtual bool delMultiplex(BaseDataSignal * s) = 0;
 
-    virtual bool canMultiplex(BaseDataLinkIn* s) const = 0;
+    virtual bool canMultiplex(BaseDataLinkIn* s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(BaseDataLinkIn* s) const = 0;
     virtual bool addMultiplex(BaseDataLinkIn* s) = 0;
     virtual bool delMultiplex(BaseDataLinkIn* s) = 0;
 
-    virtual bool canMultiplex(BaseDataListInput* s) const = 0;
+    virtual bool canMultiplex(BaseDataListInput* s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(BaseDataListInput* s) const = 0;
     virtual bool addMultiplex(BaseDataListInput* s) = 0;
     virtual bool delMultiplex(BaseDataListInput* s) = 0;
@@ -151,11 +151,11 @@ public:
     BaseMultiplexorLinkOutputAccessor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual bool canConnect(BaseDataSignal * s) const = 0;
+    virtual bool canConnect(BaseDataSignal * s, std::stringstream* err = nullptr) const = 0;
     virtual void connect(BaseDataSignal * s) const = 0;
     virtual void disconnect(BaseDataSignal * s) const = 0;
 
-    virtual bool canMultiplex(BaseDataLinkOut * s) const = 0;
+    virtual bool canMultiplex(BaseDataLinkOut * s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(BaseDataLinkOut * s) const = 0;
     virtual bool addMultiplex(BaseDataLinkOut * s) = 0;
     virtual bool delMultiplex(BaseDataLinkOut * s) = 0;
@@ -167,11 +167,11 @@ public:
     BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual bool canConnect(BaseSignal * s) const = 0;
+    virtual bool canConnect(BaseSignal * s, std::stringstream* err = nullptr) const = 0;
     virtual void connect(BaseSignal * s) const = 0;
     virtual void disconnect(BaseSignal * s) const = 0;
 
-    virtual bool canMultiplex(TaskInput_BaseConnectable * s) const = 0;
+    virtual bool canMultiplex(TaskInput_BaseConnectable * s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(TaskInput_BaseConnectable * s) const = 0;
     virtual bool addMultiplex(TaskInput_BaseConnectable * s) = 0;
     virtual bool delMultiplex(TaskInput_BaseConnectable * s) = 0;
@@ -183,11 +183,11 @@ public:
     BaseMultiplexorSignalOutputAccessor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual bool canConnect(TaskInput_BaseConnectable * s) const = 0;
+    virtual bool canConnect(TaskInput_BaseConnectable * s, std::stringstream* err = nullptr) const = 0;
     virtual void connect(TaskInput_BaseConnectable * s) const = 0;
     virtual void disconnect(TaskInput_BaseConnectable * s) const = 0;
 
-    virtual bool canMultiplex(BaseSignalOut * s) const = 0;
+    virtual bool canMultiplex(BaseSignalOut * s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(BaseSignalOut * s) const = 0;
     virtual bool addMultiplex(BaseSignalOut * s) = 0;
     virtual bool delMultiplex(BaseSignalOut * s) = 0;
@@ -202,16 +202,16 @@ public:
     : BaseMultiplexorLinkInputAccessor(owner,name)
     {}
 
-    bool canConnect(core::BaseDataSignal * s) const override {
+    bool canConnect(core::BaseDataSignal * s, std::stringstream* err = nullptr) const override {
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
             if (auto link = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) {
-                if (! link->canConnect(s)) return false;
+                if (! link->canConnect(s,err)) return false;
             } else if (auto data = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) {
-                if (! data->canConnect(s)) return false;
+                if (! data->canConnect(s,err)) return false;
             } else if (auto data = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) {
-                if (! data->canConnect(s)) return false;
+                if (! data->canConnect(s,err)) return false;
             } else return false;
         }
 
@@ -246,15 +246,27 @@ public:
         }
     }
 
-    bool canMultiplex(BaseDataSignal * s) const override {
-        const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
-
-        for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+    bool canMultiplex(BaseDataSignal * s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: source signal pointer is null.";
+            return false;
         }
 
-        return getNodeContext()->canMultiplexInput(s,this);
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) {
+            if (err) *err << "Multiplex failed: incompatible signal types ("
+                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << " vs "
+                          << core::helper::NameDecoder::decodeFullName(type)
+                          << ").";
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s, this, err);
     }
 
     bool isMultiplexed(BaseDataSignal * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
@@ -267,15 +279,27 @@ public:
 
     bool delMultiplex(BaseDataSignal * s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
-    bool canMultiplex(BaseDataLinkIn* s) const override {
-        const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
-
-        for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+    bool canMultiplex(BaseDataLinkIn* s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: source link pointer is null.";
+            return false;
         }
 
-        return getNodeContext()->canMultiplexInput(s,this);
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) {
+            if (err) *err << "Multiplex failed: incompatible link types ("
+                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << " vs "
+                          << core::helper::NameDecoder::decodeFullName(type)
+                          << ").";
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s, this, err);
     }
 
     bool isMultiplexed(BaseDataLinkIn* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
@@ -289,15 +313,27 @@ public:
     bool delMultiplex(BaseDataLinkIn* s) override { return getNodeContext()->delMultiplexInput(s,this); }
 
 
-    bool canMultiplex(BaseDataListInput* s) const override {
-        const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
-
-        for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+    bool canMultiplex(BaseDataListInput* s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: source list input pointer is null.";
+            return false;
         }
 
-        return getNodeContext()->canMultiplexInput(s,this);
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) {
+            if (err) *err << "Multiplex failed: incompatible list input types ("
+                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << " vs "
+                          << core::helper::NameDecoder::decodeFullName(type)
+                          << ").";
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexInput(s, this, err);
     }
 
     bool isMultiplexed(BaseDataListInput* s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
@@ -342,13 +378,21 @@ public:
     : BaseMultiplexorLinkOutputAccessor(owner,name)
     {}
 
-    bool canConnect(core::BaseDataSignal * s) const override {
+    bool canConnect(core::BaseDataSignal *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Connection failed: source signal pointer is null.";
+            return false;
+        }
+
         for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
             if (auto link = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable())) {
-                if (! link->canConnect(s)) return false;
-            } else return false;
+                if (!link->canConnect(s, err)) return false;
+            } else {
+                if (err) *err << "Connection failed: invalid output proxy connectable type.";
+                return false;
+            }
         }
 
         return true;
@@ -374,16 +418,27 @@ public:
         }
     }
 
-
-    bool canMultiplex(BaseDataLinkOut * s) const override {
-        const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
-
-        for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+    bool canMultiplex(BaseDataLinkOut *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: source link output pointer is null.";
+            return false;
         }
 
-        return getNodeContext()->canMultiplexOutput(s,this);
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) {
+            if (err) *err << "Multiplex failed: incompatible output link types ("
+                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << " vs "
+                          << core::helper::NameDecoder::decodeFullName(type)
+                          << ").";
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexOutput(s, this, err);
     }
 
     bool isMultiplexed(BaseDataLinkOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
@@ -427,13 +482,21 @@ public:
         : BaseMultiplexorSignalInputAccessor(owner,name)
     {}
 
-    bool canConnect(BaseSignal * s) const override {
+    bool canConnect(BaseSignal *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Connection failed: source signal pointer is null.";
+            return false;
+        }
+
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
             if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) {
-                if (! link->canConnect(s)) return false;
-            } else return false;
+                if (!link->canConnect(s, err)) return false;
+            } else {
+                if (err) *err << "Connection failed: invalid input proxy connectable type.";
+                return false;
+            }
         }
 
         return true;
@@ -459,18 +522,31 @@ public:
         }
     }
 
-    bool canMultiplex(TaskInput_BaseConnectable * s) const override {
+    bool canMultiplex(TaskInput_BaseConnectable *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: input connectable pointer is null.";
+            return false;
+        }
+
         const auto & type = getOwnerTypeInfo();
         if (type != typeid(*this) && type != typeid(core::TaskInput_OnAnySignal)) {
-            if (s->getTypeInfo() != typeid(core::TaskInput_OnAnySignal) && s->getTypeInfo() != type)
+            if (s->getTypeInfo() != typeid(core::TaskInput_OnAnySignal) && s->getTypeInfo() != type) {
+                if (err) {
+                    *err << "Multiplex failed: incompatible input connectable types ("
+                         << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                         << " vs "
+                         << core::helper::NameDecoder::decodeFullName(type)
+                         << ").";
+                }
                 return false;
+            }
         }
 
         for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+            if (!s->canConnect(l, err)) return false;
         }
 
-        return getNodeContext()->canMultiplexInput(s,this);
+        return getNodeContext()->canMultiplexInput(s, this, err);
     }
 
     bool isMultiplexed(TaskInput_BaseConnectable * s) const override { return getNodeContext()->isMultiplexedInput(s,this); }
@@ -520,13 +596,21 @@ public:
     : BaseMultiplexorSignalOutputAccessor(owner,name)
     {}
 
-    bool canConnect(TaskInput_BaseConnectable * s) const override {
+    bool canConnect(TaskInput_BaseConnectable *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Connection failed: target input connectable pointer is null.";
+            return false;
+        }
+
         for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
             if (auto link = dynamic_cast<core::BaseSignalOut*>(p->getConnectable())) {
-                if (! link->canConnect(s)) return false;
-            } else return false;
+                if (!link->canConnect(s, err)) return false;
+            } else {
+                if (err) *err << "Connection failed: invalid output proxy connectable type.";
+                return false;
+            }
         }
 
         return true;
@@ -552,15 +636,29 @@ public:
         }
     }
 
-    bool canMultiplex(BaseSignalOut * s) const override {
-        const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) return false;
-
-        for (auto l : getLinked()) {
-            if (!s->canConnect(l)) return false;
+    bool canMultiplex(BaseSignalOut *s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: output signal pointer is null.";
+            return false;
         }
 
-        return getNodeContext()->canMultiplexOutput(s,this);
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getTypeInfo() != type) {
+            if (err) {
+                *err << "Multiplex failed: incompatible output signal types ("
+                     << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                     << " vs "
+                     << core::helper::NameDecoder::decodeFullName(type)
+                     << ").";
+            }
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexOutput(s, this, err);
     }
 
     bool isMultiplexed(BaseSignalOut * s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }

@@ -493,15 +493,18 @@ public:
 
     Iterable<BaseSignal> connectedSignals() const { return core::makeContainerIterable<BaseSignal>(m_connected); }
 
-    virtual bool canConnect(const BaseSignal *) = 0;
+    virtual bool canConnect(const BaseSignal *, std::stringstream* err = nullptr) = 0;
 
     virtual void connect(BaseSignal *) = 0;
 
     virtual void disconnect(BaseSignal *) = 0;
 
-    bool canExportInput() const { return true; }
+    bool canExportInput(std::stringstream* = nullptr) const { return true; }
 
-    bool canExportOutput() const { return false; }
+    bool canExportOutput(std::stringstream* err = nullptr) const {
+        if (err) *err << "Export output failed: TaskInput_BaseConnectable cannot export output proxy.";
+        return false;
+    }
 
     const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
 
@@ -527,8 +530,22 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal * sig) override {
-            return dynamic_cast<const Signal<T>*>(sig);
+        bool canConnect(const BaseSignal* sig, std::stringstream* err = nullptr) override {
+            if (sig == nullptr) {
+                if (err) *err << "Connection failed: source signal pointer is null.";
+                return false;
+            }
+
+            if (!dynamic_cast<const Signal<T>*>(sig)) {
+                if (err) {
+                    *err << "Connection failed: incompatible signal type.\n"
+                         << "Source type: " << core::helper::NameDecoder::decodeFullName(getTypeInfo()) << "\n"
+                         << "Dest type: " << core::helper::NameDecoder::decodeFullName(sig->getTypeInfo());
+                }
+                return false;
+            }
+
+            return true;
         }
 
         void connect(BaseSignal * signal) override {
@@ -618,7 +635,7 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal * /*signal*/)  override {
+        bool canConnect(const BaseSignal * /*signal*/, std::stringstream* /*err*/ = nullptr)  override {
             return true;
         }
 

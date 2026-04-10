@@ -4,12 +4,20 @@
 
 namespace assist::core {
 
-bool BaseDataSignal::canConnect(TaskInput_BaseConnectable* c) const {
-    if (! can_validate_output_path(c)) return false;
+bool BaseDataSignal::canConnect(TaskInput_BaseConnectable* c, std::stringstream* err) const {
+    if (!can_validate_output_path(c, err)) return false;
 
-    return c->canConnect(&signal_modification) ||
-           c->canConnect(&signal_validation) ||
-           c->canConnect(&signal_invalidation);
+    if (c->canConnect(&signal_modification, NULL)) return true;
+    if (c->canConnect(&signal_validation, NULL)) return true;
+    if (c->canConnect(&signal_invalidation, NULL)) return true;
+
+    if (err) {
+        *err << "Connection failed: no compatible signal channel (modification, validation, or invalidation) matched.\n"
+             << "Data type: " << core::helper::NameDecoder::decodeFullName(getDataTypeInfo()) << "\n"
+             << "Target type: " << core::helper::NameDecoder::decodeFullName(c->getTypeInfo());
+    }
+
+    return false;
 }
 
 void BaseDataSignal::connect(TaskInput_BaseConnectable * c) {

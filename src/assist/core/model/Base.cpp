@@ -161,22 +161,28 @@ BaseSignalOut* BaseLocalTask::getOutputSignal(const std::string & name) {
 void BaseLocalTask::registerSignalOut(BaseSignalOut* d) { doRegister(m_signals_out, d); }
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d) { doUnregister(m_signals_out, d); }
 
-bool BaseConnectable::canExportInputToContext(BaseNodeContext * target) const {
-    if (!canExportInput()) return false;
+bool BaseConnectable::canExportInputToContext(BaseNodeContext * target, std::stringstream* err) const {
+    if (!canExportInput(err)) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (!ctx) return false;
+    if (!ctx) {
+        if (err) *err << "Export input failed: invalid container context.";
+        return false;
+    }
 
-    return ctx->canExportInputFrom(this, target);
+    return ctx->canExportInputFrom(this, target,err);
 }
 
-bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target) const {
-    if (!canExportOutput()) return false;
+bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target, std::stringstream* err) const {
+    if (!canExportOutput(err)) return false;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
-    if (!ctx) return false;
+    if (!ctx) {
+        if (err) *err << "Export input failed: invalid container context.";
+        return false;
+    }
 
-    return ctx->canExportOutputFrom(this, target);
+    return ctx->canExportOutputFrom(this, target,err);
 }
 
 InputProxy * BaseConnectable::exportInputToContext(BaseNodeContext * target, std::string name) {
@@ -351,9 +357,9 @@ void BaseConnectable::validate_output_path(BaseConnectable* dst) {
         this->exportOutputToContext(dynamic_cast<BaseNodeContext*>(srcCtx));
 }
 
-bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
-    if (! canExportInput())return false;
-    if (! src->canExportOutput()) return false;
+bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::stringstream *err) const {
+    if (!canExportInput(err)) return false;
+    if (!src->canExportOutput(err)) return false;
 
     auto dstCtx = src->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
@@ -361,31 +367,40 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable * src) const {
     if (dstCtx == srcCtx) return true;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca) return false;
+    if (!lca) {
+        if (err) *err << "Input path validation failed: no common context ancestor.";
+        return false;
+    }
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
     if (!isRoot(dstCtx) && dstCtx != lca) {
         auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst) return false;
+        if (!nodeDst) {
+            if (err) *err << "Input path validation failed: invalid destination context.";
+            return false;
+        }
 
-        if (!src->canExportOutputToContext(nodeDst)) return false;
+        if (!src->canExportOutputToContext(nodeDst, err)) return false;
     }
 
     if (!isRoot(srcCtx) && srcCtx != lca) {
         auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc) return false;
+        if (!nodeSrc) {
+            if (err) *err << "Input path validation failed: invalid source context.";
+            return false;
+        }
 
-        if (!this->canExportInputToContext(nodeSrc)) return false;
+        if (!this->canExportInputToContext(nodeSrc, err)) return false;
     }
 
     return true;
 }
 
-bool BaseConnectable::can_validate_output_path(BaseConnectable * dst) const {
-    if (! canExportOutput()) return false;
-    if (! dst->canExportInput()) return false;
+bool BaseConnectable::can_validate_output_path(BaseConnectable *dst, std::stringstream *err) const {
+    if (!canExportOutput(err)) return false;
+    if (!dst->canExportInput(err)) return false;
 
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
@@ -393,23 +408,32 @@ bool BaseConnectable::can_validate_output_path(BaseConnectable * dst) const {
     if (dstCtx == srcCtx) return true;
 
     auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    if (!lca) return false;
+    if (!lca) {
+        if (err) *err << "Output path validation failed: no common context ancestor.";
+        return false;
+    }
 
     dstCtx = childUnderLCA(dstCtx, lca);
     srcCtx = childUnderLCA(srcCtx, lca);
 
     if (!isRoot(dstCtx) && dstCtx != lca) {
         auto nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-        if (!nodeDst) return false;
+        if (!nodeDst) {
+            if (err) *err << "Output path validation failed: invalid destination context.";
+            return false;
+        }
 
-        if (!dst->canExportInputToContext(nodeDst)) return false;
+        if (!dst->canExportInputToContext(nodeDst, err)) return false;
     }
 
     if (!isRoot(srcCtx) && srcCtx != lca) {
         auto nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-        if (!nodeSrc) return false;
+        if (!nodeSrc) {
+            if (err) *err << "Output path validation failed: invalid source context.";
+            return false;
+        }
 
-        if (!this->canExportOutputToContext(nodeSrc)) return false;
+        if (!this->canExportOutputToContext(nodeSrc, err)) return false;
     }
 
     return true;

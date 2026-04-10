@@ -31,14 +31,6 @@ public:
 
     inline BaseLinkContainer * getOwner() const { return m_owner; }
 
-    // BaseDataSignal * getLinked() override { return NULL; }
-
-    // bool canConnect(BaseDataSignal * ) override { return false; }
-
-    // void connect(BaseDataSignal * ) override {}
-
-    // void disconnect(BaseDataSignal * ) override {}
-
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
 protected:
@@ -147,7 +139,10 @@ public:
         signal_modification.notify_event(this);
     }
 
-    bool canConnect(BaseDataSignal* ) const override { return false; }
+    bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override {
+        if (err) *err << "Connection failed: this signal does not accept connections.";
+        return false;
+    }
 
     void connect(BaseDataSignal * ) override {}
 

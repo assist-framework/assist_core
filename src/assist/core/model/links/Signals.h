@@ -47,13 +47,20 @@ public:
         return m_nb_event;
     }
 
-    virtual bool canConnect(TaskInput_BaseConnectable * c) = 0;
+    virtual bool canConnect(TaskInput_BaseConnectable * c, std::stringstream* err = nullptr) = 0;
 
     virtual void connect(TaskInput_BaseConnectable *) = 0;
 
     virtual void disconnect(TaskInput_BaseConnectable *) = 0;
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner->getTaskContainer(); }
+
+    bool canExportInput(std::stringstream* err = nullptr) const {
+        if (err) *err << "Export input failed: BaseSignalOut cannot export input proxy.";
+        return false;
+    }
+
+    bool canExportOutput(std::stringstream* = nullptr) const { return true; }
 
 protected:
     InternalDataContainer m_internalData;
@@ -98,9 +105,16 @@ public:
         signal_event.notify(ev);
     }
 
-    bool canConnect(TaskInput_BaseConnectable * c) {
-        can_validate_output_path(c);
-        return c->canConnect(&signal_event);
+    bool canConnect(TaskInput_BaseConnectable *c, std::stringstream* err = nullptr) {
+        if (c == nullptr) {
+            if (err) *err << "Connection failed: target connectable pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_output_path(c, err))
+            return false;
+
+        return c->canConnect(&signal_event, err);
     }
 
     void connect(TaskInput_BaseConnectable * c) {
@@ -117,11 +131,6 @@ public:
     Iterable<BaseConnectable> connectedTo() const override {
         return makeEmptyIterable<BaseConnectable>();
     }
-
-    bool canExportInput() const { return false; }
-
-    bool canExportOutput() const { return true; }
-
 
 };
 

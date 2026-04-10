@@ -253,7 +253,10 @@ private:
 
         void update_validity() override { m_param->update_validity(); }
 
-        bool canConnect(BaseDataSignal* ) const override { return false; }
+        bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override {
+            if (err) *err << "Connection failed: this signal does not accept connections.";
+            return false;
+        }
 
         void disconnect(BaseDataSignal * ) override {}
 
