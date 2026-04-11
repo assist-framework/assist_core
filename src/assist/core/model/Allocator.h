@@ -27,6 +27,7 @@ class BaseConnectable;
 class BaseDataOut;
 class InternalDataOwner;
 
+class BaseProxy;
 class BaseMultiplexProxy;
 class InputProxy;
 class OutputProxy;

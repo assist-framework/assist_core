@@ -317,10 +317,11 @@ public:
     BaseMultiplexorLinkOutputAccessor * findLinkOutputMultiplex(const std::string & name);
     BaseMultiplexorSignalOutputAccessor * findSignalOutputMultiplex(const std::string & name);
 
-    virtual BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) = 0;
-    virtual BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) = 0;
-    virtual BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) = 0;
-    virtual BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) = 0;
+
+    BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name);
+    BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name);
+    BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name);
+    BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name);
 
 protected:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
@@ -348,6 +349,10 @@ protected:
     static inline bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportInputFrom(c,target,err); }
     static inline bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportOutputFrom(c,target,err); }
 
+    virtual bool isDynamicExport() = 0;
+
+    void setProxyMultiplex(BaseProxy * p,BaseMultiplexProxy * m);
+
 private:
     void unexportAll(core::BaseConnectable * c);
 
@@ -356,22 +361,28 @@ private:
     bool local_unExportInput(BaseConnectable * in);
     bool local_unExportOutput(BaseConnectable * out);
 
-    virtual bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr) = 0;
-    virtual bool canExportOutputFrom(const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr) = 0;
-    virtual bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * m, std::stringstream* err = nullptr) = 0;
-    virtual bool canMultiplexOutput(core::BaseConnectable* s,const BaseMultiplexProxy * m, std::stringstream* err = nullptr) = 0;
-
-    virtual bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) = 0;
-    virtual bool exportOutputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) = 0;
-
-    virtual bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
-    virtual bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
-
-    virtual bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
-    virtual bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) = 0;
-
     bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
     bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
+
+    bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy*, std::stringstream* err = nullptr);
+
+    bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy*, std::stringstream* err = nullptr);
+
+    bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext *target, std::stringstream* err = nullptr);
+
+    bool canExportOutputFrom(const BaseConnectable *c, BaseNodeContext *target, std::stringstream* err = nullptr);
+
+    bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m);
+
+    bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m);
+
+    bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
+
+    bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
+
+    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
+
+    bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name);
 
 };
 

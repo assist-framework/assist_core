@@ -15,8 +15,7 @@ namespace assist::core {
 
 
 class BaseProxy : public InternalDataOwner, public core::Allocator {
-    friend class GroupNode;
-    friend class BlockNode;
+    friend class BaseNodeContext;
 public:
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)

@@ -95,7 +95,7 @@ public:
 
         std::shared_ptr<BaseMultiplexorLinkInputAccessor> res(new LinkInputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_link_inputs.insert(res);
-        for (auto p : proxies) p->setMultiplex(res.get());
+        for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
 
@@ -170,50 +170,8 @@ public:
         return false;
     }
 
-private:
-    BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & ) override { return NULL; }
+    bool isDynamicExport() override { return true; }
 
-    BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & ) override { return NULL; }
-
-    BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & ) override { return NULL; }
-
-    BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override { return NULL; }
-
-    bool canMultiplexInput(core::BaseConnectable*, const BaseMultiplexProxy*, std::stringstream* err = nullptr) override {
-        if (err) *err << "Multiplex input failed: block does not support dynamic multiplexing.";
-        return false;
-    }
-
-    bool canMultiplexOutput(core::BaseConnectable*, const BaseMultiplexProxy*, std::stringstream* err = nullptr) override {
-        if (err) *err << "Multiplex output failed: block does not support dynamic multiplexing.";
-        return false;
-    }
-
-    bool canExportInputFrom(const BaseConnectable*c, BaseNodeContext*, std::stringstream* err = nullptr) override {
-        if (findExportedAsInput(c)) return true;
-
-        if (err) *err << "Export input failed: block does not support context export.";
-        return false;
-    }
-
-    bool canExportOutputFrom(const BaseConnectable* c, BaseNodeContext*, std::stringstream* err = nullptr) override {
-        if (findExportedAsOutput(c)) return true;
-
-        if (err) *err << "Export output failed: block does not support context export.";
-        return false;
-    }
-
-    bool addMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
-
-    bool delMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
-
-    bool addMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
-
-    bool delMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override { return false; }
-
-    bool exportInputFrom(BaseConnectable * , BaseNodeContext * , const std::string & ) override { return false; }
-
-    bool exportOutputFrom(BaseConnectable * ,BaseNodeContext * ,const std::string & ) override { return false; }
 };
 
 
