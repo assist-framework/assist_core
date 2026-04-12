@@ -18,9 +18,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    const char * getName() const override { return BaseNode::getName();}
-
-    ContainerContext * getParent() const override { return m_context; }
+    const char * getName() const override { return BaseNode::getName(); }
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
@@ -59,13 +57,6 @@ public:
         for (auto n : getNodes()) {
             n->init();
         }
-    }
-
-    bool isChild(core::BaseConnectableOwner * o) override {
-        for (auto n : getNodes()) {
-            if (n->isChild(o)) return true;
-        }
-        return false;
     }
 
     bool isDynamicExport() override { return d_dynamic.getValue(); }

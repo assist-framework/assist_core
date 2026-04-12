@@ -261,6 +261,8 @@ public:
         }
     }
 
+    ContainerContext * getParent() const { return m_context; }
+
     void storeNodeSPtr(std::shared_ptr<BaseNode> n) override;
 
     void delNodeSPtr(std::shared_ptr<BaseNode> node) override;
@@ -323,8 +325,14 @@ public:
     BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name);
     BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name);
 
+    bool isChild(core::BaseConnectableOwner * o) {
+        for (auto n : getNodes()) {
+            if (n->isChild(o)) return true;
+        }
+        return false;
+    }
+
 protected:
-    std::vector<std::shared_ptr<BaseNode> > m_nodes;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
     std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>> m_multiplex_link_inputs;
@@ -354,6 +362,8 @@ protected:
     void setProxyMultiplex(BaseProxy * p,BaseMultiplexProxy * m);
 
 private:
+    std::vector<std::shared_ptr<BaseNode> > m_nodes;
+
     void unexportAll(core::BaseConnectable * c);
 
     bool local_exportInput(BaseConnectable * c, std::string name);

@@ -32,10 +32,6 @@ public:
         BlockNode * block;
     };
 
-
-
-    ContainerContext * getParent() const override { return m_context; }
-
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     BlockInit add_node(const char * name) { return BlockInit(name,this); }
@@ -69,10 +65,6 @@ public:
                 .add(getConnectableParams())
                 .addTransform(m_proxy_input,[](const std::shared_ptr<InputProxy> & in) { return in->getConnectable(); })
                 .addTransform(m_proxy_output,[](const std::shared_ptr<OutputProxy> & out) { return out->getConnectable(); })
-                // .addTransform(m_multiplex_link_inputs,[](const std::shared_ptr<BaseMultiplexorLinkInputAccessor> & m) { return m.get(); })
-                // .addTransform(m_multiplex_signal_inputs,[](const std::shared_ptr<BaseMultiplexorLinkOutputAccessor> & m) { return m.get(); })
-                // .addTransform(m_multiplex_link_outputs,[](const std::shared_ptr<BaseMultiplexorSignalInputAccessor> & m) { return m.get(); })
-                // .addTransform(m_multiplex_signal_outputs,[](const std::shared_ptr<BaseMultiplexorSignalOutputAccessor> & m) { return m.get(); })
                 ;
     }
 
@@ -161,13 +153,6 @@ public:
         m_multiplex_signal_outputs.insert(res);
         for (auto p : proxies) p->setMultiplex(res.get());
         return res.get();
-    }
-
-    bool isChild(core::BaseConnectableOwner * o) override {
-        for (auto n : getNodes()) {
-            if (n->isChild(o)) return true;
-        }
-        return false;
     }
 
     bool isDynamicExport() override { return true; }
