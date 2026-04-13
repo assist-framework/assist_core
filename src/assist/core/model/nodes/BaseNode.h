@@ -24,7 +24,9 @@ public:
         InternalStreamOut & operator<<(const T & str) {
             if (m_object->d_printLog.getValue())
                 std::cout << "\033[32m[INFO] "<<m_object->getName()<<" : \033[0m" <<str;
-            m_object->stream << "[INFO] : " << str;
+            std::stringstream s;
+            s << "[INFO] : " << str;
+            m_object->m_logs += s.str();
             m_empty = false;
             return *this;
         }
@@ -45,7 +47,9 @@ public:
         template<class T>
         InternalStreamErr & operator<<(const T & str) {
             std::cerr << "\033[31m[ERROR] "<<m_object->getName()<<" : \033[0m" <<str;
-            m_object->stream << "[ERROR] : " << str;
+            std::stringstream s;
+            s << "[ERROR] : " << str;
+            m_object->m_logs += s.str();
             m_empty = false;
             return *this;
         }
@@ -74,19 +78,19 @@ public:
         }
 
         const std::string getLog() const {
-            return m_object->stream.str();
+            return m_object->m_logs;
         }
 
         void writeEndline() const {
-            m_object->stream << std::endl;
+            m_object->m_logs += '\n';
         }
 
         void clear() const {
-            m_object->stream = std::stringstream();
+            m_object->m_logs.clear();
         }
 
         unsigned size() const {
-            return m_object->stream.str().length();
+            return m_object->m_logs.length();
         }
 
     private:
@@ -181,7 +185,7 @@ public:
 
     const InternalDataContainer & internalData() const { return m_internalData; }
 
-    const std::stringstream& getInternalStream() const { return stream; }
+    const std::string& getInternalStream() const { return m_logs; }
 
     void setContainerContext(ContainerContext *o);
 
@@ -213,7 +217,7 @@ public:
     }
 
 protected:
-    std::stringstream stream;
+    std::string m_logs;
     InternalDataContainer m_internalData;
     ContainerContext * m_context;
 };
