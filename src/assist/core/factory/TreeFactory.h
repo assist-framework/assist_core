@@ -149,30 +149,37 @@ public:
         }
 
         int best_depth = -1;
-        Candidate* best = nullptr;
-        bool ambiguous = false;
 
         for (auto& c : candidates) {
-            if (c.depth > best_depth) {
-                best_depth = c.depth;
-                best = &c;
-                ambiguous = false;
-            } else if (c.depth == best_depth) {
-                if (best->node != c.node) {
-                    ambiguous = true;
-                }
+            best_depth = std::max(best_depth, c.depth);
+        }
+
+        std::vector<Candidate*> best_candidates;
+
+        for (auto& c : candidates) {
+            if (c.depth == best_depth) {
+                best_candidates.push_back(&c);
             }
         }
 
+        //test type of handler for ambiguity
+        std::unordered_set<const std::type_info*> handlers;
+        for (auto* c : best_candidates) {
+            handlers.insert(&c->node->getType());
+        }
+        bool ambiguous = handlers.size() > 1;
+
+        Candidate* best = best_candidates.front();
+
         if (!best || !best->node) {
-            std::cerr << "[TreeFactory] No valid handler found for type "
+            std::cerr << "[" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] No valid handler found for type "
                       << core::helper::NameDecoder::decodeFullName(runtime_type)
                       << std::endl;
             return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
         }
 
         if (ambiguous) {
-            std::cerr << "[TreeFactory] Ambiguous handler for type "
+            std::cerr << "[" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] Ambiguous handler for type "
                       << core::helper::NameDecoder::decodeFullName(runtime_type)
                       << std::endl;
 
@@ -349,12 +356,13 @@ private:
                 child->findBest(data, runtime_type, depth + 1, results, path);
             }
         }
-        path.pop_back();
 
         if (!found_deeper && m_handler)
         {
             results.push_back({this, depth, path});
         }
+
+        path.pop_back();
     }
 };
 
