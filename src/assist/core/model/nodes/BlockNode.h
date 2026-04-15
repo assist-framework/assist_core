@@ -12,29 +12,65 @@ public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
 
+    template<class... Args>
     struct BlockInit {
 
-        BlockInit(const std::string & n,BlockNode * b)
-        : name(n)
-        , block(b)
+        BlockInit(const std::string& n, BlockNode* b, Args&&... a)
+            : name(n)
+            , block(b)
+            , args(std::forward<Args>(a)...)
         {}
 
         template<class T>
-        inline operator T &() const {
-            T * res = new T();
+        operator T&() const {
+            T* res = std::apply(
+                [](auto&&... a) {
+                    return new T(std::forward<decltype(a)>(a)...);
+                },
+                args
+            );
+
             res->setContainerContext(block);
             res->setName(name);
             res->finalize();
             return *res;
         }
 
+        template<class T>
+        operator T*() const {
+            T* res = std::apply(
+                [](auto&&... a) {
+                    return new T(std::forward<decltype(a)>(a)...);
+                },
+                args
+            );
+
+            res->setContainerContext(block);
+            res->setName(name);
+            res->finalize();
+            return res;
+        }
+
         std::string name;
-        BlockNode * block;
+        BlockNode* block;
+        std::tuple<Args...> args;
     };
 
-    const char * getName() const override { return d_name.getValue().getName().c_str(); }
+    template<class... Args>
+    auto init_node(const char* name, Args&&... args) {
+        return BlockInit<Args...>(name, this, std::forward<Args>(args)...);
+    }
 
-    BlockInit add_node(const char * name) { return BlockInit(name,this); }
+    template<class T, class... Args>
+    T * create_node(const char* name, Args&&... args) {
+        T* res = new T(args...);
+        res->setContainerContext(this);
+        res->setName(name);
+        res->finalize();
+        return res;
+    }
+
+    const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
@@ -104,7 +140,7 @@ public:
 
         std::shared_ptr<BaseMultiplexorSignalInputAccessor> res(new SignalInputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_signal_inputs.insert(res);
-        for (auto p : proxies) p->setMultiplex(res.get());
+        for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
 
@@ -120,7 +156,6 @@ public:
         m_multiplex_signal_inputs.insert(res);
         for (const auto& link : links) {
             res->addMultiplex(link);
-//            p->setMultiplex(res.get());
         }
         return res.get();
     }
@@ -136,7 +171,7 @@ public:
 
         std::shared_ptr<BaseMultiplexorLinkOutputAccessor> res(new LinkOutputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_link_outputs.insert(res);
-        for (auto p : proxies) p->setMultiplex(res.get());
+        for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
 
@@ -151,7 +186,7 @@ public:
 
         std::shared_ptr<BaseMultiplexorSignalOutputAccessor> res(new SignalOutputMultiplexor(this,makeUniqueProxyName(name)));
         m_multiplex_signal_outputs.insert(res);
-        for (auto p : proxies) p->setMultiplex(res.get());
+        for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
 
