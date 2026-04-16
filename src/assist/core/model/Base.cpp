@@ -21,7 +21,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
     //----------------------------------
 
     if (old_ctx) {
-        for (auto n : old_ctx->getNodes()) {
+        for (auto n : core::Context::getRootContext()->getNodes()) {
             for (auto conn : n->getConnections()) {
                 if (sptr->isChild(conn->first->getConnectableOwner()) || sptr->isChild(conn->second->getConnectableOwner())) {
                     connections.push_back(*conn);
