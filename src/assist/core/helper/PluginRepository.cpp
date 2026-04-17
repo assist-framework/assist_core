@@ -47,7 +47,9 @@ static void* (*real_dlopen)(const char*, int) = nullptr;
 
 extern "C" void* dlopen(const char* filename, int flag) {
     if (!real_dlopen) {
-        real_dlopen = (void* (*)(const char*, int))dlsym(RTLD_NEXT, "dlopen");
+        real_dlopen =
+                //(void* (*)(const char*, int))dlsym(RTLD_NEXT, "dlopen");
+                (void* (*)(const char*, int))dlvsym(RTLD_NEXT, "dlopen", "GLIBC_2.2.5");
     }
 
     void* handle = real_dlopen(filename, flag);
