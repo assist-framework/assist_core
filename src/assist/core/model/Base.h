@@ -298,8 +298,6 @@ public:
 
 };
 
-class BaseSignal;
-
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
 /// This is essentially to get a common parent type in order to create component from the factory
 class SignalContainer {
@@ -526,8 +524,6 @@ private:
     }
 };
 
-class BaseNodeContext;
-
 ///Shared interface betwwen data / Params / datalinks / signals
 class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
     friend class BaseAllocator;
@@ -584,8 +580,6 @@ protected:
     void validate_input_path(BaseConnectable * c);
     void validate_output_path(BaseConnectable * c);
 };
-
-using Connection=std::pair<BaseConnectable*,BaseConnectable*>;
 
 class ContainerContext {
     friend class BaseNode;

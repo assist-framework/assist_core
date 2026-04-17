@@ -12,8 +12,11 @@ namespace assist::core {
 
 // Forward declarations
 class ContainerContext;
+class BaseNodeContext;
 
-class ContextPath;
+
+class BaseSignal;
+
 class BaseNode;
 class BlockNode;
 class BaseParams;
@@ -76,6 +79,9 @@ template<class T>
 class TaskInput_OnSignal;
 
 class TaskInput_OnAnySignal;
+
+using Connection=std::pair<BaseConnectable*,BaseConnectable*>;
+
 
 class Allocator {
 public :

@@ -237,7 +237,7 @@ public:
             incoming = incoming->getLinked();
         }
 
-        if (!core::helper::AbiCast::can_dynamic_cast(c->getTypeInfo(), getTypeInfo())) {
+        if (!core::helper::AbiCast::can_dynamic_cast(c->getDataTypeInfo(), getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
                           << core::helper::NameDecoder::decodeFullName(c->getTypeInfo())
                           << " -> "
