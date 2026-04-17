@@ -58,11 +58,11 @@ public:
             return in_getLinked() != NULL;
         }
 
-        bool in_canConnect(BaseConnectable * t) {
+        bool in_canConnect(BaseDataSignal * t) {
             if (m_conv_owner->d_conv_out.out_isConnected())
-                return TypeConvFactory::hasInputOutput(t->getTypeInfo(),m_conv_owner->d_conv_out.getLinked()->getTypeInfo());
+                return TypeConvFactory::hasInputOutput(t->getDataTypeInfo(),m_conv_owner->d_conv_out.getLinked()->getDataTypeInfo());
             else
-                return TypeConvFactory::hasInput(t->getTypeInfo());
+                return TypeConvFactory::hasInput(t->getDataTypeInfo());
         }
 
         void in_connect(BaseDataSignal * l) {
@@ -169,11 +169,11 @@ public:
             return out_getLinked() != NULL;
         }
 
-        bool out_canConnect(BaseConnectable * t) {
+        bool out_canConnect(BaseDataSignal * t) {
             if (m_conv_owner->d_conv_in.in_isConnected())
-                return TypeConvFactory::hasInputOutput(m_conv_owner->d_conv_in.in_getLinked()->getTypeInfo(),t->getTypeInfo());
+                return TypeConvFactory::hasInputOutput(m_conv_owner->d_conv_in.in_getLinked()->getDataTypeInfo(),t->getDataTypeInfo());
             else
-                return TypeConvFactory::hasOutput(t->getTypeInfo());
+                return TypeConvFactory::hasOutput(t->getDataTypeInfo());
         }
 
         void out_connect(BaseDataSignal * l) {
@@ -203,7 +203,7 @@ public:
 
         void disconnect(BaseDataSignal*) override {}
 
-        bool canAddOutput(BaseConnectable * t) {
+        bool canAddOutput(BaseDataSignal * t) {
            return out_canConnect(t);
         }
 
