@@ -95,6 +95,10 @@ public:
 
     virtual void setValue(const T & v) = 0;
 
+    virtual std::string getValueString() const = 0;
+
+    virtual void setValueString(const char * str) = 0;
+
 };
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -457,13 +461,14 @@ protected:
 
 
 template<>
-inline std::string ConnectableData<std::string>::getValueString() const {
+inline std::string TBaseData<std::string>::getValueString() const {
     return getValue();
 }
 
 template<>
-inline void ConnectableData<std::string>::setValueString(const char * v) {
+inline void TBaseData<std::string>::setValueString(const char * v) {
     beginEdit() = std::string(v);
     endEdit();
 }
+
 }
