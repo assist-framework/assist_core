@@ -304,14 +304,14 @@
                         "BaseDataSignal * in_getLinked() const",
                         "void in_disconnect(BaseDataSignal * l)",
                         "bool in_isConnected() const",
-                        "bool in_canConnect(BaseConnectable * t)",
+                        "bool in_canConnect(BaseDataSignal * t)",
                         "void in_connect(BaseDataSignal * l)",
                         "void addInput(BaseConnectable * c)",
                         "void delInput(BaseConnectable * c)",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isConnected() const override",
-                        "bool canConnect(BaseDataSignal*) const override",
+                        "bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override",
                         "void connect(BaseDataSignal*) override",
                         "void disconnect(BaseDataSignal*) override",
                         "bool canAddInput(BaseConnectable * c)",
@@ -325,9 +325,9 @@
                         "BaseDataSignal * out_getLinked() const",
                         "void out_disconnect(BaseDataSignal * l)",
                         "bool out_isConnected() const",
-                        "bool out_canConnect(BaseConnectable * t)",
+                        "bool out_canConnect(BaseDataSignal * t)",
                         "void out_connect(BaseDataSignal * l)",
-                        "bool canAddOutput(BaseConnectable * t)",
+                        "bool canAddOutput(BaseDataSignal * t)",
                         "void endEdit()",
                         "TypeConv()",
                         "BaseInitLink initLink(TypeConvLinkIn * , const char * name, const char * help)",
@@ -365,14 +365,14 @@
                         "BaseDataSignal * in_getLinked() const",
                         "void in_disconnect(BaseDataSignal * l)",
                         "bool in_isConnected() const",
-                        "bool in_canConnect(BaseConnectable * t)",
+                        "bool in_canConnect(BaseDataSignal * t)",
                         "void in_connect(BaseDataSignal * l)",
                         "void addInput(BaseConnectable * c)",
                         "void delInput(BaseConnectable * c)",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isConnected() const override",
-                        "bool canConnect(BaseDataSignal*) const override",
+                        "bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override",
                         "void connect(BaseDataSignal*) override",
                         "void disconnect(BaseDataSignal*) override",
                         "bool canAddInput(BaseConnectable * c)",
@@ -413,16 +413,16 @@
                         "BaseDataSignal * out_getLinked() const",
                         "void out_disconnect(BaseDataSignal * l)",
                         "bool out_isConnected() const",
-                        "bool out_canConnect(BaseConnectable * t)",
+                        "bool out_canConnect(BaseDataSignal * t)",
                         "void out_connect(BaseDataSignal * l)",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isValid() override",
                         "bool isConnected() const override",
-                        "bool canConnect(BaseDataSignal*) const override",
+                        "bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override",
                         "void connect(BaseDataSignal*) override",
                         "void disconnect(BaseDataSignal*) override",
-                        "bool canAddOutput(BaseConnectable * t)",
+                        "bool canAddOutput(BaseDataSignal * t)",
                         "std::type_info & getTypeInfo() const override",
                         "InternalDataContainer & internalData() override",
                         "void endEdit()"
@@ -430,7 +430,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "a89824282e3a4aa4",
+            "file_hash": "bb5b31d14ad1805e",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -605,7 +605,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1f71a9f2f2e66e8e",
+            "file_hash": "b55a63298e1f399a",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
@@ -895,7 +895,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_hash": "dd6ea7f5e41d8d4a",
+            "file_hash": "4a9cc5620d44b4e5",
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
         "src/assist/core/helper/PluginRepository.h": {
@@ -1260,11 +1260,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "64c2e56be239c093",
+            "file_hash": "ce85b67a699d15af",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "3dad02e155451b77",
+            "file_hash": "da255a01aa9ed0d4",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1529,11 +1529,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "49d4c26d529371c2",
+            "file_hash": "c2e90008fe031032",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
-            "file_hash": "d5852591b2058093",
+            "file_hash": "c6b28da3bae2f418",
             "include_path": "assist/core/model/BaseData.cpp"
         },
         "src/assist/core/model/BaseData.h": {
@@ -1590,14 +1590,15 @@
                     "methods": [
                         "BaseDataSignal()",
                         "void update_validity() override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const"
+                        "bool canExportInput(std::stringstream* = nullptr) const override",
+                        "bool canExportOutput(std::stringstream* = nullptr) const override"
                     ],
                     "namespace": "assist::core"
                 },
                 "ConnectableData": {
                     "bases": [
-                        "BaseDataSignal"
+                        "BaseDataSignal",
+                        "TBaseData<T>"
                     ],
                     "constructors": [
                         {
@@ -1630,7 +1631,7 @@
                         "ConnectableData(T&& val)",
                         "~ConnectableData()",
                         "void endEdit() override",
-                        "bool canConnect(BaseDataSignal* c) const override",
+                        "bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal * l) override",
                         "void forward_signal_modification(core::TaskEvent_Modification * s)",
                         "void forward_signal_validation(core::TaskEvent_DataValidation * s)",
@@ -1641,12 +1642,12 @@
                         "std::type_info & getDataTypeInfo() const override",
                         "void copyVoidValueFromData(BaseData * data) override",
                         "void copyVoidValueToData(BaseData * data) const override",
-                        "T & beginEdit()",
-                        "T & getValue() const",
+                        "T & beginEdit() override",
+                        "T & getValue() const override",
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
-                        "void setValue(const T & v)",
+                        "void setValue(const T & v) override",
                         "std::string getValueString() const override",
                         "void setValueString(const char * v) override",
                         "std::string getDefaultValueString() const override",
@@ -1677,9 +1678,15 @@
                 },
                 "DataEvent_Validity": {
                     "namespace": "assist::core"
+                },
+                "TBaseData": {
+                    "bases": [
+                        "BaseData"
+                    ],
+                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "7fc42bc10f6305b4",
+            "file_hash": "cf552454aa47941f",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -1707,8 +1714,8 @@
                         "bool isConnected() const override",
                         "bool isValid() override",
                         "Iterable<BaseConnectable> connectedTo() const override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const"
+                        "bool canExportInput(std::stringstream* = nullptr) const",
+                        "bool canExportOutput(std::stringstream* err = nullptr) const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1761,8 +1768,8 @@
                         "bool isConnected() const override",
                         "bool isValid() override",
                         "Iterable<BaseConnectable> connectedTo() const override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const"
+                        "bool canExportInput(std::stringstream* err = nullptr) const",
+                        "bool canExportOutput(std::stringstream* = nullptr) const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1784,8 +1791,8 @@
                         "bool isConnected() const override",
                         "bool isValid() override",
                         "Iterable<BaseConnectable> connectedTo() const override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const"
+                        "bool canExportInput(std::stringstream* = nullptr) const",
+                        "bool canExportOutput(std::stringstream* err = nullptr) const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1817,7 +1824,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e2066231117c98d1",
+            "file_hash": "6f7e1b3c29098eb9",
             "include_path": "assist/core/model/BaseLinks.h"
         },
         "src/assist/core/model/ConnectionError.h": {
@@ -2529,7 +2536,7 @@
                         "bool isValid() const",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
-                        "bool canConnect(BaseDataSignal * l) const override",
+                        "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
                         "void connect(BaseDataSignal * l) override",
                         "void disconnect(BaseDataSignal * l) override",
                         "std::type_info & getTypeInfo() const override",
@@ -2608,7 +2615,7 @@
                         "Sentinelle destroySentinelle() const override",
                         "~DataLinkOut()",
                         "bool isValid() const",
-                        "bool canConnect(BaseDataSignal * l) const override",
+                        "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
                         "void connect(BaseDataSignal * l) override",
                         "void disconnect(BaseDataSignal* l) override",
                         "BaseDataSignal * getLinked() const override",
@@ -2649,7 +2656,7 @@
                         "std::vector<BaseDataSignal*> & getLinked() const override",
                         "void connect(BaseDataSignal * l) override",
                         "void disconnect(BaseDataSignal * l) override",
-                        "bool canConnect(BaseDataSignal * l) const override",
+                        "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
                         "InternalDataContainer & internalData() override",
                         "std::type_info & getTypeInfo() const override",
                         "unsigned size() const",
@@ -2658,7 +2665,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3cd63d7cb562d0d6",
+            "file_hash": "74a19ce49d6a381",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2742,7 +2749,7 @@
                         "bool isLocalValid() const override",
                         "BaseDataSignal * getLinked() const override",
                         "void endEdit() override",
-                        "bool canConnect(BaseDataSignal* ) const override",
+                        "bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal * ) override",
                         "void disconnect(BaseDataSignal * ) override",
                         "bool isConnected(const BaseDataSignal * ) const override",
@@ -2751,7 +2758,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "aaf31cd18b5724f0",
+            "file_hash": "2324e60dc51cdf1f",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -2816,7 +2823,7 @@
                         "void * getValueVoid() const override",
                         "bool updateDataValid() override",
                         "void update_validity() override",
-                        "bool canConnect(BaseDataSignal* ) const override",
+                        "bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override",
                         "void disconnect(BaseDataSignal * ) override",
                         "void connect(BaseDataSignal* ) override",
                         "BaseDataSignal * getLinked() const override",
@@ -2830,6 +2837,7 @@
                 "Params": {
                     "bases": [
                         "BaseParams",
+                        "TBaseData<T>",
                         "BaseConnectableParam"
                     ],
                     "constructors": [
@@ -2880,12 +2888,12 @@
                         "std::type_info & getTypeInfo() const override",
                         "void copyVoidValueFromData(BaseData * data) override",
                         "void copyVoidValueToData(BaseData * data) const override",
-                        "T & beginEdit()",
-                        "T & getValue() const",
+                        "T & beginEdit() override",
+                        "T & getValue() const override",
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
-                        "void setValue(const T & v)",
+                        "void setValue(const T & v) override",
                         "std::string getValueString() const override",
                         "void setValueString(const char * v) override",
                         "std::string getDefaultValueString() const override",
@@ -2895,8 +2903,11 @@
                         "bool updateDataValid()",
                         "ConnectableParam(core::BaseNode * owner, Params<T> * p)",
                         "BaseConnectableOwner * getConnectableOwner() const override",
+                        "T & beginEdit()",
+                        "T & getValue() const",
+                        "void setValue(const T & v)",
                         "bool updateDataValid() override",
-                        "bool canConnect(BaseDataSignal* ) const override",
+                        "bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override",
                         "void disconnect(BaseDataSignal * ) override",
                         "void connect(BaseDataSignal* ) override",
                         "BaseDataSignal * getLinked() const override",
@@ -2908,7 +2919,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "256168425439ef2a",
+            "file_hash": "a83d8c85c842a39a",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3045,10 +3056,10 @@
                         "BaseNodeContext * getNodeContext()",
                         "BaseConnectable * getConnectable()",
                         "bool isMultiplex()",
-                        "void setMultiplex(BaseMultiplexProxy * m)",
                         "BaseMultiplexProxy * getMultiplex() const",
                         "void unExportInput()",
-                        "void unExportOutput()"
+                        "void unExportOutput()",
+                        "void setMultiplex(BaseMultiplexProxy * m)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3084,22 +3095,23 @@
                     ],
                     "methods": [
                         "LinkInputMultiplexor(BaseNodeContext * owner,const std::string & name)",
-                        "bool canConnect(core::BaseDataSignal * s) const override",
+                        "bool canConnect(core::BaseDataSignal * s, std::stringstream* err = nullptr) const override",
                         "void connect(core::BaseDataSignal * s) const override",
                         "void disconnect(core::BaseDataSignal * s) const override",
-                        "bool canMultiplex(BaseDataSignal * s) const override",
+                        "bool canMultiplex(BaseDataSignal * s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(BaseDataSignal * s) const override",
                         "bool addMultiplex(BaseDataSignal * s) override",
                         "bool delMultiplex(BaseDataSignal * s) override",
-                        "bool canMultiplex(BaseDataLinkIn* s) const override",
+                        "bool canMultiplex(BaseDataLinkIn* s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(BaseDataLinkIn* s) const override",
                         "bool addMultiplex(BaseDataLinkIn* s) override",
                         "bool delMultiplex(BaseDataLinkIn* s) override",
-                        "bool canMultiplex(BaseDataListInput* s) const override",
+                        "bool canMultiplex(BaseDataListInput* s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(BaseDataListInput* s) const override",
                         "bool addMultiplex(BaseDataListInput* s) override",
                         "bool delMultiplex(BaseDataListInput* s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
+                        "std::type_info & getOwnerTypeInfo() const override",
+                        "std::unordered_set<core::BaseDataSignal *> getLinked() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3117,14 +3129,15 @@
                     ],
                     "methods": [
                         "LinkOutputMultiplexor(BaseNodeContext * owner,const std::string & name)",
-                        "bool canConnect(core::BaseDataSignal * s) const override",
+                        "bool canConnect(core::BaseDataSignal *s, std::stringstream* err = nullptr) const override",
                         "void connect(core::BaseDataSignal * s) const override",
                         "void disconnect(core::BaseDataSignal * s) const override",
-                        "bool canMultiplex(BaseDataLinkOut * s) const override",
+                        "bool canMultiplex(BaseDataLinkOut *s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(BaseDataLinkOut * s) const override",
                         "bool addMultiplex(BaseDataLinkOut * s) override",
                         "bool delMultiplex(BaseDataLinkOut * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
+                        "std::type_info & getOwnerTypeInfo() const override",
+                        "std::unordered_set<core::BaseDataSignal *> getLinked() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3160,14 +3173,15 @@
                     ],
                     "methods": [
                         "SignalInputMultiplexor(BaseNodeContext * owner,const std::string & name)",
-                        "bool canConnect(BaseSignal * s) const override",
+                        "bool canConnect(BaseSignal *s, std::stringstream* err = nullptr) const override",
                         "void connect(BaseSignal * s) const override",
                         "void disconnect(BaseSignal * s) const override",
-                        "bool canMultiplex(TaskInput_BaseConnectable * s) const override",
+                        "bool canMultiplex(TaskInput_BaseConnectable *s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(TaskInput_BaseConnectable * s) const override",
                         "bool addMultiplex(TaskInput_BaseConnectable * s) override",
                         "bool delMultiplex(TaskInput_BaseConnectable * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
+                        "std::type_info & getOwnerTypeInfo() const override",
+                        "std::unordered_set<core::BaseSignal *> getLinked() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3185,19 +3199,20 @@
                     ],
                     "methods": [
                         "SignalOutputMultiplexor(BaseNodeContext * owner,const std::string & name)",
-                        "bool canConnect(TaskInput_BaseConnectable * s) const override",
+                        "bool canConnect(TaskInput_BaseConnectable *s, std::stringstream* err = nullptr) const override",
                         "void connect(TaskInput_BaseConnectable * s) const override",
                         "void disconnect(TaskInput_BaseConnectable * s) const override",
-                        "bool canMultiplex(BaseSignalOut * s) const override",
+                        "bool canMultiplex(BaseSignalOut *s, std::stringstream* err = nullptr) const override",
                         "bool isMultiplexed(BaseSignalOut * s) const override",
                         "bool addMultiplex(BaseSignalOut * s) override",
                         "bool delMultiplex(BaseSignalOut * s) override",
-                        "std::type_info & getOwnerTypeInfo() const override"
+                        "std::type_info & getOwnerTypeInfo() const override",
+                        "std::unordered_set<core::TaskInput_BaseConnectable *> getLinked() const"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b577ba6bb509b893",
+            "file_hash": "b0bed5a2527835b3",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
@@ -3235,7 +3250,9 @@
                         "BaseLocalTask * getOwner()",
                         "char * getHelp() const override",
                         "unsigned getNbEvent() const",
-                        "BaseConnectableOwner * getConnectableOwner() const override"
+                        "BaseConnectableOwner * getConnectableOwner() const override",
+                        "bool canExportInput(std::stringstream* err = nullptr) const",
+                        "bool canExportOutput(std::stringstream* = nullptr) const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3264,21 +3281,19 @@
                         "BaseSignal * getSignal() override",
                         "void notify_event(ARGS... args) const",
                         "void notify(EV * ev) const",
-                        "bool canConnect(TaskInput_BaseConnectable * c)",
+                        "bool canConnect(TaskInput_BaseConnectable *c, std::stringstream* err = nullptr)",
                         "void connect(TaskInput_BaseConnectable * c)",
                         "void disconnect(TaskInput_BaseConnectable * c)",
-                        "Iterable<BaseConnectable> connectedTo() const override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const"
+                        "Iterable<BaseConnectable> connectedTo() const override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "385cddbdd67317a8",
+            "file_hash": "f0e8c7890d63efde",
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "fa3ed2d7c0217997",
+            "file_hash": "a381d1ad0e9313a1",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3330,11 +3345,11 @@
                         "d_printLog": "Params<bool>",
                         "m_empty": "bool",
                         "m_internalData": "InternalDataContainer",
+                        "m_logs": "std::string",
                         "m_name": "std::string",
                         "sendl": "InternalStreamEndl",
                         "serr": "InternalStreamErr",
-                        "sout": "InternalStreamOut",
-                        "stream": "std::stringstream"
+                        "sout": "InternalStreamOut"
                     },
                     "methods": [
                         "InternalStreamOut(BaseNode * owner)",
@@ -3368,7 +3383,7 @@
                         "void * cast(const std::type_info & dst)",
                         "InternalDataContainer & internalData() override",
                         "InternalDataContainer & internalData() const",
-                        "std::stringstream & getInternalStream() const",
+                        "std::string & getInternalStream() const",
                         "Iterable<Connection> getConnections() const",
                         "ContainerContext * getContainerContext() const override",
                         "void registerParam(BaseParams* p) override",
@@ -3395,6 +3410,7 @@
                         "BaseNode * getNode(std::string name)",
                         "bool nameExists(const std::string & id) const override",
                         "std::string makeUniqueProxyName(const std::string& base) const",
+                        "ContainerContext * getParent() const",
                         "Iterable<BaseNode> getNodes() const override",
                         "std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode * s) const override",
                         "Iterable<InputProxy> inputProxies() const",
@@ -3405,13 +3421,14 @@
                         "Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const",
                         "Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const",
                         "Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const",
+                        "bool isChild(core::BaseConnectableOwner * o)",
                         "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)",
                         "bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
                         "bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
                         "bool local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
                         "bool local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
-                        "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target)",
-                        "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target)"
+                        "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr)",
+                        "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3502,7 +3519,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "dd529bac26722607",
+            "file_hash": "198832114093e474",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3513,17 +3530,20 @@
                             "base_calls": [],
                             "initializers": [
                                 "name(n)",
-                                "block(b)"
+                                "block(b)",
+                                "args(std::forward<Args>(a)...)"
                             ]
                         }
                     ],
                     "internal-class": "BlockNode",
                     "members": {
+                        "args": "std::tuple<Args...>",
                         "name": "std::string"
                     },
                     "methods": [
-                        "BlockInit(const std::string & n,BlockNode * b)",
-                        "operator T &() const"
+                        "BlockInit(const std::string& n, BlockNode* b, Args&&... a)",
+                        "operator T&() const",
+                        "operator T*() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3536,19 +3556,22 @@
                             "base_calls": [],
                             "initializers": [
                                 "name(n)",
-                                "block(b)"
+                                "block(b)",
+                                "args(std::forward<Args>(a)...)"
                             ]
                         }
                     ],
                     "members": {
+                        "args": "std::tuple<Args...>",
                         "name": "std::string"
                     },
                     "methods": [
-                        "BlockInit(const std::string & n,BlockNode * b)",
-                        "operator T &() const",
-                        "ContainerContext * getParent() const override",
+                        "BlockInit(const std::string& n, BlockNode* b, Args&&... a)",
+                        "operator T&() const",
+                        "operator T*() const",
+                        "auto init_node(const char* name, Args&&... args)",
+                        "T * create_node(const char* name, Args&&... args)",
                         "char * getName() const override",
-                        "BlockInit add_node(const char * name)",
                         "std::type_info & getTypeInfo() const override",
                         "InputProxy * expose_input(BaseConnectable * c, const std::string & name = \"\")",
                         "OutputProxy * expose_output(BaseConnectable * c, const std::string & name = \"\")",
@@ -3559,26 +3582,12 @@
                         "BaseMultiplexorSignalInputAccessor * create_multiplex_InputAnySignal(const char * name, const std::list<TaskInput_OnAnySignal::Policy*> & links)",
                         "BaseMultiplexorLinkOutputAccessor * create_multiplex_OutputLink(const char * name, const std::list<DataLinkOut<T>*> & links)",
                         "BaseMultiplexorSignalOutputAccessor * create_multiplex_OutputSignal(const char * name, const std::list<SignalOut<T>*> & links)",
-                        "bool isChild(core::BaseConnectableOwner * o) override",
-                        "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & ) override",
-                        "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & ) override",
-                        "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & ) override",
-                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & ) override",
-                        "bool canMultiplexInput(core::BaseConnectable* , const BaseMultiplexProxy * ) override",
-                        "bool addMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
-                        "bool delMultiplexInput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
-                        "bool canMultiplexOutput(core::BaseConnectable* , const BaseMultiplexProxy * ) override",
-                        "bool addMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
-                        "bool delMultiplexOutput(core::BaseConnectable* , BaseMultiplexProxy * ) override",
-                        "bool canExportInputFrom(const BaseConnectable * , BaseNodeContext * ) override",
-                        "bool exportInputFrom(BaseConnectable * , BaseNodeContext * , const std::string & ) override",
-                        "bool canExportOutputFrom(const BaseConnectable * , BaseNodeContext * ) override",
-                        "bool exportOutputFrom(BaseConnectable * ,BaseNodeContext * ,const std::string & ) override"
+                        "bool isDynamicExport() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "be89f0d462bab097",
+            "file_hash": "2e36ab04448d1882",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -3656,31 +3665,15 @@
                         "char * getDescription()",
                         "std::type_info & getTypeInfo() const override",
                         "char * getName() const override",
-                        "ContainerContext * getParent() const override",
                         "Iterable<core::BaseConnectable> getConnectable() const override",
                         "Iterable<Connection> getConnections() const",
                         "void init() override",
-                        "bool isChild(core::BaseConnectableOwner * o) override",
-                        "BaseMultiplexorLinkInputAccessor * createLinkInputMultiplex(const std::string & name) override",
-                        "BaseMultiplexorSignalInputAccessor * createSignalInputMultiplex(const std::string & name) override",
-                        "BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name) override",
-                        "BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name) override",
-                        "bool canDynamicExport()",
-                        "bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override",
-                        "bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
-                        "bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
-                        "bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy * ) override",
-                        "bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
-                        "bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m) override",
-                        "bool canExportInputFrom(const BaseConnectable * c, BaseNodeContext * target) override",
-                        "bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) override",
-                        "bool canExportOutputFrom(const BaseConnectable *c, BaseNodeContext * target) override",
-                        "bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) override"
+                        "bool isDynamicExport() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7d49b9215847fb09",
+            "file_hash": "691ef71727c9f969",
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {
@@ -3706,13 +3699,13 @@
                         "char * getHelp() const override",
                         "core::BaseLocalTask * getTask()",
                         "unsigned execID() override",
-                        "TaskContainer * getTaskContainer() override",
+                        "BaseConnectableOwner * getConnectableOwner() const override",
                         "Iterable<core::BaseConnectable> getConnectable() const override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "795e7b8de8d7c07",
+            "file_hash": "1e80285f669d9c3d",
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -3774,14 +3767,14 @@
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "unsigned execID() override",
-                        "TaskContainer * getTaskContainer() override",
+                        "BaseConnectableOwner * getConnectableOwner() const override",
                         "ContainerContext * getContainerContext() const override",
                         "void init_task(const char * name, const char * desc, TaskContainer * c)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "49d2f7b742919915",
+            "file_hash": "d748c1647d43ca80",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -4005,14 +3998,14 @@
                         "Policy(const Trampoline<T> & func,LinkVariantList const&... links)",
                         "void addInternalInput(const std::list<Signal<T>*> & internal_signals)",
                         "Policy(const char * name, const char * desc,const Trampoline<T> & func)",
-                        "bool canConnect(const BaseSignal * sig) override",
+                        "bool canConnect(const BaseSignal* sig, std::stringstream* err = nullptr) override",
                         "void connect(BaseSignal * signal) override",
                         "void disconnect(BaseSignal * signal) override",
                         "char * getHelp() const override",
                         "InternalDataContainer & internalData() override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "Policy(const char * name, const char * desc,const TrampolineAny & func)",
-                        "bool canConnect(const BaseSignal * signal)  override"
+                        "bool canConnect(const BaseSignal * , std::stringstream*  = nullptr)  override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -4027,8 +4020,9 @@
                     "methods": [
                         "bool isConnected(const BaseSignal *s) const",
                         "Iterable<BaseConnectable> connectedTo() const override",
-                        "bool canExportInput() const",
-                        "bool canExportOutput() const",
+                        "Iterable<BaseSignal> connectedSignals() const",
+                        "bool canExportInput(std::stringstream* = nullptr) const",
+                        "bool canExportOutput(std::stringstream* err = nullptr) const",
                         "std::unordered_set<BaseSignal*> & getConnectectedSignals() const"
                     ],
                     "namespace": "assist::core"
@@ -4055,7 +4049,7 @@
                         "Policy(const char * name, const char * desc,const TrampolineAny & func)",
                         "Sentinelle destroySentinelle() const override",
                         "~Policy()",
-                        "bool canConnect(const BaseSignal * signal)  override",
+                        "bool canConnect(const BaseSignal * , std::stringstream*  = nullptr)  override",
                         "void connect(BaseSignal * signal) override",
                         "void disconnect(BaseSignal * signal) override",
                         "void install() override",
@@ -4195,7 +4189,7 @@
                         "Policy(const char * name, const char * desc,const Trampoline<T> & func)",
                         "Sentinelle destroySentinelle() const override",
                         "~Policy()",
-                        "bool canConnect(const BaseSignal * sig) override",
+                        "bool canConnect(const BaseSignal* sig, std::stringstream* err = nullptr) override",
                         "void connect(BaseSignal * signal) override",
                         "void disconnect(BaseSignal * signal) override",
                         "void install() override",
@@ -4275,7 +4269,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5524cf71adff8a01",
+            "file_hash": "3bf2838d25be96cd",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
