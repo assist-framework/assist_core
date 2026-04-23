@@ -77,12 +77,9 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
-    bool canExportInput(std::stringstream* = nullptr) const { return true; }
+    bool isInputConnectable() const override { return true; }
 
-    bool canExportOutput(std::stringstream* err = nullptr) const {
-        if (err) *err << "Export output failed: BaseDataLinkIn cannot export output proxy.";
-        return false;
-    }
+    bool isOutputConnectable() const override { return false; }
 };
 
 class BaseDataLinkOut : public BaseLink {
@@ -119,12 +116,9 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
-    bool canExportInput(std::stringstream* err = nullptr) const {
-        if (err) *err << "Export input failed: BaseDataLinkOut cannot export input proxy.";
-        return false;
-    }
+    bool isInputConnectable() const override { return false; }
 
-    bool canExportOutput(std::stringstream* = nullptr) const { return true; }
+    bool isOutputConnectable() const override { return true; }
 
 };
 
@@ -191,12 +185,9 @@ public:
         return makeContainerIterable<BaseConnectable>(getLinked());
     }
 
-    bool canExportInput(std::stringstream* = nullptr) const { return true; }
+    bool isInputConnectable() const override { return true; }
 
-    bool canExportOutput(std::stringstream* err = nullptr) const {
-        if (err) *err << "Export output failed: BaseDataListInput cannot export output proxy.";
-        return false;
-    }
+    bool isOutputConnectable() const override { return false; }
 
 
 };

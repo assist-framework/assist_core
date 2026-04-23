@@ -499,12 +499,9 @@ public:
 
     virtual void disconnect(BaseSignal *) = 0;
 
-    bool canExportInput(std::stringstream* = nullptr) const { return true; }
+    bool isInputConnectable() const override { return true; }
 
-    bool canExportOutput(std::stringstream* err = nullptr) const {
-        if (err) *err << "Export output failed: TaskInput_BaseConnectable cannot export output proxy.";
-        return false;
-    }
+    bool isOutputConnectable() const override { return false; }
 
     const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
 

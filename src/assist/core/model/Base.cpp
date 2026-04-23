@@ -162,7 +162,10 @@ void BaseLocalTask::registerSignalOut(BaseSignalOut* d) { doRegister(m_signals_o
 void BaseLocalTask::unregisterSignalOut(BaseSignalOut* d) { doUnregister(m_signals_out, d); }
 
 bool BaseConnectable::canExportInputToContext(BaseNodeContext * target, std::stringstream* err) const {
-    if (!canExportInput(err)) return false;
+    if (!isInputConnectable()) {
+        if (err) *err << "Export input failed.";
+        return false;
+    }
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) {
@@ -174,7 +177,10 @@ bool BaseConnectable::canExportInputToContext(BaseNodeContext * target, std::str
 }
 
 bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target, std::stringstream* err) const {
-    if (!canExportOutput(err)) return false;
+    if (!isOutputConnectable()) {
+        if (err) *err << "Export output failed.";
+        return false;
+    }
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) {
@@ -186,7 +192,7 @@ bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target, std::st
 }
 
 InputProxy * BaseConnectable::exportInputToContext(BaseNodeContext * target, std::string name) {
-    if (!canExportInput()) return NULL;
+    if (!isInputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
@@ -197,7 +203,7 @@ InputProxy * BaseConnectable::exportInputToContext(BaseNodeContext * target, std
 }
 
 OutputProxy * BaseConnectable::exportOutputToContext(BaseNodeContext * target, std::string name) {
-    if (!canExportOutput()) return NULL;
+    if (!isOutputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
@@ -208,7 +214,7 @@ OutputProxy * BaseConnectable::exportOutputToContext(BaseNodeContext * target, s
 }
 
 InputProxy* BaseConnectable::exportInput(std::string name) {
-    if (!canExportInput()) return NULL;
+    if (!isInputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
@@ -219,7 +225,7 @@ InputProxy* BaseConnectable::exportInput(std::string name) {
 }
 
 OutputProxy* BaseConnectable::exportOutput(std::string name) {
-    if (!canExportOutput()) return NULL;
+    if (!isOutputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
@@ -358,8 +364,14 @@ void BaseConnectable::validate_output_path(BaseConnectable* dst) {
 }
 
 bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::stringstream *err) const {
-    if (!canExportInput(err)) return false;
-    if (!src->canExportOutput(err)) return false;
+    if (!isInputConnectable()) {
+        if (err) *err << "Export input failed: cannot validate input path.";
+        return false;
+    }
+    if (!src->isOutputConnectable()) {
+        if (err) *err << "Export output failed: cannot validate output path.";
+        return false;
+    }
 
     auto dstCtx = src->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
@@ -399,8 +411,15 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::strings
 }
 
 bool BaseConnectable::can_validate_output_path(BaseConnectable *dst, std::stringstream *err) const {
-    if (!canExportOutput(err)) return false;
-    if (!dst->canExportInput(err)) return false;
+    if (!isOutputConnectable()) {
+        if (err) *err << "Export output failed: cannot validate output path.";
+        return false;
+    }
+
+    if (!dst->isInputConnectable()) {
+        if (err) *err << "Export input failed: cannot validate intput path.";
+        return false;
+    }
 
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();

@@ -151,9 +151,9 @@ public:
 
     virtual bool isConnected(const BaseDataSignal * l) const = 0;
 
-    bool canExportInput(std::stringstream* = nullptr) const override { return true; }
+    bool isInputConnectable() const override { return true; }
 
-    bool canExportOutput(std::stringstream* = nullptr) const override { return true; }
+    bool isOutputConnectable() const override { return true; }
 
 private:
     virtual bool updateDataValid() = 0;

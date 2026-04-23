@@ -568,15 +568,13 @@ public:
     bool canExportInputToContext(BaseNodeContext * c, std::stringstream* err = nullptr) const;
     bool canExportOutputToContext(BaseNodeContext * c, std::stringstream *err = nullptr) const;
 
+    virtual bool isInputConnectable() const = 0;
+    virtual bool isOutputConnectable() const = 0;
+
     InputProxy* exportInput(std::string name = "");
     OutputProxy* exportOutput(std::string name = "");
 
-
 protected:
-
-    virtual bool canExportInput(std::stringstream* err = nullptr) const = 0;
-    virtual bool canExportOutput(std::stringstream* err = nullptr) const = 0;
-
     void validate_input_path(BaseConnectable * c);
     void validate_output_path(BaseConnectable * c);
 };

@@ -190,7 +190,7 @@ public:
         return res.get();
     }
 
-    bool isDynamicExport() override { return true; }
+    bool isDynamicExport() override { return false; }
 
 };
 

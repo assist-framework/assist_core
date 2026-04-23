@@ -55,12 +55,9 @@ public:
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner->getConnectableOwner(); }
 
-    bool canExportInput(std::stringstream* err = nullptr) const {
-        if (err) *err << "Export input failed: BaseSignalOut cannot export input proxy.";
-        return false;
-    }
+    bool isInputConnectable() const override { return false; }
 
-    bool canExportOutput(std::stringstream* = nullptr) const { return true; }
+    bool isOutputConnectable() const override { return true; }
 
 protected:
     InternalDataContainer m_internalData;
