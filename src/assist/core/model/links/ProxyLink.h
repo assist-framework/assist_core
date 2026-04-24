@@ -164,9 +164,9 @@ public:
     BaseMultiplexorSignalInputAccessor(BaseNodeContext * owner,const std::string & name)
     : BaseMultiplexProxy(owner,name) {}
 
-    virtual bool canConnect(BaseSignal * s, std::stringstream* err = nullptr) const = 0;
-    virtual void connect(BaseSignal * s) const = 0;
-    virtual void disconnect(BaseSignal * s) const = 0;
+    virtual bool canConnect(BaseInternalSignal * s, std::stringstream* err = nullptr) const = 0;
+    virtual void connect(BaseInternalSignal * s) const = 0;
+    virtual void disconnect(BaseInternalSignal * s) const = 0;
 
     virtual bool canMultiplex(TaskInput_BaseConnectable * s, std::stringstream* err = nullptr) const = 0;
     virtual bool isMultiplexed(TaskInput_BaseConnectable * s) const = 0;
@@ -479,7 +479,7 @@ public:
         : BaseMultiplexorSignalInputAccessor(owner,name)
     {}
 
-    bool canConnect(BaseSignal *s, std::stringstream* err = nullptr) const override {
+    bool canConnect(BaseInternalSignal *s, std::stringstream* err = nullptr) const override {
         if (s == nullptr) {
             if (err) *err << "Connection failed: source signal pointer is null.";
             return false;
@@ -499,7 +499,7 @@ public:
         return true;
     }
 
-    void connect(BaseSignal * s) const override {
+    void connect(BaseInternalSignal * s) const override {
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
@@ -509,7 +509,7 @@ public:
         }
     }
 
-    void disconnect(BaseSignal * s) const override {
+    void disconnect(BaseInternalSignal * s) const override {
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
@@ -568,8 +568,8 @@ public:
         return typeid(*this);
     }
 
-    std::unordered_set<core::BaseSignal *> getLinked() const {
-        std::unordered_set<core::BaseSignal *> res;
+    std::unordered_set<core::BaseInternalSignal *> getLinked() const {
+        std::unordered_set<core::BaseInternalSignal *> res;
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 

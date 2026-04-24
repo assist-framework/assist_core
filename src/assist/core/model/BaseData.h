@@ -106,9 +106,9 @@ public:
 class BaseDataSignal : public virtual BaseData, public virtual BaseConnectable {
 public:
 
-    Signal<TaskEvent_Modification> signal_modification;
-    Signal<TaskEvent_DataValidation> signal_validation;
-    Signal<TaskEvent_DataInvalidation> signal_invalidation;
+    InternalSignal<TaskEvent_Modification> signal_modification;
+    InternalSignal<TaskEvent_DataValidation> signal_validation;
+    InternalSignal<TaskEvent_DataInvalidation> signal_invalidation;
 
     BaseDataSignal() :
         signal_modification(this),
@@ -118,7 +118,7 @@ public:
 
     virtual const char * getName() const override = 0;
 
-    virtual const char * getHelp() const = 0;
+    virtual const char * getHelp() const override = 0;
 
     void update_validity() override {
         bool last_valid = m_valid;

@@ -168,7 +168,7 @@ public:
         inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked) {
             if (linked==NULL) return;
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-                if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(*it)) {
                     if (! sig->hasTrampolineInput(m_trampoline_modification))
                         sig->add_input_on_event(this, m_trampoline_modification);
                 }
@@ -179,7 +179,7 @@ public:
             if (linked==NULL) return;
 
             for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-                if (auto sig = dynamic_cast<Signal<TaskEvent_Modification>*>(*it)) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(*it)) {
                     sig->del_input_on_event(m_trampoline_modification);
                 }
             }
@@ -389,18 +389,18 @@ public:
         }
 
         void install() override {
-            for(Signal<T>* signal : m_signals) {
+            for(InternalSignal<T>* signal : m_signals) {
                 signal->add_input_on_event(this,m_trampoline_function);
             }
         }
 
         void uninstall() override {
-            for(Signal<T>* signal : m_signals) {
+            for(InternalSignal<T>* signal : m_signals) {
                 signal->del_input_on_event(m_trampoline_function);
             }
         }
 
-        inline void addInternalInput(const std::list<Signal<T>*> & internal_signals) {
+        inline void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals) {
             for (auto it=internal_signals.cbegin();it!=internal_signals.cend();it++) {
                 m_signals.insert(*it);
             }
@@ -428,7 +428,7 @@ public:
         const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnInternalSignal<T>); }
 
     private:
-        std::set<Signal<T>*> m_signals;
+        std::set<InternalSignal<T>*> m_signals;
 
         Trampoline<T> m_trampoline_function;
     };
@@ -445,7 +445,7 @@ public:
         addInternalInput({args...});
     }
 
-    inline void addInternalInput(std::initializer_list<Signal<T>*> internal_signals) {
+    inline void addInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals) {
         m_policy.addInternalInput(internal_signals);
     }
 
@@ -479,8 +479,8 @@ public:
 
     const std::type_info& getTypeInfo() const override = 0;
 
-    bool isConnected(const BaseSignal *s) const {
-        return m_connected.count((BaseSignal *)s);
+    bool isConnected(const BaseInternalSignal *s) const {
+        return m_connected.count((BaseInternalSignal *)s);
     }
 
     Iterable<BaseConnectable> connectedTo() const override {
@@ -491,22 +491,22 @@ public:
         return core::makeContainerIterable<BaseConnectable>(std::move(res));
     }
 
-    Iterable<BaseSignal> connectedSignals() const { return core::makeContainerIterable<BaseSignal>(m_connected); }
+    Iterable<BaseInternalSignal> connectedSignals() const { return core::makeContainerIterable<BaseInternalSignal>(m_connected); }
 
-    virtual bool canConnect(const BaseSignal *, std::stringstream* err = nullptr) = 0;
+    virtual bool canConnect(const BaseInternalSignal *, std::stringstream* err = nullptr) = 0;
 
-    virtual void connect(BaseSignal *) = 0;
+    virtual void connect(BaseInternalSignal *) = 0;
 
-    virtual void disconnect(BaseSignal *) = 0;
+    virtual void disconnect(BaseInternalSignal *) = 0;
 
     bool isInputConnectable() const override { return true; }
 
     bool isOutputConnectable() const override { return false; }
 
-    const std::unordered_set<BaseSignal*> & getConnectectedSignals() const { return m_connected; }
+    const std::unordered_set<BaseInternalSignal*> & getConnectectedSignals() const { return m_connected; }
 
 protected:
-    std::unordered_set<BaseSignal*> m_connected;
+    std::unordered_set<BaseInternalSignal*> m_connected;
 };
 
 template<class T>
@@ -527,13 +527,13 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal* sig, std::stringstream* err = nullptr) override {
+        bool canConnect(const BaseInternalSignal* sig, std::stringstream* err = nullptr) override {
             if (sig == nullptr) {
                 if (err) *err << "Connection failed: source signal pointer is null.";
                 return false;
             }
 
-            if (!dynamic_cast<const Signal<T>*>(sig)) {
+            if (!dynamic_cast<const InternalSignal<T>*>(sig)) {
                 if (err) {
                     *err << "Connection failed: incompatible signal type.\n"
                          << "Source type: " << core::helper::NameDecoder::decodeFullName(getTypeInfo()) << "\n"
@@ -545,11 +545,11 @@ public:
             return true;
         }
 
-        void connect(BaseSignal * signal) override {
+        void connect(BaseInternalSignal * signal) override {
             if (isConnected(signal)) return;
             if (! canConnect(signal)) return;
 
-            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
+            InternalSignal<T>* sig = dynamic_cast<InternalSignal<T>*>(signal);
             if (sig == NULL) return;
 
             m_connected.insert(sig);
@@ -563,8 +563,8 @@ public:
             }
         }
 
-        void disconnect(BaseSignal * signal) override {
-            Signal<T>* sig = dynamic_cast<Signal<T>*>(signal);
+        void disconnect(BaseInternalSignal * signal) override {
+            InternalSignal<T>* sig = dynamic_cast<InternalSignal<T>*>(signal);
             if(!sig) return;
             
             signal->del_delete_callback(this);
@@ -574,13 +574,13 @@ public:
 
         void install() override {
             for(auto signal : m_connected) {
-                dynamic_cast<Signal<T>*>(signal)->add_input_on_event(this,m_trampoline_function);
+                dynamic_cast<InternalSignal<T>*>(signal)->add_input_on_event(this,m_trampoline_function);
             }
         }
 
         void uninstall() override {
             for(auto signal : m_connected) {
-                dynamic_cast<Signal<T>*>(signal)->del_input_on_event(m_trampoline_function);
+                dynamic_cast<InternalSignal<T>*>(signal)->del_input_on_event(m_trampoline_function);
             }
         }
 
@@ -632,11 +632,11 @@ public:
             destroySentinelle();
         }
 
-        bool canConnect(const BaseSignal * /*signal*/, std::stringstream* /*err*/ = nullptr)  override {
+        bool canConnect(const BaseInternalSignal * /*signal*/, std::stringstream* /*err*/ = nullptr)  override {
             return true;
         }
 
-        void connect(BaseSignal * signal) override {
+        void connect(BaseInternalSignal * signal) override {
             if (isConnected(signal)) return;
             if (! canConnect(signal)) return;
 
@@ -650,20 +650,20 @@ public:
                 signal->add_input_on_any_event(this,m_trampoline_function);
         }
 
-        void disconnect(BaseSignal * signal) override {
+        void disconnect(BaseInternalSignal * signal) override {
             signal->del_delete_callback(this);
             signal->del_input_on_any_event(m_trampoline_function);
             m_connected.erase(signal);
         }
 
         void install() override {
-            for(BaseSignal* signal : m_connected) {
+            for(BaseInternalSignal* signal : m_connected) {
                 signal->add_input_on_any_event(this,m_trampoline_function);
             }
         }
 
         void uninstall() override {
-            for(BaseSignal* signal : m_connected) {
+            for(BaseInternalSignal* signal : m_connected) {
                 signal->del_input_on_any_event(m_trampoline_function);
             }
         }

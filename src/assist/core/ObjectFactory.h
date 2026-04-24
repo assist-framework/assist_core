@@ -34,6 +34,8 @@ public:
         m_end = c.cend();
     }
 
+    virtual ~DefaultFactoryIterator() {}
+
     core::ClassEntry::SPtr getEntry() override { return *m_iterator; }
 
     void next() override { m_iterator++; }

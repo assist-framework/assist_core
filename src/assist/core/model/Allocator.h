@@ -15,8 +15,6 @@ class ContainerContext;
 class BaseNodeContext;
 
 
-class BaseSignal;
-
 class BaseNode;
 class BlockNode;
 class BaseParams;
@@ -54,7 +52,7 @@ class BaseLocalTask;
 
 class BaseNodeContext;
 
-class BaseSignal;
+class BaseInternalSignal;
 class TaskInput_BaseConnectable;
 
 template<class T>

@@ -112,7 +112,7 @@ public:
 
         InternalDataContainer & internalData() override { return m_internalData; }
 
-        bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+        bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 
     private:
         InternalDataContainer m_internalData;
@@ -193,7 +193,7 @@ public:
 
         BaseDataSignal * getLinked() const override { return m_link_out; }
 
-        bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+        bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 
         bool isConnected() const override { return getLinked()!=NULL; }
 

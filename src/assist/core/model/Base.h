@@ -207,8 +207,9 @@ protected:
 
 class BaseLocalTask : public virtual Allocator, public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
     template<class T>
-    friend class Signal;
+    friend class InternalSignal;
 
+private:
     std::vector<BaseSignalOut*> m_signals_out;
 
 public:
@@ -305,21 +306,21 @@ public:
 
     virtual ~SignalContainer() {}
 
-    void addSignal(BaseSignal * s) {
+    void addSignal(BaseInternalSignal * s) {
         m_signals.insert(s);
     }
 
-    const std::unordered_set<BaseSignal *> & getSignals() {
+    const std::unordered_set<BaseInternalSignal *> & getSignals() {
         return m_signals;
     }
 
     virtual const char * getName() const = 0;
 
 protected:
-    std::unordered_set<BaseSignal *> m_signals;
+    std::unordered_set<BaseInternalSignal *> m_signals;
 };
 
-class BaseSignal : public Allocator {
+class BaseInternalSignal : public Allocator {
     friend class BaseTaskIntaller;
 public:
     virtual const std::type_info & getTypeInfo() const = 0;
@@ -364,7 +365,7 @@ protected:
 };
 
 template<class EV>
-class Signal : public BaseSignal {
+class InternalSignal : public BaseInternalSignal {
 public:
 
     using SignalTrampoline = Trampoline<EV>;
@@ -383,7 +384,7 @@ public:
         Allocator * requirement;
     };
 
-    Signal(SignalContainer* owner)
+    InternalSignal(SignalContainer* owner)
         : m_owner(owner)
     {
         owner->addSignal(this);
@@ -391,7 +392,7 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-    virtual ~Signal() {
+    virtual ~InternalSignal() {
         destroySentinelle();
     }
 
@@ -475,7 +476,7 @@ public:
     void del_input_by_function(void * f) override {
         m_tasks_inputs.erase(
             std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
-                [this,f](auto const& e){ return f == (void*) e.trampoline.fct; }),m_tasks_inputs.end());
+                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),m_tasks_inputs.end());
     }
 
     // ---- REQUIREMENTS ----
@@ -498,7 +499,7 @@ public:
     void del_requirement_by_function(void * f) override {
         m_tasks_requirements.erase(
             std::remove_if(m_tasks_requirements.begin(), m_tasks_requirements.end(),
-                [this,f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_requirements.end());
+                [f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_requirements.end());
     }
 
     SignalContainer* getOwner() const override {
@@ -533,8 +534,8 @@ class BaseConnectable : public virtual Base, public virtual InternalDataOwner, p
     class Proxy; // defined in BaseNode.h to mitigate includes hell
 
 public:
-    Signal<TaskEvent_Connection> signal_connection;
-    Signal<TaskEvent_Disconnection> signal_disconnection;
+    InternalSignal<TaskEvent_Connection> signal_connection;
+    InternalSignal<TaskEvent_Disconnection> signal_disconnection;
 
     BaseConnectable()
     : signal_connection(this)

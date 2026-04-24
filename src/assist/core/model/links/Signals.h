@@ -41,7 +41,7 @@ public:
 
     const char * getHelp() const override { return m_help; }
 
-    virtual BaseSignal * getSignal() = 0;
+    virtual BaseInternalSignal * getSignal() = 0;
 
     unsigned getNbEvent() const {
         return m_nb_event;
@@ -71,7 +71,7 @@ template<class EV>
 class SignalOut : public BaseSignalOut {
 public:
 
-    Signal<EV> signal_event;
+    InternalSignal<EV> signal_event;
 
     SignalOut(const BaseInitSignalOut & init)
     : BaseSignalOut(init)
@@ -89,7 +89,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(EV); }
 
-    BaseSignal * getSignal() override { return &signal_event; }
+    BaseInternalSignal * getSignal() override { return &signal_event; }
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
@@ -102,7 +102,7 @@ public:
         signal_event.notify(ev);
     }
 
-    bool canConnect(TaskInput_BaseConnectable *c, std::stringstream* err = nullptr) {
+    bool canConnect(TaskInput_BaseConnectable *c, std::stringstream* err = nullptr) override {
         if (c == nullptr) {
             if (err) *err << "Connection failed: target connectable pointer is null.";
             return false;
@@ -114,14 +114,14 @@ public:
         return c->canConnect(&signal_event, err);
     }
 
-    void connect(TaskInput_BaseConnectable * c) {
+    void connect(TaskInput_BaseConnectable * c) override {
         if (! canConnect(c)) return;
 
         validate_output_path(c);
         c->connect(&signal_event);
     }
 
-    void disconnect(TaskInput_BaseConnectable * c) {
+    void disconnect(TaskInput_BaseConnectable * c) override {
         c->disconnect(&signal_event);
     }
 

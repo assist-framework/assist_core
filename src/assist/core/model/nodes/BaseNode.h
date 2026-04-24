@@ -165,7 +165,7 @@ public:
         d_name.endEdit();
     }
 
-    virtual const char * getName() const { return d_name.getValue().getName().c_str(); }
+    virtual const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     virtual std::string getClassName() const { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 
@@ -233,7 +233,7 @@ class BaseNodeContext : public virtual BaseNode, public ContainerContext, public
 
 public:
 
-    virtual const char * getName() const = 0;
+    virtual const char * getName() const override = 0;
 
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
@@ -265,7 +265,7 @@ public:
         }
     }
 
-    ContainerContext * getParent() const { return m_context; }
+    ContainerContext * getParent() const override { return m_context; }
 
     void storeNodeSPtr(std::shared_ptr<BaseNode> n) override;
 
@@ -329,7 +329,7 @@ public:
     BaseMultiplexorLinkOutputAccessor * createLinkOutputMultiplex(const std::string & name);
     BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name);
 
-    bool isChild(core::BaseConnectableOwner * o) {
+    bool isChild(core::BaseConnectableOwner * o) override {
         for (auto n : getNodes()) {
             if (n->isChild(o)) return true;
         }

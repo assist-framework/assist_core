@@ -32,7 +32,7 @@ public:
                 ;
     }
 
-    virtual Iterable<Connection> getConnections() const {
+    virtual Iterable<Connection> getConnections() const override {
         auto res = makeMultiIterable<Connection>();
 
         std::vector<Connection> connections;

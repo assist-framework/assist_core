@@ -31,7 +31,7 @@ public:
         disconnect(m_link);
     }
 
-    bool isValid() const {
+    bool isValid() const override {
         return m_link!=NULL && m_link->isValid();
     }
 
@@ -145,7 +145,7 @@ public:
         disconnect(m_link);
     }
 
-    bool isValid() const { return m_link!=NULL && m_link->isValid(); }
+    bool isValid() const override { return m_link!=NULL && m_link->isValid(); }
 
     bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
         if (l == nullptr) {
@@ -265,6 +265,8 @@ public:
     InternalDataContainer & internalData() override { return m_internalData; }
 
     bool isConnected(const BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
+
+    bool isValid() const override { return ConnectableData<T>::isValid(); }
 
 private:
     InternalDataContainer m_internalData;

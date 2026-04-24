@@ -170,7 +170,7 @@ public:
         return false;
     }
 
-    void storeNodeSPtr(std::shared_ptr<BaseNode> n) {
+    void storeNodeSPtr(std::shared_ptr<BaseNode> n) override {
         if (!n) return;
 
         n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));

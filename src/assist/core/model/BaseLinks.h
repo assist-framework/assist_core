@@ -35,7 +35,7 @@ public:
 
     virtual bool isConnected() const = 0;
 
-    virtual bool isValid() = 0;
+    virtual bool isValid() const = 0;
 
     BaseConnectableOwner * getConnectableOwner() const override { return m_owner; }
 
@@ -70,7 +70,7 @@ public:
 
     bool isConnected() const override { return getLinked() != NULL; }
 
-    bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 
     Iterable<BaseConnectable> connectedTo() const override {
         if (getLinked()) return makeSingleIterable<BaseConnectable>(getLinked());
@@ -109,7 +109,7 @@ public:
 
     bool isConnected() const override { return getLinked() != NULL; }
 
-    bool isValid() override { return getLinked() ? getLinked()->isValid() : false; }
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 
     Iterable<BaseConnectable> connectedTo() const override {
         if (getLinked()) return makeSingleIterable<BaseConnectable>(getLinked());
@@ -140,9 +140,9 @@ public:
 
     bool isConnected() const override { return true; } //always valid as we have internal data
 
-    bool isValid() override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
+    bool isValid() const override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
-    virtual bool isConnected(const BaseDataSignal * l) const = 0;
+    virtual bool isConnected(const BaseDataSignal * l) const override = 0;
 
 protected:
 
@@ -172,7 +172,7 @@ public:
 
     bool isConnected() const override { return getLinked().size(); }
 
-    bool isValid() override {
+    bool isValid() const override {
         if (getLinked().empty()) return false;
 
         for (unsigned i=0;i<getLinked().size();i++) {

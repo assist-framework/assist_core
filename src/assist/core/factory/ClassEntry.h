@@ -24,6 +24,8 @@ public:
     ClassEntry(const char * d)
     : _description(d) {}
 
+    virtual ~ClassEntry() {}
+
     virtual std::string getClassName() const = 0;
 
     virtual std::string getTemplateName() const = 0;
@@ -50,6 +52,7 @@ public:
     : ClassEntry(d)
     {}
 
+    virtual ~DataClassEntry() {}
 
     std::string getClassName() const override { return core::helper::NameDecoder::decodeClassName(typeid(T)); }
 
@@ -75,6 +78,8 @@ public:
     NodeClassEntry(const char * d)
     : ClassEntry(d) {}
 
+    virtual ~NodeClassEntry() {}
+
     std::shared_ptr<BaseNode> create() override {
         std::shared_ptr<BaseNode> res(new T());
         res->finalize();
@@ -93,7 +98,7 @@ public:
         return NodeClassEntry(description);
     }
 
-    virtual bool isChild(const core::Base * node) const { return dynamic_cast<const T*>(node); }
+    virtual bool isChild(const core::Base * node) const override { return dynamic_cast<const T*>(node); }
 };
 
 }
