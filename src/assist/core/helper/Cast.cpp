@@ -32,26 +32,6 @@ inline bool do_upcast_hack(const __cxxabiv1::__class_type_info* from,
     return false;
 }
 
-void * AbiCast::abi_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to) {
-    //same type cast
-    if (from == to) return basePtr;
-
-    // Vérifier si "from" est une classe polymorphe
-    const __cxxabiv1::__class_type_info * abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
-    if (! abi_to) return nullptr;
-
-    const __cxxabiv1::__class_type_info * abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
-    if (! abi_from) return nullptr;
-
-    //downcast =+> dynamic_cast
-    if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1)) return res;
-
-    void * buffer = basePtr;
-    if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;
-
-    return nullptr; // Cast impossible
-}
-
 const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info& from, const std::type_info& to) {
     //same type cast
     if (from == to) return basePtr;
@@ -67,31 +47,13 @@ const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info
     if (void * res = __cxxabiv1::__dynamic_cast(basePtr, abi_from, abi_to, -1)) return res;
 
     void * buffer = (void*) basePtr;
-    if (do_upcast_hack(abi_from,abi_to,&buffer)) return buffer;
+    if (do_upcast_hack(abi_from,abi_to,&buffer)) {
+        // std::cout << "[ABI CAST] Return true with do_up_cast " << core::helper::NameDecoder::decodeFullName(from) << " " << core::helper::NameDecoder::decodeFullName(to) << std::endl;
+        return buffer;
+    }
 
     return nullptr; // Cast impossible
 }
-
-bool AbiCast::can_dynamic_cast(const std::type_info& from, const std::type_info& to) {
-    if (from == to) return true; // Même type
-
-    // Vérifier si "to" est une classe polymorphe
-    const auto* abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
-    if (!abi_to) return false;
-
-    // Vérifier si "from" est aussi une classe polymorphe
-    const auto* abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
-    if (!abi_from) return false;
-
-    // Vérifier si un upcast est possible
-    void* buffer = nullptr;
-    if (from.__do_upcast(abi_to, &buffer)) return true;
-    if (to.__do_upcast(abi_from, &buffer)) return true;
-
-    // Vérifier si un downcast serait possible (simulation de __dynamic_cast)
-    return false;//__cxxabiv1::__dynamic_cast(static_cast<void*>(nullptr), abi_from, abi_to, -1) != nullptr;
-}
-
 
 bool AbiCast::can_UpCast(const std::type_info & from, const std::type_info & to) {
     if (from == to) return true; // Même type

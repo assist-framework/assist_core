@@ -36,58 +36,7 @@ public:
 
         virtual ~TypeConvLinkIn() {
             destroySentinelle();
-            delInput(m_link_in);
-        }
-
-        BaseDataSignal * in_getLinked() const {
-            return m_link_in;
-        }
-
-        void in_disconnect(BaseDataSignal * l) {
-            if (m_link_in==NULL) return;
-
-            if (m_link_in == l) {
-                m_link_in->del_delete_callback(this);
-                auto prev = m_link_in;
-                m_link_in = NULL;
-                signal_disconnection.notify_event(this,prev);
-            }
-        }
-
-        bool in_isConnected() const {
-            return in_getLinked() != NULL;
-        }
-
-        bool in_canConnect(BaseDataSignal * t) {
-            if (m_conv_owner->d_conv_out.out_isConnected())
-                return TypeConvFactory::hasInputOutput(t->getDataTypeInfo(),m_conv_owner->d_conv_out.getLinked()->getDataTypeInfo());
-            else
-                return TypeConvFactory::hasInput(t->getDataTypeInfo());
-        }
-
-        void in_connect(BaseDataSignal * l) {
-            if (l==NULL) return;
-            if (!in_canConnect(l)) return;
-            if (m_link_in) in_disconnect(m_link_in);
-
-            m_link_in = l;
-
-            if (m_link_in) {
-                m_link_in->add_delete_callback(this,[this]{ delInput(m_link_in); });
-                signal_connection.notify_event(this,m_link_in);
-            }
-        }
-
-        void addInput(BaseConnectable * c) {
-            auto l = dynamic_cast<BaseDataSignal*>(c);
-            if (l==NULL) return;
-            in_connect(l);
-        }
-
-        void delInput(BaseConnectable * c) {
-            auto l = dynamic_cast<BaseDataSignal*>(c);
-            if (l==NULL) return;
-            in_disconnect(l);
+            disconnect(m_link_in);
         }
 
         long getNbModification() const { return 0; }
@@ -96,16 +45,49 @@ public:
 
         bool isConnected() const override { return getLinked()!=NULL; }
 
-        bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override { return false; }
+        bool canConnect(BaseDataSignal* t, std::stringstream* = nullptr) const override {
+            if (!t) return false;
 
-        void connect(BaseDataSignal*) override {}
+            if (m_conv_owner->d_conv_out.isConnected()) {
+                const void* src = t->getValueVoid();
+                void* dst = m_conv_owner->d_conv_out.getLinked()->beginEditVoid();
 
-        void disconnect(BaseDataSignal*) override {}
+                std::vector<TypeConvFactory::TypeConvEntry::SPtr> tmp;
 
-        bool canAddInput(BaseConnectable * c) {
-            auto l = dynamic_cast<BaseDataSignal*>(c);
-            if (l==NULL) return false;
-            return in_canConnect(l);
+                auto entry = TypeConvFactory::getEntry(t->getDataTypeInfo(), src,
+                                                       m_conv_owner->d_conv_out.getLinked()->getDataTypeInfo(), dst);
+
+                m_conv_owner->d_conv_out.getLinked()->endEdit();
+
+                return entry != NULL;
+            }
+
+            // fallback (moins précis)
+            return TypeConvFactory::hasInput(t->getDataTypeInfo());
+        }
+
+        void connect(BaseDataSignal* l) override {
+            if (l==NULL) return;
+            if (!canConnect(l)) return;
+            if (m_link_in) disconnect(m_link_in);
+
+            m_link_in = l;
+
+            if (m_link_in) {
+                m_link_in->add_delete_callback(this,[this]{ disconnect(m_link_in); });
+                signal_connection.notify_event(this,m_link_in);
+            }
+        }
+
+        void disconnect(BaseDataSignal* l) override {
+            if (m_link_in==NULL) return;
+
+            if (m_link_in == l) {
+                m_link_in->del_delete_callback(this);
+                auto prev = m_link_in;
+                m_link_in = NULL;
+                signal_disconnection.notify_event(this,prev);
+            }
         }
 
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkIn); }
@@ -133,60 +115,7 @@ public:
 
         virtual ~TypeConvLinkOut() {
             destroySentinelle();
-            delOutput(m_link_out);
-        }
-
-        void addOutput(BaseConnectable * c) {
-           auto l = dynamic_cast<BaseDataSignal*>(c);
-           if (l==NULL) return;
-
-           out_connect(l);
-        }
-
-        void delOutput(BaseConnectable * c) {
-           auto l = dynamic_cast<BaseDataSignal*>(c);
-           if (l==NULL) return;
-
-           out_disconnect(l);
-        }
-
-        BaseDataSignal * out_getLinked() const {
-            return m_link_out;
-        }
-
-        void out_disconnect(BaseDataSignal * l) {
-            if (m_link_out==NULL) return;
-
-            if (m_link_out == l) {
-                m_link_out->del_delete_callback(this);
-                auto prev = m_link_out;
-                m_link_out = NULL;
-                signal_disconnection.notify_event(this,prev);
-            }
-        }
-
-        bool out_isConnected() const {
-            return out_getLinked() != NULL;
-        }
-
-        bool out_canConnect(BaseDataSignal * t) {
-            if (m_conv_owner->d_conv_in.in_isConnected())
-                return TypeConvFactory::hasInputOutput(m_conv_owner->d_conv_in.in_getLinked()->getDataTypeInfo(),t->getDataTypeInfo());
-            else
-                return TypeConvFactory::hasOutput(t->getDataTypeInfo());
-        }
-
-        void out_connect(BaseDataSignal * l) {
-            if (l==NULL) return;
-            if (!out_canConnect(l)) return;
-            if (m_link_out) out_disconnect(m_link_out);
-
-            m_link_out = l;
-
-            if (m_link_out) {
-                m_link_out->add_delete_callback(this,[this]() { delOutput(m_link_out); });
-                signal_connection.notify_event(this,m_link_out);
-            }
+            disconnect(m_link_out);
         }
 
         long getNbModification() const { return 0; }
@@ -197,14 +126,49 @@ public:
 
         bool isConnected() const override { return getLinked()!=NULL; }
 
-        bool canConnect(BaseDataSignal* , std::stringstream* = nullptr) const override { return false; }
+        bool canConnect(BaseDataSignal* t, std::stringstream* = nullptr) const override {
+            if (!t) return false;
 
-        void connect(BaseDataSignal*) override {}
+            if (m_conv_owner->d_conv_in.isConnected()) {
 
-        void disconnect(BaseDataSignal*) override {}
+                const void* src = m_conv_owner->d_conv_in.getLinked()->getValueVoid();
+                void* dst = t->beginEditVoid();
 
-        bool canAddOutput(BaseDataSignal * t) {
-           return out_canConnect(t);
+                auto entry = TypeConvFactory::getEntry(m_conv_owner->d_conv_in.getLinked()->getDataTypeInfo(), src,
+                                                       t->getDataTypeInfo(), dst);
+
+                t->endEdit();
+
+                return entry != NULL;
+            }
+            else {
+                // fallback (approximation)
+                return TypeConvFactory::hasOutput(t->getDataTypeInfo());
+            }
+        }
+
+        void connect(BaseDataSignal* l) override {
+            if (l==NULL) return;
+            if (!canConnect(l)) return;
+            if (m_link_out) disconnect(m_link_out);
+
+            m_link_out = l;
+
+            if (m_link_out) {
+                m_link_out->add_delete_callback(this,[this]() { disconnect(m_link_out); });
+                signal_connection.notify_event(this,m_link_out);
+            }
+        }
+
+        void disconnect(BaseDataSignal* l) override {
+            if (m_link_out==NULL) return;
+
+            if (m_link_out == l) {
+                m_link_out->del_delete_callback(this);
+                auto prev = m_link_out;
+                m_link_out = NULL;
+                signal_disconnection.notify_event(this,prev);
+            }
         }
 
         const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
@@ -231,56 +195,43 @@ public:
         addInputModification({&d_conv_in});
     }
 
-    inline BaseInitLink initLink(TypeConvLinkIn * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
-    inline BaseInitLink initLink(TypeConvLinkOut * /*l*/, const char * name, const char * help) {
-        return BaseInitLink(name,help,this);
-    }
-
     void on_modification(core::TaskEvent_Modification * ) override {
-        if (m_conv_entries.empty()) return;
-
-        const void * in = d_conv_in.getLinked()->getValueVoid();
-        void * out = d_conv_out.getLinked()->beginEditVoid();
-
-        m_conv_entries[0]->conv(d_conv_in.getLinked()->getTypeInfo(),in,
-                                         d_conv_out.getLinked()->getTypeInfo(),out);
-
-        d_conv_out.getLinked()->endEdit();
-        // d_conv_out.endEdit();
+        conversion();
     }
 
     void on_validation(core::TaskEvent_TaskValidation *) override {
-        if (d_conv_in.getLinked()==NULL) return;
-        if (d_conv_out.getLinked()==NULL) return;
-        TypeConvFactory::getEntries(m_conv_entries,
-                                    d_conv_in.getLinked()->getTypeInfo(),
-                                    d_conv_out.getLinked()->getTypeInfo());
+        if (!d_conv_in.getLinked()) return;
+        if (!d_conv_out.getLinked()) return;
 
-        if (m_conv_entries.empty()) {
-            std::cerr << "Cannot find conversion for " <<
-                         core::helper::NameDecoder::decodeFullName(d_conv_in.getLinked()->getTypeInfo()) <<
-                         " and " <<
-                         core::helper::NameDecoder::decodeFullName(d_conv_out.getLinked()->getTypeInfo()) << std::endl;
-        } else conversion();
-    }
+        const void* in  = d_conv_in.getLinked()->getValueVoid();
+        void* out       = d_conv_out.getLinked()->beginEditVoid();
 
-    void conversion() {
-        if (m_conv_entries.empty()) return;
-
-        const void * in = d_conv_in.getLinked()->getValueVoid();
-        void * out = d_conv_out.getLinked()->beginEditVoid();
-
-        m_conv_entries[0]->conv(d_conv_in.getLinked()->getTypeInfo(),in,
-                                         d_conv_out.getLinked()->getTypeInfo(),out);
+        m_conv_entries = TypeConvFactory::getEntry(d_conv_in.getLinked()->getDataTypeInfo(), in,
+                                                   d_conv_out.getLinked()->getDataTypeInfo(), out);
 
         d_conv_out.getLinked()->endEdit();
+
+        if (m_conv_entries == NULL) {
+            std::cerr << "Cannot find conversion for "
+                      << core::helper::NameDecoder::decodeFullName(d_conv_in.getLinked()->getDataTypeInfo())
+                      << " -> "
+                      << core::helper::NameDecoder::decodeFullName(d_conv_out.getLinked()->getDataTypeInfo())
+                      << std::endl;
+        } else {
+            conversion();
+        }
     }
 
 private:
-    std::vector<TypeConvFactory::TypeConvEntry::SPtr> m_conv_entries;
+    TypeConvFactory::TypeConvEntry::SPtr m_conv_entries;
+
+    inline void conversion() {
+        if (m_conv_entries == NULL) return;
+        const void * in = d_conv_in.getLinked()->getValueVoid();
+        void * out = d_conv_out.getLinked()->beginEditVoid();
+        m_conv_entries->conv(in,out);
+        d_conv_out.getLinked()->endEdit();
+    }
 };
 
 }

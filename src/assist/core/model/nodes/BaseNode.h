@@ -159,7 +159,6 @@ public:
         //The function can be cann several time
     }
 
-
     inline void setName(const std::string & name) {
         d_name.beginEdit().update(name);
         d_name.endEdit();
@@ -176,10 +175,6 @@ public:
     const char * getDescription() const;
 
     virtual void init() {} //Called after the scene is completely loaded (before the view)
-
-    virtual bool canCast(const std::type_info & dst) const { return core::helper::AbiCast::can_dynamic_cast(getTypeInfo(),dst); }
-
-    virtual void * cast(const std::type_info & dst) { return core::helper::AbiCast::abi_dynamic_cast(this,typeid(BaseNode),dst); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

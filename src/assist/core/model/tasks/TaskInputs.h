@@ -537,7 +537,7 @@ public:
                 if (err) {
                     *err << "Connection failed: incompatible signal type.\n"
                          << "Source type: " << core::helper::NameDecoder::decodeFullName(getTypeInfo()) << "\n"
-                         << "Dest type: " << core::helper::NameDecoder::decodeFullName(sig->getTypeInfo());
+                         << "Dest type: " << core::helper::NameDecoder::decodeFullName(sig->getSignalTypeInfo());
                 }
                 return false;
             }

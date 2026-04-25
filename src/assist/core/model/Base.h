@@ -323,7 +323,9 @@ protected:
 class BaseInternalSignal : public Allocator {
     friend class BaseTaskIntaller;
 public:
-    virtual const std::type_info & getTypeInfo() const = 0;
+    // virtual const std::type_info & getTypeInfo() const = 0;
+
+    virtual const std::type_info & getSignalTypeInfo() const = 0;
 
     virtual Iterable<BaseTaskInput> getInstalledInputs() const = 0;
 
@@ -428,7 +430,11 @@ public:
         }
     }
 
-    const std::type_info& getTypeInfo() const override {
+    // const std::type_info& getTypeInfo() const override {
+    //     return typeid(EV);
+    // }
+
+    const std::type_info& getSignalTypeInfo() const override {
         return typeid(EV);
     }
 

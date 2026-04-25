@@ -250,7 +250,7 @@ private:
         bool added = false;
         // try to delegate to children if they are more specific
         for (const auto& child : m_childs) {
-            if (canUpCast(type, child->getType())) {
+            if (child->canCast(type)) {
                 child->add_root(type, h);
                 added = true;
             }
@@ -266,7 +266,7 @@ private:
         getCache().clear();
 
         for (const auto& child : m_childs) {
-            if (canUpCast(type, child->getType())) {
+            if (child->canCast(type)) {
                 child->add(type, std::move(h));
                 return;
             }
@@ -274,7 +274,7 @@ private:
 
         if (this == getRoot()) {
             insert_child(type, std::move(h));
-        } else if (canUpCast(type, getType())) {
+        } else if (this->canCast(type)) {
             insert_child(type, std::move(h));
         } else {
             // The type is not a subtype of this node's type: put at root
@@ -322,7 +322,7 @@ private:
         SPtr new_child = std::make_shared<TreeFactory>(type, std::move(h));
 
         for (auto it = m_childs.begin(); it != m_childs.end(); ) {
-            if (canUpCast((*it)->getType(), type)) {
+            if ((*it)->canCastTo(type)) {
                 new_child->m_childs.push_back(*it);
                 it = m_childs.erase(it);
             } else {
@@ -334,14 +334,17 @@ private:
     }
 
     bool canCast(const std::type_info& from) const {
-        return canUpCast(from, m_type);
+        return core::helper::AbiCast::can_UpCast(from, m_type);
     }
 
-    // wrapper around your helper to check upcast possibility
-    static inline bool canUpCast(const std::type_info& from, const std::type_info& to) {
-        return core::helper::AbiCast::can_UpCast(from, to);
+    bool canCastTo(const std::type_info& to) const {
+        return core::helper::AbiCast::can_UpCast(m_type, to);
     }
 
+    // // wrapper around your helper to check upcast possibility
+    // static inline bool canUpCast(const std::type_info& from, const std::type_info& to) {
+    //     return core::helper::AbiCast::can_UpCast(from, to);
+    // }
 
     void findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path) {
         if (core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type) == NULL)

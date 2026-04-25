@@ -241,11 +241,11 @@ public:
             incoming = incoming->getLinked();
         }
 
-        if (!core::helper::AbiCast::can_dynamic_cast(c->getDataTypeInfo(), getDataTypeInfo())) {
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(c->getValueVoid(),c->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
-                          << core::helper::NameDecoder::decodeFullName(c->getTypeInfo())
+                          << core::helper::NameDecoder::decodeFullName(c->getDataTypeInfo())
                           << " -> "
-                          << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                          << core::helper::NameDecoder::decodeFullName(getDataTypeInfo())
                           << ").";
             return false;
         }
@@ -328,10 +328,10 @@ public:
     const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     void copyVoidValueFromData(BaseData * data) override {
-        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getTypeInfo());
+        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
 
         if (src == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getDataTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
             return;
         }
 
@@ -340,10 +340,10 @@ public:
     }
 
     void copyVoidValueToData(BaseData * data) const override {
-        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getTypeInfo());
+        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
 
         if (dst == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getDataTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
             return;
         }
 

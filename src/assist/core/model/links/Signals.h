@@ -30,7 +30,7 @@ public:
     }
 
     bool acceptEventType(const std::type_info & event_type) {
-        return getSignal()->getTypeInfo() == event_type;
+        return getSignal()->getSignalTypeInfo() == event_type;
     }
 
     const char * getName() const override { return m_name; }

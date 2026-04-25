@@ -51,7 +51,7 @@ public:
         if (!can_validate_input_path(l,err))
             return false;
 
-        if (!core::helper::AbiCast::can_dynamic_cast(getTypeInfo(), l->getDataTypeInfo())) {
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
                      << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
                      << " -> "
@@ -156,7 +156,7 @@ public:
         if (!can_validate_output_path(l,err))
             return false;
 
-        if (!core::helper::AbiCast::can_dynamic_cast(getTypeInfo(), l->getDataTypeInfo())) {
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
                           << core::helper::NameDecoder::decodeFullName(getTypeInfo())
                           << " -> "
@@ -350,7 +350,7 @@ public:
         if (!can_validate_input_path(l,err))
             return false;
 
-        if (!core::helper::AbiCast::can_dynamic_cast(l->getDataTypeInfo(), typeid(T))) {
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
                           << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
                           << " -> "

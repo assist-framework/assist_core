@@ -17,11 +17,13 @@ public:
         return (const T*) abi_dynamic_cast(basePtr,from,typeid(T)); // Cast impossible
     }
 
-    static void * abi_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to);
+    static inline void * abi_dynamic_cast(void* basePtr, const std::type_info& from, const std::type_info& to) {
+        return const_cast<void*>(
+            abi_dynamic_cast(static_cast<const void*>(basePtr), from, to)
+        );
+    }
 
     static const void * abi_dynamic_cast(const void* basePtr, const std::type_info& from, const std::type_info& to);
-
-    static bool can_dynamic_cast(const std::type_info& from, const std::type_info& to);
 
     static bool can_UpCast(const std::type_info & from, const std::type_info & to);
 
