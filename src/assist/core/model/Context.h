@@ -87,11 +87,11 @@ public:
 
     template<class T>
     typename TFastAccessor<T>::SPtr getFastAccess() {
-        auto it = m_fast_access.find((&typeid(T)));
+        auto it = m_fast_access.find(typeid(T));
         if (it==m_fast_access.cend()) {
             typename TFastAccessor<T>::SPtr res(new TFastAccessor<T>());
             for (unsigned i=0;i<m_nodes.size();i++) res->notify_add(m_nodes[i].get());
-            m_fast_access[&typeid(T)] = res;
+            m_fast_access[typeid(T)] = res;
             return res;
         } else {
             return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
@@ -216,7 +216,7 @@ private:
     TFastAccessor<TaskNode>::SPtr m_tasks;
     TFastAccessor<GroupNode>::SPtr m_groups;
 
-    std::unordered_map<const std::type_info *,FastAccessor::SPtr> m_fast_access;
+    std::unordered_map<std::type_index,FastAccessor::SPtr> m_fast_access;
     std::unordered_set<ContextModificationCallback*> m_modification_call_back;
 
     std::unordered_map<const Allocator* ,std::map<void*,std::function<void()>>> m_allocator_map;
