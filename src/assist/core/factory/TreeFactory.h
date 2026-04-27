@@ -13,6 +13,8 @@
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
 
+#include <typeindex>
+
 namespace assist::core {
 
 // Base polymorphic interface for TreeFactory to inspect
@@ -28,25 +30,21 @@ public:
 };
 
 class TreeFactoryRegistry {
+    template <class TagFactory, class RETURN, class... ARGS>
+    friend class TreeFactory;
+
 public:
     static TreeFactoryRegistry& get() {
         static TreeFactoryRegistry instance;
         return instance;
     }
 
-    void addFactory(TreeFactoryBase * factory_ptr, const std::type_info& type) {
-        m_factories.push_back({factory_ptr, &type});
-    }
-
-    struct FactoryEntry {
-        TreeFactoryBase * ptr;
-        const std::type_info* type;
-    };
-
-    const std::vector<FactoryEntry>& getFactories() const { return m_factories; }
+    const std::unordered_map<std::type_index, std::shared_ptr<TreeFactoryBase> > & getFactories() const { return m_factories; }
 
 private:
-    std::vector<FactoryEntry> m_factories;
+    std::unordered_map<std::type_index, std::shared_ptr<TreeFactoryBase> > m_factories;
+
+    TreeFactoryRegistry() {}
 };
 
 /**
@@ -80,9 +78,12 @@ public:
 
     // --- Singleton root ---
     static TreeFactory* getRoot() {
-        static TreeFactory* root = nullptr;
-        if (!root) root = new TreeFactory();
-        return root;
+        auto it = TreeFactoryRegistry::get().m_factories.find(typeid(TagFactory));
+        if (it != TreeFactoryRegistry::get().m_factories.cend()) return (TreeFactory*) it->second.get();
+
+        std::shared_ptr<TreeFactory> res(new TreeFactory());
+        TreeFactoryRegistry::get().m_factories[typeid(TagFactory)] = res;
+        return res.get();
     }
 
     // --- accessors ---
@@ -235,16 +236,17 @@ private:
     Handler m_handler;
     std::vector<SPtr> m_childs;
 
+    TreeFactory()
+    : m_type(typeid(TreeFactory))
+    , m_handler(nullptr)
+    {}
+
     static std::unordered_map<const std::type_info *, CachedHandler> & getCache() {
         static std::unordered_map<const std::type_info *, CachedHandler> * s_cache_map = NULL;
         if (! s_cache_map) s_cache_map = new std::unordered_map<const std::type_info *, CachedHandler>();
         return *s_cache_map;
     }
 
-    // root ctor
-    TreeFactory() : m_type(typeid(TreeFactory)), m_handler(nullptr) {
-        TreeFactoryRegistry::get().addFactory(this, typeid(TagFactory));
-    }
     // Insert at root level in the correct place in the type tree
     void add_root(const std::type_info& type, Handler h) {
         bool added = false;
