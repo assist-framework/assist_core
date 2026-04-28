@@ -14,7 +14,7 @@ public:
 
     virtual ~BaseParams() {}
 
-    virtual BaseConnectableParam * getConnectable() = 0;
+    virtual BaseConnectableParam * toConnectable() = 0;
 
 private:
 
@@ -167,7 +167,7 @@ public:
         for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
             it->second();
         }
-        if (auto c = getConnectable()) {
+        if (auto c = toConnectable()) {
             core::TaskEvent_Modification ev(this);
             c->signal_modification.notify(&ev);
         }
@@ -179,14 +179,14 @@ public:
 
         if(!last_valid && m_valid) {
             core::TaskEvent_DataValidation ev(this);
-            if (auto c = getConnectable()) c->signal_validation.notify(&ev);
+            if (auto c = toConnectable()) c->signal_validation.notify(&ev);
         } else if (last_valid && !m_valid) {
             core::TaskEvent_DataInvalidation ev(this);
-            if (auto c = getConnectable()) c->signal_invalidation.notify(&ev);
+            if (auto c = toConnectable()) c->signal_invalidation.notify(&ev);
         }
     }
 
-    BaseConnectableParam * getConnectable() override {
+    BaseConnectableParam * toConnectable() override {
         auto res = m_internalData.get<BaseConnectableParam>();
         if (res) return res.get();
         return NULL;

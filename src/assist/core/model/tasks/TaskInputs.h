@@ -91,7 +91,7 @@ public:
         }
 
         void addInput(BaseParams * p) {
-            if (auto c = p->getConnectable()) {
+            if (auto c = p->toConnectable()) {
                 addInput(c);
             }
         }
@@ -111,7 +111,7 @@ public:
         }
 
         void delInput(BaseParams * p) {
-            if (auto c = p->getConnectable()) {
+            if (auto c = p->toConnectable()) {
                 delInput(c);
             }
         }
@@ -554,10 +554,7 @@ public:
 
             m_connected.insert(sig);
 
-            signal->add_delete_callback(this,[this, sig]{
-                             sig->del_input_on_event(m_trampoline_function);
-                         });
-
+            signal->add_delete_callback(this,[this, signal]{ disconnect(signal); });
             if(getTask() && getTask()->isTaskValid()) {
                 sig->add_input_on_event(this,m_trampoline_function);
             }
@@ -642,9 +639,7 @@ public:
 
             m_connected.insert(signal);
 
-            signal->add_delete_callback(this,[this, signal]{
-                             signal->del_input_on_any_event(m_trampoline_function);
-                         });
+            signal->add_delete_callback(this,[this, signal]{ disconnect(signal); });
 
             if(getTask() && getTask()->isTaskValid())
                 signal->add_input_on_any_event(this,m_trampoline_function);

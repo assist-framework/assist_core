@@ -104,6 +104,27 @@ public:
                 ;
     }
 
+    Iterable<Connection> getConnections() const override {
+        auto res = makeMultiIterable<Connection>();
+
+        std::vector<Connection> connections;
+        for (auto c : getConnectableParams()) {
+            for (auto c_to : c->connectedTo()) {
+                connections.push_back({c,c_to});
+            }
+        }
+
+        if (!connections.empty())
+            res.addContainer(std::move(connections));
+
+        for (auto n : getNodes()) {
+            auto it_child = n->getConnections();
+            if (! it_child.empty()) res.add(std::move(it_child));
+        }
+
+        return res;
+    }
+
     void init() override {
         for (auto n : getNodes()) {
             n->init();
