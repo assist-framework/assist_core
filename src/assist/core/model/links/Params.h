@@ -186,11 +186,7 @@ public:
         }
     }
 
-    BaseConnectableParam * toConnectable() override {
-        auto res = m_internalData.get<BaseConnectableParam>();
-        if (res) return res.get();
-        return NULL;
-    }
+    BaseConnectableParam * toConnectable() override { return m_internalData.get<BaseConnectableParam>(); }
 
 private:
     T m_value;

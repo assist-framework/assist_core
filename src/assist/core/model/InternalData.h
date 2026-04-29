@@ -107,40 +107,24 @@ public:
 
 
     template<class CLASS>
-    inline std::shared_ptr<CLASS> get(size_t hash) {
+    inline CLASS * get(size_t hash) {
         auto it = m_internalData.find(hash);
-        if (it!=m_internalData.cend()) return std::dynamic_pointer_cast<CLASS>(it->second);
+        if (it!=m_internalData.cend()) return dynamic_cast<CLASS*>(it->second.get());
         return NULL;
     }
 
     template<class KEY,class CLASS = KEY>
-    inline std::shared_ptr<CLASS> get() {
+    inline CLASS * get() {
         size_t hash = typeid(KEY).hash_code();
         return get<CLASS>(hash);
     }
 
-    // inline void del(size_t hash) {
-    //     m_internalData.erase(hash);
-    // }
-
-    // template<class T>
-    // inline void del() {
-    //     size_t hash = typeid (T).hash_code();
-    //     // del(hash);
-    //     m_internalData.erase(hash);
-    //     clear_in_notifyer(helper::NameDecoder::decodeClassName(typeid(T)));
-    // }
-
-    // inline void set(std::shared_ptr<InternalData> ptr, size_t hash) {
-    //     m_internalData[hash] = ptr;
-    //     componentCreated(ptr.get(),typeid(*ptr.get()));
-    // }
-
     template<class T>
-    inline void set(std::shared_ptr<T> ptr) {
-        size_t hash = typeid (T).hash_code();
-        m_internalData[hash] = ptr;
-        callback_created(ptr.get(),typeid(*ptr.get()));
+    inline void set(T * ptr) {
+        if (ptr == NULL) return;
+        size_t hash = typeid(T).hash_code();
+        m_internalData[hash] = std::shared_ptr<T>(ptr);
+        callback_created(ptr,typeid(*ptr));
     }
 
     template<class T>
@@ -155,7 +139,7 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
-    inline std::shared_ptr<CLASS> create(ARGS... args) {
+    inline CLASS * create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
         auto it = m_internalData.find(hash);
@@ -170,7 +154,7 @@ public:
     }
 
     template<class KEY,class CLASS = KEY, class... ARGS>
-    inline std::shared_ptr<CLASS> get_or_create(ARGS... args) {
+    inline CLASS * get_or_create(ARGS... args) {
         size_t hash = typeid (KEY).hash_code();
 
         auto it = m_internalData.find(hash);
@@ -178,9 +162,9 @@ public:
             std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
             m_internalData[hash] = ptr;
             callback_created(ptr.get(),typeid(*ptr.get()));
-            return ptr;
+            return ptr.get();
         }
-        return std::dynamic_pointer_cast<CLASS>(it->second);
+        return dynamic_cast<CLASS*>(it->second.get());
     }
 
     unsigned size() const { return m_internalData.size(); }
