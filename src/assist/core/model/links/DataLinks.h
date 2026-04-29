@@ -243,12 +243,14 @@ public:
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
+    , TBaseData<T>(init.m_value)
     , m_internalData(this)
     {}
 
     DataLinkInOut(InitLinkValue<T> && init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
+    , TBaseData<T>(init.m_value)
     , ConnectableData<T>(std::move(init.m_value))
     , m_internalData(this)
     {}

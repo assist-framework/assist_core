@@ -34,30 +34,24 @@ class Params : public virtual BaseParams, public virtual TBaseData<T> {
 public:
 
     Params(const InitParamsDefault<T> & init)
-    : m_owner(init.m_owner)
-    , m_name(init.m_name)
-    , m_help(init.m_help)
-    , m_internalData(this)
-    {
-        m_owner->registerParam(this);
-
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
-    }
-
-    Params(InitParamsValue<T> && init)
-    : m_value(std::move(init.m_value))
+    : TBaseData<T>(init.m_value)
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
     , m_internalData(this)
     {
         m_owner->registerParam(this);
+    }
 
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
+    Params(InitParamsValue<T> && init)
+    : TBaseData<T>(init.m_value)
+    , m_value(std::move(init.m_value))
+    , m_owner(init.m_owner)
+    , m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_internalData(this)
+    {
+        m_owner->registerParam(this);
     }
 
     Allocator::Sentinelle destroySentinelle() const override { return Allocator::Sentinelle(this); }
@@ -150,13 +144,6 @@ public:
         return ss.str();
     }
 
-    void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
     std::string getDefaultValueString() const override {
         return "";
     }
@@ -190,7 +177,7 @@ public:
 
 private:
     T m_value;
-    std::string m_default_value;
+
     ParamsContainer * m_owner;
     const char * m_name;
     const char * m_help;
@@ -235,7 +222,7 @@ private:
 
         std::string getValueString() const override { return m_param->getValueString(); }
 
-        void setValueString(const char * v) override { m_param->setValueString(v); }
+        void setValueString(const std::string & v) override { m_param->setValueString(v); }
 
         std::string getDefaultValueString() const override { return m_param->getDefaultValueString(); }
 

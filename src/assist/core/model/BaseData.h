@@ -29,7 +29,7 @@ public:
 
     virtual std::string getDefaultValueString() const = 0;
 
-    virtual void setValueString(const char * str) = 0;
+    virtual void setValueString(const std::string & str) = 0;
 
     virtual const void * getValueVoid() const = 0;
 
@@ -84,10 +84,27 @@ public:
 
 };
 
+struct DataEvent_Validity {
+    const BaseData * owner;
+};
+
+struct DataEvent_Init {
+    const BaseDataSignal * owner;
+};
+
+struct DataEvent_DefaultValue {
+    std::ostringstream & out;
+};
 
 template<class T>
 class TBaseData : public virtual BaseData {
 public:
+
+    TBaseData(const T& val) {
+        std::ostringstream ss;
+        DataEvent_DefaultValue{ss} << val;
+        m_default_value = ss.str();
+    }
 
     virtual T & beginEdit() = 0;
 
@@ -95,10 +112,25 @@ public:
 
     virtual void setValue(const T & v) = 0;
 
-    virtual std::string getValueString() const = 0;
+    std::string getValueString() const override {
+        std::ostringstream ss;
+        ss << getValue();
+        return ss.str();
+    }
 
-    virtual void setValueString(const char * str) = 0;
+    void setValueString(const std::string & v) override {
+        // std::string line(v);
+        std::stringstream ss(v);
+        ss >> beginEdit();
+        endEdit();
+    }
 
+    std::string getDefaultValueString() const override {
+        return m_default_value;
+    }
+
+private:
+    std::string m_default_value;
 };
 
 /// This is a generic class from which inherits all classes that own data (params, datanode,...)
@@ -159,17 +191,6 @@ private:
     virtual bool updateDataValid() = 0;
 };
 
-struct DataEvent_Validity {
-    const BaseData * owner;
-};
-
-struct DataEvent_Init {
-    const BaseDataSignal * owner;
-};
-
-struct DataEvent_DefaultValue {
-    std::ostringstream & out;
-};
 
 //default function for validity test
 template<class T>
@@ -193,25 +214,19 @@ class ConnectableData : public virtual BaseDataSignal, public virtual TBaseData<
 public:
 
     ConnectableData()
-    : m_link(NULL)
+    : TBaseData<T>(m_value)
+    , m_link(NULL)
     , m_cast_offset(0)
-    , m_link_valid(false) {
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
-    }
+    , m_link_valid(false) {}
 
     ConnectableData(T&) = delete;  // pas de copy
 
     ConnectableData(T&& val)
-    : m_link(NULL)
+    : TBaseData<T>(val)
+    , m_link(NULL)
     , m_cast_offset(0)
     , m_link_valid(false)
-    , m_value(std::move(val)) {
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
-    }
+    , m_value(std::move(val)) {}
 
     virtual ~ConnectableData() {
         disconnect(m_link);
@@ -412,24 +427,7 @@ public:
         endEdit();
     }
 
-    std::string getValueString() const override {
-        if (m_link && m_link_valid) return m_link->getValueString();
 
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-    std::string getDefaultValueString() const override {
-        return "";
-    }
 
     bool isLocalValid() const override {
         return m_link == NULL || m_link_valid==false;
@@ -454,7 +452,6 @@ private:
     int m_cast_offset;
     bool m_link_valid;
 
-    std::string m_default_value;
 protected:
     T m_value;
 };
@@ -466,7 +463,7 @@ inline std::string TBaseData<std::string>::getValueString() const {
 }
 
 template<>
-inline void TBaseData<std::string>::setValueString(const char * v) {
+inline void TBaseData<std::string>::setValueString(const std::string & v) {
     beginEdit() = std::string(v);
     endEdit();
 }

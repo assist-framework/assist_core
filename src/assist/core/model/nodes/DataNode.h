@@ -31,6 +31,12 @@ public:
     typedef std::shared_ptr<DataNode<T> > SPtr;
     typedef std::weak_ptr<DataNode<T> > WPtr;
 
+    DataNode()
+    : BaseDataNode()
+    , TBaseData<T>({})
+    , ConnectableData<T>()
+    {}
+
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataNode() {
         destroySentinelle();

@@ -41,31 +41,24 @@ protected:
 };
 
 template<class T>
-class DataOut : public BaseDataOut {
+class DataOut : public virtual BaseDataOut, public TBaseData<T> {
 public:
     DataOut(const InitDataOutDefault<T> & init)
     : BaseDataOut(init)
+    , TBaseData<T>(init.m_value)
     , m_internalData(this)
-    , m_value(init.m_value) {
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
-    }
+    , m_value(init.m_value) {}
 
     DataOut(InitDataOutValue<T> && init)
     : BaseDataOut(init)
+    , TBaseData<T>(init.m_value)
     , m_internalData(this)
-    , m_value(std::move(init.m_value)) {
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << m_value;
-        m_default_value = ss.str();
-    }
+    , m_value(std::move(init.m_value)) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataOut() {
         destroySentinelle();
     }
-
 
     const char * getName() const override { return BaseDataOut::getName(); }
 
@@ -75,9 +68,9 @@ public:
 
     const std::type_info & getTypeInfo() const override { return typeid(DataOut<T>); }
 
-    T & beginEdit() { return this->m_value; }
+    T & beginEdit() override { return this->m_value; }
 
-    const T & getValue() const { return this->m_value; }
+    const T & getValue() const override { return this->m_value; }
 
     long getNbModification() const override { return this->m_modifications; }
 
@@ -107,25 +100,10 @@ public:
         l->endEdit();
     }
 
-    inline void setValue(const T & v) {
+    void setValue(const T & v) override {
         beginEdit() = v;
         endEdit();
     }
-
-    std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    void setValueString(const char * v) override {
-        std::string line(v);
-        std::stringstream ss(line);
-        ss >> beginEdit();
-        endEdit();
-    }
-
-    std::string getDefaultValueString() const override { return m_default_value; }
 
     bool updateDataValid() override { return DataEvent_Validity{this} << m_value; }
 
