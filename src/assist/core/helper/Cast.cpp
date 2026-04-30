@@ -9,7 +9,7 @@ const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info
     if (from == to) return basePtr;
 
     // Vérifier si "from" est une classe polymorphe
-    const __cxxabiv1::__class_type_info * abi_to = static_cast<const __cxxabiv1::__class_type_info*>(&to);
+    const __cxxabiv1::__class_type_info * abi_to = dynamic_cast<const __cxxabiv1::__class_type_info*>(&to);
     if (! abi_to) return nullptr;
 
     //upcast ==> from is a child of to (easy case)
@@ -20,7 +20,7 @@ const void * AbiCast::abi_dynamic_cast(const void* basePtr, const std::type_info
     //ATTENTION !!! __cxxabiv1::__dynamic_cast needs a polymorphic class. In the other case it will segfault
     //To avoid segfault we first try to __do_upcast (safe) to -> from
     //However basePtr is a from type so it's not possible tu use __do_upcast directly
-    const __cxxabiv1::__class_type_info * abi_from = static_cast<const __cxxabiv1::__class_type_info*>(&from);
+    const __cxxabiv1::__class_type_info * abi_from = dynamic_cast<const __cxxabiv1::__class_type_info*>(&from);
     if (! abi_from) return nullptr;
 
     //safe test even for non polymorphic base

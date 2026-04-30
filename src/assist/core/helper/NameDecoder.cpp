@@ -7,37 +7,33 @@
 
 namespace assist::core::helper {
 
-std::string NameDecoder::decodeFullName(const std::type_info& t) {
-    std::string name;
+static inline std::string _decodeFullName(const char * classname) {
 #ifdef __GNUC__
     int status;
-//    /* size_t length; */ // although it should, length would not be filled in by the following call
-    char* allocname = abi::__cxa_demangle(t.name(), 0, /*&length*/0, &status);
-    if(allocname == 0)
-    {
-        std::cerr << "BaseClass" << "decodeFullName: Unable to demangle symbol: " << t.name();
+    char * allocname = abi::__cxa_demangle(classname, 0, /*&length*/0, &status);
+    if(allocname == 0) {
+        std::cerr << "BaseClass" << "decodeFullName: Unable to demangle symbol: " << classname;
+        return classname;
     }
-    else
+    std::string name;
+
+    int length = 0;
+    while(allocname[length] != '\0')
     {
-        int length = 0;
-        while(allocname[length] != '\0')
-        {
-            length++;
-        }
-        name.resize(length);
-        for(int i=0; i<(int)length; i++)
-            name[i] = allocname[i];
-        free(allocname);
+        length++;
     }
-#else
-    name = t.name();
-#endif
+    name.resize(length);
+    for(int i=0; i<(int)length; i++)
+        name[i] = allocname[i];
+    free(allocname);
+
     return name;
+#else
+    return classname;
+#endif
 }
 
-std::string NameDecoder::decodeClassName(const std::type_info& t) {
-    std::string realname = decodeFullName(t);
-
+static inline std::string _decodeClassName(std::string realname) {
     size_t ntemplate = realname.find_first_of('<');
     if (ntemplate!=std::string::npos) {
         realname = realname.substr(0,ntemplate);
@@ -48,9 +44,7 @@ std::string NameDecoder::decodeClassName(const std::type_info& t) {
     else return realname.substr(npos+1,realname.size());
 }
 
-std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
-    std::string realname = decodeFullName(t);
-
+static inline std::string _decodeNamespaceName(std::string realname) {
     size_t ntemplate = realname.find_first_of('<');
     if (ntemplate!=std::string::npos) {
         realname = realname.substr(0,ntemplate+1);
@@ -61,9 +55,7 @@ std::string NameDecoder::decodeNamespaceName(const std::type_info& t) {
     else return realname.substr(0,npos-1);
 }
 
-std::string NameDecoder::decodeTemplateName(const std::type_info& t) {
-    std::string realname = decodeFullName(t);
-
+static inline std::string _decodeTemplateName(std::string realname) {
     size_t npos_begin = realname.find_first_of('<');
     size_t npos_end = realname.find_last_of('>');
 
@@ -73,11 +65,9 @@ std::string NameDecoder::decodeTemplateName(const std::type_info& t) {
     return realname.substr(npos_begin+1,npos_end-npos_begin-1);
 }
 
-std::string NameDecoder::decodeFullClassName(const std::type_info& t) {
-    std::string full_name = core::helper::NameDecoder::decodeFullName(t);
-    std::string class_name = full_name;
+static inline std::string _decodeFullClassName(std::string realname) {
+    std::string class_name = realname;
     std::string template_name = "";
-
 
     size_t ntemplate = class_name.find_first_of('<');
     if (ntemplate!=std::string::npos) {
@@ -92,7 +82,7 @@ std::string NameDecoder::decodeFullClassName(const std::type_info& t) {
 
     size_t npos = class_name.find_last_of(':');
     if (npos!=std::string::npos) {
-        class_name = class_name.substr(npos+1,full_name.size());
+        class_name = class_name.substr(npos+1,realname.size());
     }
 
     if (template_name.empty()) {
@@ -101,5 +91,25 @@ std::string NameDecoder::decodeFullClassName(const std::type_info& t) {
         return class_name + "<" + template_name + ">";
     }
 }
+
+std::string NameDecoder::decodeFullName(const std::type_info& t) { return _decodeFullName(t.name()); }
+
+std::string NameDecoder::decodeFullName(const std::type_index & t) { return _decodeFullName(t.name()); }
+
+std::string NameDecoder::decodeClassName(const std::type_info& t) { return _decodeClassName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeNamespaceName(const std::type_info& t) { return _decodeNamespaceName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeTemplateName(const std::type_info& t) { return _decodeTemplateName(decodeFullName(t));  }
+
+std::string NameDecoder::decodeFullClassName(const std::type_info& t) { return _decodeFullClassName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeClassName(const std::type_index& t) { return _decodeClassName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeNamespaceName(const std::type_index& t) { return _decodeNamespaceName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeTemplateName(const std::type_index& t) { return _decodeTemplateName(decodeFullName(t)); }
+
+std::string NameDecoder::decodeFullClassName(const std::type_index& t) { return _decodeFullClassName(decodeFullName(t)); }
 
 }
