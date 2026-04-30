@@ -68,6 +68,8 @@ public:
 
     virtual void disconnect(BaseDataSignal * )  = 0;
 
+    virtual const std::type_info& getDataTypeInfo() const = 0;
+
     bool isConnected() const override { return getLinked() != NULL; }
 
     bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
@@ -106,6 +108,8 @@ public:
     virtual void connect(BaseDataSignal * ) = 0;
 
     virtual void disconnect(BaseDataSignal * )  = 0;
+
+    virtual const std::type_info& getDataTypeInfo() const = 0;
 
     bool isConnected() const override { return getLinked() != NULL; }
 
@@ -169,6 +173,8 @@ public:
     virtual void connect(BaseDataSignal * ) = 0;
 
     virtual void disconnect(BaseDataSignal * )  = 0;
+
+    virtual const std::type_info& getDataTypeInfo() const = 0;
 
     bool isConnected() const override { return getLinked().size(); }
 

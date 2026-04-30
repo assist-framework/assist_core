@@ -479,6 +479,8 @@ public:
 
     const std::type_info& getTypeInfo() const override = 0;
 
+    virtual const std::type_info& getSignalTypeInfo() const = 0;
+
     bool isConnected(const BaseInternalSignal *s) const {
         return m_connected.count((BaseInternalSignal *)s);
     }
@@ -587,6 +589,8 @@ public:
 
         const char * getHelp() const override { return m_description; }
 
+        const std::type_info& getSignalTypeInfo() const override { return typeid(T); }
+
         const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
 
         InternalDataContainer& internalData() override { return m_internalData; }
@@ -670,6 +674,8 @@ public:
         const char * getName() const override { return m_any_signal_name; }
 
         const char * getHelp() const override { return m_any_signal_desc; }
+
+        const std::type_info& getSignalTypeInfo() const override { return typeid(*this); }
 
         const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 

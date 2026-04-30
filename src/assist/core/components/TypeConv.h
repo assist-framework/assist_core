@@ -45,8 +45,14 @@ public:
 
         bool isConnected() const override { return getLinked()!=NULL; }
 
-        bool canConnect(BaseDataSignal* t, std::stringstream* = nullptr) const override {
+        const std::type_info& getDataTypeInfo() const override { return typeid(*this); }
+
+        bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override {
             if (!t) return false;
+            if (!can_validate_input_path(t)) {
+                if (err) *err << "cannot validate input path";
+                return false;
+            }
 
             if (m_conv_owner->d_conv_out.isConnected()) {
                 const void* src = t->getValueVoid();
@@ -71,6 +77,7 @@ public:
             if (!canConnect(l)) return;
             if (m_link_in) disconnect(m_link_in);
 
+            validate_input_path(l);
             m_link_in = l;
 
             if (m_link_in) {
@@ -126,8 +133,14 @@ public:
 
         bool isConnected() const override { return getLinked()!=NULL; }
 
-        bool canConnect(BaseDataSignal* t, std::stringstream* = nullptr) const override {
+        const std::type_info& getDataTypeInfo() const override { return typeid(*this); }
+
+        bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override {
             if (!t) return false;
+            if (!can_validate_output_path(t)) {
+                if (err) *err << "cannot validate input path";
+                return false;
+            }
 
             if (m_conv_owner->d_conv_in.isConnected()) {
 
@@ -151,6 +164,7 @@ public:
             if (l==NULL) return;
             if (!canConnect(l)) return;
             if (m_link_out) disconnect(m_link_out);
+            validate_output_path(l);
 
             m_link_out = l;
 

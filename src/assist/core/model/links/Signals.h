@@ -29,6 +29,8 @@ public:
         m_owner->unregisterSignalOut(this);
     }
 
+    virtual const std::type_info& getSignalTypeInfo() const = 0;
+
     bool acceptEventType(const std::type_info & event_type) {
         return getSignal()->getSignalTypeInfo() == event_type;
     }
@@ -86,6 +88,8 @@ public:
     virtual ~SignalOut() {
         destroySentinelle();
     }
+
+    const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
 
     const std::type_info& getTypeInfo() const override { return typeid(EV); }
 

@@ -40,6 +40,8 @@ public:
         return 0;
     }
 
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
+
     BaseDataSignal * getLinked() const override { return m_link; }
 
     bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
@@ -144,6 +146,8 @@ public:
         destroySentinelle();
         disconnect(m_link);
     }
+
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     bool isValid() const override { return m_link!=NULL && m_link->isValid(); }
 
@@ -305,6 +309,8 @@ public:
     }
 
     const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
+
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     void connect(BaseDataSignal * l) override {
         if (isConnected(l)) return;
