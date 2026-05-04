@@ -223,25 +223,28 @@ std::string PluginRepository::getPluginDirPath() {
 
 void PluginRepository::load_plugin(const std::string &fileName) {
     if (FileRepository::exists(fileName)) {
-        if (! load_plugin_internal(fileName)){
-            std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << " : " << dlerror() << std::endl;
-        } else {
-            update_libraries();
-        }
-    } else {
-        std::string plugin = os_independent_plugin_name(fileName);
-        std::string absolute = os_real_lib_name(plugin);
-
-        if (!FileRepository::exists(absolute)) {
-            std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
+        if (core::helper::FileRepository::getParentDirectory(fileName) != getPluginDirPath()) {
+            if (! load_plugin_internal(fileName)){
+                std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << " : " << dlerror() << std::endl;
+            } else {
+                update_libraries();
+            }
             return;
         }
+    }
 
-        if (! load_plugin_internal(absolute)){
-            std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << " : " << dlerror() << std::endl;
-        } else {
-            update_libraries();
-        }
+    std::string plugin = os_independent_plugin_name(fileName);
+    std::string absolute = os_real_lib_name(plugin);
+
+    if (!FileRepository::exists(absolute)) {
+        std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
+        return;
+    }
+
+    if (! load_plugin_internal(absolute)){
+        std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << " : " << dlerror() << std::endl;
+    } else {
+        update_libraries();
     }
 }
 
@@ -405,12 +408,6 @@ static int initModule() {
 }
 
 static int findPath = initModule();
-
-
-
-
-
-
 
 struct PluginSearch {
     const void * data;

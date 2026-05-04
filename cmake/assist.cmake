@@ -20,6 +20,14 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/disable_targets)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/assist)
 file(MAKE_DIRECTORY ${ASSIST_INSTALL_PLUGINS})
 
+set(CMAKE_SKIP_BUILD_RPATH FALSE)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+
+set(CMAKE_INSTALL_RPATH "\$ORIGIN;\$ORIGIN/../lib")
+set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/../lib")
+
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
 # list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
 
 macro(add_search_path)
@@ -370,7 +378,7 @@ macro(export)
     endif()
 endmacro()
 
-macro(install)
+# macro(install)
 #    set(FINAL_ARGS "")
 #    set(SKIP_NEXT FALSE)
 
@@ -391,7 +399,7 @@ macro(install)
 #    if(NOT "${FINAL_ARGS}" STREQUAL "")
 #        _install(${FINAL_ARGS})
 #    endif()
-endmacro()
+# endmacro()
 
 macro(assist_ignore_target)
     assist_append_global_property(ASSIST_IGNORE_TARGET "${ARGN}")
@@ -591,9 +599,12 @@ macro(assist_activate_default_callback TARGET_NAME)
         set(SYMLINK_FILE "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
 
         # Définir la custom target
+        # add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
+        #     COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
+        #     COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
+        # )
         add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
-            COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
+            COMMAND ${CMAKE_COMMAND} -E touch "${SYMLINK_FILE}"
         )
         add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
     endif()
@@ -610,7 +621,10 @@ macro(assist_activate_default_callback TARGET_NAME)
     set_target_properties(${TARGET_NAME} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN})
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}
+        # BUILD_RPATH "\$ORIGIN"
+        # INSTALL_RPATH "\$ORIGIN"
+    )
 endmacro()
 
 macro(assist_target_callback TARGET_NAME)
