@@ -539,7 +539,6 @@
                         "std::type_info & getType() const override",
                         "Iterable<TreeFactoryBase> getChilds() const override",
                         "Iterable<const std::type_info> getCached() const override",
-                        "bool hasHandler() const override",
                         "int add(F&& f)",
                         "RETURN invoke(void* data, const std::type_info& runtime_type, ARGS... args)",
                         "RETURN invoke(T* typed_ptr, ARGS... args)",
@@ -548,11 +547,10 @@
                         "std::unordered_map<const std::type_info *, CachedHandler> & getCache()",
                         "void add_root(const std::type_info& type, Handler h)",
                         "void add(const std::type_info& type, Handler h)",
-                        "RETURN doInvoke(void* data, const std::type_info& runtime_type, ARGS... args)",
                         "void insert_child(const std::type_info& type, Handler h)",
                         "bool canCast(const std::type_info& from) const",
                         "bool canCastTo(const std::type_info& to) const",
-                        "void findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path)"
+                        "bool findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -574,7 +572,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "789b998d07307abb",
+            "file_hash": "a3cf2be2d9711a03",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {

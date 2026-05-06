@@ -25,8 +25,6 @@ public:
 
     virtual Iterable<TreeFactoryBase> getChilds() const = 0;
     virtual Iterable<const std::type_info> getCached() const = 0;
-
-    virtual bool hasHandler() const = 0;
 };
 
 class TreeFactoryRegistry {
@@ -97,8 +95,6 @@ public:
         return core::makeTransformIterable<const std::type_info>(getCache(),[](const auto & v){ return v.first; });
     }
 
-    bool hasHandler() const override { return m_handler != nullptr; }
-
     // --- Register a handler for type T ---
     // Accepts function pointer or any callable that is invocable as RETURN(T*, ARGS...)
     template <class T, class F>
@@ -121,7 +117,6 @@ public:
     // --- Invocation API ---
     // Call with raw pointer and runtime type info
     static inline RETURN invoke(void* data, const std::type_info& runtime_type, ARGS... args) {
-
         // Check cache first
         auto it = getCache().find(&runtime_type);
         if (it != getCache().cend()) {
@@ -139,10 +134,8 @@ public:
 
         std::vector<Candidate> candidates;
         for (const auto& child : getRoot()->m_childs) {
-            if (child->canCast(runtime_type)) {
-                std::vector<const std::type_info*> path;
-                child->findBest(data, runtime_type, 1, candidates, path);
-            }
+            std::vector<const std::type_info*> path;
+            child->findBest(data, runtime_type, 1, candidates, path);
         }
 
         if (candidates.empty()) {
@@ -265,6 +258,11 @@ private:
 
     // Add under this node
     void add(const std::type_info& type, Handler h) {
+        if (! h) {
+            std::cerr << "Cannot add entry in tree factory with NULL Handler" << std::endl;
+            return;
+        }
+
         getCache().clear();
 
         for (const auto& child : m_childs) {
@@ -281,34 +279,6 @@ private:
         } else {
             // The type is not a subtype of this node's type: put at root
             getRoot()->add_root(type, std::move(h));
-        }
-    }
-
-    // Dispatch invocation to best child or call our handler
-    RETURN doInvoke(void* data, const std::type_info& runtime_type, ARGS... args) {
-        // Descend to a more specialized child if possible
-        for (const auto& child : m_childs) {
-            if (child->canCast(runtime_type)) {
-                return child->doInvoke(data, runtime_type, std::forward<ARGS>(args)...);
-            }
-        }
-
-        // Attempt to cast data to this node type
-        void* data_cast = core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type);
-        if (!data_cast) {
-            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-        }
-
-        // We have a casted pointer to this node's declared type -> call handler
-        if (!m_handler) {
-            return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
-        }
-
-        if constexpr (std::is_void_v<RETURN>) {
-            m_handler(data_cast, std::forward<ARGS>(args)...);
-            return;
-        } else {
-            return m_handler(data_cast, std::forward<ARGS>(args)...);
         }
     }
 
@@ -343,31 +313,31 @@ private:
         return core::helper::AbiCast::can_UpCast(m_type, to);
     }
 
-    // // wrapper around your helper to check upcast possibility
-    // static inline bool canUpCast(const std::type_info& from, const std::type_info& to) {
-    //     return core::helper::AbiCast::can_UpCast(from, to);
-    // }
-
-    void findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path) {
+    bool findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path) {
         if (core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type) == NULL)
-            return;
+            return false;
 
         path.push_back(&m_type);
 
+//        results.push_back({this, depth, path});
+//        for (auto& child : m_childs) {
+//            child->findBest(data, runtime_type, depth + 1, results, path);
+//        }
+
         bool found_deeper = false;
         for (auto& child : m_childs) {
-            if (child->canCast(runtime_type)) {
+            if (child->findBest(data, runtime_type, depth + 1, results, path)) {
                 found_deeper = true;
-                child->findBest(data, runtime_type, depth + 1, results, path);
             }
         }
 
-        if (!found_deeper && m_handler)
-        {
+        if (!found_deeper) {
             results.push_back({this, depth, path});
         }
 
         path.pop_back();
+
+        return true;
     }
 };
 
