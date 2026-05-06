@@ -20,6 +20,7 @@ class ClassEntry {
     friend class ObjectFactory;
 public:
     typedef std::shared_ptr<ClassEntry> SPtr;
+    typedef std::shared_ptr<BaseNode> CreationType;
 
     ClassEntry(const char * d)
     : _description(d) {}

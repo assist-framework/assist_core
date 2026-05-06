@@ -16,8 +16,8 @@ public:
 
     const std::string getName() const override { return m_name; }
 
-    FactoryIterator<core::ClassEntry>::SPtr iterator() const override {
-        return FactoryIterator<core::ClassEntry>::SPtr(new DefaultFactoryIterator(m_entries));
+    Iterable<core::ClassEntry> entries() const override {
+        return makeContainerIterable<core::ClassEntry>(m_entries);
     }
 
     static GenericFactory * create(const std::string & name) {
@@ -42,8 +42,8 @@ std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
 
 const char * ObjectFactory::getObjectDescription(const Base *n) {
     for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
-        for (auto fit = it->second->iterator();! fit->end();fit->next()) {
-            if (fit->getEntry()->isChild(n)) return fit->getEntry()->getDescription();
+        for (auto e : it->second->entries()) {
+            if (e->isChild(n)) return e->getDescription();
         }
     }
     return "no description";
