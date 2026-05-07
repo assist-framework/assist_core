@@ -3,96 +3,150 @@
 #include <assist/core/helper/FileRepository.h>
 #include <assist/core/type/Pair.h>
 
+#include <vector>
+#include <variant>
+#include <sstream>
+#include <iostream>
+#include <iterator>
+
 namespace assist::core {
 
 template<class CONTAINER>
-class ListOption {
+class ListOption
+{
 public:
 
-    friend std::istream& operator >> ( std::istream& in, ListOption & d) {
+    using Vector = std::vector<CONTAINER>;
+
+    // ---------------------------------------
+    // Constructors
+    // ---------------------------------------
+
+    ListOption()
+    : m_external_storage(NULL)
+    , m_selected(0)
+    {}
+
+    ListOption(const Vector* external)
+    : m_external_storage(external)
+    , m_selected(0)
+    {}
+
+    // ---------------------------------------
+    // Selection
+    // ---------------------------------------
+
+    const CONTAINER * getSelected() const {
+        const Vector* v = vector();
+
+        if (!v || m_selected >= v->size())
+            return nullptr;
+
+        return &(*v)[m_selected];
+    }
+
+    unsigned getSelectedIndex() const
+    {
+        return m_selected;
+    }
+
+    void setSelectedIndex(unsigned s)
+    {
+        m_selected = s;
+    }
+
+    void setSelected(typename Vector::const_iterator it)
+    {
+        const Vector* v = vector();
+        if (!v) return;
+
+        m_selected = static_cast<unsigned>(std::distance(v->cbegin(), it));
+    }
+
+    void setSelected(const std::string& read)
+    {
+        const Vector* v = vector();
+        if (!v) return;
+
+        unsigned i = 0;
+
+        for (auto it = v->cbegin(); it != v->cend(); ++it)
+        {
+            std::ostringstream ss;
+            ss << *it;
+
+            if (ss.str() == read)
+            {
+                m_selected = i;
+                return;
+            }
+
+            ++i;
+        }
+
+        std::cerr << "ListOption: value not found: "
+                  << read << std::endl;
+    }
+
+    // ---------------------------------------
+    // String conversion
+    // ---------------------------------------
+
+    std::string toString() const {
+        const Vector* v = vector();
+
+        if (!v || m_selected >= v->size())
+            return "";
+
+        std::ostringstream ss;
+        ss << (*v)[m_selected];
+        return ss.str();
+    }
+
+    // ---------------------------------------
+    // Accessors
+    // ---------------------------------------
+
+    const Vector & getVector() const {
+        return *(vector());
+    }
+
+    Vector & getVector() {
+        return *(mutableVector());
+    }
+
+    // ---------------------------------------
+    // IO
+    // ---------------------------------------
+
+    friend std::istream& operator>>(std::istream& in, ListOption& d)
+    {
         std::string read;
-        std::getline(in,read);
+        std::getline(in, read);
         d.setSelected(read);
         return in;
     }
 
-    /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const ListOption & d) {
+    friend std::ostream& operator<<(std::ostream& out, const ListOption& d)
+    {
         out << d.toString();
         return out;
     }
 
-    ListOption()
-    : m_vector(NULL)
-    , m_selected(0) {}
-
-    ListOption(const std::vector<CONTAINER> * o)
-    : m_vector(o)
-    , m_selected(0) {}
-
-    ListOption(const ListOption & l)
-    : m_vector(l.m_vector)
-    , m_selected(l.m_selected) {}
-
-    ListOption<CONTAINER> & operator=(const ListOption<CONTAINER> & o) {
-        this->m_vector = o.m_vector;
-        this->m_selected = o.m_selected;
-        return *this;
-    }
-
-    CONTAINER selected() const {
-        if (m_vector==NULL) return CONTAINER();
-        if (m_selected>=m_vector->size()) return CONTAINER();
-        return (*m_vector)[m_selected];
-    }
-
-    void setSelected(typename std::vector<CONTAINER>::const_iterator it) {
-        m_selected = it;
-    }
-
-    void setSelected(std::string read) {
-        if (m_vector==NULL) return ;
-
-        unsigned i=0;
-        for (auto it=m_vector->cbegin();it!=m_vector->cend();it++) {
-            std::ostringstream ss;
-            ss << *(it);
-            std::string it_str = ss.str();
-
-            if (it_str == read) {
-                m_selected = i;
-                return;
-            }
-            i++;
-        }
-
-        std::cerr << "Cannot set value to " << read << " since it's not in the options " << std::endl;
-    }
-
-    std::string toString() const {
-        if (m_vector==NULL) return "";
-        if (m_selected >= m_vector->size()) return "";
-
-        std::ostringstream ss;
-        ss << (*m_vector)[m_selected];
-        return ss.str();
-    }
-
-    const std::vector<CONTAINER> * getVector() const {
-        return m_vector;
-    }
-
-    unsigned getSelectedIndex() const {
-        return m_selected;
-    }
-
-    void setSelectedIndex(unsigned s) {
-        m_selected = s;
-    }
-
-protected:
-    const std::vector<CONTAINER> * m_vector;
+private:
+    std::vector<CONTAINER> * m_external_storage;
+    std::vector<CONTAINER> m_internal_storage;
     unsigned m_selected;
+
+    const Vector* vector() const {
+        if (m_external_storage) return m_external_storage;
+        return &m_internal_storage;
+    }
+
+    Vector* mutableVector() {
+        if (m_external_storage) return m_external_storage;
+        return &m_internal_storage;
+    }
 };
 
-}
+} // namespace assist::core
