@@ -27,7 +27,12 @@ public:
         MANUAL           // accumulation jusqu'au clear
     };
 
-    explicit VectorGraph(Mode mode = Mode::MANUAL, std::size_t maxSize = 500)
+    static const char* getDescription() { return "Data for drawing graph"; }
+
+    VectorGraph(const VectorGraph& other)
+    : m_graphs(other.m_graphs), m_maxSize(other.m_maxSize), m_mode(other.m_mode) {}
+
+    VectorGraph(Mode mode = Mode::MANUAL, std::size_t maxSize = 500)
         : m_maxSize(maxSize), m_mode(mode) {}
 
     /* ===================== INSERT ===================== */
@@ -144,6 +149,12 @@ public:
         return in;
     }
 
+    VectorGraph & operator=(const VectorGraph & o) {
+        m_graphs = o.m_graphs;
+        m_maxSize = o.m_maxSize;
+        m_mode = o.m_mode;
+        return *this;
+    }
 
 private:
 

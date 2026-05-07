@@ -9,6 +9,7 @@
 #include <assist/core/type/DataListOption.h>
 #include <assist/core/type/TextFile.h>
 #include <assist/core/type/RigidDeriv.h>
+#include <assist/core/type/VectorGraph.h>
 
 namespace assist::core {
     using visual_index_type = unsigned int;
@@ -62,7 +63,8 @@ int DataBoolClass = ObjectFactory::RegisterData()
     .add<std::vector<std::vector<double>>>("Nested vector of doubles")
     .add<std::vector<std::vector<Vec3d>>>("Nested vector of 3D double vectors")
     .add<Filename>()
-    .add<TextFile>();
+    .add<TextFile>()
+    .add<VectorGraph>();
 
 int conv = assist::core::TypeConvFactory::RegisterConversion("")
 .add<std::vector<Rigid3d>,Rigid3d>([](const std::vector<Rigid3d> *res,Rigid3d *data){
