@@ -350,8 +350,8 @@ protected:
 
     static inline bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportInput(c,name); }
     static inline bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportOutput(c,name); }
-    static inline bool local_unExportInput(BaseNodeContext * n, BaseConnectable * in) { return n->local_unExportInput(in); }
-    static inline bool local_unExportOutput(BaseNodeContext * n, BaseConnectable * out) { return n->local_unExportOutput(out); }
+    static inline void local_unExportInput(BaseNodeContext * n, BaseConnectable * in) { n->unExportInput(in); }
+    static inline void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out) { n->unExportOutput(out); }
 
     static inline bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportInputFrom(c,target,err); }
     static inline bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportOutputFrom(c,target,err); }
@@ -363,12 +363,10 @@ protected:
 private:
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
 
-    void unexportAll(core::BaseConnectable * c);
-
     bool local_exportInput(BaseConnectable * c, std::string name);
     bool local_exportOutput(BaseConnectable * c, std::string name);
-    bool local_unExportInput(BaseConnectable * in);
-    bool local_unExportOutput(BaseConnectable * out);
+    void unExportInput(BaseConnectable * in);
+    void unExportOutput(BaseConnectable * out);
 
     bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
     bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
