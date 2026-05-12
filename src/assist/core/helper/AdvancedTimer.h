@@ -53,18 +53,15 @@ public :
             std::stringstream ss;
             ss << std::this_thread::get_id();
             name = ss.str();
+            m_compress = [](){};
         }
 
         inline void swap() const {
-//            unsigned id_w = getIdWork();
             unsigned id_nw = getNotIdWork();
 
             //Warning modification of data
-            //If it's a multithread we need to swap only when data are clear
-//            end_period[id_w] = getTime();
             records[id_nw].clear();
             start_period[id_nw] = getTime();
-//            end_period[id_nw] = start_period[id_nw];
             level[id_nw] = 0;
 
             //Swapping indexes
@@ -87,11 +84,13 @@ public :
 
         inline const AdvancedTimer::Time_t & getStartPeriod(unsigned id) const { return start_period[id]; }
 
-//        inline const AdvancedTimer::Time_t & getEndPeriod(unsigned id) const { return end_period[id]; }
-
         const std::string & getName() const { return name; }
 
         void setName(const char * n) const { name = n; }
+
+        inline void compress() { m_compress(); }
+
+        inline void setCompressCallback(std::function<void()> f) { m_compress = f; }
 
     private:
         inline RecordRef add_time(const char * name) {
@@ -137,19 +136,17 @@ public :
             records[1].clear();
             start_period[0] = getTime();
             start_period[1] = getTime();
-//            end_period[0] = start_period[0];
-//            end_period[1] = start_period[1];
             level[0] = 0;
             level[1] = 0;
         }
 
         mutable AdvancedTimer::Time_t start_period[2];
-//        mutable AdvancedTimer::Time_t end_period[2];
         mutable std::vector<Record> records[2];
         mutable int level[2];
         mutable unsigned idwork;
         mutable bool activated;
         mutable std::string name;
+        std::function<void()> m_compress;
     };
 
     static inline bool isActivatedTimer() { return *activated(); }
@@ -157,8 +154,6 @@ public :
     static inline void activateTimer() { *activated() = true;  }
 
     static inline void desactivateTimer() { *activated() = false; }
-
-
 
     static inline RecordRef stepBegin(const char * name) {
         if (! activated()) return RecordRef();
@@ -179,7 +174,7 @@ public :
         if (records.isActivated()) records.add_val(name,val);
     }
 
-    static inline const std::map<std::thread::id,TimerRecord> & getRecordsMap() {
+    static inline const std::unordered_map<std::thread::id,TimerRecord> & getRecordsMap() {
         return *getInternalRecordsMap();
     }
 
@@ -194,9 +189,9 @@ private:
         return activated;
     }
 
-    static std::map<std::thread::id,TimerRecord> * getInternalRecordsMap() {
-        static std::map<std::thread::id,TimerRecord> * s_records = NULL;
-        if (s_records == NULL) s_records = new std::map<std::thread::id,TimerRecord>();
+    static std::unordered_map<std::thread::id,TimerRecord> * getInternalRecordsMap() {
+        static std::unordered_map<std::thread::id,TimerRecord> * s_records = NULL;
+        if (s_records == NULL) s_records = new std::unordered_map<std::thread::id,TimerRecord>();
         return s_records;
     }
 };
