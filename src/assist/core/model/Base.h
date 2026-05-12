@@ -415,7 +415,7 @@ public:
             auto * task = e.input->getTask();
 
             if (task->m_executing) {
-                std::cerr << "It seems that there is a loop in the calling function... abort !" << std::endl;
+                std::cerr << "It seems that there is a loop in the calling function " << task->getName() << " ... abort ! (" << std::this_thread::get_id() << ")" << std::endl;
                 continue;
             }
 

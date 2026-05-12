@@ -63,20 +63,27 @@ public:
         m_selected = static_cast<unsigned>(std::distance(v->cbegin(), it));
     }
 
+    void addUnique(const std::string & str) {
+        Vector* v = mutableVector();
+        if (!v) return;
+
+        for (unsigned i=0;i<v->size();i++) {
+            if (str == (*v)[i]) return;
+        }
+        v->push_back(str);
+    }
+
     void setSelected(const std::string& read)
     {
-        const Vector* v = vector();
+        if (read.empty()) return;
+
+        Vector* v = mutableVector();
         if (!v) return;
 
         unsigned i = 0;
 
-        for (auto it = v->cbegin(); it != v->cend(); ++it)
-        {
-            std::ostringstream ss;
-            ss << *it;
-
-            if (ss.str() == read)
-            {
+        for (auto it = v->cbegin(); it != v->cend(); ++it) {
+            if ((*v)[i] == read) {
                 m_selected = i;
                 return;
             }
@@ -84,8 +91,10 @@ public:
             ++i;
         }
 
-        std::cerr << "ListOption: value not found: "
-                  << read << std::endl;
+        v->push_back(read);
+        m_selected = 0;
+        // std::cerr << "ListOption: value not found: "
+        //           << read << std::endl;
     }
 
     // ---------------------------------------
