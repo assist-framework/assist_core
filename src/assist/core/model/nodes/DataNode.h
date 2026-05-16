@@ -47,7 +47,7 @@ public:
     const std::type_info & getTypeInfo() const override { return typeid(DataNode<T>); }
 
     void finalize() override {
-        core::DataEvent_Init{this} << this->getValue();
+        init_safe(this,this->getValue());
         update_validity();
     }
 

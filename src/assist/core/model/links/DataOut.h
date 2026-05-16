@@ -17,13 +17,10 @@ public:
     BaseDataOut(const BaseInitDataOut & init)
     : m_name(init.m_name)
     , m_help(init.m_help)
-    , m_owner(init.m_owner){
-        m_owner->registerDataOut(this);
-    }
+    , m_owner(init.m_owner)
+    {}
 
-    virtual ~BaseDataOut() {
-        m_owner->unregisterDataOut(this);
-    }
+    virtual ~BaseDataOut() {}
 
     const char * getName() const override { return m_name; }
 
@@ -47,17 +44,24 @@ public:
     : BaseDataOut(init)
     , TBaseData<T>(init.m_value)
     , m_internalData(this)
-    , m_value(init.m_value) {}
+    , m_value(init.m_value) {
+        m_owner->registerDataOut(this);
+        init_safe(this,this->getValue());
+    }
 
     DataOut(InitDataOutValue<T> && init)
     : BaseDataOut(init)
     , TBaseData<T>(init.m_value)
     , m_internalData(this)
-    , m_value(std::move(init.m_value)) {}
+    , m_value(std::move(init.m_value)) {
+        m_owner->registerDataOut(this);
+        init_safe(this,this->getValue());
+    }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataOut() {
         destroySentinelle();
+        m_owner->unregisterDataOut(this);
     }
 
     const char * getName() const override { return BaseDataOut::getName(); }
@@ -105,7 +109,7 @@ public:
         endEdit();
     }
 
-    bool updateDataValid() override { return DataEvent_Validity{this} << m_value; }
+    bool updateDataValid() override { return update_validity_safe(this,getValue()); }
 
     bool isLocalValid() const override { return true; }
 

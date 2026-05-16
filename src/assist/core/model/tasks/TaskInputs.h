@@ -167,8 +167,8 @@ public:
 
         inline void install_input(BaseDataLinkIn * /*link*/,BaseConnectable * linked) {
             if (linked==NULL) return;
-            for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(*it)) {
+            for (auto s : linked->getSignals()) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(s)) {
                     if (! sig->hasTrampolineInput(m_trampoline_modification))
                         sig->add_input_on_event(this, m_trampoline_modification);
                 }
@@ -178,8 +178,8 @@ public:
         inline void uninstall_input(BaseDataLinkIn * link, BaseConnectable * linked) {
             if (linked==NULL) return;
 
-            for (auto it=linked->getSignals().cbegin();it!=linked->getSignals().cend();it++) {
-                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(*it)) {
+            for (auto s : linked->getSignals()) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_Modification>*>(s)) {
                     sig->del_input_on_event(m_trampoline_modification);
                 }
             }

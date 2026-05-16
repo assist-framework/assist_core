@@ -3,6 +3,10 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/helper/BackTrace.h>
+#include <type_traits>
+#include <sstream>
+#include <string>
+#include <iostream>
 
 namespace assist::core {
 
@@ -84,26 +88,145 @@ public:
 
 };
 
-struct DataEvent_Validity {
-    const BaseData * owner;
-};
+namespace detail {
 
-struct DataEvent_Init {
-    const BaseDataSignal * owner;
-};
+// ============================
+// has_toStream
+// ============================
+template<class, class = void>
+struct has_toStream : std::false_type {};
 
-struct DataEvent_DefaultValue {
-    std::ostringstream & out;
-};
+template<class T>
+struct has_toStream<T,
+    std::void_t<
+        decltype(std::declval<const T&>().toStream(std::declval<std::ostream&>()))
+    >
+> : std::true_type {};
+
+template<class T, class = void>
+struct has_ostream : std::false_type {};
+
+template<class T>
+struct has_ostream<T,
+    std::void_t<decltype(std::declval<std::ostream&>() << std::declval<const T&>())>
+> : std::true_type {};
+
+// ============================
+// has_fromStream
+// ============================
+template<class, class = void>
+struct has_fromStream : std::false_type {};
+
+template<class T>
+struct has_fromStream<T,
+    std::void_t<
+        decltype(std::declval<T&>().fromStream(std::declval<std::istream&>()))
+    >
+> : std::true_type {};
+
+template<class T, class = void>
+struct has_istream : std::false_type {};
+
+template<class T>
+struct has_istream<T,
+    std::void_t<decltype(std::declval<std::istream&>() >> std::declval<T&>())>
+> : std::true_type {};
+
+// ============================
+// has_init
+// ============================
+template<class, class, class = void>
+struct has_init : std::false_type {};
+
+template<class T,class OWNER>
+struct has_init<T,OWNER,
+    std::void_t<
+        decltype(std::declval<T&>().init(std::declval<const OWNER *>()))
+    >
+> : std::true_type {};
+
+
+// ============================
+// has_updateValidity
+// ============================
+template<class, class, class = void>
+struct has_updateValidity : std::false_type {};
+
+template<class T,class OWNER>
+struct has_updateValidity<T,OWNER,
+    std::void_t<
+        decltype(std::declval<T&>().updateValidity(std::declval<const OWNER *>()))
+    >
+> : std::true_type {};
+
+} // namespace detail
+
+
+// ======================================================
+// to_string_safe (C++17 version)
+// ======================================================
+template<class T>
+inline std::string to_string_safe(const T& v) {
+    std::ostringstream ss;
+
+    if constexpr (detail::has_toStream<T>::value) {
+        v.toStream(ss);
+        return ss.str();
+    }
+    else if constexpr (detail::has_ostream<T>::value) {
+        ss << v;
+        return ss.str();
+    }
+
+    return "";
+}
+
+
+// ======================================================
+// from_string_safe (C++17 version)
+// ======================================================
+template<class T>
+inline void from_string_safe(T& v, const std::string& s) {
+    std::istringstream ss(s);
+
+    if constexpr (detail::has_fromStream<T>::value) {
+        v.fromStream(ss);
+    } else if constexpr (detail::has_istream<T>::value) {
+        ss >> v;
+    }
+
+}
+
+
+// ======================================================
+// init_safe
+// ======================================================
+template<class T,class OWNER>
+inline void init_safe(const OWNER * owner,T& v) {
+    if constexpr (detail::has_init<T,OWNER>::value) {
+        v.init(owner);
+    }
+}
+
+
+// ======================================================
+// update_validity_safe
+// ======================================================
+template<class T,class OWNER>
+inline bool update_validity_safe(const OWNER * owner,const T& v) {
+    if constexpr (detail::has_updateValidity<T,OWNER>::value) {
+        return v.updateValidity(owner);
+    }
+
+    return true; // default behavior
+}
 
 template<class T>
 class TBaseData : public virtual BaseData {
 public:
 
     TBaseData(const T& val) {
-        std::ostringstream ss;
-        DataEvent_DefaultValue{ss} << val;
-        m_default_value = ss.str();
+        m_default_value = to_string_safe(val);
     }
 
     virtual T & beginEdit() = 0;
@@ -113,15 +236,11 @@ public:
     virtual void setValue(const T & v) = 0;
 
     std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
+        return to_string_safe(getValue());
     }
 
     void setValueString(const std::string & v) override {
-        // std::string line(v);
-        std::stringstream ss(v);
-        ss >> beginEdit();
+        from_string_safe(beginEdit(),v);
         endEdit();
     }
 
@@ -191,24 +310,6 @@ private:
     virtual bool updateDataValid() = 0;
 };
 
-
-//default function for validity test
-template<class T>
-inline bool operator<<(const DataEvent_Validity & ev,const T & /*val*/) {
-    return ev.owner->getNbModification() >= 1;
-}
-
-//default function for init function i.e. after creation connections
-template<class T>
-inline void operator<<(const DataEvent_Init & ,const T & /*val*/) {}
-
-
-//default function for init function i.e. after creation connections
-template<class T>
-inline void operator<<(const DataEvent_DefaultValue & ev,const T & val) {
-    ev.out << val;
-}
-
 template<class T>
 class ConnectableData : public virtual BaseDataSignal, public virtual TBaseData<T> {
 public:
@@ -230,6 +331,17 @@ public:
 
     virtual ~ConnectableData() {
         disconnect(m_link);
+    }
+
+    Iterable<BaseInternalSignal> getSignals() const override {
+        auto res = makeMultiIterable<BaseInternalSignal>();
+        res.add(SignalContainer::getSignals());
+        if constexpr (std::is_base_of_v<SignalContainer, T>) {
+            if (auto c = static_cast<const SignalContainer*>(&m_value)) {
+                res.add(c->getSignals());
+            }
+        }
+        return res;
     }
 
     void endEdit() override {
@@ -427,15 +539,13 @@ public:
         endEdit();
     }
 
-
-
     bool isLocalValid() const override {
         return m_link == NULL || m_link_valid==false;
     }
 
     bool updateDataValid() override {
         if (m_link) return m_link->isValid();
-        return DataEvent_Validity{this} << m_value;
+        return update_validity_safe(this,getValue());
     }
 
     bool isConnected(const BaseDataSignal * l) const override {

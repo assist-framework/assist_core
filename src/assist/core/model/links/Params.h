@@ -41,6 +41,7 @@ public:
     , m_internalData(this)
     {
         m_owner->registerParam(this);
+        init_safe(this,this->getValue());
     }
 
     Params(InitParamsValue<T> && init)
@@ -52,6 +53,7 @@ public:
     , m_internalData(this)
     {
         m_owner->registerParam(this);
+        init_safe(this,this->getValue());
     }
 
     Allocator::Sentinelle destroySentinelle() const override { return Allocator::Sentinelle(this); }
@@ -77,13 +79,6 @@ public:
     inline void del_callback(size_t key) {
         m_callbacks.erase(key);
     }
-
-//    void notify_signal_on_modification(core::TaskEvent_Modification * ) {
-//        for (auto it=m_callbacks.cbegin();it!=m_callbacks.cend();it++) {
-//            it->second();
-//        }
-//    }
-
 
     const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
@@ -138,16 +133,6 @@ public:
         endEdit();
     }
 
-    std::string getValueString() const override {
-        std::ostringstream ss;
-        ss << getValue();
-        return ss.str();
-    }
-
-    std::string getDefaultValueString() const override {
-        return "";
-    }
-
     void endEdit() override {
         this->m_modifications++;
         update_validity();
@@ -185,9 +170,8 @@ private:
     std::map<size_t,std::function<void()> > m_callbacks;
 
     bool updateDataValid() {
-        return DataEvent_Validity{this} << m_value;
+        return update_validity_safe(this,getValue());
     }
-
 
     class ConnectableParam : public BaseConnectableParam {
     public:

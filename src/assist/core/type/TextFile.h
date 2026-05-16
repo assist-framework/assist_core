@@ -15,18 +15,16 @@ public:
 
     Params<Filename> p_filename;
 
-    friend std::istream& operator >> ( std::istream& in, TextFile & d) {
+    void fromStream(std::istream& in) {
         std::string filename;
         in >> filename;
-        d.p_filename.beginEdit().setPath(filename);
-        d.p_filename.endEdit();
-        return in;
+        p_filename.beginEdit().setPath(filename);
+        p_filename.endEdit();
     }
 
     /// Write to an output stream
-    friend std::ostream& operator << ( std::ostream& out, const TextFile & d) {
-        out << d.p_filename.getValue().getRelativePath();
-        return out;
+    void toStream(std::ostream& out) const {
+        out << p_filename.getValue().getRelativePath();
     }
 
     TextFile()

@@ -434,10 +434,10 @@ public:
         template<typename ObjT>
         inline void install_data_signals_on(ObjT* obj) {
             if (!obj) return;
-            for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
-                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataValidation>*>(*it)) {
+            for (auto s : obj->getSignals()) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataValidation>*>(s)) {
                     sig->add_requirement_on_event(this,m_trampoline_validation);
-                } else if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataInvalidation>*>(*it)) {
+                } else if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataInvalidation>*>(s)) {
                     sig->add_requirement_on_event(this,m_trampoline_invalidation);
                 }
             }
@@ -446,10 +446,10 @@ public:
         template<typename ObjT>
         inline void uninstall_data_signals_on(ObjT* obj) {
             if (!obj) return;
-            for (auto it = obj->getSignals().cbegin(); it != obj->getSignals().cend(); ++it) {
-                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataValidation>*>(*it)) {
+            for (auto s : obj->getSignals()) {
+                if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataValidation>*>(s)) {
                     sig->del_requirement_on_event(m_trampoline_validation);
-                } else if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataInvalidation>*>(*it)) {
+                } else if (auto sig = dynamic_cast<InternalSignal<TaskEvent_DataInvalidation>*>(s)) {
                     sig->del_requirement_on_event(m_trampoline_invalidation);
                 }
             }

@@ -304,20 +304,24 @@ public:
 class SignalContainer {
 public:
 
-    virtual ~SignalContainer() {}
+    SignalContainer() = default;
+
+    SignalContainer(const SignalContainer&) = delete;
+    SignalContainer& operator=(const SignalContainer&) = delete;
+
+    SignalContainer(SignalContainer&&) = delete;
+    SignalContainer& operator=(SignalContainer&&) = delete;
 
     void addSignal(BaseInternalSignal * s) {
-        m_signals.insert(s);
+        m_signals.push_back(s);
     }
 
-    const std::unordered_set<BaseInternalSignal *> & getSignals() {
-        return m_signals;
+    virtual Iterable<BaseInternalSignal> getSignals() const {
+        return makeContainerIterable<BaseInternalSignal>(m_signals);
     }
-
-    virtual const char * getName() const = 0;
 
 protected:
-    std::unordered_set<BaseInternalSignal *> m_signals;
+    std::vector<BaseInternalSignal *> m_signals;
 };
 
 class BaseInternalSignal : public Allocator {
@@ -387,13 +391,18 @@ public:
     };
 
     InternalSignal(SignalContainer* owner)
-        : m_owner(owner)
-    {
+    : m_owner(owner) {
         owner->addSignal(this);
     }
 
-    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    InternalSignal(const InternalSignal&) = delete;
+    InternalSignal& operator=(const InternalSignal&) = delete;
 
+    InternalSignal(InternalSignal&&) = delete;
+    InternalSignal& operator=(InternalSignal&&) = delete;
+
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~InternalSignal() {
         destroySentinelle();
     }
