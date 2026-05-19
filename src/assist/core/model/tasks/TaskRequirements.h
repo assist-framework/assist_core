@@ -456,6 +456,17 @@ public:
         }
     };
 
+    TaskRequirement_DataValid() {
+        registerRequirement(&m_policy);
+    }
+
+    template<typename ...Args_t>
+    TaskRequirement_DataValid(Args_t... args)
+    : TaskRequirement_DataValid() {
+        m_policy.addRequirementsDataValid({args...});
+    }
+
+
     // Add many via variant list (comme Connected)
     inline void addRequirementsDataValid(const std::list<LinkVariant> & links) {
         m_policy.addRequirementsDataValid(links);

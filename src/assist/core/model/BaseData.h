@@ -149,13 +149,13 @@ struct has_init<T,OWNER,
 // ============================
 // has_updateValidity
 // ============================
-template<class, class, class = void>
-struct has_updateValidity : std::false_type {};
+template<class, class = void>
+struct has_isValid : std::false_type {};
 
-template<class T,class OWNER>
-struct has_updateValidity<T,OWNER,
+template<class T>
+struct has_isValid<T,
     std::void_t<
-        decltype(std::declval<T&>().updateValidity(std::declval<const OWNER *>()))
+        decltype(std::declval<T&>().isValid())
     >
 > : std::true_type {};
 
@@ -210,15 +210,15 @@ inline void init_safe(const OWNER * owner,T& v) {
 
 
 // ======================================================
-// update_validity_safe
+// is_validity_safe
 // ======================================================
 template<class T,class OWNER>
-inline bool update_validity_safe(const OWNER * owner,const T& v) {
-    if constexpr (detail::has_updateValidity<T,OWNER>::value) {
-        return v.updateValidity(owner);
+inline bool is_validity_safe(const OWNER * owner,const T& v) {
+    if constexpr (detail::has_isValid<T>::value) {
+        return v.isValid();
+    } else {
+        return owner->getNbModification() != 0; // default behavior
     }
-
-    return true; // default behavior
 }
 
 template<class T>
@@ -545,7 +545,7 @@ public:
 
     bool updateDataValid() override {
         if (m_link) return m_link->isValid();
-        return update_validity_safe(this,getValue());
+        return is_validity_safe(this,getValue());
     }
 
     bool isConnected(const BaseDataSignal * l) const override {

@@ -170,7 +170,7 @@ private:
     std::map<size_t,std::function<void()> > m_callbacks;
 
     bool updateDataValid() {
-        return update_validity_safe(this,getValue());
+        return is_validity_safe(this,getValue());
     }
 
     class ConnectableParam : public BaseConnectableParam {

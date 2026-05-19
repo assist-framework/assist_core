@@ -109,7 +109,7 @@ public:
         endEdit();
     }
 
-    bool updateDataValid() override { return update_validity_safe(this,getValue()); }
+    bool updateDataValid() override { return is_validity_safe(this,getValue()); }
 
     bool isLocalValid() const override { return true; }
 
