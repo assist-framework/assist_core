@@ -62,6 +62,14 @@ public:
 
     virtual ScalarType getScalarType() const = 0;
 
+    //size of the vec
+    virtual unsigned size() const = 0;
+
+    //size in char
+    virtual unsigned raw_size() const = 0;
+
+    virtual const char * raw_data() const = 0;
+
     virtual const std::type_info * getValTypeInfo() = 0;
 
     virtual const std::type_info * getVecTypeInfo() = 0;
@@ -74,6 +82,14 @@ public:
     typedef std::shared_ptr<BaseWriteVecAccessor> SPtr;
 
     virtual ScalarType getScalarType() const = 0;
+
+    //size of the vec
+    virtual unsigned size() const = 0;
+
+    //size in char
+    virtual unsigned raw_size() const = 0;
+
+    virtual char * raw_data() const = 0;
 
     virtual const std::type_info * getValTypeInfo() = 0;
 
@@ -88,7 +104,11 @@ public:
 
     ScalarType getScalarType() const override { return ScalarTypeTrait<Real>::value; }
 
-    virtual const Real * data() = 0;
+    virtual const Real * data() const = 0;
+
+    virtual const Real * get(unsigned i) const = 0;
+
+    const char * raw_data() const override { return (const char*) data(); }
 };
 
 template<class Real>
@@ -97,24 +117,11 @@ public:
 
     ScalarType getScalarType() const override { return ScalarTypeTrait<Real>::value; }
 
-    virtual Real * data() = 0;
-};
+    virtual Real * data() const = 0;
 
+    virtual Real * get(unsigned i) const = 0;
 
-
-template<class Real,class VecDeriv>
-class TWriteVecAccessor : public WriteVecAccessor<Real> {
-public:
-    TWriteVecAccessor(VecDeriv * v) : m_vector(v) {}
-
-    const std::type_info * getValTypeInfo() override { return &typeid(typename VecDeriv::value_type); }
-
-    const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
-
-    Real * data() override { return (Real*) m_vector->data();}
-
-private:
-    VecDeriv * m_vector;
+    char * raw_data() const override { return (char*) data(); }
 };
 
 template<class Real,class VecDeriv>
@@ -122,15 +129,41 @@ class TReadVecAccessor : public ReadVecAccessor<Real> {
 public:
     TReadVecAccessor(const VecDeriv * v) : m_vector(v) {}
 
+    unsigned size() const { return m_vector->size(); }
+
     const std::type_info * getValTypeInfo() override { return &typeid(typename VecDeriv::value_type); }
 
     const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
 
-    const Real * data() override { return (const Real*) m_vector->data();}
+    const Real * data() const override { return (const Real*) m_vector->data();}
+
+    const Real * get(unsigned i) const override { return (const Real*) &(*m_vector)[i]; }
+
+    unsigned raw_size() const override { return m_vector->size() * sizeof(typename VecDeriv::value_type); }
 
 private:
     const VecDeriv * m_vector;
 };
 
+template<class Real,class VecDeriv>
+class TWriteVecAccessor : public WriteVecAccessor<Real> {
+public:
+    TWriteVecAccessor(VecDeriv * v) : m_vector(v) {}
+
+    unsigned size() const { return m_vector->size(); }
+
+    const std::type_info * getValTypeInfo() override { return &typeid(typename VecDeriv::value_type); }
+
+    const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
+
+    Real * data() const override { return (Real*) m_vector->data();}
+
+    unsigned raw_size() const override { return m_vector->size() * sizeof(typename VecDeriv::value_type); }
+
+    Real * get(unsigned i) const override { return (Real*) &(*m_vector)[i]; }
+
+private:
+    VecDeriv * m_vector;
+};
 
 }
