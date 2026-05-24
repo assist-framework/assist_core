@@ -47,6 +47,7 @@ public:
     , m_value(init.m_value) {
         m_owner->registerDataOut(this);
         init_safe(this,this->getValue());
+        update_validity();
     }
 
     DataOut(InitDataOutValue<T> && init)
@@ -56,6 +57,7 @@ public:
     , m_value(std::move(init.m_value)) {
         m_owner->registerDataOut(this);
         init_safe(this,this->getValue());
+        update_validity();
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }

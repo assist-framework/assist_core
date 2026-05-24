@@ -7,10 +7,8 @@
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <vector>
 #include <memory>
-#include <list>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/factory/TreeFactory.h>
-#include <unordered_set>
 
 namespace assist::core {
 
@@ -589,6 +587,22 @@ public:
 
     InputProxy* exportInput(std::string name = "");
     OutputProxy* exportOutput(std::string name = "");
+
+    void addConnectionCallback(InternalSignal<TaskEvent_Connection>::SignalTrampoline t) {
+        signal_connection.add_requirement_on_event(this,t);
+    }
+
+    void addDisconnectionCallback(InternalSignal<TaskEvent_Disconnection>::SignalTrampoline t) {
+        signal_disconnection.add_requirement_on_event(this,t);
+    }
+
+    void delConnectionCallback(InternalSignal<TaskEvent_Connection>::SignalTrampoline t) {
+        signal_connection.del_requirement_on_event(t);
+    }
+
+    void delDisconnectionCallback(InternalSignal<TaskEvent_Disconnection>::SignalTrampoline t) {
+        signal_disconnection.del_requirement_on_event(t);
+    }
 
 protected:
     void validate_input_path(BaseConnectable * c);

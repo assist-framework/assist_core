@@ -6,7 +6,6 @@
 #include <cmath>
 #include <iostream>
 #include <sstream>
-#include <vector>
 #include <memory>
 
 #include <assist/core/model/BaseData.h>
