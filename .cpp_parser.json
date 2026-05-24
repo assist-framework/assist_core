@@ -23,46 +23,25 @@
                     "methods": [
                         "void register_entry(ClassEntry::SPtr arg) override",
                         "std::string getName() const override",
-                        "FactoryIterator<core::ClassEntry>::SPtr iterator() const override",
+                        "Iterable<core::ClassEntry> entries() const override",
                         "GenericFactory * create(const std::string & name)",
                         "GenericFactory(const std::string & n)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "fe05e29d9b0b6e38",
+            "file_hash": "d685a1ea76ec5a4f",
             "include_path": "assist/core/ObjectFactory.cpp"
         },
         "src/assist/core/ObjectFactory.h": {
             "classes": {
-                "DefaultFactoryIterator": {
-                    "bases": [
-                        "FactoryIterator<core::ClassEntry>"
-                    ],
-                    "members": {
-                        "m_end": "CONTAINER::const_iterator",
-                        "m_iterator": "CONTAINER::const_iterator"
-                    },
-                    "methods": [
-                        "DefaultFactoryIterator(const CONTAINER & c)",
-                        "~DefaultFactoryIterator()",
-                        "core::ClassEntry::SPtr getEntry() override",
-                        "void next() override",
-                        "bool end() override"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "FactoryIterator": {
-                    "namespace": "assist::core"
-                },
                 "ObjectFactory": {
                     "methods": [
                         "std::shared_ptr<BaseNode> create(BaseObjectDescription* arg)",
-                        "std::shared_ptr<BaseNode> create(ClassEntry::SPtr entry)",
                         "std::shared_ptr<BaseNode> create(ClassEntry *  entry)",
                         "int register_factory(FACTORY * f)",
                         "void register_entry_to_factory(ClassEntry::SPtr entry)",
-                        "core::ClassEntry::SPtr getEntry(core::BaseObjectDescription* arg)",
+                        "core::ClassEntry * getEntry(core::BaseObjectDescription* arg)",
                         "RegisterObject & add(const char * d)",
                         "RegisterObject & add()",
                         "operator int()",
@@ -101,7 +80,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3fca6199a0a61bba",
+            "file_hash": "e3d17f4cc60f859",
             "include_path": "assist/core/ObjectFactory.h"
         },
         "src/assist/core/components/FrequencySignal.cpp": {
@@ -480,7 +459,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b59420a5a5281c0b",
+            "file_hash": "cca680d8de891cde",
             "include_path": "assist/core/factory/ClassEntry.h"
         },
         "src/assist/core/factory/TreeFactory.cpp": {
@@ -669,6 +648,7 @@
                         "id": "unsigned",
                         "idwork": "unsigned",
                         "level": "unsigned",
+                        "m_compress": "std::function<void()>",
                         "name": "std::string",
                         "start_time": "AdvancedTimer::Time_t",
                         "type": "RecordType",
@@ -690,6 +670,8 @@
                         "AdvancedTimer::Time_t & getStartPeriod(unsigned id) const",
                         "std::string & getName() const",
                         "void setName(const char * n) const",
+                        "void compress()",
+                        "void setCompressCallback(std::function<void()> f)",
                         "RecordRef add_time(const char * name)",
                         "void end_time(const RecordRef & ref)",
                         "void add_val(const char * name,double v)",
@@ -700,10 +682,10 @@
                         "RecordRef stepBegin(const char * name)",
                         "void stepEnd(RecordRef & ref)",
                         "void valSet(const char * name, double val)",
-                        "std::map<std::thread::id,TimerRecord> & getRecordsMap()",
+                        "std::unordered_map<std::thread::id,TimerRecord> & getRecordsMap()",
                         "TimerRecord & getRecords(const std::thread::id & id)",
                         "bool * activated()",
-                        "std::map<std::thread::id,TimerRecord> * getInternalRecordsMap()"
+                        "std::unordered_map<std::thread::id,TimerRecord> * getInternalRecordsMap()"
                     ],
                     "namespace": "assist::core::helper"
                 },
@@ -749,6 +731,7 @@
                     "members": {
                         "activated": "bool",
                         "idwork": "unsigned",
+                        "m_compress": "std::function<void()>",
                         "name": "std::string"
                     },
                     "methods": [
@@ -764,6 +747,8 @@
                         "AdvancedTimer::Time_t & getStartPeriod(unsigned id) const",
                         "std::string & getName() const",
                         "void setName(const char * n) const",
+                        "void compress()",
+                        "void setCompressCallback(std::function<void()> f)",
                         "RecordRef add_time(const char * name)",
                         "void end_time(const RecordRef & ref)",
                         "void add_val(const char * name,double v)",
@@ -772,7 +757,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_hash": "c50b8040acd0ca7c",
+            "file_hash": "cb109026cc2ba89",
             "include_path": "assist/core/helper/AdvancedTimer.h"
         },
         "src/assist/core/helper/BackTrace.cpp": {
@@ -1221,7 +1206,7 @@
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "92be98955a5dd90c",
+            "file_hash": "93eb11dd31b21914",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1382,6 +1367,10 @@
                     "methods": [
                         "bool operator<(TaskInputEntry const& other) const",
                         "InternalSignal(SignalContainer* owner)",
+                        "InternalSignal(const InternalSignal&)",
+                        "InternalSignal & operator=(const InternalSignal&)",
+                        "InternalSignal(InternalSignal&&)",
+                        "InternalSignal & operator=(InternalSignal&&)",
                         "Sentinelle destroySentinelle() const override",
                         "~InternalSignal()",
                         "void notify_event(ARGS... args) const",
@@ -1405,12 +1394,16 @@
                 },
                 "SignalContainer": {
                     "members": {
-                        "m_signals": "std::unordered_set<BaseInternalSignal *>"
+                        "m_signals": "std::vector<BaseInternalSignal *>"
                     },
                     "methods": [
-                        "~SignalContainer()",
+                        "SignalContainer()",
+                        "SignalContainer(const SignalContainer&)",
+                        "SignalContainer & operator=(const SignalContainer&)",
+                        "SignalContainer(SignalContainer&&)",
+                        "SignalContainer & operator=(SignalContainer&&)",
                         "void addSignal(BaseInternalSignal * s)",
-                        "std::unordered_set<BaseInternalSignal *> & getSignals()"
+                        "Iterable<BaseInternalSignal> getSignals() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1486,11 +1479,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ad6d4a054a998a72",
+            "file_hash": "fec39dab6bade1f2",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
-            "file_hash": "c6b28da3bae2f418",
+            "file_hash": "f18f16f1848e9c1a",
             "include_path": "assist/core/model/BaseData.cpp"
         },
         "src/assist/core/model/BaseData.h": {
@@ -1590,6 +1583,7 @@
                         "ConnectableData(T&)",
                         "ConnectableData(T&& val)",
                         "~ConnectableData()",
+                        "Iterable<BaseInternalSignal> getSignals() const override",
                         "void endEdit() override",
                         "bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal * l) override",
@@ -1627,15 +1621,6 @@
                     ],
                     "namespace": "assist::core"
                 },
-                "DataEvent_DefaultValue": {
-                    "namespace": "assist::core"
-                },
-                "DataEvent_Init": {
-                    "namespace": "assist::core"
-                },
-                "DataEvent_Validity": {
-                    "namespace": "assist::core"
-                },
                 "TBaseData": {
                     "bases": [
                         "BaseData"
@@ -1650,9 +1635,81 @@
                         "std::string getDefaultValueString() const override"
                     ],
                     "namespace": "assist::core"
+                },
+                "has_fromStream": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_fromStream<T,\n    std::void_t<\n        decltype(std::declval<T&>().fromStream(std::declval<std::istream&>()))\n    >\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_init": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_init<T,OWNER,\n    std::void_t<\n        decltype(std::declval<T&>().init(std::declval<const OWNER *>()))\n    >\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_isValid": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_isValid<T,\n    std::void_t<\n        decltype(std::declval<T&>().isValid())\n    >\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_istream": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_istream<T,\n    std::void_t<decltype(std::declval<std::istream&>() >> std::declval<T&>())>\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_ostream": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_ostream<T,\n    std::void_t<decltype(std::declval<std::ostream&>() << std::declval<const T&>())>\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_toStream": {
+                    "bases": [
+                        "std::false_type"
+                    ],
+                    "namespace": "detail"
+                },
+                "has_toStream<T,\n    std::void_t<\n        decltype(std::declval<const T&>().toStream(std::declval<std::ostream&>()))\n    >\n>": {
+                    "bases": [
+                        "std::true_type"
+                    ],
+                    "namespace": "detail"
                 }
             },
-            "file_hash": "86912b763a278338",
+            "file_hash": "4d2f9b8a227f6b9d",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2730,7 +2787,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3916c325a3767ca",
+            "file_hash": "928bb448ea125fe7",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -2869,8 +2926,6 @@
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
                         "void setValue(const T & v) override",
-                        "std::string getValueString() const override",
-                        "std::string getDefaultValueString() const override",
                         "void endEdit() override",
                         "void update_validity() override",
                         "BaseConnectableParam * toConnectable() override",
@@ -2880,7 +2935,9 @@
                         "T & beginEdit()",
                         "T & getValue() const",
                         "void setValue(const T & v)",
+                        "std::string getValueString() const override",
                         "void setValueString(const std::string & v) override",
+                        "std::string getDefaultValueString() const override",
                         "bool updateDataValid() override",
                         "bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override",
                         "void disconnect(BaseDataSignal * ) override",
@@ -2894,7 +2951,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "fbb655a4fcad80b",
+            "file_hash": "d8f8bcc746eb1c9d",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3269,7 +3326,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "a381d1ad0e9313a1",
+            "file_hash": "a936e28742cf7d2f",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3399,8 +3456,8 @@
                         "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)",
                         "bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
                         "bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
-                        "bool local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
-                        "bool local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
+                        "void local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
+                        "void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
                         "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr)",
                         "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr)"
                     ],
@@ -3493,7 +3550,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "f3aec8e75bb4908",
+            "file_hash": "7f696809242344f5",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3611,7 +3668,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "f7d2bc298416a78",
+            "file_hash": "28d32b1cc3c6e715",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -4258,7 +4315,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "fd00993e24073949",
+            "file_hash": "2e7e66dc09738fc0",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
@@ -4386,6 +4443,14 @@
                         "TaskPolicy",
                         "BaseTaskRequirement"
                     ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "TaskRequirement_DataValid()"
+                            ],
+                            "initializers": []
+                        }
+                    ],
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
                         "m_inputs_data_link_inout": "std::set<BaseDataLinkInOut*>",
@@ -4421,12 +4486,14 @@
                         "void delLink_t(T* link, std::set<T*> & list)",
                         "void addLink_t(T* link, std::set<T*> & list)",
                         "void install_data_signals_on(ObjT* obj)",
-                        "void uninstall_data_signals_on(ObjT* obj)"
+                        "void uninstall_data_signals_on(ObjT* obj)",
+                        "TaskRequirement_DataValid()",
+                        "TaskRequirement_DataValid(Args_t... args)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "2c99b1725924d7ac",
+            "file_hash": "2dc0004ea4b53d45",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {
@@ -4436,47 +4503,43 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_vector(NULL)",
+                                "m_external_storage(NULL)",
                                 "m_selected(0)"
                             ]
                         },
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_vector(o)",
+                                "m_external_storage(external)",
                                 "m_selected(0)"
-                            ]
-                        },
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "m_vector(l.m_vector)",
-                                "m_selected(l.m_selected)"
                             ]
                         }
                     ],
                     "members": {
+                        "m_internal_storage": "std::vector<CONTAINER>",
                         "m_selected": "unsigned"
                     },
                     "methods": [
-                        "std::istream & operator >> ( std::istream& in, ListOption & d)",
-                        "std::ostream & operator << ( std::ostream& out, const ListOption & d)",
                         "ListOption()",
-                        "ListOption(const std::vector<CONTAINER> * o)",
-                        "ListOption(const ListOption & l)",
-                        "ListOption<CONTAINER> & operator=(const ListOption<CONTAINER> & o)",
-                        "CONTAINER selected() const",
-                        "void setSelected(std::vector<CONTAINER>::const_iterator it)",
-                        "void setSelected(std::string read)",
-                        "std::string toString() const",
-                        "std::vector<CONTAINER> * getVector() const",
+                        "ListOption(const Vector* external)",
+                        "CONTAINER * getSelected() const",
                         "unsigned getSelectedIndex() const",
-                        "void setSelectedIndex(unsigned s)"
+                        "void setSelectedIndex(unsigned s)",
+                        "void setSelected(Vector::const_iterator it)",
+                        "void addUnique(const std::string & str)",
+                        "void setSelected(const std::string& read)",
+                        "std::string toString() const",
+                        "Vector & getVector() const",
+                        "Vector & getVector()",
+                        "std::istream & operator>>(std::istream& in, ListOption& d)",
+                        "std::ostream & operator<<(std::ostream& out, const ListOption& d)",
+                        "Vector * vector() const",
+                        "Vector * mutableVector()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "68993ed0b3c2c34a",
+            "file_hash": "d95ba67daa92617b",
             "include_path": "assist/core/type/DataListOption.h"
         },
         "src/assist/core/type/DefaultData.cpp": {
@@ -4489,6 +4552,10 @@
                         },
                         {
                             "class": "TextFile",
+                            "params": []
+                        },
+                        {
+                            "class": "VectorGraph",
                             "params": []
                         }
                     ]
@@ -4838,7 +4905,7 @@
                     ]
                 }
             },
-            "file_hash": "c670930a23c5da98",
+            "file_hash": "f62acb45f1e1b72f",
             "include_path": "assist/core/type/DefaultData.cpp"
         },
         "src/assist/core/type/FileName.h": {
@@ -5221,8 +5288,8 @@
                     },
                     "methods": [
                         "char * getDescription()",
-                        "std::istream & operator >> ( std::istream& in, TextFile & d)",
-                        "std::ostream & operator << ( std::ostream& out, const TextFile & d)",
+                        "void fromStream(std::istream& in)",
+                        "void toStream(std::ostream& out) const",
                         "TextFile()",
                         "TextFile(const TextFile& other)",
                         "std::string getPath() const",
@@ -5237,7 +5304,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1b2a21face5adefc",
+            "file_hash": "1cb77478753e922a",
             "include_path": "assist/core/type/TextFile.h"
         },
         "src/assist/core/type/Vec.h": {
@@ -5327,8 +5394,128 @@
                     "namespace": "core"
                 }
             },
-            "file_hash": "1d38bc1de7f1346b",
+            "file_hash": "663b62df47634796",
             "include_path": "assist/core/type/Vec.h"
+        },
+        "src/assist/core/type/VecAccessor.h": {
+            "classes": {
+                "BaseReadVecAccessor": {
+                    "namespace": "assist::core"
+                },
+                "BaseWriteVecAccessor": {
+                    "namespace": "assist::core"
+                },
+                "ReadVecAccessor": {
+                    "bases": [
+                        "BaseReadVecAccessor"
+                    ],
+                    "methods": [
+                        "ScalarType getScalarType() const override",
+                        "char * raw_data() const override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<double>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<float>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<int>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<long>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<unsigned int>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "ScalarTypeTrait<unsigned long>": {
+                    "members": {
+                        "value": "ScalarType"
+                    },
+                    "namespace": "assist::core"
+                },
+                "TReadVecAccessor": {
+                    "bases": [
+                        "ReadVecAccessor<Real>"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_vector(v)"
+                            ]
+                        }
+                    ],
+                    "methods": [
+                        "TReadVecAccessor(const VecDeriv * v)",
+                        "unsigned size() const",
+                        "std::type_info * getValTypeInfo() override",
+                        "std::type_info * getVecTypeInfo() override",
+                        "Real * data() const override",
+                        "Real * get(unsigned i) const override",
+                        "unsigned raw_size() const override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "TWriteVecAccessor": {
+                    "bases": [
+                        "WriteVecAccessor<Real>"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_vector(v)"
+                            ]
+                        }
+                    ],
+                    "methods": [
+                        "TWriteVecAccessor(VecDeriv * v)",
+                        "unsigned size() const",
+                        "std::type_info * getValTypeInfo() override",
+                        "std::type_info * getVecTypeInfo() override",
+                        "Real * data() const override",
+                        "unsigned raw_size() const override",
+                        "Real * get(unsigned i) const override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "WriteVecAccessor": {
+                    "bases": [
+                        "BaseWriteVecAccessor"
+                    ],
+                    "methods": [
+                        "ScalarType getScalarType() const override",
+                        "char * raw_data() const override"
+                    ],
+                    "namespace": "assist::core"
+                }
+            },
+            "file_hash": "a89d81dfd23dde0f",
+            "include_path": "assist/core/type/VecAccessor.h"
         },
         "src/assist/core/type/VectorGraph.h": {
             "classes": {
@@ -5348,11 +5535,20 @@
                         {
                             "base_calls": [],
                             "initializers": [
+                                "m_graphs(other.m_graphs)",
+                                "m_maxSize(other.m_maxSize)",
+                                "m_mode(other.m_mode)"
+                            ]
+                        },
+                        {
+                            "base_calls": [],
+                            "initializers": [
                                 "m_maxSize(maxSize)",
                                 "m_mode(mode)"
                             ]
                         }
                     ],
+                    "description": "Data for drawing graph",
                     "members": {
                         "data": "std::vector<double>",
                         "index": "std::size_t",
@@ -5362,6 +5558,8 @@
                     },
                     "methods": [
                         "void ensureSize(std::size_t maxSize)",
+                        "char * getDescription()",
+                        "VectorGraph(const VectorGraph& other)",
                         "VectorGraph(Mode mode = Mode::MANUAL, std::size_t maxSize = 500)",
                         "void insert(const std::string& name, double value)",
                         "void clear(const std::string& name)",
@@ -5374,12 +5572,13 @@
                         "void setMode(Mode m)",
                         "Mode mode() const",
                         "std::ostream & operator<<(std::ostream& out, const VectorGraph& vg)",
-                        "std::istream & operator>>(std::istream& in, VectorGraph& vg)"
+                        "std::istream & operator>>(std::istream& in, VectorGraph& vg)",
+                        "VectorGraph & operator=(const VectorGraph & o)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3444edafc7dc4486",
+            "file_hash": "d30e332f23882703",
             "include_path": "assist/core/type/VectorGraph.h"
         },
         "src/assist/core/type/fixed_array.h": {
