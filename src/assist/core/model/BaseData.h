@@ -578,4 +578,30 @@ inline void TBaseData<std::string>::setValueString(const std::string & v) {
     endEdit();
 }
 
+//Specific type to force cast connections
+//Warning dangerous cast. Needed for sofa
+class DataForceCast : public core::BaseDataSignal {
+public:
+
+    DataForceCast()
+    : m_force_cast(NULL)
+    {}
+
+    void setForceCast(const std::type_info * t) { m_force_cast = t; }
+
+    void clearForceCast() { m_force_cast = NULL; }
+
+    const std::type_info& getDataTypeInfo() const override {
+        if (m_force_cast) return *m_force_cast;
+        return getRealDataTypeInfo();
+    }
+
+protected:
+    const std::type_info * m_force_cast;
+
+    virtual const std::type_info& getRealDataTypeInfo() const = 0;
+
+
+};
+
 }
