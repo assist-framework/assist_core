@@ -150,18 +150,40 @@ void doUnregister(VEC& vec, T* d) {
 }
 
 BaseLink* BaseLinkContainer::getLink(const std::string & name) {
-    return dynamic_cast<BaseLink*>(getObjectFromName(name,m_links));
+    if (auto l = getObjectFromName(name,m_input_links)) return static_cast<BaseLink*>(l);
+    if (auto l = getObjectFromName(name,m_output_links)) return static_cast<BaseLink*>(l);
+    if (auto l = getObjectFromName(name,m_inout_links)) return static_cast<BaseLink*>(l);
+    if (auto l = getObjectFromName(name,m_list_input)) return static_cast<BaseLink*>(l);
+    return NULL;
 }
 
 BaseDataOut* BaseLinkContainer::getDataOut(const std::string & name) {
     return getObjectFromName(name,m_data_out);
 }
 
+Iterable<BaseLink> BaseLinkContainer::BaseLinkContainer::getLinks() const {
+    auto res = core::makeMultiIterable<BaseLink>();
+    res.addContainer(m_input_links);
+    res.addContainer(m_output_links);
+    res.addContainer(m_inout_links);
+    res.addContainer(m_list_input);
+    return res;
+}
+
 void BaseLinkContainer::registerDataOut(BaseDataOut* d) { doRegister(m_data_out, d); }
 void BaseLinkContainer::unregisterDataOut(BaseDataOut* d) { doUnregister(m_data_out, d); }
 
-void BaseLinkContainer::registerLink(BaseLink* d) { doRegister(m_links, d); }
-void BaseLinkContainer::unregisterLink(BaseLink* d) { doUnregister(m_links, d); }
+void BaseLinkContainer::registerInputLink(BaseDataLinkIn* d) { doRegister(m_input_links, d); }
+void BaseLinkContainer::unregisterInputLink(BaseDataLinkIn* d) { doUnregister(m_input_links, d); }
+
+void BaseLinkContainer::registerOutputLink(BaseDataLinkOut* d) { doRegister(m_output_links, d); }
+void BaseLinkContainer::unregisterOutputLink(BaseDataLinkOut* d) { doUnregister(m_output_links, d); }
+
+void BaseLinkContainer::registerInOutputLink(BaseDataLinkInOut* d) { doRegister(m_inout_links, d); }
+void BaseLinkContainer::unregisterInOutputLink(BaseDataLinkInOut* d) { doUnregister(m_inout_links, d); }
+
+void BaseLinkContainer::registerListInput(BaseDataListInput* d) { doRegister(m_list_input, d); }
+void BaseLinkContainer::unregisterListInput(BaseDataListInput* d) { doUnregister(m_list_input, d); }
 
 BaseSignalOut* BaseLocalTask::getOutputSignal(const std::string & name) {
     return getObjectFromName(name,m_signals_out);

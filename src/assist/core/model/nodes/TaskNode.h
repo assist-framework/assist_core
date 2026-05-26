@@ -1,7 +1,5 @@
 #pragma once
 
-#include <set>
-#include <string>
 #include <typeinfo>
 #include <cmath>
 #include <vector>
@@ -26,17 +24,14 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
-    void finalize() override {
-        for(BaseLocalTask * task : getTasks()) {
-            task->finalize_policy(task);
-        }
-    }
-
     Iterable<core::BaseConnectable> getConnectable() const override {
         auto iterable = makeMultiIterable<core::BaseConnectable>();
 
         iterable.add(getConnectableParams());
-        iterable.addContainer(m_links);
+        iterable.addContainer(m_input_links);
+        iterable.addContainer(m_output_links);
+        iterable.addContainer(m_inout_links);
+        iterable.addContainer(m_list_input);
         iterable.addContainer(m_data_out);
 
         for (unsigned i=0;i<getTasks().size();i++) {
@@ -56,8 +51,6 @@ public:
         }
         return false;
     }
-
-
 };
 
 using AssistNode=TaskNode;

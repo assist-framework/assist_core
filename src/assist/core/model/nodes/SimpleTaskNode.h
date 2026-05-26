@@ -1,8 +1,5 @@
 #pragma once
 
-#include <set>
-#include <string>
-#include <typeinfo>
 #include <cmath>
 #include <vector>
 #include <memory>
@@ -40,7 +37,10 @@ public:
     Iterable<core::BaseConnectable> getConnectable() const override {
         auto iterable = makeMultiIterable<core::BaseConnectable>()
                             .add(getConnectableParams())
-                            .addContainer(m_links)
+                            .addContainer(m_input_links)
+                            .addContainer(m_output_links)
+                            .addContainer(m_inout_links)
+                            .addContainer(m_list_input)
                             .addContainer(m_data_out);
 
         for (unsigned i=0;i<getTasks().size();i++) {

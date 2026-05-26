@@ -3,6 +3,8 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/links/Params.h>
+#include <assist/core/model/links/DataLinks.h>
+#include <assist/core/model/tasks/LocalTask.h>
 
 namespace assist::core {
 
@@ -136,7 +138,16 @@ public:
 
     //this method is call after full construction of object
     //it can be used to install task or check validity of data
-    virtual void finalize() {}
+    virtual void finalize() {
+        for (auto p : getParams()) p->update_validity();
+        if (auto * lc = dynamic_cast<core::BaseLinkContainer*>(this)) {
+            for (auto l : lc->getDataOuts()) l->update_validity();
+            for (auto l : lc->getInOutputLinks()) l->update_validity();
+        }
+        if (auto * tc = dynamic_cast<core::TaskContainer*>(this)) {
+            for(auto task : tc->getTasks()) task->finalize_policy(task);
+        }
+    }
 
 protected:
     BaseNode()
@@ -154,7 +165,7 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~BaseNode() {
-        destroySentinelle();
+        BaseNode::destroySentinelle();
         //this sentinelle can be called lower in the class if needed
         //The function can be cann several time
     }

@@ -18,9 +18,13 @@ public:
     : m_name(init.m_name)
     , m_help(init.m_help)
     , m_owner(init.m_owner)
-    {}
+    {
+        m_owner->registerDataOut(this);
+    }
 
-    virtual ~BaseDataOut() {}
+    virtual ~BaseDataOut() {
+        m_owner->unregisterDataOut(this);
+    }
 
     const char * getName() const override { return m_name; }
 
@@ -45,9 +49,7 @@ public:
     , TBaseData<T>(init.m_value)
     , m_internalData(this)
     , m_value(init.m_value) {
-        m_owner->registerDataOut(this);
         init_safe(this,this->getValue());
-        update_validity();
     }
 
     DataOut(InitDataOutValue<T> && init)
@@ -55,16 +57,11 @@ public:
     , TBaseData<T>(init.m_value)
     , m_internalData(this)
     , m_value(std::move(init.m_value)) {
-        m_owner->registerDataOut(this);
         init_safe(this,this->getValue());
-        update_validity();
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataOut() {
-        destroySentinelle();
-        m_owner->unregisterDataOut(this);
-    }
+    virtual ~DataOut() { DataOut::destroySentinelle(); }
 
     const char * getName() const override { return BaseDataOut::getName(); }
 

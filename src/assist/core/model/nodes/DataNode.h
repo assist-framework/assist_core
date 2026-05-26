@@ -47,8 +47,9 @@ public:
     const std::type_info & getTypeInfo() const override { return typeid(DataNode<T>); }
 
     void finalize() override {
+        BaseNode::finalize();
         init_safe(this,this->getValue());
-        update_validity();
+        update_validity();        
     }
 
     Iterable<BaseParams> getParams() const override {

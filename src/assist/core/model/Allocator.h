@@ -55,6 +55,11 @@ class BaseNodeContext;
 class BaseInternalSignal;
 class TaskInput_BaseConnectable;
 
+class BaseDataLinkIn;
+class BaseDataLinkOut;
+class BaseDataLinkInOut;
+class BaseDataListInput;
+
 template<class T>
 class DataLinkIn;
 
