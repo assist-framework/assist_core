@@ -166,15 +166,15 @@ public:
         Candidate* best = best_candidates.front();
 
         if (!best || !best->node) {
-            std::cerr << "[" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] No valid handler found for type "
-                      << core::helper::NameDecoder::decodeFullName(runtime_type)
+            std::cerr << "[" << typeid(TagFactory) << "] No valid handler found for type "
+                      << runtime_type
                       << std::endl;
             return TagFactory::defaultHandler(data, runtime_type, std::forward<ARGS>(args)...);
         }
 
         if (ambiguous) {
-            std::cerr << "[" << core::helper::NameDecoder::decodeFullName(typeid(TagFactory)) << "] Ambiguous handler for type "
-                      << core::helper::NameDecoder::decodeFullName(runtime_type)
+            std::cerr << "[" << typeid(TagFactory) << "] Ambiguous handler for type "
+                      << runtime_type
                       << std::endl;
 
             for (auto& c : candidates) {
@@ -183,12 +183,12 @@ public:
 
                     for (auto* t : c.path) {
                         std::cerr
-                            << core::helper::NameDecoder::decodeFullName(*t)
+                            << *t
                             << " -> ";
                     }
 
                     std::cerr
-                        << core::helper::NameDecoder::decodeFullName(c.node->getType())
+                        << c.node->getType()
                         << " depth=" << c.depth
                         << std::endl;
                 }

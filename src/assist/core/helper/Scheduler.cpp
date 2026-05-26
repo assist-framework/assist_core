@@ -1,6 +1,5 @@
 #include <assist/core/helper/Scheduler.h>
 #include <set>
-#include <atomic>
 #include <iostream>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
@@ -9,8 +8,8 @@
 namespace assist::core::helper {
 
 static bool s_running = false;
-static std::map<const void*,Scheduler::SchedulingData> s_callbacks;
-static std::map<const void*,std::function<void()> > s_cleanup;
+static std::unordered_map<const void*,Scheduler::SchedulingData> s_callbacks;
+static std::unordered_map<const void*,std::function<void()> > s_cleanup;
 static std::set<const void*> s_remove_callback;
 static unsigned s_scheduler_fps = 0;
 static unsigned s_scheduler_count = 0;
@@ -22,8 +21,7 @@ static std::vector<const void *> s_paused_keys;
 static std::vector<Scheduler::SchedulingAsyncFunction> m_functions_async[2];
 static unsigned m_functions_async_id;
 
-
-const std::map<const void*,Scheduler::SchedulingData> & Scheduler::getData() {
+const std::unordered_map<const void*,Scheduler::SchedulingData> & Scheduler::getData() {
     return s_callbacks;
 }
 

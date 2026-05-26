@@ -1,15 +1,13 @@
 #pragma once
 
-#include "assist/core/helper/Cast.h"
+#include <assist/core/helper/Cast.h>
 #include <set>
 #include <string>
 #include <cmath>
 #include <functional>
-#include <memory>
 #include <list>
 #include <variant>
 #include <unordered_set>
-#include <typeindex>
 
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/links/DataOut.h>
@@ -154,8 +152,6 @@ public:
 
         const char * getName() const override { return "modification"; }
 
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnModification); }
-
     protected:
         std::list<LinkVariant> m_to_install;
         std::set<BaseDataLinkIn*> m_inputs_data_link_in;
@@ -297,8 +293,6 @@ public:
 
         const char * getName() const override { return "task_validation"; }
 
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnTaskValidation); }
-
     private:
         Trampoline<core::TaskEvent_TaskValidation> m_trampoline_function;
     };
@@ -345,8 +339,6 @@ public:
         const char * getName() const override { return "task_invalidation"; }
 
         inline std::string getName() { return std::string(getTask()->getName()) + "::task_invalidation"; }
-
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnTaskInvalidation); }
 
     private:
         Trampoline<core::TaskEvent_TaskInvalidation> m_trampoline_function;
@@ -425,8 +417,6 @@ public:
             return name.c_str();
         }
 
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnInternalSignal<T>); }
-
     private:
         std::set<InternalSignal<T>*> m_signals;
 
@@ -476,8 +466,6 @@ class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual B
 public:
 
     virtual const char* getName() const override = 0;
-
-    const std::type_info& getTypeInfo() const override = 0;
 
     virtual const std::type_info& getSignalTypeInfo() const = 0;
 
@@ -538,8 +526,8 @@ public:
             if (!dynamic_cast<const InternalSignal<T>*>(sig)) {
                 if (err) {
                     *err << "Connection failed: incompatible signal type.\n"
-                         << "Source type: " << core::helper::NameDecoder::decodeFullName(getTypeInfo()) << "\n"
-                         << "Dest type: " << core::helper::NameDecoder::decodeFullName(sig->getSignalTypeInfo());
+                         << "Source type: " << getSignalTypeInfo() << "\n"
+                         << "Dest type: " << sig->getSignalTypeInfo();
                 }
                 return false;
             }

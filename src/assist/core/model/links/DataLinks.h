@@ -54,9 +54,9 @@ public:
 
         if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
-                     << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                     << l->getDataTypeInfo()
                      << " -> "
-                     << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                     << getDataTypeInfo()
                      << ").";
             return false;
         }
@@ -75,7 +75,8 @@ public:
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataLinkIn] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataLinkIn] Error cannot cast " << l->getDataTypeInfo()
+                      << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
@@ -161,9 +162,9 @@ public:
 
         if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
-                          << core::helper::NameDecoder::decodeFullName(getTypeInfo())
+                          << getDataTypeInfo()
                           << " -> "
-                          << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                          << l->getDataTypeInfo()
                           << ").";
             return false;
         }
@@ -182,7 +183,8 @@ public:
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataLinkOut] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataLinkOut] Error cannot cast " << l->getDataTypeInfo()
+                      << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
@@ -318,7 +320,8 @@ public:
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataListInput] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataListInput] Error cannot cast " << l->getDataTypeInfo()
+                      << " to " << typeid(T) << std::endl;
             return;
         }
         unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
@@ -359,9 +362,9 @@ public:
 
         if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
-                          << core::helper::NameDecoder::decodeFullName(l->getDataTypeInfo())
+                          << l->getDataTypeInfo()
                           << " -> "
-                          << core::helper::NameDecoder::decodeFullName(typeid(T))
+                          << typeid(T)
                           << ").";
             return false;
         }

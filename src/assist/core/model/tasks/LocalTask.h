@@ -1,13 +1,8 @@
 #pragma once
 
-#include <string>
 #include <cmath>
-#include <vector>
-#include <functional>
-#include <memory>
 
 #include <assist/core/model/InternalData.h>
-#include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/Base.h>
 

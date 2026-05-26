@@ -3,8 +3,6 @@
 #include <set>
 #include <string>
 #include <cmath>
-#include <functional>
-#include <memory>
 #include <list>
 #include <variant>
 
@@ -99,8 +97,6 @@ public:
             res += "]";
             return res;
         }
-
-        const std::type_info& getTypeInfo() const override { return typeid(TaskRequirement_Connected); }
 
     private:
         std::list<LinkVariant> m_to_install;
@@ -389,8 +385,6 @@ public:
             return res;
         }
 
-        const std::type_info& getTypeInfo() const override { return typeid(TaskRequirement_DataValid); }
-
         void install() override {
             for (const auto & v : m_to_install) {
                 std::visit([this](auto* link){ addLink(link); }, v);
@@ -406,7 +400,7 @@ public:
         std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
         std::set<BaseDataOut*>       m_inputs_data_out;
         std::set<BaseDataListInput*> m_inputs_data_list_input;
-        // std::map<BaseParams*, size_t> m_inputs_params;
+
         Trampoline<core::TaskEvent_DataValidation> m_trampoline_validation;
         Trampoline<core::TaskEvent_DataInvalidation> m_trampoline_invalidation;
         Trampoline<core::TaskEvent_Connection> m_trampoline_connection;

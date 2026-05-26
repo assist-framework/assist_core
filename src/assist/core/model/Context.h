@@ -108,7 +108,7 @@ public:
         }
     }
 
-    const std::unordered_map<const Allocator* ,std::map<void*,std::function<void()>>> & getAllocatorMap() { return m_allocator_map; }
+    const std::unordered_map<const Allocator* ,std::unordered_map<void*,std::function<void()>>> & getAllocatorMap() { return m_allocator_map; }
 
     void notify_add(BaseNode * n) const {
         for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
@@ -219,7 +219,7 @@ private:
     std::unordered_map<std::type_index,FastAccessor::SPtr> m_fast_access;
     std::unordered_set<ContextModificationCallback*> m_modification_call_back;
 
-    std::unordered_map<const Allocator* ,std::map<void*,std::function<void()>>> m_allocator_map;
+    std::unordered_map<const Allocator* ,std::unordered_map<void*,std::function<void()>>> m_allocator_map;
 
     InternalDataContainer m_internalData;
 

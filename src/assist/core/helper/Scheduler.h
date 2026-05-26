@@ -1,9 +1,9 @@
 #pragma once
 
 #include <functional>
-#include <mutex>
-#include <iostream>
-#include <map>
+#include <string>
+#include <chrono>
+#include <unordered_map>
 
 namespace assist::core::helper {
 
@@ -64,7 +64,7 @@ public:
 
     static unsigned getFPS();
 
-    static const std::map<const void*,Scheduler::SchedulingData> & getData();
+    static const std::unordered_map<const void*,Scheduler::SchedulingData> & getData();
 
 private:
 

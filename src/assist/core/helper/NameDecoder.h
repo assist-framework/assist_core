@@ -46,3 +46,16 @@ public:
 
 }
 
+namespace std {
+
+inline std::ostream& operator<<(std::ostream& os, const std::type_info& t) {
+    return os << assist::core::helper::NameDecoder::decodeFullName(t);
+}
+
+inline std::ostream& operator<<(std::ostream& os, const std::type_info* t) {
+    if (t) return os << *t;
+    return os << "nullptr";
+}
+
+}
+

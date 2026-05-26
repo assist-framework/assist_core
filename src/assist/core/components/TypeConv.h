@@ -1,6 +1,6 @@
 #pragma once
 
-#include "assist/core/model/BaseData.h"
+#include <assist/core/model/BaseData.h>
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/factory/TypeConvFactory.h>
@@ -227,9 +227,9 @@ public:
 
         if (m_conv_entries == NULL) {
             std::cerr << "Cannot find conversion for "
-                      << core::helper::NameDecoder::decodeFullName(d_conv_in.getLinked()->getDataTypeInfo())
+                      << d_conv_in.getLinked()->getDataTypeInfo()
                       << " -> "
-                      << core::helper::NameDecoder::decodeFullName(d_conv_out.getLinked()->getDataTypeInfo())
+                      << d_conv_out.getLinked()->getDataTypeInfo()
                       << std::endl;
         } else {
             conversion();

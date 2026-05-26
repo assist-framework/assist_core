@@ -88,7 +88,8 @@ public:
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
 
         if (src == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo()
+                      << " to " << data->getDataTypeInfo() << std::endl;
             return;
         }
 
@@ -100,7 +101,8 @@ public:
         T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
 
         if (dst == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo()
+                      << " to " << data->getDataTypeInfo() << std::endl;
             return;
         }
 
@@ -167,7 +169,7 @@ private:
     const char * m_name;
     const char * m_help;
     InternalDataContainer m_internalData;
-    std::map<size_t,std::function<void()> > m_callbacks;
+    std::unordered_map<size_t,std::function<void()> > m_callbacks;
 
     bool updateDataValid() {
         return is_validity_safe(this,getValue());

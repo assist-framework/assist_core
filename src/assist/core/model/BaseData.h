@@ -83,7 +83,7 @@ class CopyData<false> {
 public:
     template<class T1>
     static inline void doCopy(T1 & , const T1 & ) {
-        std::cerr << "Error copy operator is not defined for " << helper::NameDecoder::decodeFullClassName(typeid(T1)) << std::endl;
+        std::cerr << "Error copy operator is not defined for " << typeid(T1) << std::endl;
     }
 
 };
@@ -370,9 +370,9 @@ public:
 
         if (!core::helper::AbiCast::abi_dynamic_cast<T>(c->getValueVoid(),c->getDataTypeInfo())) {
             if (err) *err << "Connection failed: incompatible data types ("
-                          << core::helper::NameDecoder::decodeFullName(c->getDataTypeInfo())
+                          << c->getDataTypeInfo()
                           << " -> "
-                          << core::helper::NameDecoder::decodeFullName(getDataTypeInfo())
+                          << getDataTypeInfo()
                           << ").";
             return false;
         }
@@ -391,7 +391,8 @@ public:
 
         const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
-            std::cerr << "[DataNode] Error cannot cast " << core::helper::NameDecoder::decodeClassName(l->getDataTypeInfo()) << " to " << core::helper::NameDecoder::decodeClassName(typeid(T)) << std::endl;
+            std::cerr << "[DataNode] Error cannot cast " << l->getDataTypeInfo()
+                      << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
@@ -458,7 +459,7 @@ public:
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
 
         if (src == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getDataTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo() << " to " << data->getDataTypeInfo() << std::endl;
             return;
         }
 
@@ -470,7 +471,7 @@ public:
         T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
 
         if (dst == NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getDataTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(data->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo() << " to " << data->getDataTypeInfo() << std::endl;
             return;
         }
 

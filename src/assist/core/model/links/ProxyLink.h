@@ -1,18 +1,16 @@
 #pragma once
 
 #include <string>
-#include <iostream>
 #include <typeinfo>
 #include <cmath>
-#include <iostream>
 #include <sstream>
-#include <vector>
-#include <memory>
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/tasks/TaskInputs.h>
+#include <assist/core/model/links/DataOut.h>
+#include <assist/core/model/links/Signals.h>
 
 namespace assist::core {
-
 
 class BaseProxy : public InternalDataOwner, public core::Allocator {
     friend class BaseNodeContext;
@@ -26,7 +24,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseProxy() { destroySentinelle(); }
+    virtual ~BaseProxy() { BaseProxy::destroySentinelle(); }
 
     const char * getName() const { return m_name.c_str(); }
 
@@ -89,9 +87,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseMultiplexProxy() {
-        destroySentinelle();
-    }
+    virtual ~BaseMultiplexProxy() { BaseMultiplexProxy::destroySentinelle(); }
 
     const char * getName() const { return m_name.c_str(); }
 
@@ -250,11 +246,11 @@ public:
         }
 
         const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) {
+        if (type != typeid(*this) && s->getDataTypeInfo() != type) {
             if (err) *err << "Multiplex failed: incompatible signal types ("
-                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << s->getDataTypeInfo()
                           << " vs "
-                          << core::helper::NameDecoder::decodeFullName(type)
+                          << type
                           << ").";
             return false;
         }
@@ -283,11 +279,11 @@ public:
         }
 
         const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) {
+        if (type != typeid(*this) && s->getDataTypeInfo() != type) {
             if (err) *err << "Multiplex failed: incompatible link types ("
-                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << s->getDataTypeInfo()
                           << " vs "
-                          << core::helper::NameDecoder::decodeFullName(type)
+                          << type
                           << ").";
             return false;
         }
@@ -317,11 +313,11 @@ public:
         }
 
         const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) {
+        if (type != typeid(*this) && s->getDataTypeInfo() != type) {
             if (err) *err << "Multiplex failed: incompatible list input types ("
-                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << s->getDataTypeInfo()
                           << " vs "
-                          << core::helper::NameDecoder::decodeFullName(type)
+                          << type
                           << ").";
             return false;
         }
@@ -348,7 +344,10 @@ public:
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            return p->getConnectable()->getTypeInfo();
+            auto c = p->getConnectable();
+            if (auto link = dynamic_cast<core::BaseDataLinkIn*>(c)) return link->getDataTypeInfo();
+            else if (auto data = dynamic_cast<core::BaseDataSignal*>(c)) return data->getDataTypeInfo();
+            else if (auto data = dynamic_cast<core::BaseDataListInput*>(c)) return data->getDataTypeInfo();
         }
         return typeid(*this);
     }
@@ -422,11 +421,11 @@ public:
         }
 
         const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) {
+        if (type != typeid(*this) && s->getDataTypeInfo() != type) {
             if (err) *err << "Multiplex failed: incompatible output link types ("
-                          << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                          << s->getDataTypeInfo()
                           << " vs "
-                          << core::helper::NameDecoder::decodeFullName(type)
+                          << type
                           << ").";
             return false;
         }
@@ -452,7 +451,8 @@ public:
         for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            return p->getConnectable()->getTypeInfo();
+            if (auto link = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable()))
+                return link->getDataTypeInfo();
         }
         return typeid(*this);
     }
@@ -527,12 +527,12 @@ public:
 
         const auto & type = getOwnerTypeInfo();
         if (type != typeid(*this) && type != typeid(core::TaskInput_OnAnySignal)) {
-            if (s->getTypeInfo() != typeid(core::TaskInput_OnAnySignal) && s->getTypeInfo() != type) {
+            if (s->getSignalTypeInfo() != typeid(core::TaskInput_OnAnySignal) && s->getSignalTypeInfo() != type) {
                 if (err) {
                     *err << "Multiplex failed: incompatible input connectable types ("
-                         << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                         << s->getSignalTypeInfo()
                          << " vs "
-                         << core::helper::NameDecoder::decodeFullName(type)
+                         << type
                          << ").";
                 }
                 return false;
@@ -561,8 +561,10 @@ public:
         for (auto p : getNodeContext()->inputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            if (p->getConnectable()->getTypeInfo() == typeid(core::TaskInput_OnAnySignal)) any = true;
-            else return p->getConnectable()->getTypeInfo();
+            if (auto link = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) {
+                if (link->getSignalTypeInfo() == typeid(core::TaskInput_OnAnySignal)) any = true;
+                else return link->getSignalTypeInfo();
+            }
         }
         if (any) return typeid(core::TaskInput_OnAnySignal);
         return typeid(*this);
@@ -640,12 +642,12 @@ public:
         }
 
         const auto & type = getOwnerTypeInfo();
-        if (type != typeid(*this) && s->getTypeInfo() != type) {
+        if (type != typeid(*this) && s->getSignalTypeInfo() != type) {
             if (err) {
                 *err << "Multiplex failed: incompatible output signal types ("
-                     << core::helper::NameDecoder::decodeFullName(s->getTypeInfo())
+                     << s->getSignalTypeInfo()
                      << " vs "
-                     << core::helper::NameDecoder::decodeFullName(type)
+                     << type
                      << ").";
             }
             return false;
@@ -672,7 +674,9 @@ public:
         for (auto p : getNodeContext()->outputProxies()) {
             if (p->getMultiplex() != this) continue;
 
-            return p->getConnectable()->getTypeInfo();
+            if (auto s = dynamic_cast<BaseSignalOut*>(p->getConnectable())) {
+                return s->getSignalTypeInfo();
+            }
         }
         return typeid(*this);
     }

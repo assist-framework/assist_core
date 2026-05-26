@@ -87,7 +87,8 @@ public:
     void copyVoidValueFromData(BaseData * l) override {
         const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (src==NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo()
+                      << " to " << l->getDataTypeInfo() << std::endl;
             return;
         }
 
@@ -98,7 +99,8 @@ public:
     void copyVoidValueToData(BaseData * l) const override {
         T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getDataTypeInfo());
         if (dst==NULL) {
-            std::cerr << "Cannot cast type " << helper::NameDecoder::decodeFullClassName(getTypeInfo()) << " to " << helper::NameDecoder::decodeFullClassName(l->getDataTypeInfo()) << std::endl;
+            std::cerr << "Cannot cast type " << getDataTypeInfo()
+                      << " to " << l->getDataTypeInfo() << std::endl;
             return;
         }
 

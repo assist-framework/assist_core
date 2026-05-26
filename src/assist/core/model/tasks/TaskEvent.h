@@ -1,18 +1,8 @@
 #pragma once
 
-#include <memory>
-#include <functional>
 #include <assist/core/model/Allocator.h>
 
 namespace assist::core {
-
-// class BaseLink;
-// class BaseDataSignal;
-// class BaseConnectable;
-// class Base;
-// class BaseData;
-// class BaseLocalTask;
-// class BaseParams;
 
 class TaskEvent_Connection {
 public:

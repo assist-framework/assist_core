@@ -1,9 +1,7 @@
 #pragma once
 
-#include <string>
 #include <typeinfo>
 #include <cmath>
-#include <vector>
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/TaskEvent.h>

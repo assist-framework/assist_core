@@ -2,12 +2,10 @@
 
 #include <string>
 #include <vector>
-#include <map>
-#include <iostream>
 #include <time.h>
 #include <chrono>
-#include <memory>
 #include <thread>
+#include <sstream>
 
 #include <assist/core/helper/Scheduler.h>
 

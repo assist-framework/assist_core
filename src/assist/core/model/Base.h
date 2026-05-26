@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cmath>
-#include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/Cast.h>
 #include <assist/core/model/Allocator.h>
 #include <assist/core/model/tasks/TaskEvent.h>
@@ -41,13 +40,9 @@ public:
 
     inline BaseLocalTask * getTask() const { return m_task; }
 
-    virtual const std::type_info& getTypeInfo() const = 0;
-
     virtual const char * getName() const = 0;
 
-    virtual void finalize(BaseLocalTask * t) {
-        m_task = t;
-    }
+    virtual void finalize(BaseLocalTask * t) { m_task = t; }
 
 protected:
     BaseLocalTask * m_task;
@@ -68,8 +63,6 @@ public:
     inline BaseLocalTask * getTask() { return m_task; }
 
     virtual void install() = 0;
-
-    virtual const std::type_info& getTypeInfo() const = 0;
 
     virtual void finalize(BaseLocalTask * t) {
         m_task = t;
@@ -325,7 +318,6 @@ protected:
 class BaseInternalSignal : public Allocator {
     friend class BaseTaskIntaller;
 public:
-    // virtual const std::type_info & getTypeInfo() const = 0;
 
     virtual const std::type_info & getSignalTypeInfo() const = 0;
 
@@ -436,10 +428,6 @@ public:
             helper::AdvancedTimer::stepEnd(r);
         }
     }
-
-    // const std::type_info& getTypeInfo() const override {
-    //     return typeid(EV);
-    // }
 
     const std::type_info& getSignalTypeInfo() const override {
         return typeid(EV);

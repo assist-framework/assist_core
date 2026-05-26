@@ -11,7 +11,6 @@
 #include <assist/core/model/links/DataOut.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/helper/AdvancedTimer.h>
-#include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/tasks/TaskInputs.h>

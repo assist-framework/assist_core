@@ -13,8 +13,8 @@ bool BaseDataSignal::canConnect(TaskInput_BaseConnectable* c, std::stringstream*
 
     if (err) {
         *err << "Connection failed: no compatible signal channel (modification, validation, or invalidation) matched.\n"
-             << "Data type: " << core::helper::NameDecoder::decodeFullName(getDataTypeInfo()) << "\n"
-             << "Target type: " << core::helper::NameDecoder::decodeFullName(c->getTypeInfo());
+             << "Data type: " << getDataTypeInfo() << "\n"
+             << "Target type: " << c->getSignalTypeInfo();
     }
 
     return false;
