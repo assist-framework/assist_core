@@ -1,10 +1,8 @@
 #pragma once
 
-#include <map>
 #include <cmath>
 #include <functional>
 #include <string>
-#include <unordered_set>
 #include <algorithm>
 #include <assist/core/model/Iterable.h>
 

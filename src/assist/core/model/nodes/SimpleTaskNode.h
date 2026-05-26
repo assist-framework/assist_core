@@ -34,25 +34,6 @@ public:
 
     BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
 
-    Iterable<core::BaseConnectable> getConnectable() const override {
-        auto iterable = makeMultiIterable<core::BaseConnectable>()
-                            .add(getConnectableParams())
-                            .addContainer(m_input_links)
-                            .addContainer(m_output_links)
-                            .addContainer(m_inout_links)
-                            .addContainer(m_list_input)
-                            .addContainer(m_data_out);
-
-        for (unsigned i=0;i<getTasks().size();i++) {
-            auto task = getTasks()[i];
-
-            iterable.addFilter(task->get_inputs(),[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
-            iterable.addTransform(task->getOutputSignals(),[](BaseSignalOut * s) { return s; });
-        }
-
-        return iterable;
-    }
-
 };
 
 

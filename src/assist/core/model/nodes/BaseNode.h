@@ -196,7 +196,28 @@ public:
 
     inline std::weak_ptr<BaseNode> getWptr() { return getNodeSptr(); }
 
-    virtual Iterable<core::BaseConnectable> getConnectable() const = 0;
+    virtual Iterable<core::BaseConnectable> getConnectable() const {
+        auto res = makeMultiIterable<core::BaseConnectable>();
+        res.add(getConnectableParams());
+
+        if (auto * lc = dynamic_cast<const core::BaseLinkContainer*>(this)) {
+            res.addContainer(lc->getInputLinks());
+            res.addContainer(lc->getOutputLinks());
+            res.addContainer(lc->getInOutputLinks());
+            res.addContainer(lc->getListInputs());
+            res.addContainer(lc->getDataOuts());
+        }
+
+        if (auto * tc = dynamic_cast<const core::TaskContainer*>(this)) {
+            for (unsigned i=0;i<tc->getTasks().size();i++) {
+                auto task = tc->getTasks()[i];
+                res.addFilter(task->get_inputs(),[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
+                res.addTransform(task->getOutputSignals(),[](BaseSignalOut * s) { return s; });
+            }
+        }
+
+        return res;
+    }
 
     virtual Iterable<Connection> getConnections() const {
         std::vector<Connection> connections;

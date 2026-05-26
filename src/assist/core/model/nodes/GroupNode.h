@@ -20,7 +20,7 @@ public:
 
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
-                .add(getConnectableParams())
+                .add(BaseNode::getConnectable())
                 .addTransform(m_proxy_input,[](const std::shared_ptr<InputProxy> & in) { return in->getConnectable(); })
                 .addTransform(m_proxy_output,[](const std::shared_ptr<OutputProxy> & out) { return out->getConnectable(); })
                 // .addTransform(m_multiplex_link_inputs,[](const std::shared_ptr<BaseMultiplexorLinkInputAccessor> & m) { return m.get(); })

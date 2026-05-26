@@ -73,7 +73,7 @@ public:
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
                 .addSingle(this)
-                .add(getConnectableParams());
+                .add(BaseNode::getConnectable());
     }
 
 private:

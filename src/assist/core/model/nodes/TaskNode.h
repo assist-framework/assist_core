@@ -1,8 +1,6 @@
 #pragma once
 
-#include <typeinfo>
 #include <cmath>
-#include <vector>
 #include <memory>
 
 #include <assist/core/model/links/DataLinks.h>
@@ -22,25 +20,6 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    Iterable<core::BaseConnectable> getConnectable() const override {
-        auto iterable = makeMultiIterable<core::BaseConnectable>();
-
-        iterable.add(getConnectableParams());
-        iterable.addContainer(m_input_links);
-        iterable.addContainer(m_output_links);
-        iterable.addContainer(m_inout_links);
-        iterable.addContainer(m_list_input);
-        iterable.addContainer(m_data_out);
-
-        for (unsigned i=0;i<getTasks().size();i++) {
-            auto task = getTasks()[i];
-
-            iterable.addFilter(task->get_inputs(),[](BaseTaskInput * in) { return dynamic_cast<BaseConnectable*>(in); });
-            iterable.addTransform(task->getOutputSignals(),[](BaseSignalOut * s) { return s; });
-        }
-
-        return iterable;
-    }
 
     bool isChild(core::BaseConnectableOwner * o) override {
         if (o == this) return true;
