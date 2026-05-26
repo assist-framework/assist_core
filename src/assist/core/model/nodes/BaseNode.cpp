@@ -373,20 +373,8 @@ bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * tar
 }
 
 void BaseNode::setContainerContext(ContainerContext* newContext) {
-    if (newContext) {
-        if (m_context) newContext->moveNode(m_context->getNodeSptr(this));
-        else newContext->moveNode(std::shared_ptr<BaseNode>(this));
-    } else {
-        if (m_context) m_context->delNodeSPtr(m_context->getNodeSptr(this));
-    }
-}
-
-std::weak_ptr<BaseNode> BaseNode::getWptr()
-{
-    if (!m_context)
-        return std::weak_ptr<BaseNode>();
-
-    return m_context->getNodeSptr(this);
+    if (newContext) newContext->moveNode(this);
+    else if (m_context) m_context->delNodeSPtr(getNodeSptr());
 }
 
 const char* BaseNode::getDescription() const

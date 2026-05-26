@@ -6,98 +6,283 @@
 
 namespace assist::core {
 
-void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
-    if (! sptr) return;
-    if (sptr->m_context == this) return;
+void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& nodes)
+{
+    if (nodes.empty()) return;
 
-    ContainerContext* old_ctx = sptr->m_context;
-
-    std::vector<Connection> connections;
-    // auto root = Context::getRootContext();
-
-    //If new context == NULL we simply need to delete the sptr if it exists and cleanup proxies
     //----------------------------------
-    // 1) collect connections BEFORE moving node
+    // 0) OLD CONTEXTS + VALID INPUT
     //----------------------------------
+    std::unordered_map<BaseNode*, ContainerContext*> old_contexts;
 
-    if (old_ctx) {
-        for (auto n : core::Context::getRootContext()->getNodes()) {
-            for (auto conn : n->getConnections()) {
-                if (sptr->isChild(conn->first->getConnectableOwner()) || sptr->isChild(conn->second->getConnectableOwner())) {
-                    connections.push_back(*conn);
-                }
-            }
+    for (auto& n : nodes) {
+        if (!n) continue;
+        old_contexts[n.get()] = n->m_context;
+    }
+
+    //----------------------------------
+    // 0.1) MOVING PREDICATE (IMPORTANT: uses isChild)
+    //----------------------------------
+    auto isMoving = [&](BaseConnectableOwner* owner) -> bool {
+        for (auto& n : nodes) {
+            if (n && n->isChild(owner))
+                return true;
+        }
+        return false;
+    };
+
+    //----------------------------------
+    // 1) COLLECT EXTERNAL CONNECTIONS ONLY
+    //----------------------------------
+    std::vector<Connection> external_connections;
+
+    auto root = core::Context::getRootContext();
+
+    for (auto* n : root->getNodes()) {
+        for (auto conn : n->getConnections()) {
+
+            auto* a = conn->first->getConnectableOwner();
+            auto* b = conn->second->getConnectableOwner();
+
+            bool aMoving = isMoving(a);
+            bool bMoving = isMoving(b);
+
+            // internal batch connection → ignore completely
+            if (aMoving && bMoving)
+                continue;
+
+            // only connections touching the batch
+            if (aMoving || bMoving)
+                external_connections.push_back(*conn);
         }
     }
 
-//    std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
+    //----------------------------------
+    // 2) TEMPORARY CONTEXT SIMULATION
+    //----------------------------------
+    for (auto& n : nodes) {
+        n->m_context = this;
+    }
 
     //----------------------------------
-    // 2) check all the connections in the graph to make sure the node can be moved
+    // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
     //----------------------------------
-    sptr->m_context = this; // temp affect the context to check if pin can be exported !
-    for (const Connection & conn : connections) {
-        bool valid = conn.first->can_validate_input_path(conn.second) ||
-                     conn.first->can_validate_output_path(conn.second);
-                    // ||
-                     // conn.second->can_validate_input_path(conn.first) ||
-                     // conn.second->can_validate_output_path(conn.first);
+    for (const auto& conn : external_connections) {
 
-        if (! valid) {
-            sptr->m_context = old_ctx; // temp affect the context to check if pin can be exported !
-            std::cerr << "Cannot move node, proxy export blocked" << std::endl;
+        bool valid =
+            conn.first->can_validate_input_path(conn.second) ||
+            conn.first->can_validate_output_path(conn.second);
+
+        if (!valid) {
+
+            // rollback
+            for (auto& n : nodes) {
+                n->m_context = old_contexts[n.get()];
+            }
+
+            std::cerr << "Cannot move nodes, proxy export blocked" << std::endl;
             return;
         }
     }
 
     //----------------------------------
-    // 3) remove node from old context (cleanup proxies)
+    // 4) CLEANUP OLD PROXIES
     //----------------------------------
-    if (old_ctx) {
-        sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
+    for (auto& [node, old_ctx] : old_contexts) {
+
+        if (!old_ctx) continue;
 
         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
 
-            //Copy proxies since we may delete some of them
             std::vector<InputProxy*> input_proxies;
-            for (auto p : old_node_ctx->inputProxies()) input_proxies.push_back(p);
+            for (auto p : old_node_ctx->inputProxies())
+                input_proxies.push_back(p);
 
             std::vector<OutputProxy*> output_proxies;
-            for (auto p : old_node_ctx->outputProxies()) output_proxies.push_back(p);
+            for (auto p : old_node_ctx->outputProxies())
+                output_proxies.push_back(p);
 
             for (auto p : input_proxies) {
-                if (sptr->isChild(p->getConnectable()->getConnectableOwner())) {
+                if (isMoving(p->getConnectable()->getConnectableOwner())) {
                     old_node_ctx->unExportInput(p->getConnectable());
                 }
             }
+
             for (auto p : output_proxies) {
-                if (sptr->isChild(p->getConnectable()->getConnectableOwner())) {
+                if (isMoving(p->getConnectable()->getConnectableOwner())) {
                     old_node_ctx->unExportOutput(p->getConnectable());
                 }
             }
         }
-
-        old_ctx->delNodeSPtr(sptr);
     }
 
     //----------------------------------
-    // 4) attach node to new context
+    // 5) MOVE NODES
     //----------------------------------
-    sptr->m_context = this;
-    storeNodeSPtr(sptr);
+    for (auto& n : nodes) {
+
+        auto old_ctx = old_contexts[n.get()];
+
+        if (old_ctx) {
+            old_ctx->delNodeSPtr(n);
+        }
+
+        n->m_context = this;
+        storeNodeSPtr(n);
+    }
 
     //----------------------------------
-    // 5) export proxies for all connections of the moved node
+    // 6) REBUILD PROXIES (FINAL STATE ONLY)
     //----------------------------------
-    for (auto& conn : connections) {
-        // if (sptr->isChild(conn.first->getConnectableOwner()) || sptr->isChild(conn.second->getConnectableOwner())) {
-            if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
-            else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
-            // else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
-            // else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
-        // }
+    for (const auto& conn : external_connections) {
+
+        auto* a = conn.first->getConnectableOwner();
+        auto* b = conn.second->getConnectableOwner();
+
+        bool aMoving = isMoving(a);
+        bool bMoving = isMoving(b);
+
+        // only A moved
+        if (aMoving) {
+
+            if (conn.first->can_validate_input_path(conn.second))
+                conn.first->validate_input_path(conn.second);
+            else if (conn.first->can_validate_output_path(conn.second))
+                conn.first->validate_output_path(conn.second);
+        }
+
+        // only B moved
+        else if (bMoving) {
+
+            if (conn.second->can_validate_input_path(conn.first))
+                conn.second->validate_input_path(conn.first);
+            else if (conn.second->can_validate_output_path(conn.first))
+                conn.second->validate_output_path(conn.first);
+        }
     }
+
+    //----------------------------------
+    // DONE
+    //----------------------------------
 }
+
+void ContainerContext::moveNodes(const std::vector<BaseNode *>& nodes) {
+    std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
+    for (unsigned i=0;i<nodes.size();i++) {
+        if (auto s = nodes[i]->getNodeSptr()) {
+            nodes_to_move.push_back(s);
+        }
+    }
+    moveNodes(nodes_to_move);
+}
+
+
+void ContainerContext::moveNode(std::shared_ptr<BaseNode> n) {
+    std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
+    nodes_to_move.push_back(n);
+    moveNodes(nodes_to_move);
+}
+
+void ContainerContext::moveNode(BaseNode * n) {
+    std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
+    if (auto s = n->getNodeSptr()) {
+        nodes_to_move.push_back(s);
+    }
+    moveNodes(nodes_to_move);
+}
+
+// void ContainerContext::moveNode(std::shared_ptr<BaseNode> sptr) {
+//     if (! sptr) return;
+//     if (sptr->m_context == this) return;
+
+//     ContainerContext* old_ctx = sptr->m_context;
+
+//     std::vector<Connection> connections;
+//     // auto root = Context::getRootContext();
+
+//     //If new context == NULL we simply need to delete the sptr if it exists and cleanup proxies
+//     //----------------------------------
+//     // 1) collect connections BEFORE moving node
+//     //----------------------------------
+
+//     if (old_ctx) {
+//         for (auto n : core::Context::getRootContext()->getNodes()) {
+//             for (auto conn : n->getConnections()) {
+//                 if (sptr->isChild(conn->first->getConnectableOwner()) || sptr->isChild(conn->second->getConnectableOwner())) {
+//                     connections.push_back(*conn);
+//                 }
+//             }
+//         }
+//     }
+
+// //    std::cout << "FOUND : " << connections.size() << " connections " << std::endl;
+
+//     //----------------------------------
+//     // 2) check all the connections in the graph to make sure the node can be moved
+//     //----------------------------------
+//     sptr->m_context = this; // temp affect the context to check if pin can be exported !
+//     for (const Connection & conn : connections) {
+//         bool valid = conn.first->can_validate_input_path(conn.second) ||
+//                      conn.first->can_validate_output_path(conn.second);
+//                     // ||
+//                      // conn.second->can_validate_input_path(conn.first) ||
+//                      // conn.second->can_validate_output_path(conn.first);
+
+//         if (! valid) {
+//             sptr->m_context = old_ctx; // temp affect the context to check if pin can be exported !
+//             std::cerr << "Cannot move node, proxy export blocked" << std::endl;
+//             return;
+//         }
+//     }
+
+//     //----------------------------------
+//     // 3) remove node from old context (cleanup proxies)
+//     //----------------------------------
+//     if (old_ctx) {
+//         sptr->m_context = old_ctx; // reaffect old context so that we can cleanup
+
+//         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
+
+//             //Copy proxies since we may delete some of them
+//             std::vector<InputProxy*> input_proxies;
+//             for (auto p : old_node_ctx->inputProxies()) input_proxies.push_back(p);
+
+//             std::vector<OutputProxy*> output_proxies;
+//             for (auto p : old_node_ctx->outputProxies()) output_proxies.push_back(p);
+
+//             for (auto p : input_proxies) {
+//                 if (sptr->isChild(p->getConnectable()->getConnectableOwner())) {
+//                     old_node_ctx->unExportInput(p->getConnectable());
+//                 }
+//             }
+//             for (auto p : output_proxies) {
+//                 if (sptr->isChild(p->getConnectable()->getConnectableOwner())) {
+//                     old_node_ctx->unExportOutput(p->getConnectable());
+//                 }
+//             }
+//         }
+
+//         old_ctx->delNodeSPtr(sptr);
+//     }
+
+//     //----------------------------------
+//     // 4) attach node to new context
+//     //----------------------------------
+//     sptr->m_context = this;
+//     storeNodeSPtr(sptr);
+
+//     //----------------------------------
+//     // 5) export proxies for all connections of the moved node
+//     //----------------------------------
+//     for (auto& conn : connections) {
+//         // if (sptr->isChild(conn.first->getConnectableOwner()) || sptr->isChild(conn.second->getConnectableOwner())) {
+//             if (conn.first->can_validate_input_path(conn.second)) conn.first->validate_input_path(conn.second);
+//             else if (conn.first->can_validate_output_path(conn.second)) conn.first->validate_output_path(conn.second);
+//             // else if (conn.second->can_validate_input_path(conn.first)) conn.second->validate_input_path(conn.first);
+//             // else if (conn.second->can_validate_output_path(conn.first)) conn.second->validate_output_path(conn.first);
+//         // }
+//     }
+// }
 
 
 

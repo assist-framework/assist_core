@@ -652,13 +652,17 @@ public:
 
     virtual bool nameExists(const std::string & n) const = 0;
 
+    void moveNodes(const std::vector<std::shared_ptr<BaseNode> > & vec);
+
+    void moveNodes(const std::vector<BaseNode *> & vec);
+
     void moveNode(std::shared_ptr<BaseNode> n);
+
+    void moveNode(BaseNode * n);
 
     virtual Iterable<BaseNode> getNodes() const = 0;
 
     virtual ContainerContext * getParent() const = 0;
-
-    virtual std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode *) const = 0;
 
     //find lower common ancesor
     static ContainerContext* findLCA(ContainerContext* a, ContainerContext* b) {
@@ -693,12 +697,13 @@ public:
         return false;
     }
 
-
-
 protected:
     virtual void storeNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
 
     virtual void delNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
+
+private:
+    virtual std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode *) const = 0;
 };
 
 }

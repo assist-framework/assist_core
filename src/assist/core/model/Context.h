@@ -186,7 +186,7 @@ public:
 
     const std::vector<std::shared_ptr<BaseNode> > & getNodesSptr() const { return m_nodes; }
 
-    std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) const override {
+    std::shared_ptr<BaseNode> findNodeSptr(const BaseNode * node) const override {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
             if ((*it).get() == node) {
                 return (*it);

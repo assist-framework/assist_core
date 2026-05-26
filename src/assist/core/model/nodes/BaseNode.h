@@ -15,6 +15,7 @@ class BaseNode : public virtual Allocator, public virtual InternalDataOwner, pub
     friend class ObjectFactory;
     friend class BaseNodeContext;
     friend class ContainerContext;
+    friend class Context;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
 
@@ -193,9 +194,7 @@ public:
 
     const std::string& getInternalStream() const { return m_logs; }
 
-    void setContainerContext(ContainerContext *o);
-
-    std::weak_ptr<BaseNode> getWptr();
+    inline std::weak_ptr<BaseNode> getWptr() { return getNodeSptr(); }
 
     virtual Iterable<core::BaseConnectable> getConnectable() const = 0;
 
@@ -210,7 +209,6 @@ public:
         else return makeEmptyIterable<Connection>();
     }
 
-
     ContainerContext * getContainerContext() const override { return m_context; }
 
     void registerParam(BaseParams* p) override {
@@ -218,14 +216,21 @@ public:
         p->create_connectable(this);
     }
 
-    virtual bool isChild(core::BaseConnectableOwner * o) {
-        return o == this;
-    }
+    virtual bool isChild(core::BaseConnectableOwner * o) { return o == this; }
+
+    void setContainerContext(ContainerContext *o);
 
 protected:
     std::string m_logs;
     InternalDataContainer m_internalData;
     ContainerContext * m_context;
+
+    inline std::shared_ptr<BaseNode> getNodeSptr() const {
+        if (m_context) return m_context->findNodeSptr(this);
+        return NULL;
+    }
+
+
 };
 
 class BaseNodeContext : public virtual BaseNode, public ContainerContext, public virtual BaseConnectableOwner  {
@@ -279,7 +284,7 @@ public:
 
     Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
 
-    std::shared_ptr<BaseNode> getNodeSptr(core::BaseNode * s) const override {
+    std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode * s) const override {
         for (auto n : m_nodes) {
             if (n.get() == s) return n;
         }
