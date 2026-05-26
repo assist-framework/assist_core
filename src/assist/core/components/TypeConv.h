@@ -97,8 +97,6 @@ public:
             }
         }
 
-        const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkIn); }
-
         InternalDataContainer & internalData() override { return m_internalData; }
 
         bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
@@ -184,8 +182,6 @@ public:
                 signal_disconnection.notify_event(this,prev);
             }
         }
-
-        const std::type_info & getTypeInfo() const override { return typeid(TypeConvLinkOut); }
 
         InternalDataContainer & internalData() override { return m_internalData; }
 

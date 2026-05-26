@@ -31,7 +31,7 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~LocalTask() {
-        destroySentinelle();
+        LocalTask::destroySentinelle();
         owner()->unregister_task(this);
     }
 
@@ -42,8 +42,6 @@ public:
     inline const TaskContainer * owner() const { return m_owner;}
 
     InternalDataContainer & internalData() override { return m_internal_data; }
-
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     const char * getName() const override { return m_sub_task_name; }
 

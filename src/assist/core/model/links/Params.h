@@ -82,8 +82,6 @@ public:
 
     const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
-    const std::type_info & getTypeInfo() const override { return typeid(Params<T>); }
-
     void copyVoidValueFromData(BaseData * data) override {
         const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
 
@@ -193,8 +191,6 @@ private:
         BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) m_owner; }
 
         void endEdit() override { m_param->endEdit(); }
-
-        const std::type_info & getTypeInfo() const override { return m_param->getTypeInfo(); }
 
         void copyVoidValueFromData(BaseData * data) override { m_param->copyVoidValueFromData(data); }
 

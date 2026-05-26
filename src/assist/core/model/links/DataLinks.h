@@ -101,8 +101,6 @@ public:
         }
     }
 
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
-
     const void * getValueVoid() {
         if (m_link) return m_link->getValueVoid();
         return NULL;
@@ -210,8 +208,6 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
-
     inline T & beginEdit() {
         return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
     }
@@ -266,8 +262,6 @@ public:
     const char * getName() const override { return this->m_name; }
 
     const char * getHelp() const override { return this->m_help; }
-
-    const std::type_info & getTypeInfo() const override { return typeid(DataLinkInOut<T>); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 
@@ -373,8 +367,6 @@ public:
     }
 
     inline InternalDataContainer & internalData() override { return m_internalData; }
-
-    const std::type_info & getTypeInfo() const override { return typeid(T); }
 
     unsigned size() const { return m_connectedLinks.size(); }
 

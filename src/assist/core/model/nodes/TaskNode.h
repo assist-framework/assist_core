@@ -22,8 +22,6 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
     Iterable<core::BaseConnectable> getConnectable() const override {
         auto iterable = makeMultiIterable<core::BaseConnectable>();
 

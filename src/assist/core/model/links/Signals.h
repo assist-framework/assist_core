@@ -89,8 +89,6 @@ public:
 
     const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
 
-    const std::type_info& getTypeInfo() const override { return typeid(EV); }
-
     BaseInternalSignal * getSignal() override { return &signal_event; }
 
     template<class... ARGS>

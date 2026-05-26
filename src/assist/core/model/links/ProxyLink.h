@@ -30,8 +30,6 @@ public:
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
 
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
     InternalDataContainer & internalData() override { return m_internalData; }
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueProxyName(name); }
@@ -42,8 +40,18 @@ public:
 
     bool isMultiplex() { return m_multiplex != NULL; }
 
-
     BaseMultiplexProxy * getMultiplex() const { return m_multiplex; }
+
+    const std::type_info& getOwnerTypeInfo() const {
+        if (auto c = dynamic_cast<core::BaseDataLinkIn*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseDataLinkOut*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseDataSignal*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseDataListInput*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseDataOut*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::TaskInput_BaseConnectable*>(m_connectable)) return c->getSignalTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseSignalOut*>(m_connectable)) return c->getSignalTypeInfo();
+        return typeid(*this);
+    }
 
 protected:
     std::string m_name;
@@ -65,7 +73,6 @@ public:
         : BaseProxy(c, owner, name) {}
 
     void unExport() { unExportInput(); }
-
 };
 
 class OutputProxy : public BaseProxy {
@@ -92,8 +99,6 @@ public:
     const char * getName() const { return m_name.c_str(); }
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
-
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
 
     InternalDataContainer & internalData() override { return m_internalData; }
 

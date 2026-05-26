@@ -31,8 +31,6 @@ public:
 
     bool empty() { return m_nodes.empty(); }
 
-    const std::type_info& getTypeInfo() const override { return typeid(Context); }
-
     class FastAccessor {
     public:
         typedef std::shared_ptr<FastAccessor> SPtr;

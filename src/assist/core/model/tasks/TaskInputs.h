@@ -579,8 +579,6 @@ public:
 
         const std::type_info& getSignalTypeInfo() const override { return typeid(T); }
 
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnSignal<T>); }
-
         InternalDataContainer& internalData() override { return m_internalData; }
 
         BaseConnectableOwner * getConnectableOwner() const override { return getTask(); }
@@ -664,8 +662,6 @@ public:
         const char * getHelp() const override { return m_any_signal_desc; }
 
         const std::type_info& getSignalTypeInfo() const override { return typeid(*this); }
-
-        const std::type_info& getTypeInfo() const override { return typeid(TaskInput_OnAnySignal); }
 
         InternalDataContainer& internalData() override { return m_internalData; }
 

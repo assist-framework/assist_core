@@ -81,8 +81,6 @@ public:
 
     virtual std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
 
-    virtual const std::type_info & getTypeInfo() const { return typeid(*this); }
-
 };
 
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)

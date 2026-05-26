@@ -72,8 +72,6 @@ public:
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
     inline InputProxy * expose_input(BaseConnectable * c, const std::string & name = "") {
         if (auto p = findExportedAsInput(c)) return p;
 

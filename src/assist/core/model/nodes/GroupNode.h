@@ -16,8 +16,6 @@ public:
 
     static const char* getDescription() { return "Group node to structure the graph"; }
 
-    const std::type_info& getTypeInfo() const override { return typeid(*this); }
-
     const char * getName() const override { return BaseNode::getName(); }
 
     Iterable<core::BaseConnectable> getConnectable() const override {

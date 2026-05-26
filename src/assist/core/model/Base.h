@@ -14,7 +14,7 @@ namespace assist::core {
 class Base {
 public:
 
-    virtual const std::type_info& getTypeInfo() const = 0;
+    virtual ~Base() {}
 
 };
 

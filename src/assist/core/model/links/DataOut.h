@@ -69,8 +69,6 @@ public:
 
     const std::type_info & getDataTypeInfo() const override { return typeid(T); }
 
-    const std::type_info & getTypeInfo() const override { return typeid(DataOut<T>); }
-
     T & beginEdit() override { return this->m_value; }
 
     const T & getValue() const override { return this->m_value; }

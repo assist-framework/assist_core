@@ -44,8 +44,6 @@ public:
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
-    const std::type_info & getTypeInfo() const override { return typeid(DataNode<T>); }
-
     void finalize() override {
         BaseNode::finalize();
         init_safe(this,this->getValue());
