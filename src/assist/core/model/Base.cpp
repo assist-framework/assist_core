@@ -60,9 +60,10 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     //----------------------------------
     // 2) TEMPORARY CONTEXT SIMULATION
     //----------------------------------
-    for (auto& n : nodes) {
-        n->m_context = this;
-    }
+    // useless
+    // for (auto& n : nodes) { 
+    //     n->m_context = this;
+    // }
 
     //----------------------------------
     // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
@@ -93,9 +94,8 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
         if (!old_ctx) continue;
 
         if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
-
-            std::vector<InputProxy*> input_proxies;
-            for (auto p : old_node_ctx->inputProxies())
+            std::vector<InputProxy*> input_proxies; // it's important to copy in a tmp struct, since unExportInput can invalidate the proxy iterable
+            for (auto p : old_node_ctx->inputProxies()) 
                 input_proxies.push_back(p);
 
             std::vector<OutputProxy*> output_proxies;
@@ -185,9 +185,10 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> n) {
 
 void ContainerContext::moveNode(BaseNode * n) {
     std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
-    if (auto s = n->getNodeSptr()) {
+    if (auto s = n->getNodeSptr())
         nodes_to_move.push_back(s);
-    }
+    else
+        nodes_to_move.push_back(std::shared_ptr<BaseNode>(n));
     moveNodes(nodes_to_move);
 }
 
