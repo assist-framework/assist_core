@@ -58,14 +58,6 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     }
 
     //----------------------------------
-    // 2) TEMPORARY CONTEXT SIMULATION
-    //----------------------------------
-    // useless
-    // for (auto& n : nodes) { 
-    //     n->m_context = this;
-    // }
-
-    //----------------------------------
     // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
     //----------------------------------
     for (const auto& conn : external_connections) {
@@ -136,34 +128,14 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     //----------------------------------
     for (const auto& conn : external_connections) {
 
-        auto* a = conn.first->getConnectableOwner();
-        auto* b = conn.second->getConnectableOwner();
-
-        bool aMoving = isMoving(a);
-        bool bMoving = isMoving(b);
-
-        // only A moved
-        if (aMoving) {
-
+        if (isMoving(conn.first->getConnectableOwner())) {
             if (conn.first->can_validate_input_path(conn.second))
                 conn.first->validate_input_path(conn.second);
-            else if (conn.first->can_validate_output_path(conn.second))
-                conn.first->validate_output_path(conn.second);
-        }
-
-        // only B moved
-        else if (bMoving) {
-
-            if (conn.second->can_validate_input_path(conn.first))
-                conn.second->validate_input_path(conn.first);
-            else if (conn.second->can_validate_output_path(conn.first))
+        } else {
+            if (conn.second->can_validate_output_path(conn.first))
                 conn.second->validate_output_path(conn.first);
         }
     }
-
-    //----------------------------------
-    // DONE
-    //----------------------------------
 }
 
 void ContainerContext::moveNodes(const std::vector<BaseNode *>& nodes) {
