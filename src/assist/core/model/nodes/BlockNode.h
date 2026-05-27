@@ -56,6 +56,18 @@ public:
         return BlockInit<Args...>(name, this, std::forward<Args>(args)...);
     }
 
+    template<class T, class... Args>
+    T* create_node(const char* name, Args&&... args)
+    {
+        auto res = std::make_shared<T>(std::forward<Args>(args)...);
+
+        res->setName(name);
+        this->moveNode(res);
+        res->finalize();
+
+        return res.get();
+    }
+
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     inline InputProxy * expose_input(BaseConnectable * c, const std::string & name = "") {
