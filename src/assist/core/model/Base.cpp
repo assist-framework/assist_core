@@ -160,7 +160,7 @@ void ContainerContext::moveNode(BaseNode * n) {
     if (auto s = n->getNodeSptr())
         nodes_to_move.push_back(s);
     else
-        nodes_to_move.push_back(std::shared_ptr<BaseNode>(n));
+        std::cerr << "Couldn't move node '" << n->getName() << "' to context '" << getName() << "' : The node has no context, it may be badly initialized.\n";
     moveNodes(nodes_to_move);
 }
 

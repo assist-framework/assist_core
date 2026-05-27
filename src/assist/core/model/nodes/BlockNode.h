@@ -23,32 +23,27 @@ public:
 
         template<class T>
         operator T&() const {
-            T* res = std::apply(
-                [](auto&&... a) {
-                    return new T(std::forward<decltype(a)>(a)...);
-                },
-                args
-            );
-
-            res->setContainerContext(block);
-            res->setName(name);
-            res->finalize();
-            return *res;
+            return *instantiate<T>();
         }
 
         template<class T>
         operator T*() const {
-            T* res = std::apply(
+            return instantiate<T>();
+        }
+
+        template<typename T>
+        T* instantiate() const {
+            auto res = std::apply(
                 [](auto&&... a) {
-                    return new T(std::forward<decltype(a)>(a)...);
+                    return std::make_shared<T>(std::forward<decltype(a)>(a)...);
                 },
                 args
             );
 
-            res->setContainerContext(block);
             res->setName(name);
+            block->moveNode(res);
             res->finalize();
-            return res;
+            return res.get();
         }
 
         std::string name;
@@ -59,15 +54,6 @@ public:
     template<class... Args>
     auto init_node(const char* name, Args&&... args) {
         return BlockInit<Args...>(name, this, std::forward<Args>(args)...);
-    }
-
-    template<class T, class... Args>
-    T * create_node(const char* name, Args&&... args) {
-        T* res = new T(args...);
-        res->setContainerContext(this);
-        res->setName(name);
-        res->finalize();
-        return res;
     }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
