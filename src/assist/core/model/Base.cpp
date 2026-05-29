@@ -40,12 +40,16 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
 
     for (auto* n : root->getNodes()) {
         for (auto conn : n->getConnections()) {
-
             auto* a = conn->first->getConnectableOwner();
             auto* b = conn->second->getConnectableOwner();
-
+            
             bool aMoving = isMoving(a);
             bool bMoving = isMoving(b);
+
+            // if(doo) {
+            //     std::cout << a->getName() << "." << conn->first->getName() << " " << (aMoving ? "move" : "fix") 
+            //     << " -> " << b->getName() << "." << conn->second->getName() << " " << (bMoving ? "move" : "fix") << "\n";
+            // }
 
             // internal batch connection → ignore completely
             if (aMoving && bMoving)
@@ -61,10 +65,10 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
     //----------------------------------
     for (const auto& conn : external_connections) {
-
+        std::stringstream err1, err2;
         bool valid =
-            conn.first->can_validate_input_path(conn.second) ||
-            conn.first->can_validate_output_path(conn.second);
+            conn.first->can_validate_input_path(conn.second, &err1) ||
+            conn.first->can_validate_output_path(conn.second, &err2);
 
         if (!valid) {
             // rollback
@@ -72,9 +76,12 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
                 n->m_context = old_contexts[n.get()];
             }
 
-            std::cerr << "Cannot move nodes, proxy export blocked" << std::endl;
+            std::cerr << "Cannot move node(s) : ";
+            if(!err1.str().empty()) std::cerr << err1.str() << " ";
+            if(!err2.str().empty()) std::cerr << err2.str() << "\n";
             return;
         }
+        
     }
 
     //----------------------------------
@@ -127,22 +134,15 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     //----------------------------------
     for (const auto& conn : external_connections) {
         if (isMoving(conn.first->getConnectableOwner())) {
-            if (conn.first->can_validate_input_path(conn.second)) {
+            if (conn.first->can_validate_input_path(conn.second))
                 conn.first->validate_input_path(conn.second);
-            }
-
-            if (conn.first->can_validate_output_path(conn.second)) {
-                conn.first->validate_output_path(conn.second);
-            }
-        }
-
-        if (isMoving(conn.second->getConnectableOwner())) {
-            if (conn.second->can_validate_input_path(conn.first)) {
+            else if(conn.second->can_validate_input_path(conn.first)) // important for link out
                 conn.second->validate_input_path(conn.first);
-            }
-            if (conn.second->can_validate_output_path(conn.first)) {
+        } else {
+            if (conn.second->can_validate_output_path(conn.first))
                 conn.second->validate_output_path(conn.first);
-            }
+            else if(conn.first->can_validate_output_path(conn.second)) // important for link out
+                conn.first->validate_output_path(conn.second);
         }
     }
 }
