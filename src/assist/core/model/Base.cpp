@@ -67,7 +67,6 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
             conn.first->can_validate_output_path(conn.second);
 
         if (!valid) {
-
             // rollback
             for (auto& n : nodes) {
                 n->m_context = old_contexts[n.get()];
@@ -127,13 +126,23 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     // 6) REBUILD PROXIES (FINAL STATE ONLY)
     //----------------------------------
     for (const auto& conn : external_connections) {
-
         if (isMoving(conn.first->getConnectableOwner())) {
-            if (conn.first->can_validate_input_path(conn.second))
+            if (conn.first->can_validate_input_path(conn.second)) {
                 conn.first->validate_input_path(conn.second);
-        } else {
-            if (conn.second->can_validate_output_path(conn.first))
+            }
+
+            if (conn.first->can_validate_output_path(conn.second)) {
+                conn.first->validate_output_path(conn.second);
+            }
+        }
+
+        if (isMoving(conn.second->getConnectableOwner())) {
+            if (conn.second->can_validate_input_path(conn.first)) {
+                conn.second->validate_input_path(conn.first);
+            }
+            if (conn.second->can_validate_output_path(conn.first)) {
                 conn.second->validate_output_path(conn.first);
+            }
         }
     }
 }
