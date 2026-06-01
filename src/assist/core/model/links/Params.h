@@ -178,7 +178,8 @@ private:
 
         ConnectableParam(core::BaseNode * owner, Params<T> * p)
         : m_param(p)
-        , m_owner(owner) {}
+        , m_owner(owner)
+        , m_link(NULL) {}
 
         Allocator::Sentinelle destroySentinelle() const override { return m_param->destroySentinelle(); }
 
@@ -218,28 +219,107 @@ private:
 
         void update_validity() override { m_param->update_validity(); }
 
-        bool canConnect(BaseDataSignal*, std::stringstream* err = nullptr) const override {
-            if (err) *err << "Connection failed: this signal does not accept connections.";
-            return false;
+        bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override {
+            if (c == nullptr) {
+                if (err) *err << "Connection failed: source signal pointer is null.";
+                return false;
+            }
+
+            if (std::is_copy_constructible<T>::value) {
+                if (!can_validate_input_path(c,err))
+                    return false;
+
+                BaseDataSignal* incoming = c;
+                while (incoming) {
+                    if (incoming == this) {
+                        if (err) *err << "Connection failed: cyclic signal connection detected.";
+                        return false;
+                    }
+                    incoming = incoming->getLinked();
+                }
+
+                if (!core::helper::AbiCast::abi_dynamic_cast<T>(c->getValueVoid(),c->getDataTypeInfo())) {
+                    if (err) *err << "Connection failed: incompatible data types ("
+                             << c->getDataTypeInfo()
+                             << " -> "
+                             << getDataTypeInfo()
+                             << ").";
+                    return false;
+                }
+
+                return true;
+            } else {
+                if (err) *err << "Connection failed: this data is not copiable, it does not accept connections.";
+                return false;
+            }
         }
 
-        void disconnect(BaseDataSignal * ) override {}
+        void disconnect(BaseDataSignal * l) override {
+            if (l==NULL) return;
 
-        void connect(BaseDataSignal* ) override {}
+            if (m_link == l) {
+                CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
+                                                                       *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+                m_link->signal_modification.del_callback_function<&ConnectableParam::forward_signal_modification>();
+                m_link = NULL;
+                endEdit();
+            }
+        }
 
-        BaseDataSignal * getLinked() const override { return NULL; }
+        void connect(BaseDataSignal* l) override {
+            if (std::is_copy_constructible<T>::value) {
+                if (! canConnect(l)) return;
+                if (isConnected(l)) return;
+                validate_input_path(l);
+
+                disconnect(m_link);
+
+                m_link = l;
+
+                const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+                if (! value) {
+                    std::cerr << "[DataNode] Error cannot cast " << l->getDataTypeInfo()
+                              << " to " << getDataTypeInfo() << std::endl;
+                    m_link = NULL;
+                    return;
+                }
+
+                m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+
+                m_link->signal_modification.add_callback_on_event(this,make_trampoline<&ConnectableParam::forward_signal_modification>(this));
+
+                m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
+
+                CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
+                                                                       *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+                endEdit();
+            }
+        }
+
+        void forward_signal_modification(core::TaskEvent_Modification * ) {
+            CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
+                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+            endEdit();
+        }
+
+        BaseDataSignal * getLinked() const override { return m_link; }
 
         bool isLocalValid() const override { return true; }
 
-        bool isConnected(const BaseDataSignal * ) const override { return false; }
+        bool isConnected(const BaseDataSignal * ) const override { return m_link!=NULL; }
 
-        Iterable<BaseConnectable> connectedTo() const override { return makeEmptyIterable<BaseConnectable>(); }
+        Iterable<BaseConnectable> connectedTo() const override {
+            if (m_link) return makeSingleIterable<BaseConnectable>(m_link);
+            else return makeEmptyIterable<BaseConnectable>();
+        }
 
-        const std::type_info& getDataTypeInfo() const override { return typeid(T); }
+        const std::type_info& getDataTypeInfo() const override { return m_param->getDataTypeInfo(); }
 
     private:
+        int m_cast_offset;
         Params<T> * m_param;
         core::BaseNode * m_owner;
+        BaseDataSignal * m_link;
     };
 
     void create_connectable(core::BaseNode * n) override {

@@ -402,9 +402,9 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_link->signal_modification.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_modification>(this));
-        m_link->signal_validation.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_validation>(this));
-        m_link->signal_invalidation.add_requirement_on_event(this,make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
+        m_link->signal_modification.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_modification>(this));
+        m_link->signal_validation.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_validation>(this));
+        m_link->signal_invalidation.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
 
         m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
@@ -441,9 +441,9 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.del_requirement_function<&ConnectableData::forward_signal_modification>();
-            m_link->signal_validation.del_requirement_function<&ConnectableData::forward_signal_validation>();
-            m_link->signal_invalidation.del_requirement_function<&ConnectableData::forward_signal_invalidation>();
+            m_link->signal_modification.del_callback_function<&ConnectableData::forward_signal_modification>();
+            m_link->signal_validation.del_callback_function<&ConnectableData::forward_signal_validation>();
+            m_link->signal_invalidation.del_callback_function<&ConnectableData::forward_signal_invalidation>();
 
             m_link->del_delete_callback(this);
 

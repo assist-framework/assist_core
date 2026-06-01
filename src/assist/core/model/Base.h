@@ -349,7 +349,9 @@ public:
 
     virtual Iterable<BaseTaskInput> getInstalledInputs() const = 0;
 
-    virtual Iterable<Allocator> getInstalledRequirements() const  = 0;
+    virtual Iterable<BaseTaskRequirement> getInstalledRequirements() const  = 0;
+
+    virtual Iterable<Allocator> getInstalledCallbacks() const  = 0;
 
     virtual SignalContainer* getOwner() const = 0;
 
@@ -369,6 +371,14 @@ public:
         del_input_by_function((void*) &fct_wrapper<T, EV, Method>);
     }
 
+    template<auto Method>
+    inline void del_callback_function() {
+        using Traits = member_traits<decltype(Method)>;
+        using T  = typename Traits::class_type;
+        using EV = typename Traits::arg_type;
+        del_callback_by_function((void*) &fct_wrapper<T, EV, Method>);
+    }
+
 protected:
     friend class TaskInput_OnAnySignal;
 
@@ -383,6 +393,8 @@ protected:
     virtual void del_requirement_by_function(void *fct) = 0;
 
     virtual void del_input_by_function(void *fct) = 0;
+
+    virtual void del_callback_by_function(void *fct) = 0;
 
 };
 
@@ -403,7 +415,12 @@ public:
 
     struct TaskRequirementEntry {
         SignalTrampoline trampoline;
-        Allocator * requirement;
+        BaseTaskRequirement * requirement;
+    };
+
+    struct TaskCallbackEntry {
+        SignalTrampoline trampoline;
+        Allocator * allocator;
     };
 
     InternalSignal(SignalContainer* owner)
@@ -419,9 +436,7 @@ public:
 
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~InternalSignal() {
-        destroySentinelle();
-    }
+    virtual ~InternalSignal() { InternalSignal::destroySentinelle(); }
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {
@@ -453,18 +468,24 @@ public:
             task->m_executing = false;
             helper::AdvancedTimer::stepEnd(r);
         }
+
+        //CALLBACKS
+        for (auto const& e : m_tasks_callback)
+            e.trampoline.fct(e.trampoline.call, ev);
     }
 
-    const std::type_info& getSignalTypeInfo() const override {
-        return typeid(EV);
-    }
+    const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
 
     Iterable<BaseTaskInput> getInstalledInputs() const override {
         return makeTransformIterable<BaseTaskInput>(m_tasks_inputs,[](const TaskInputEntry & e){ return e.input; });
     }
 
-    Iterable<Allocator> getInstalledRequirements() const override {
-        return makeTransformIterable<Allocator>(m_tasks_requirements,[](const TaskRequirementEntry & e){ return e.requirement; });
+    Iterable<BaseTaskRequirement> getInstalledRequirements() const override {
+        return makeTransformIterable<BaseTaskRequirement>(m_tasks_requirements,[](const TaskRequirementEntry & e){ return e.requirement; });
+    }
+
+    Iterable<Allocator> getInstalledCallbacks() const override {
+        return makeTransformIterable<Allocator>(m_tasks_callback,[](const TaskCallbackEntry & e){ return e.allocator; });
     }
 
     // ---- INPUTS ----
@@ -485,6 +506,13 @@ public:
         return false;
     }
 
+
+
+    void add_requirement_on_event(BaseTaskRequirement * req,const SignalTrampoline & f) {
+        TaskRequirementEntry e{f,req};
+        m_tasks_requirements.push_back(e);
+    }
+
     void add_input_on_event(BaseTaskInput* task, const SignalTrampoline & f) {
         TaskInputEntry e{f,task};
         if (task->getTask()) {
@@ -495,38 +523,45 @@ public:
         }
     }
 
+    void add_callback_on_event(Allocator * a, const SignalTrampoline & f) {
+        TaskCallbackEntry e{f,a};
+        m_tasks_callback.push_back(e);
+    }
+
+
+
+
     inline void del_input_on_event(const SignalTrampoline & f) {
         del_input_by_function((void*)f.fct);
     }
-
-    // Optionnel : suppression par fonction trampoline
-    void del_input_by_function(void * f) override {
-        m_tasks_inputs.erase(
-            std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
-                [f](auto const& e){ return f == (void*) e.trampoline.fct; }),m_tasks_inputs.end());
-    }
-
-    // ---- REQUIREMENTS ----
-    // Note that Requirement is not necessary since requirement does not have scecific ordering.
-    // It is used only to display requirements in the gui
-    // void add_requirement_on_event(const SignalTrampoline & f) {
-    //     TaskRequirementEntry e{f,NULL};
-    //     m_tasks_requirements.push_back(e);
-    // }
 
     inline void del_requirement_on_event(const SignalTrampoline & f) {
         del_requirement_by_function((void*)f.fct);
     }
 
-    void add_requirement_on_event(Allocator * task, const SignalTrampoline & f) {
-        TaskRequirementEntry e{f,task};
-        m_tasks_requirements.push_back(e);
+    inline void del_callback_on_event(const SignalTrampoline & f) {
+        del_callback_by_function((void*)f.fct);
     }
+
+
+
 
     void del_requirement_by_function(void * f) override {
         m_tasks_requirements.erase(
             std::remove_if(m_tasks_requirements.begin(), m_tasks_requirements.end(),
                 [f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_requirements.end());
+    }
+
+    void del_callback_by_function(void * f) override {
+        m_tasks_callback.erase(
+            std::remove_if(m_tasks_callback.begin(), m_tasks_callback.end(),
+                           [f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_callback.end());
+    }
+
+    void del_input_by_function(void * f) override {
+        m_tasks_inputs.erase(
+            std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
+                           [f](auto const& e){ return f == (void*) e.trampoline.fct; }),m_tasks_inputs.end());
     }
 
     SignalContainer* getOwner() const override {
@@ -535,9 +570,9 @@ public:
 
 private:
     friend class TaskInput_OnAnySignal;
-
     std::vector<TaskRequirementEntry> m_tasks_requirements;
     std::vector<TaskInputEntry> m_tasks_inputs;
+    std::vector<TaskCallbackEntry> m_tasks_callback;
     SignalContainer* m_owner;
 
     // ANY EVENT versions
@@ -603,19 +638,19 @@ public:
     OutputProxy* exportOutput(std::string name = "");
 
     void addConnectionCallback(InternalSignal<TaskEvent_Connection>::SignalTrampoline t) {
-        signal_connection.add_requirement_on_event(this,t);
+        signal_connection.add_callback_on_event(this,t);
     }
 
     void addDisconnectionCallback(InternalSignal<TaskEvent_Disconnection>::SignalTrampoline t) {
-        signal_disconnection.add_requirement_on_event(this,t);
+        signal_disconnection.add_callback_on_event(this,t);
     }
 
     void delConnectionCallback(InternalSignal<TaskEvent_Connection>::SignalTrampoline t) {
-        signal_connection.del_requirement_on_event(t);
+        signal_connection.del_callback_on_event(t);
     }
 
     void delDisconnectionCallback(InternalSignal<TaskEvent_Disconnection>::SignalTrampoline t) {
-        signal_disconnection.del_requirement_on_event(t);
+        signal_disconnection.del_callback_on_event(t);
     }
 
 protected:

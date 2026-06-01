@@ -404,10 +404,12 @@ public:
             for (auto* sig : m_signals) {
                 unsigned sz_in = 0;
                 unsigned sz_req = 0;
+                unsigned sz_cb = 0;
                 for (auto it = sig->getInstalledInputs().begin();it!=sig->getInstalledInputs().end();++it) sz_in++;
                 for (auto it = sig->getInstalledRequirements().begin();it!=sig->getInstalledRequirements().end();++it) sz_req++;
+                for (auto it = sig->getInstalledCallbacks().begin();it!=sig->getInstalledCallbacks().end();++it) sz_cb++;
 
-                oss << " " << sig << " INPUT=" << sz_in << " REQUIREMENT=" << sz_req << std::endl;
+                oss << " " << sig << " INPUT=" << sz_in << " REQUIREMENT=" << sz_req << " CALLBACKS=" << sz_cb << std::endl;
             }
             return oss.str();
         }
