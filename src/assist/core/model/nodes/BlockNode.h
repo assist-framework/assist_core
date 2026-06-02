@@ -40,8 +40,8 @@ public:
                 args
             );
 
-            res->setName(name);
             block->moveNode(res);
+            res->setName(name);
             res->finalize();
             return res.get();
         }
@@ -61,8 +61,8 @@ public:
     {
         auto res = std::make_shared<T>(std::forward<Args>(args)...);
 
-        res->setName(name);
         this->moveNode(res);
+        res->setName(name);
         res->finalize();
 
         return res.get();
