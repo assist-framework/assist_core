@@ -588,7 +588,11 @@ public:
     : m_force_cast(NULL)
     {}
 
-    void setForceCast(const std::type_info * t) { m_force_cast = t; }
+    virtual bool canForceCast(const std::type_info & t) = 0;
+
+    void setForceCast(const std::type_info & t) {
+        if (canForceCast(t)) m_force_cast = &t;
+    }
 
     void clearForceCast() { m_force_cast = NULL; }
 
@@ -601,8 +605,6 @@ protected:
     const std::type_info * m_force_cast;
 
     virtual const std::type_info& getRealDataTypeInfo() const = 0;
-
-
 };
 
 }
