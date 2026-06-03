@@ -85,36 +85,6 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     }
 
     //----------------------------------
-    // 4) CLEANUP OLD PROXIES
-    //----------------------------------
-    for (auto& [node, old_ctx] : old_contexts) {
-
-        if (!old_ctx) continue;
-
-        if (auto old_node_ctx = dynamic_cast<BaseNodeContext*>(old_ctx)) {
-            std::vector<InputProxy*> input_proxies; // it's important to copy in a tmp struct, since unExportInput can invalidate the proxy iterable
-            for (auto p : old_node_ctx->inputProxies()) 
-                input_proxies.push_back(p);
-
-            std::vector<OutputProxy*> output_proxies;
-            for (auto p : old_node_ctx->outputProxies())
-                output_proxies.push_back(p);
-
-            for (auto p : input_proxies) {
-                if (isMoving(p->getConnectable()->getConnectableOwner())) {
-                    old_node_ctx->unExportInput(p->getConnectable());
-                }
-            }
-
-            for (auto p : output_proxies) {
-                if (isMoving(p->getConnectable()->getConnectableOwner())) {
-                    old_node_ctx->unExportOutput(p->getConnectable());
-                }
-            }
-        }
-    }
-
-    //----------------------------------
     // 5) MOVE NODES
     //----------------------------------
     for (auto& n : nodes) {

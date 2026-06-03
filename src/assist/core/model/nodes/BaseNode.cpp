@@ -54,41 +54,7 @@ bool BaseNodeContext::proxyNameExists(const std::string & id) const {
 }
 
 
-void BaseNodeContext::unExportInput(BaseConnectable * in) {
-    // // 1) Collecte des contextes non supprimables
-    // std::unordered_set<BaseNodeContext*> keepContexts;
-    // // keepContexts.insert(this);
-    // for (auto n : Context::getRootContext()->getNodes()) {
-    //     for (auto c : n->getConnections()) {
-    //         if (c->first != in && c->second != in) continue;
-
-    //         BaseConnectable* other = (c->first == in) ? c->second : c->first;
-
-    //         auto srcCtx = in->getConnectableOwner()->getContainerContext();
-    //         auto dstCtx = other->getConnectableOwner()->getContainerContext();
-    //         auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    //         if (!lca) continue;
-
-    //         // chemins vers LCA
-    //         BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-    //         while (nodeSrc && nodeSrc != lca) {
-    //             keepContexts.insert(nodeSrc);
-    //             nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
-    //         }
-
-    //         BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-    //         while (nodeDst && nodeDst != lca) {
-    //             keepContexts.insert(nodeDst);
-    //             nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
-    //         }
-    //     }
-    // }
-
-    // std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
-
-    if (! isDynamicExport()) return;
-
-    // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
+void BaseNodeContext::local_unExportInput(BaseConnectable * in) {
     BaseNodeContext* current = this;
     while (current) {
         auto pos = std::find_if(current->m_proxy_input.begin(),current->m_proxy_input.end(),[in](auto & p) { return p->getConnectable() == in; });
@@ -97,41 +63,7 @@ void BaseNodeContext::unExportInput(BaseConnectable * in) {
     }
 }
 
-void BaseNodeContext::unExportOutput(BaseConnectable * out) {
-    // // 1) Collecte des contextes non supprimables
-    // std::unordered_set<BaseNodeContext*> keepContexts;
-    // // keepContexts.insert(this);
-    // for (auto n : Context::getRootContext()->getNodes()) {
-    //     for (auto c : n->getConnections()) {
-    //         if (c->first != out && c->second != out) continue;
-
-    //         BaseConnectable* other = (c->first == out) ? c->second : c->first;
-
-    //         auto srcCtx = out->getConnectableOwner()->getContainerContext();
-    //         auto dstCtx = other->getConnectableOwner()->getContainerContext();
-    //         auto lca = ContainerContext::findLCA(srcCtx, dstCtx);
-    //         if (!lca) continue;
-
-    //         // chemins vers LCA
-    //         BaseNodeContext* nodeSrc = dynamic_cast<BaseNodeContext*>(srcCtx);
-    //         while (nodeSrc && nodeSrc != lca) {
-    //             keepContexts.insert(nodeSrc);
-    //             nodeSrc = dynamic_cast<BaseNodeContext*>(nodeSrc->getParent());
-    //         }
-
-    //         BaseNodeContext* nodeDst = dynamic_cast<BaseNodeContext*>(dstCtx);
-    //         while (nodeDst && nodeDst != lca) {
-    //             keepContexts.insert(nodeDst);
-    //             nodeDst = dynamic_cast<BaseNodeContext*>(nodeDst->getParent());
-    //         }
-    //     }
-    // }
-
-    // std::cout << "FOUND : " << keepContexts.size() << " context crossed by connection " << std::endl;
-
-    if (! isDynamicExport()) return;
-
-    // 2) Remonter et supprimer les proxies tant que le contexte n'est pas dans keepContexts
+void BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
     BaseNodeContext* current = this;
     while (current) {
         auto pos = std::find_if(current->m_proxy_output.begin(),current->m_proxy_output.end(),[out](auto & p) { return p->getConnectable() == out; });
@@ -139,6 +71,40 @@ void BaseNodeContext::unExportOutput(BaseConnectable * out) {
         current = dynamic_cast<BaseNodeContext*>(current->getParent());
     }
 }
+
+
+void BaseNodeContext::unExportInput(BaseConnectable * in) {
+    if (! isDynamicExport()) return;
+
+    // 1) Prevent to unexport proxy if we are connected outside
+    for (auto* n : core::Context::getRootContext()->getNodes()) {
+        for (auto conn : n->getConnections()) {
+            auto* a = conn->first;
+            auto* b = conn->second;
+
+            if (a == in && b->getConnectableOwner()->getContainerContext() != this) return;
+            if (b == in && a->getConnectableOwner()->getContainerContext() != this) return;
+        }
+    }
+    local_unExportInput(in);
+}
+
+void BaseNodeContext::unExportOutput(BaseConnectable * out) {
+    if (! isDynamicExport()) return;
+
+    // 1) Prevent to unexport proxy if we are connected outside
+    for (auto* n : core::Context::getRootContext()->getNodes()) {
+        for (auto conn : n->getConnections()) {
+            auto* a = conn->first;
+            auto* b = conn->second;
+
+            if (a == out && b->getConnectableOwner()->getContainerContext() != this) return;
+            if (b == out && a->getConnectableOwner()->getContainerContext() != this) return;
+        }
+    }
+    local_unExportOutput(out);
+}
+
 
 void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {
     if (!node) return;
@@ -150,6 +116,28 @@ void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {
 }
 
 void BaseNodeContext::delNodeSPtr(std::shared_ptr<BaseNode> node) {
+    std::vector<InputProxy*> input_proxies; // it's important to copy in a tmp struct, since unExportInput can invalidate the proxy iterable
+    for (auto p : inputProxies()) {
+        if (node->isChild(p->getConnectable()->getConnectableOwner())) {
+            input_proxies.push_back(p);
+        }
+    }
+
+    std::vector<OutputProxy*> output_proxies;
+    for (auto p : outputProxies()) {
+        if (node->isChild(p->getConnectable()->getConnectableOwner())) {
+            output_proxies.push_back(p);
+        }
+    }
+
+    for (auto p : input_proxies) {
+        local_unExportInput(p->getConnectable());
+    }
+
+    for (auto p : output_proxies) {
+        local_unExportOutput(p->getConnectable());
+    }
+
     m_nodes.erase(
         std::remove(m_nodes.begin(), m_nodes.end(), node),
         m_nodes.end()

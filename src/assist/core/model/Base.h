@@ -445,6 +445,10 @@ public:
     }
 
     inline void notify(EV* ev) const {
+        //CALLBACKS (before everione since callback may be used in validation/invalidateion)
+        for (auto const& e : m_tasks_callback)
+            e.trampoline.fct(e.trampoline.call, ev);
+
         // REQUIREMENTS (safe, tasks are not removed here)
         for (auto const& e : m_tasks_requirements)
             e.trampoline.fct(e.trampoline.call, ev);
@@ -468,10 +472,6 @@ public:
             task->m_executing = false;
             helper::AdvancedTimer::stepEnd(r);
         }
-
-        //CALLBACKS
-        for (auto const& e : m_tasks_callback)
-            e.trampoline.fct(e.trampoline.call, ev);
     }
 
     const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
@@ -506,8 +506,6 @@ public:
         return false;
     }
 
-
-
     void add_requirement_on_event(BaseTaskRequirement * req,const SignalTrampoline & f) {
         TaskRequirementEntry e{f,req};
         m_tasks_requirements.push_back(e);
@@ -528,9 +526,6 @@ public:
         m_tasks_callback.push_back(e);
     }
 
-
-
-
     inline void del_input_on_event(const SignalTrampoline & f) {
         del_input_by_function((void*)f.fct);
     }
@@ -542,9 +537,6 @@ public:
     inline void del_callback_on_event(const SignalTrampoline & f) {
         del_callback_by_function((void*)f.fct);
     }
-
-
-
 
     void del_requirement_by_function(void * f) override {
         m_tasks_requirements.erase(

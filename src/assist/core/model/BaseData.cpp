@@ -32,7 +32,7 @@ void BaseDataSignal::connect(TaskInput_BaseConnectable * c) {
 
 void BaseDataSignal::disconnect(TaskInput_BaseConnectable * c) {
     for (auto s : getSignals()) {
-        c->connect(s);
+        c->disconnect(s);
     }
 }
 

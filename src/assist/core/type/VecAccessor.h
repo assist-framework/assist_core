@@ -65,14 +65,20 @@ public:
     //size of the vec
     virtual unsigned size() const = 0;
 
+    //size of each value (vec3=6 double=1...)
+    virtual unsigned value_size() const = 0;
+
     //size in char
     virtual unsigned raw_size() const = 0;
 
-    virtual const char * raw_data() const = 0;
+    virtual const void * raw_data() const = 0;
 
     virtual const std::type_info * getValTypeInfo() = 0;
 
     virtual const std::type_info * getVecTypeInfo() = 0;
+
+    //notify we will read the values
+    virtual void update() = 0;
 
 };
 
@@ -86,14 +92,20 @@ public:
     //size of the vec
     virtual unsigned size() const = 0;
 
+    //size of each value (vec3=6 double=1...)
+    virtual unsigned value_size() const = 0;
+
     //size in char
     virtual unsigned raw_size() const = 0;
 
-    virtual char * raw_data() const = 0;
+    virtual void * raw_data() const = 0;
 
     virtual const std::type_info * getValTypeInfo() = 0;
 
     virtual const std::type_info * getVecTypeInfo() = 0;
+
+    //notify we will read the values
+    virtual void update() = 0;
 
 };
 
@@ -108,7 +120,7 @@ public:
 
     virtual const Real * get(unsigned i) const = 0;
 
-    const char * raw_data() const override { return (const char*) data(); }
+    const void * raw_data() const override { return (const void*) data(); }
 };
 
 template<class Real>
@@ -121,7 +133,7 @@ public:
 
     virtual Real * get(unsigned i) const = 0;
 
-    char * raw_data() const override { return (char*) data(); }
+    void * raw_data() const override { return (void*) data(); }
 };
 
 template<class Real,class VecDeriv>
@@ -135,11 +147,15 @@ public:
 
     const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
 
+    unsigned value_size() const override { return sizeof(typename VecDeriv::value_type) / sizeof(Real); }
+
     const Real * data() const override { return (const Real*) m_vector->data();}
 
     const Real * get(unsigned i) const override { return (const Real*) &(*m_vector)[i]; }
 
     unsigned raw_size() const override { return m_vector->size() * sizeof(typename VecDeriv::value_type); }
+
+    void update() override {}
 
 private:
     const VecDeriv * m_vector;
@@ -158,9 +174,13 @@ public:
 
     Real * data() const override { return (Real*) m_vector->data();}
 
+    unsigned value_size() const override { return sizeof(typename VecDeriv::value_type) / sizeof(Real); }
+
     unsigned raw_size() const override { return m_vector->size() * sizeof(typename VecDeriv::value_type); }
 
     Real * get(unsigned i) const override { return (Real*) &(*m_vector)[i]; }
+
+    void update() override {}
 
 private:
     VecDeriv * m_vector;

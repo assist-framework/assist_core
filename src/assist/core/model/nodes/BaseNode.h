@@ -387,8 +387,8 @@ protected:
 
     static inline bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportInput(c,name); }
     static inline bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportOutput(c,name); }
-    static inline void local_unExportInput(BaseNodeContext * n, BaseConnectable * in) { n->unExportInput(in); }
-    static inline void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out) { n->unExportOutput(out); }
+    static inline void local_unExportInput(BaseNodeContext * n, BaseConnectable * in) { n->local_unExportInput(in); }
+    static inline void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out) { n->local_unExportOutput(out); }
 
     static inline bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportInputFrom(c,target,err); }
     static inline bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportOutputFrom(c,target,err); }
@@ -402,31 +402,30 @@ private:
 
     bool local_exportInput(BaseConnectable * c, std::string name);
     bool local_exportOutput(BaseConnectable * c, std::string name);
-    void unExportInput(BaseConnectable * in);
-    void unExportOutput(BaseConnectable * out);
+
+    void local_unExportInput(BaseConnectable * in);
+    void local_unExportOutput(BaseConnectable * out);
 
     bool isMultiplexedInput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
     bool isMultiplexedOutput(core::BaseConnectable* s, const BaseMultiplexProxy * m);
 
     bool canMultiplexInput(core::BaseConnectable* s, const BaseMultiplexProxy*, std::stringstream* err = nullptr);
-
     bool canMultiplexOutput(core::BaseConnectable* s, const BaseMultiplexProxy*, std::stringstream* err = nullptr);
 
     bool canExportInputFrom(const BaseConnectable *c, BaseNodeContext *target, std::stringstream* err = nullptr);
-
     bool canExportOutputFrom(const BaseConnectable *c, BaseNodeContext *target, std::stringstream* err = nullptr);
 
     bool addMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m);
-
     bool delMultiplexInput(core::BaseConnectable* s,BaseMultiplexProxy * m);
 
     bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
-
     bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
 
     bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
-
     bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name);
+
+    void unExportInput(BaseConnectable * in);
+    void unExportOutput(BaseConnectable * out);
 
 };
 
