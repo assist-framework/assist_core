@@ -8,7 +8,7 @@ bool BaseDataSignal::canConnect(TaskInput_BaseConnectable* c, std::stringstream*
     if (!can_validate_output_path(c, err)) return false;
 
     for (auto s : getSignals()) {
-        if (c->canConnect(s, NULL)) return true;
+        if (c->canConnect(s, err)) return true;
     }
 
     if (err) {

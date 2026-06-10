@@ -495,7 +495,10 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::strings
             return false;
         }
 
-        if (!src->canExportOutputToContext(nodeDst, err)) return false;
+        if (!src->canExportOutputToContext(nodeDst, err)) {
+            if(err) *err << "Cannot export output.";
+            return false;
+        }
     }
 
     if (!isRoot(srcCtx) && srcCtx != lca) {
@@ -505,7 +508,10 @@ bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::strings
             return false;
         }
 
-        if (!this->canExportInputToContext(nodeSrc, err)) return false;
+        if (!this->canExportInputToContext(nodeSrc, err)) {
+            if(err) *err << "Cannot export input.";
+            return false;
+        }
     }
 
     return true;
@@ -543,7 +549,10 @@ bool BaseConnectable::can_validate_output_path(BaseConnectable *dst, std::string
             return false;
         }
 
-        if (!dst->canExportInputToContext(nodeDst, err)) return false;
+        if (!dst->canExportInputToContext(nodeDst, err)) {
+            if(err) *err << "Cannot export input.";
+            return false;
+        }
     }
 
     if (!isRoot(srcCtx) && srcCtx != lca) {
@@ -553,7 +562,10 @@ bool BaseConnectable::can_validate_output_path(BaseConnectable *dst, std::string
             return false;
         }
 
-        if (!this->canExportOutputToContext(nodeSrc, err)) return false;
+        if (!this->canExportOutputToContext(nodeSrc, err)) {
+            if(err) *err << "Cannot export output.";
+            return false;
+        }
     }
 
     return true;
