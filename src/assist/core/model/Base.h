@@ -267,26 +267,34 @@ private:
 };
 
 class BaseLinkContainer : public virtual BaseConnectableOwner {
+    friend class BaseDataIn;
     friend class BaseDataOut;
     friend class BaseDataLinkIn;
     friend class BaseDataLinkOut;
     friend class BaseDataLinkInOut;
     friend class BaseDataListInput;
+    friend class BaseDataListOutput;
 
 protected:
+    std::vector<BaseDataIn* > m_data_in;
     std::vector<BaseDataOut* > m_data_out;
     std::vector<BaseDataLinkIn*> m_input_links;
     std::vector<BaseDataLinkOut*> m_output_links;
     std::vector<BaseDataLinkInOut*> m_inout_links;
     std::vector<BaseDataListInput*> m_list_input;
+    std::vector<BaseDataListOutput*> m_list_output;
 
 public:
 
     BaseLink* getLink(const std::string & name);
 
-    BaseDataOut* getDataOut(const std::string & name);
+    BaseDataIn* findDataIn(const std::string & name);
 
-    const std::vector<BaseDataOut*> & getDataOuts() const { return m_data_out; }
+    BaseDataOut* findDataOut(const std::string & name);
+
+    const std::vector<BaseDataIn*> & getDataIn() const { return m_data_in; }
+
+    const std::vector<BaseDataOut*> & getDataOut() const { return m_data_out; }
 
     const std::vector<BaseDataLinkIn*> & getInputLinks() const { return m_input_links; }
 
@@ -296,9 +304,14 @@ public:
 
     const std::vector<BaseDataListInput*> & getListInputs() const { return m_list_input; }
 
+    const std::vector<BaseDataListOutput*> & getListOutputs() const { return m_list_output; }
+
     Iterable<BaseLink> getLinks() const;
 
     // wrappers
+    void registerDataIn(BaseDataIn* d);
+    void unregisterDataIn(BaseDataIn* d);
+
     void registerDataOut(BaseDataOut* d);
     void unregisterDataOut(BaseDataOut* d);
 
@@ -313,6 +326,9 @@ public:
 
     void registerListInput(BaseDataListInput* d);
     void unregisterListInput(BaseDataListInput* d);
+
+    void registerListOutput(BaseDataListOutput* d);
+    void unregisterListOutput(BaseDataListOutput* d);
 
 };
 

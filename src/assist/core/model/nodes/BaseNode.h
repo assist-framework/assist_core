@@ -142,7 +142,8 @@ public:
     virtual void finalize() {
         for (auto p : getParams()) p->update_validity();
         if (auto * lc = dynamic_cast<core::BaseLinkContainer*>(this)) {
-            for (auto l : lc->getDataOuts()) l->update_validity();
+            for (auto l : lc->getDataIn()) l->update_validity();
+            for (auto l : lc->getDataOut()) l->update_validity();
             for (auto l : lc->getInOutputLinks()) l->update_validity();
         }
         if (auto * tc = dynamic_cast<core::TaskContainer*>(this)) {
@@ -205,7 +206,9 @@ public:
             res.addContainer(lc->getOutputLinks());
             res.addContainer(lc->getInOutputLinks());
             res.addContainer(lc->getListInputs());
-            res.addContainer(lc->getDataOuts());
+            res.addContainer(lc->getListOutputs());
+            res.addContainer(lc->getDataIn());
+            res.addContainer(lc->getDataOut());
         }
 
         if (auto * tc = dynamic_cast<const core::TaskContainer*>(this)) {

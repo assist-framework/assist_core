@@ -291,10 +291,15 @@ BaseLink* BaseLinkContainer::getLink(const std::string & name) {
     if (auto l = getObjectFromName(name,m_output_links)) return static_cast<BaseLink*>(l);
     if (auto l = getObjectFromName(name,m_inout_links)) return static_cast<BaseLink*>(l);
     if (auto l = getObjectFromName(name,m_list_input)) return static_cast<BaseLink*>(l);
+    if (auto l = getObjectFromName(name,m_list_output)) return static_cast<BaseLink*>(l);
     return NULL;
 }
 
-BaseDataOut* BaseLinkContainer::getDataOut(const std::string & name) {
+BaseDataIn* BaseLinkContainer::findDataIn(const std::string & name) {
+    return getObjectFromName(name,m_data_in);
+}
+
+BaseDataOut* BaseLinkContainer::findDataOut(const std::string & name) {
     return getObjectFromName(name,m_data_out);
 }
 
@@ -304,8 +309,12 @@ Iterable<BaseLink> BaseLinkContainer::BaseLinkContainer::getLinks() const {
     res.addContainer(m_output_links);
     res.addContainer(m_inout_links);
     res.addContainer(m_list_input);
+    res.addContainer(m_list_output);
     return res;
 }
+
+void BaseLinkContainer::registerDataIn(BaseDataIn* d) { doRegister(m_data_in, d); }
+void BaseLinkContainer::unregisterDataIn(BaseDataIn* d) { doUnregister(m_data_in, d); }
 
 void BaseLinkContainer::registerDataOut(BaseDataOut* d) { doRegister(m_data_out, d); }
 void BaseLinkContainer::unregisterDataOut(BaseDataOut* d) { doUnregister(m_data_out, d); }
@@ -321,6 +330,10 @@ void BaseLinkContainer::unregisterInOutputLink(BaseDataLinkInOut* d) { doUnregis
 
 void BaseLinkContainer::registerListInput(BaseDataListInput* d) { doRegister(m_list_input, d); }
 void BaseLinkContainer::unregisterListInput(BaseDataListInput* d) { doUnregister(m_list_input, d); }
+
+void BaseLinkContainer::registerListOutput(BaseDataListOutput* d) { doRegister(m_list_output, d); }
+void BaseLinkContainer::unregisterListOutput(BaseDataListOutput* d) { doUnregister(m_list_output, d); }
+
 
 BaseSignalOut* BaseLocalTask::getOutputSignal(const std::string & name) {
     return getObjectFromName(name,m_signals_out);

@@ -194,10 +194,53 @@ public:
 
     bool isOutputConnectable() const override { return false; }
 
-
 };
 
 
+class BaseDataListOutput : public BaseLink {
+public:
+    BaseDataListOutput(const BaseInitLink & init)
+    : BaseLink(init) {
+        m_owner->registerListOutput(this);
+    }
+
+    virtual ~BaseDataListOutput() {
+        m_owner->registerListOutput(this);
+    }
+
+    virtual const std::vector<BaseDataSignal*> & getLinked() const = 0;
+
+    virtual bool isConnected(const BaseDataSignal * l) const = 0;
+
+    virtual bool canConnect(BaseDataSignal * , std::stringstream* err = nullptr) const = 0;
+
+    virtual void connect(BaseDataSignal * ) = 0;
+
+    virtual void disconnect(BaseDataSignal * )  = 0;
+
+    virtual const std::type_info& getDataTypeInfo() const = 0;
+
+    bool isConnected() const override { return getLinked().size(); }
+
+    bool isValid() const override {
+        if (getLinked().empty()) return false;
+
+        for (unsigned i=0;i<getLinked().size();i++) {
+            if (! getLinked()[i]->isValid()) return false;
+        }
+        return true;
+    }
+
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeContainerIterable<BaseConnectable>(getLinked());
+    }
+
+    bool isInputConnectable() const override { return false; }
+
+    bool isOutputConnectable() const override { return true; }
+
+
+};
 
 
 }

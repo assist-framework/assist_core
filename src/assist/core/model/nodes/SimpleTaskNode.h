@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cmath>
-#include <vector>
 #include <memory>
 
 #include <assist/core/model/nodes/TaskNode.h>
@@ -20,9 +19,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~SimpleTaskNode() {
-        destroySentinelle();
-    }
+    virtual ~SimpleTaskNode() { SimpleTaskNode::destroySentinelle(); }
 
     const char * getName() const override { return BaseNode::getName();}
 

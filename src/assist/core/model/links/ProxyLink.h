@@ -47,6 +47,7 @@ public:
         else if (auto c = dynamic_cast<core::BaseDataLinkOut*>(m_connectable)) return c->getDataTypeInfo();
         else if (auto c = dynamic_cast<core::BaseDataSignal*>(m_connectable)) return c->getDataTypeInfo();
         else if (auto c = dynamic_cast<core::BaseDataListInput*>(m_connectable)) return c->getDataTypeInfo();
+        else if (auto c = dynamic_cast<core::BaseDataListOutput*>(m_connectable)) return c->getDataTypeInfo();
         else if (auto c = dynamic_cast<core::BaseDataOut*>(m_connectable)) return c->getDataTypeInfo();
         else if (auto c = dynamic_cast<core::TaskInput_BaseConnectable*>(m_connectable)) return c->getSignalTypeInfo();
         else if (auto c = dynamic_cast<core::BaseSignalOut*>(m_connectable)) return c->getSignalTypeInfo();
@@ -158,6 +159,11 @@ public:
     virtual bool addMultiplex(BaseDataLinkOut * s) = 0;
     virtual bool delMultiplex(BaseDataLinkOut * s) = 0;
 
+    virtual bool canMultiplex(BaseDataListOutput* s, std::stringstream* err = nullptr) const = 0;
+    virtual bool isMultiplexed(BaseDataListOutput* s) const = 0;
+    virtual bool addMultiplex(BaseDataListOutput* s) = 0;
+    virtual bool delMultiplex(BaseDataListOutput* s) = 0;
+
 };
 
 class BaseMultiplexorSignalInputAccessor : public BaseMultiplexProxy {
@@ -191,7 +197,6 @@ public:
     virtual bool delMultiplex(BaseSignalOut * s) = 0;
 
 };
-
 
 class LinkInputMultiplexor : public BaseMultiplexorLinkInputAccessor {
 public:
@@ -474,6 +479,39 @@ public:
         }
         return res;
     }
+
+    bool canMultiplex(BaseDataListOutput* s, std::stringstream* err = nullptr) const override {
+        if (s == nullptr) {
+            if (err) *err << "Multiplex failed: source list output pointer is null.";
+            return false;
+        }
+
+        const auto & type = getOwnerTypeInfo();
+        if (type != typeid(*this) && s->getDataTypeInfo() != type) {
+            if (err) *err << "Multiplex failed: incompatible list output types ("
+                     << s->getDataTypeInfo()
+                     << " vs "
+                     << type
+                     << ").";
+            return false;
+        }
+
+        for (auto l : getLinked()) {
+            if (!s->canConnect(l, err)) return false;
+        }
+
+        return getNodeContext()->canMultiplexOutput(s, this, err);
+    }
+
+    bool isMultiplexed(BaseDataListOutput* s) const override { return getNodeContext()->isMultiplexedOutput(s,this); }
+
+    bool addMultiplex(BaseDataListOutput* s) override {
+        if (!canMultiplex(s)) return false;
+        for (auto l : getLinked()) s->connect(l);
+        return getNodeContext()->addMultiplexOutput(s,this);
+    }
+
+    bool delMultiplex(BaseDataListOutput* s) override { return getNodeContext()->delMultiplexOutput(s,this); }
 
 };
 

@@ -22,8 +22,12 @@ class BaseDataLinkOut;
 class BaseDataLinkInOut;
 class BaseDataSignal;
 class BaseDataListInput;
+class BaseDataListOutput;
 class BaseConnectable;
+
+class BaseDataIn;
 class BaseDataOut;
+
 class InternalDataOwner;
 
 class BaseProxy;
@@ -56,7 +60,6 @@ class TaskInput_BaseConnectable;
 class BaseDataLinkIn;
 class BaseDataLinkOut;
 class BaseDataLinkInOut;
-class BaseDataListInput;
 
 template<class T>
 class DataLinkIn;
@@ -71,7 +74,13 @@ template<class T>
 class DataListInput;
 
 template<class T>
+class DataListOutput;
+
+template<class T>
 class Params;
+
+template<class T>
+class DataIn;
 
 template<class T>
 class DataOut;
@@ -141,20 +150,6 @@ public:
     , m_owner(o) {}
 };
 
-class BaseInitDataOut {
-public:
-    const char * m_name;
-    const char * m_help;
-    BaseLinkContainer * m_owner;
-
-    BaseInitDataOut(const char * name, const char * help, BaseLinkContainer * o)
-        : m_name(name)
-        , m_help(help)
-        , m_owner(o) {}
-};
-
-
-
 template<class T>
 class InitLinkDefault : public BaseInitLink {
 public:
@@ -176,17 +171,6 @@ public:
     {}
 };
 
-template<class T>
-class InitDataOutDefault : public BaseInitDataOut {
-public:
-    T m_value;
-
-    InitDataOutDefault(const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    {}
-};
-
-
 
 template<class T>
 class InitLinkValue : public BaseInitLink {
@@ -198,10 +182,6 @@ public:
     , m_value(v)
     {}
 
-//    InitLinkValue(T && v, const char * name, const char * help, BaseLinkContainer * o)
-//    : BaseInitLink(name,help,o)
-//    , m_value(std::move(v))
-//    {}
 };
 
 
@@ -216,26 +196,6 @@ public:
     , m_value(v)  // copie
     {}
 
-//    InitParamsValue(T && v, const char * name, const char * help, ParamsContainer * o)
-//    : BaseInitParams(name,help,o)
-//    , m_value(std::move(v))
-//    {}
-};
-
-template<class T>
-class InitDataOutValue : public BaseInitDataOut {
-public:
-    T m_value;
-
-    InitDataOutValue(const T & v, const char * name, const char * help, BaseLinkContainer * o)
-    : BaseInitDataOut(name,help,o)
-    , m_value(v)
-    {}
-
-//    InitDataOutValue(T && v, const char * name, const char * help, BaseLinkContainer * o)
-//    : BaseInitDataOut(name,help,o)
-//    , m_value(std::move(v))
-//    {}
 };
 
 class BaseInitTask {
@@ -298,15 +258,6 @@ struct InitDefault {
         return InitLinkDefault<T>(name, help, container);
     }
 
-    // DataOutDefault
-    template<class T>
-    inline operator InitDataOutDefault<T>() const {
-        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
-                      "InitDefault: OWNER must inherit from BaseLinkContainer");
-        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
-        return InitDataOutDefault<T>(name, help, container);
-    }
-
     // Task
     template<class T>
     inline operator InitTask<T>() const {
@@ -340,13 +291,6 @@ struct InitFromValue {
                       "InitFromValue: OWNER must inherit from ParamsContainer");
         ParamsContainer* container = static_cast<ParamsContainer*>(owner);
         return InitParamsValue<T>(value, name, help, container);
-    }
-
-    inline operator InitDataOutValue<T>() const {
-        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
-                      "InitFromValue: OWNER must inherit from BaseLinkContainer");
-        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
-        return InitDataOutValue<T>(value, name, help, container);
     }
 
     inline operator InitLinkValue<T>() const {

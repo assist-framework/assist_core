@@ -273,9 +273,6 @@ private:
     InternalDataContainer m_internalData;
 };
 
-/// Base class for links
-/// Note that a DataNodes do not have internal pointers to BaseDataLink
-/// Instead they know which link they have to notify to warn they have been modified
 template<class T>
 class DataListInput : public BaseDataListInput {
 public:
@@ -380,6 +377,120 @@ protected:
     InternalDataContainer m_internalData;
 };
 
+
+template<class T>
+class DataListOutput : public BaseDataListOutput {
+public:
+    typedef std::shared_ptr<DataListOutput<T> > SPtr;
+    typedef std::weak_ptr<DataListOutput<T> > WPtr;
+
+    DataListOutput(const BaseInitLink & init)
+    : BaseDataListOutput(init)
+        , m_internalData(this)
+    {}
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    virtual ~DataListOutput() {
+        destroySentinelle();
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            m_connectedLinks[i]->del_delete_callback(this);
+        }
+    }
+
+    bool isConnected(const BaseDataSignal * l) const override {
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) return true;
+        }
+
+        return false;
+    }
+
+    const std::vector<BaseDataSignal*> & getLinked() const override { return m_connectedLinks; }
+
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
+
+    void connect(BaseDataSignal * l) override {
+        if (isConnected(l)) return;
+        if (! canConnect(l)) return;
+        validate_output_path(l);
+
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        if (! value) {
+            std::cerr << "[DataListInput] Error cannot cast " << l->getDataTypeInfo()
+                      << " to " << typeid(T) << std::endl;
+            return;
+        }
+        unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
+
+        m_connectedLinks.push_back(l);
+        m_castOffset.push_back(cast_offset);
+
+        l->add_delete_callback(this,[this,l]() { disconnect(l); });
+
+        signal_connection.notify_event(this,l);
+    }
+
+    void disconnect(BaseDataSignal * l) override {
+        if (l==NULL) return;
+
+        for (unsigned i=0;i<m_connectedLinks.size();i++) {
+            if (m_connectedLinks[i] == l) {
+                m_connectedLinks.erase(m_connectedLinks.begin()+i);
+                m_castOffset.erase(m_castOffset.begin()+i);
+
+                l->del_delete_callback(this);
+                signal_disconnection.notify_event(this,l);
+                return;
+            }
+        }
+
+        std::cerr << "[DataListInput] Disconnection to a link that is not connected " << l->getName() << std::endl;
+    }
+
+    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
+        if (l == nullptr) {
+            if (err) *err << "Connection failed: source signal pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_output_path(l,err))
+            return false;
+
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo())) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                     << l->getDataTypeInfo()
+                     << " -> "
+                     << typeid(T)
+                     << ").";
+            return false;
+        }
+
+        return true;
+    }
+
+    inline InternalDataContainer & internalData() override { return m_internalData; }
+
+    unsigned size() const { return m_connectedLinks.size(); }
+
+    const T & getValue(unsigned id) const {
+        return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+    }
+
+    inline T & beginEdit(unsigned id) {
+        return *((T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+    }
+
+    void endEdit(unsigned id) {
+        return m_connectedLinks[id]->endEdit();
+    }
+
+
+protected:
+    std::vector<BaseDataSignal*> m_connectedLinks;
+    std::vector<unsigned> m_castOffset;
+    InternalDataContainer m_internalData;
+};
+
 }
 
 namespace assist {
@@ -395,5 +506,8 @@ using DataLinkInOut=core::DataLinkInOut<T>;
 
 template<class T>
 using DataListInput=core::DataListInput<T>;
+
+template<class T>
+using DataListOutput=core::DataListOutput<T>;
 
 }
