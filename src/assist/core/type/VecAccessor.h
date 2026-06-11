@@ -1,6 +1,5 @@
 #pragma once
 
-#include <vector>
 #include <typeinfo>
 #include <memory>
 
@@ -73,13 +72,15 @@ public:
 
     virtual const void * raw_data() const = 0;
 
-    virtual const std::type_info * getValTypeInfo() = 0;
+    virtual const std::type_info * getValTypeInfo() const = 0;
 
-    virtual const std::type_info * getVecTypeInfo() = 0;
+    virtual const std::type_info * getVecTypeInfo() const = 0;
 
     //notify we will read the values
     virtual void update() = 0;
 
+    //get element eid, at coord cid
+    virtual double read(unsigned eid,unsigned cid) const = 0;
 };
 
 class BaseWriteVecAccessor {
@@ -100,12 +101,15 @@ public:
 
     virtual void * raw_data() const = 0;
 
-    virtual const std::type_info * getValTypeInfo() = 0;
+    virtual const std::type_info * getValTypeInfo() const = 0;
 
-    virtual const std::type_info * getVecTypeInfo() = 0;
+    virtual const std::type_info * getVecTypeInfo() const = 0;
 
     //notify we will read the values
     virtual void update() = 0;
+
+    //get element eid, at coord cid
+    virtual double read(unsigned eid,unsigned cid) const = 0;
 
 };
 
@@ -121,6 +125,8 @@ public:
     virtual const Real * get(unsigned i) const = 0;
 
     const void * raw_data() const override { return (const void*) data(); }
+
+    double read(unsigned eid,unsigned cid) const override { return get(eid)[cid]; }
 };
 
 template<class Real>
@@ -134,6 +140,8 @@ public:
     virtual Real * get(unsigned i) const = 0;
 
     void * raw_data() const override { return (void*) data(); }
+
+    double read(unsigned eid,unsigned cid) const override { return get(eid)[cid]; }
 };
 
 template<class Real,class VecDeriv>
@@ -143,9 +151,9 @@ public:
 
     unsigned size() const { return m_vector->size(); }
 
-    const std::type_info * getValTypeInfo() override { return &typeid(typename VecDeriv::value_type); }
+    const std::type_info * getValTypeInfo() const override { return &typeid(typename VecDeriv::value_type); }
 
-    const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
+    const std::type_info * getVecTypeInfo() const override { return &typeid(VecDeriv); }
 
     unsigned value_size() const override { return sizeof(typename VecDeriv::value_type) / sizeof(Real); }
 
@@ -168,9 +176,9 @@ public:
 
     unsigned size() const { return m_vector->size(); }
 
-    const std::type_info * getValTypeInfo() override { return &typeid(typename VecDeriv::value_type); }
+    const std::type_info * getValTypeInfo() const override { return &typeid(typename VecDeriv::value_type); }
 
-    const std::type_info * getVecTypeInfo() override { return &typeid(VecDeriv); }
+    const std::type_info * getVecTypeInfo() const override { return &typeid(VecDeriv); }
 
     Real * data() const override { return (Real*) m_vector->data();}
 
