@@ -42,7 +42,7 @@ R"(**RTScheduler** is a real-time scheduler component for managing and executing
 It ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.
 This makes it ideal for **time-critical applications** in areas like robotics and simulation.
 
-![](/plugins/General Documentation/assist/lib/assist_core/ressources/rt.png))";
+![](/Documentation/ressources/rt.png))";
 }
 
     //! Parameter controlling the desired elapsed time between updates, in milliseconds.

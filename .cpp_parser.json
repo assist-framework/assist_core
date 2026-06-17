@@ -178,7 +178,7 @@
                             ]
                         }
                     ],
-                    "description": "**RTScheduler** is a real-time scheduler component for managing and executing periodic tasks.\n\nIt ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.\nThis makes it ideal for **time-critical applications** in areas like robotics and simulation.\n\n![](/plugins/General Documentation/assist/lib/assist_core/ressources/rt.png)",
+                    "description": "**RTScheduler** is a real-time scheduler component for managing and executing periodic tasks.\n\nIt ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.\nThis makes it ideal for **time-critical applications** in areas like robotics and simulation.\n\n![](/Documentation/ressources/rt.png)",
                     "members": {
                         "d_ellapsed": "Params<double>",
                         "d_signal": "SignalOut<RTEvent>"
@@ -192,7 +192,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "53dac28076f20f3a",
+            "file_hash": "63f9be4be7b4896",
             "include_path": "assist/core/components/RTScheduler.h"
         },
         "src/assist/core/components/SignalDispatch.cpp": {
