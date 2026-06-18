@@ -371,6 +371,23 @@ public:
         return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
     }
 
+    struct const_iterator {
+        const_iterator(DataListInput const * o, size_t i) : owner(o), index(i) {}
+
+        inline const_iterator& operator++() { ++index; return *this; }
+        inline T const& operator*() { return owner->getValue(index); }
+        inline T const& operator*() const { return owner->getValue(index); }
+        inline bool operator==(const_iterator const& o) { return index == o.index; }
+        inline bool operator!=(const_iterator const& o) { return !(index == o.index); }
+
+    private:
+        DataListInput const* owner;
+        size_t index;
+    };
+
+    const_iterator begin() const { return const_iterator(this, 0); }
+    const_iterator end() const { return const_iterator(this, size()); }
+
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;

@@ -3,7 +3,7 @@
 
 namespace assist::core {
 
-static int DispatchClass = ObjectFactory::RegisterObject()
-.add<SignalSequencer>("Dispatch an input signals to N outputs, top to bottom.");
+static int RegisteredObject = ObjectFactory::RegisterObject()
+.add<AnySignalSequencer>("Dispatch an input signals to N outputs, top to bottom.");
 
 }

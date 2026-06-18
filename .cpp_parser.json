@@ -250,7 +250,7 @@
                 "ObjectFactory": {
                     "RegisterObject": [
                         {
-                            "class": "SignalSequencer",
+                            "class": "AnySignalSequencer",
                             "params": [
                                 "\"Dispatch an input signals to N outputs, top to bottom.\""
                             ]
@@ -258,14 +258,14 @@
                     ]
                 }
             },
-            "file_hash": "cf8705c872476ab9",
+            "file_hash": "ef9f545850f3ce4c",
             "include_path": "assist/core/components/SignalSequencer.cpp"
         },
         "src/assist/core/components/SignalSequencer.h": {
             "classes": {
-                "SignalSequencer": {
+                "AnySignalSequencer": {
                     "bases": [
-                        "SimpleTaskNode",
+                        "SignalSequencerImpl<uint>",
                         "TaskInput_OnAnySignal"
                     ],
                     "constructors": [
@@ -273,6 +273,41 @@
                             "base_calls": [
                                 "TaskInput_OnAnySignal(\"signal\", \"Dispatch the input signal to all outputs.\")"
                             ],
+                            "initializers": []
+                        }
+                    ],
+                    "methods": [
+                        "AnySignalSequencer()",
+                        "void on_any_signal() override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "SignalSequencer": {
+                    "bases": [
+                        "SignalSequencerImpl<Signal_t>",
+                        "TaskInput_OnSignal<Signal_t>"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "TaskInput_OnSignal<Signal_t>(\"signal\", \"Dispatch the input signal to all outputs.\")"
+                            ],
+                            "initializers": []
+                        }
+                    ],
+                    "methods": [
+                        "SignalSequencer()",
+                        "void on_signal(Signal_t * ev) override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "SignalSequencerImpl": {
+                    "bases": [
+                        "SimpleTaskNode"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
                             "initializers": [
                                 "p_output_count(_init(1u, \"output_count\", \"Number of output signals, they are triggered top to bottom.\"))"
                             ]
@@ -280,19 +315,18 @@
                     ],
                     "members": {
                         "m_names": "std::vector<const char*>",
-                        "m_signals": "std::vector<std::unique_ptr<SignalOut<int>>>",
+                        "m_signals": "std::vector<std::unique_ptr<SignalOut<Signal_t>>>",
                         "p_output_count": "Params<uint>"
                     },
                     "methods": [
-                        "SignalSequencer()",
-                        "~SignalSequencer()",
-                        "void on_any_signal()",
+                        "SignalSequencerImpl()",
+                        "~SignalSequencerImpl()",
                         "void update_output()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e23e70018aaa746f",
+            "file_hash": "89a1b45e96effc0f",
             "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
@@ -2780,9 +2814,17 @@
                             "initializers": [
                                 "m_internalData(this)"
                             ]
+                        },
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "owner(o)",
+                                "index(i)"
+                            ]
                         }
                     ],
                     "members": {
+                        "index": "size_t",
                         "m_castOffset": "std::vector<unsigned>",
                         "m_connectedLinks": "std::vector<BaseDataSignal*>",
                         "m_internalData": "InternalDataContainer"
@@ -2799,7 +2841,15 @@
                         "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
                         "InternalDataContainer & internalData() override",
                         "unsigned size() const",
-                        "T & getValue(unsigned id) const"
+                        "T & getValue(unsigned id) const",
+                        "const_iterator(DataListInput const * o, size_t i)",
+                        "const_iterator & operator++()",
+                        "T & operator*()",
+                        "T & operator*() const",
+                        "bool operator==(const_iterator const& o)",
+                        "bool operator!=(const_iterator const& o)",
+                        "const_iterator begin() const",
+                        "const_iterator end() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2839,9 +2889,33 @@
                         "void endEdit(unsigned id)"
                     ],
                     "namespace": "assist::core"
+                },
+                "const_iterator": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "owner(o)",
+                                "index(i)"
+                            ]
+                        }
+                    ],
+                    "internal-class": "DataListInput",
+                    "members": {
+                        "index": "size_t"
+                    },
+                    "methods": [
+                        "const_iterator(DataListInput const * o, size_t i)",
+                        "const_iterator & operator++()",
+                        "T & operator*()",
+                        "T & operator*() const",
+                        "bool operator==(const_iterator const& o)",
+                        "bool operator!=(const_iterator const& o)"
+                    ],
+                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "6006641e65e09069",
+            "file_hash": "59ecce2ce6a2142f",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
