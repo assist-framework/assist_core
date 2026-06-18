@@ -200,7 +200,7 @@
                 "ObjectFactory": {
                     "RegisterObject": [
                         {
-                            "class": "SignalDispatch",
+                            "class": "SignalSequencer",
                             "params": [
                                 "\"Dispatch an input signals to N outputs, top to bottom.\""
                             ]
@@ -208,12 +208,12 @@
                     ]
                 }
             },
-            "file_hash": "99ea91b08579fd61",
+            "file_hash": "cf8705c872476ab9",
             "include_path": "assist/core/components/SignalDispatch.cpp"
         },
         "src/assist/core/components/SignalDispatch.h": {
             "classes": {
-                "SignalDispatch": {
+                "SignalSequencer": {
                     "bases": [
                         "SimpleTaskNode",
                         "TaskInput_OnAnySignal"
@@ -234,16 +234,66 @@
                         "p_output_count": "Params<uint>"
                     },
                     "methods": [
-                        "SignalDispatch()",
-                        "~SignalDispatch()",
+                        "SignalSequencer()",
+                        "~SignalSequencer()",
                         "void on_any_signal()",
                         "void update_output()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b145724103d5fada",
+            "file_hash": "e23e70018aaa746f",
             "include_path": "assist/core/components/SignalDispatch.h"
+        },
+        "src/assist/core/components/SignalSequencer.cpp": {
+            "factories": {
+                "ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "SignalSequencer",
+                            "params": [
+                                "\"Dispatch an input signals to N outputs, top to bottom.\""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_hash": "cf8705c872476ab9",
+            "include_path": "assist/core/components/SignalSequencer.cpp"
+        },
+        "src/assist/core/components/SignalSequencer.h": {
+            "classes": {
+                "SignalSequencer": {
+                    "bases": [
+                        "SimpleTaskNode",
+                        "TaskInput_OnAnySignal"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "TaskInput_OnAnySignal(\"signal\", \"Dispatch the input signal to all outputs.\")"
+                            ],
+                            "initializers": [
+                                "p_output_count(_init(1u, \"output_count\", \"Number of output signals, they are triggered top to bottom.\"))"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_names": "std::vector<const char*>",
+                        "m_signals": "std::vector<std::unique_ptr<SignalOut<int>>>",
+                        "p_output_count": "Params<uint>"
+                    },
+                    "methods": [
+                        "SignalSequencer()",
+                        "~SignalSequencer()",
+                        "void on_any_signal()",
+                        "void update_output()"
+                    ],
+                    "namespace": "assist::core"
+                }
+            },
+            "file_hash": "e23e70018aaa746f",
+            "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
             "factories": {

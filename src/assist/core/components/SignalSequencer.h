@@ -7,7 +7,7 @@
 
 namespace assist::core {
 
-class SignalDispatch : public SimpleTaskNode, public TaskInput_OnAnySignal
+class SignalSequencer : public SimpleTaskNode, public TaskInput_OnAnySignal
 {
     std::vector<std::unique_ptr<SignalOut<int>>> m_signals;
     std::vector<const char*> m_names;
@@ -15,15 +15,15 @@ class SignalDispatch : public SimpleTaskNode, public TaskInput_OnAnySignal
 public:
     Params<uint> p_output_count;
 
-    SignalDispatch() 
+    SignalSequencer() 
         : TaskInput_OnAnySignal("signal", "Dispatch the input signal to all outputs.")
         , p_output_count(_init(1u, "output_count", "Number of output signals, they are triggered top to bottom."))
     {
-        p_output_count.add_callback(std::bind(&SignalDispatch::update_output, this));
+        p_output_count.add_callback(std::bind(&SignalSequencer::update_output, this));
         update_output();
     }
 
-    ~SignalDispatch() {
+    ~SignalSequencer() {
         for(const char* name : m_names) {
             free((void*)name);
         }
