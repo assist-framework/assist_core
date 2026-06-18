@@ -140,6 +140,7 @@ public:
     //this method is call after full construction of object
     //it can be used to install task or check validity of data
     virtual void finalize() {
+        m_deleting = false;
         for (auto p : getParams()) p->update_validity();
         if (auto * lc = dynamic_cast<core::BaseLinkContainer*>(this)) {
             for (auto l : lc->getDataIn()) l->update_validity();
@@ -161,6 +162,7 @@ protected:
     , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
     , m_internalData(this)
     , m_context(NULL)
+    , m_deleting(true)
     {}
 
 public:
@@ -254,6 +256,10 @@ protected:
         return NULL;
     }
 
+    bool isDeleting() { return m_deleting; }
+
+private:
+    bool m_deleting;
 
 };
 

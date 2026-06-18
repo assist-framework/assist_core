@@ -20,7 +20,6 @@ public:
 
     const char * getName() const override { return BaseNode::getName();}
 
-
     bool isChild(core::BaseConnectableOwner * o) override {
         if (o == this) return true;
         for (auto t : getTasks()) {
@@ -28,6 +27,9 @@ public:
         }
         return false;
     }
+
+    bool isDeleting() override { return BaseNode::isDeleting(); }
+
 };
 
 using AssistNode=TaskNode;

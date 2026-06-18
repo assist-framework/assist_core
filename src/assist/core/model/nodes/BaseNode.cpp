@@ -361,8 +361,13 @@ bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * tar
 }
 
 void BaseNode::setContainerContext(ContainerContext* newContext) {
-    if (newContext) newContext->moveNode(this);
-    else if (m_context) m_context->delNodeSPtr(getNodeSptr());
+    if (newContext) {
+        newContext->moveNode(this);
+        return;
+    } else {
+        m_deleting = true;
+        if (m_context) m_context->delNodeSPtr(getNodeSptr());
+    }
 }
 
 const char* BaseNode::getDescription() const

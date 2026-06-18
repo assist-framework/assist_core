@@ -11,12 +11,6 @@
 
 namespace assist::core {
 
-class Base {
-public:
-
-    virtual ~Base() {}
-
-};
 
 class InternalDataOwner : public virtual Base {
 public:
@@ -116,6 +110,8 @@ constexpr auto make_trampoline(void* call) {
 }
 
 class TaskPolicy {
+    friend class BaseTaskRequirement;
+    friend class BaseTaskInput;
 public:
 
     TaskPolicy()
@@ -135,7 +131,7 @@ public:
     void updateValidity() {
         bool prev_valid = isTaskValid();
 
-        m_valid = is_requirement_met();
+        m_valid = !isDeleting() && is_requirement_met();
 
         if (!prev_valid && isTaskValid()) install_inputs_on_links();
         else if (prev_valid && !isTaskValid()) uninstall_inputs_on_links();
@@ -169,6 +165,14 @@ public:
         updateValidity();
     }
 
+    virtual void valididtyInfo(std::stringstream * info) const {
+        for (auto r : m_requirements) {
+            if (! r->canExecute()) {
+                *info << typeid(*r) << " is not valid" << std::endl;
+            }
+        }
+    }
+
 protected:
     bool m_valid;
     std::vector<BaseTaskInput *> m_inputs;
@@ -194,6 +198,7 @@ protected:
         m_requirements.push_back(req);
     }
 
+    virtual bool isDeleting() = 0;
 };
 
 class BaseLocalTask : public virtual Allocator, public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
@@ -222,9 +227,9 @@ public:
 
     Iterable<BaseSignalOut> getOutputSignals() const { return core::makeContainerIterable<BaseSignalOut>(m_signals_out); }
 
-    void registerSignalOut(BaseSignalOut* d);
+    virtual void registerSignalOut(BaseSignalOut* d);
 
-    void unregisterSignalOut(BaseSignalOut* d);
+    virtual void unregisterSignalOut(BaseSignalOut* d);
 
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
@@ -261,6 +266,8 @@ public:
         std::cerr << "Task not found" << std::endl;
         return m_tasks.size();
     }
+
+    virtual bool isDeleting() = 0;
 
 private:
     std::vector<BaseLocalTask*> m_tasks;
@@ -461,10 +468,6 @@ public:
     }
 
     inline void notify(EV* ev) const {
-        //CALLBACKS (before everione since callback may be used in validation/invalidateion)
-        for (auto const& e : m_tasks_callback)
-            e.trampoline.fct(e.trampoline.call, ev);
-
         // REQUIREMENTS (safe, tasks are not removed here)
         for (auto const& e : m_tasks_requirements)
             e.trampoline.fct(e.trampoline.call, ev);
@@ -488,6 +491,9 @@ public:
             task->m_executing = false;
             helper::AdvancedTimer::stepEnd(r);
         }
+
+        for (auto const& e : m_tasks_callback)
+            e.trampoline.fct(e.trampoline.call, ev);
     }
 
     const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
@@ -596,7 +602,7 @@ private:
 };
 
 ///Shared interface betwwen data / Params / datalinks / signals
-class BaseConnectable : public virtual Base, public virtual InternalDataOwner, public virtual SignalContainer, public virtual Allocator {
+class BaseConnectable : public virtual Allocator, public virtual InternalDataOwner, public virtual SignalContainer{
     friend class BaseAllocator;
     friend class ContainerContext;
 

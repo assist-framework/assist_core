@@ -143,7 +143,7 @@ public:
         }
 
         std::string toString() const override {
-            std::string res = "[";
+            std::string res = core::helper::NameDecoder::decodeFullName(typeid(*this)) + " : [";
             for (const auto& link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
             for (const auto& link : m_inputs_data) res += std::string(link->getName()) + " ";
             res += "]";
@@ -334,7 +334,7 @@ public:
             m_trampoline_function.fct(m_trampoline_function.call,&ev);
         }
 
-        std::string toString() const override { return "NO IMPLEMENTED"; }
+        std::string toString() const override { return "TaskInput_OnTaskInvalidation"; }
 
         const char * getName() const override { return "task_invalidation"; }
 
@@ -401,6 +401,7 @@ public:
         std::string toString() const override {
             std::ostringstream oss;
 
+            oss << typeid(*this) << " : " ;
             for (auto* sig : m_signals) {
                 unsigned sz_in = 0;
                 unsigned sz_req = 0;
@@ -573,7 +574,9 @@ public:
             }
         }
 
-        std::string toString() const override { return std::string("Input signal executing on ") + core::helper::NameDecoder::decodeFullClassName(typeid(T)); }
+        std::string toString() const override {
+            return core::helper::NameDecoder::decodeFullName(typeid(*this));
+        }
 
         const char * getName() const override { return m_signal_name; }
 
@@ -657,7 +660,7 @@ public:
 
         BaseConnectableOwner * getConnectableOwner() const override { return getTask(); }
 
-        std::string toString() const override { return std::string("Input signal executing on OnAnySignal"); }
+        std::string toString() const override { return "TaskInput_OnAnySignal"; }
 
         const char * getName() const override { return m_any_signal_name; }
 

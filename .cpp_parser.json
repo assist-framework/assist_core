@@ -426,7 +426,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6fc2051b87cbebfc",
+            "file_hash": "40be82bc3a44823",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -945,15 +945,24 @@
             "include_path": "assist/core/helper/Scheduler.h"
         },
         "src/assist/core/model/Allocator.cpp": {
-            "file_hash": "71b069598624e1d2",
+            "file_hash": "a0d295cc7283c3ab",
             "include_path": "assist/core/model/Allocator.cpp"
         },
         "src/assist/core/model/Allocator.h": {
             "classes": {
                 "Allocator": {
+                    "bases": [
+                        "Base"
+                    ],
                     "methods": [
                         "Sentinelle(const Allocator * a)",
                         "Allocator()"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "Base": {
+                    "methods": [
+                        "~Base()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1171,6 +1180,9 @@
                     "namespace": "assist::core"
                 },
                 "ParamsContainer": {
+                    "bases": [
+                        "Base"
+                    ],
                     "members": {
                         "m_params": "std::vector<BaseParams*>"
                     },
@@ -1189,7 +1201,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "578af0a8c777788a",
+            "file_hash": "86957134cde9ab7a",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
@@ -1198,18 +1210,11 @@
         },
         "src/assist/core/model/Base.h": {
             "classes": {
-                "Base": {
-                    "methods": [
-                        "~Base()"
-                    ],
-                    "namespace": "assist::core"
-                },
                 "BaseConnectable": {
                     "bases": [
-                        "Base",
+                        "Allocator",
                         "InternalDataOwner",
-                        "SignalContainer",
-                        "Allocator"
+                        "SignalContainer"
                     ],
                     "constructors": [
                         {
@@ -1472,6 +1477,7 @@
                         "bool is_requirement_met()",
                         "void invalidate()",
                         "void finalize_policy(BaseLocalTask* task)",
+                        "void valididtyInfo(std::stringstream * info) const",
                         "void install_inputs_on_links()",
                         "void uninstall_inputs_on_links()",
                         "void registerInput(BaseTaskInput * in)",
@@ -1496,7 +1502,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "28665fddaa0e3d90",
+            "file_hash": "bae9eaa18dbfc486",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1956,7 +1962,7 @@
                         }
                     ],
                     "members": {
-                        "m_allocator_map": "std::unordered_map<const Allocator* ,std::unordered_map<void*,std::function<void()>>>",
+                        "m_allocator_map": "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>>",
                         "m_data": "TFastAccessor<BaseDataNode>::SPtr",
                         "m_fast_access": "std::unordered_map<std::type_index,FastAccessor::SPtr>",
                         "m_groups": "TFastAccessor<GroupNode>::SPtr",
@@ -1985,7 +1991,7 @@
                         "InternalDataContainer & internalData() override",
                         "InternalDataContainer & internalData() const",
                         "void initContext()",
-                        "std::unordered_map<const Allocator* ,std::unordered_map<void*,std::function<void()>>> & getAllocatorMap()",
+                        "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>> & getAllocatorMap()",
                         "void notify_add(BaseNode * n) const",
                         "void notify_del(BaseNode * tn) const",
                         "char * getName() const override",
@@ -2047,7 +2053,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "eea2bb66778db6ad",
+            "file_hash": "1b89498edb50c4a6",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
@@ -3510,7 +3516,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "358067888ecf253e",
+            "file_hash": "f67b0d5d69346b50",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3553,13 +3559,15 @@
                                 "d_name(_init(NodeNameParam(this), \"name\", \"Name of the component\"))",
                                 "d_printLog(_init(false, \"printLog\", \"Print the log of the component on terminal\"))",
                                 "m_internalData(this)",
-                                "m_context(NULL)"
+                                "m_context(NULL)",
+                                "m_deleting(true)"
                             ]
                         }
                     ],
                     "members": {
                         "d_name": "Params<NodeNameParam>",
                         "d_printLog": "Params<bool>",
+                        "m_deleting": "bool",
                         "m_empty": "bool",
                         "m_internalData": "InternalDataContainer",
                         "m_logs": "std::string",
@@ -3605,7 +3613,8 @@
                         "ContainerContext * getContainerContext() const override",
                         "void registerParam(BaseParams* p) override",
                         "bool isChild(core::BaseConnectableOwner * o)",
-                        "std::shared_ptr<BaseNode> getNodeSptr() const"
+                        "std::shared_ptr<BaseNode> getNodeSptr() const",
+                        "bool isDeleting()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3737,7 +3746,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "408654aaeaa34ad8",
+            "file_hash": "bddf315976676188",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -3928,12 +3937,13 @@
                         "char * getHelp() const override",
                         "core::BaseLocalTask * getTask()",
                         "unsigned execID() override",
-                        "BaseConnectableOwner * getConnectableOwner() const override"
+                        "BaseConnectableOwner * getConnectableOwner() const override",
+                        "bool isDeleting() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "c01de720e471e8ee",
+            "file_hash": "44602dadb73c6922",
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -3947,12 +3957,13 @@
                     ],
                     "methods": [
                         "char * getName() const override",
-                        "bool isChild(core::BaseConnectableOwner * o) override"
+                        "bool isChild(core::BaseConnectableOwner * o) override",
+                        "bool isDeleting() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "237975f419ce59f0",
+            "file_hash": "1e846877f49bba49",
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {
@@ -3993,12 +4004,13 @@
                         "unsigned execID() override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "ContainerContext * getContainerContext() const override",
+                        "bool isDeleting() override",
                         "void init_task(const char * name, const char * desc, TaskContainer * c)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "198afbf4ad3ef29c",
+            "file_hash": "3f859fd4d22e821b",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -4489,7 +4501,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3d863704dae4923b",
+            "file_hash": "3b31d243c15dd349",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
@@ -4504,9 +4516,15 @@
                                 "Policy()"
                             ],
                             "initializers": []
+                        },
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_conditional(c)"
+                            ]
                         }
                     ],
-                    "internal-class": "TaskRequirement_DataValid",
+                    "internal-class": "TaskRequirement_Conditional",
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
                         "m_inputs_data_link_inout": "std::set<BaseDataLinkInOut*>",
@@ -4530,7 +4548,6 @@
                         "void addRequirementsConnected(const std::list<LinkVariant> & links)",
                         "Sentinelle destroySentinelle() const override",
                         "~Policy()",
-                        "void uninstall_requirements()",
                         "void delLink(BaseDataLinkIn* link)",
                         "void delLink(BaseDataLinkOut* link)",
                         "void delLink(BaseDataListInput* link)",
@@ -4559,7 +4576,41 @@
                         "void on_data_validation(TaskEvent_DataValidation * )",
                         "void on_data_invalidation(TaskEvent_DataInvalidation * )",
                         "void install_data_signals_on(ObjT* obj)",
-                        "void uninstall_data_signals_on(ObjT* obj)"
+                        "void uninstall_data_signals_on(ObjT* obj)",
+                        "Policy(TaskRequirement_Conditional * c)"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "TaskRequirement_Conditional": {
+                    "bases": [
+                        "TaskPolicy",
+                        "BaseTaskRequirement"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_conditional(c)"
+                            ]
+                        },
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_policy(this)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_policy": "Policy"
+                    },
+                    "methods": [
+                        "Policy(TaskRequirement_Conditional * c)",
+                        "void install() override",
+                        "Sentinelle destroySentinelle() const override",
+                        "~Policy()",
+                        "bool canExecute() override",
+                        "std::string toString() const override",
+                        "TaskRequirement_Conditional()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -4593,7 +4644,6 @@
                         "void addRequirementsConnected(const std::list<LinkVariant> & links)",
                         "Sentinelle destroySentinelle() const override",
                         "~Policy()",
-                        "void uninstall_requirements()",
                         "void delLink(BaseDataLinkIn* link)",
                         "void delLink(BaseDataLinkOut* link)",
                         "void delLink(BaseDataListInput* link)",
@@ -4661,7 +4711,6 @@
                         "void delLink(BaseDataOut* link)",
                         "void delLink(BaseDataListInput* link)",
                         "void delLink(BaseDataListOutput* link)",
-                        "void uninstall_requirements()",
                         "void on_connection(TaskEvent_Connection * ev)",
                         "void on_disconnection(TaskEvent_Disconnection * ev)",
                         "void on_data_validation(TaskEvent_DataValidation * )",
@@ -4680,7 +4729,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "aa427725bdcab206",
+            "file_hash": "8cb94ffa2406d7df",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {

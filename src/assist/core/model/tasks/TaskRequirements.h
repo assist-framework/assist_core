@@ -22,7 +22,8 @@ public:
     class Policy : public virtual BaseTaskRequirement {
     public:
 
-        Policy() {
+        Policy()
+        {
             m_trampoline_connection = make_trampoline<&Policy::on_connection>(this);
             m_trampoline_disconnection = make_trampoline<&Policy::on_disconnection>(this);
         }
@@ -62,14 +63,6 @@ public:
             uninstall_requirements_t(m_links_list_output);
         }
 
-        void uninstall_requirements() {
-            uninstall_requirements_t(m_links_in);
-            uninstall_requirements_t(m_links_out);
-            uninstall_requirements_t(m_links_list_input);
-            uninstall_requirements_t(m_links_list_output);
-            getTask()->updateValidity();
-        }
-
         void delLink(BaseDataLinkIn* link) { delLink_t<true>(link,m_links_in); }
         void delLink(BaseDataLinkOut* link) { delLink_t<true>(link,m_links_out); }
         void delLink(BaseDataListInput* link) { delLink_t<true>(link,m_links_list_input); }
@@ -82,10 +75,10 @@ public:
 
         bool canExecute() override {
             for (auto it = m_links_in.cbegin();it!=m_links_in.cend();it++) {
-                if ((*it)->getLinked()==NULL) return false;
+                if (! (*it)->isConnected()) return false;
             }
             for (auto it = m_links_out.cbegin();it!=m_links_out.cend();it++) {
-                if ((*it)->getLinked()==NULL) return false;
+                if (! (*it)->isConnected()) return false;
             }
             for (auto it = m_links_list_input.cbegin();it!=m_links_list_input.cend();it++) {
                 if (! (*it)->isConnected()) return false;
@@ -93,11 +86,12 @@ public:
             for (auto it = m_links_list_output.cbegin();it!=m_links_list_output.cend();it++) {
                 if (! (*it)->isConnected()) return false;
             }
+
             return true;
         }
 
         std::string toString() const override {
-            std::string res = "[";
+            std::string res = core::helper::NameDecoder::decodeFullName(typeid(*this)) + " : [";
             for (auto* link : m_links_in) res += std::string(link->getName()) + " ";
             for (auto* link : m_links_out) res += std::string(link->getName()) + " ";
             for (auto* link : m_links_list_input) res += std::string(link->getName()) + " ";
@@ -213,7 +207,8 @@ public:
     class Policy : public virtual BaseTaskRequirement {
     public:
 
-        Policy() {
+        Policy()
+        {
             m_trampoline_validation = make_trampoline<&Policy::on_data_validation>(this);
             m_trampoline_invalidation = make_trampoline<&Policy::on_data_invalidation>(this);
             m_trampoline_connection = make_trampoline<&Policy::on_connection>(this);
@@ -285,25 +280,6 @@ public:
         void delLink(BaseDataOut* link)     { delLink_t(link, m_inputs_data_out); }
         void delLink(BaseDataListInput* link)     { delLink_t(link, m_inputs_data_list_input); }
         void delLink(BaseDataListOutput* link)     { delLink_t(link, m_inputs_data_list_output); }
-
-        // void delLink(BaseParams* params)    {
-        //     auto it = m_inputs_params.find(params);
-        //     if (it == m_inputs_params.end()) return;
-        //     // cleanup callbacks and signals
-        //     params->del_delete_callback(this);
-        //     uninstall_data_signals_on(params);
-        //     m_inputs_params.erase(it);
-        //     updateValidity();
-        // }
-
-        void uninstall_requirements() {
-            uninstall_requirements_t(m_inputs_data_link_in);
-            uninstall_requirements_t(m_inputs_data_link_inout);
-            uninstall_requirements_t(m_inputs_data_out);
-            uninstall_requirements_t(m_inputs_data_list_input);
-            uninstall_requirements_t(m_inputs_data_list_output);
-            getTask()->updateValidity();
-        }
 
         void on_connection(TaskEvent_Connection * ev) {
             // Si un BaseDataLinkIn de nos listes est impliqué, installer signaux sur la cible
@@ -407,7 +383,7 @@ public:
         }
 
         std::string toString() const override {
-            std::string res = "[";
+            std::string res = core::helper::NameDecoder::decodeFullName(typeid(*this)) + " : [";
             for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_out) res += std::string(link->getName()) + " ";
@@ -528,6 +504,47 @@ public:
     inline void addRequirementsDataValid(const std::list<LinkVariant> & links) {
         m_policy.addRequirementsDataValid(links);
     }
+
+private:
+    Policy m_policy;
+
+};
+
+
+
+
+//This task policy will execute as soon as all required connection are
+class TaskRequirement_Conditional : public virtual TaskPolicy {
+public:
+
+    class Policy : public virtual BaseTaskRequirement {
+    public:
+
+        Policy(TaskRequirement_Conditional * c)
+        : m_conditional(c) {}
+
+        void install() override {
+            getTask()->updateValidity();
+        }
+
+        Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+        virtual ~Policy() { destroySentinelle(); }
+
+        bool canExecute() override { return m_conditional->on_condition(); }
+
+        std::string toString() const override { return core::helper::NameDecoder::decodeFullName(typeid(*this)); }
+
+    private:
+        TaskRequirement_Conditional * m_conditional;
+
+    };
+
+    TaskRequirement_Conditional()
+    : m_policy(this) {
+        registerRequirement(&m_policy);
+    }
+
+    virtual bool on_condition() = 0;
 
 private:
     Policy m_policy;

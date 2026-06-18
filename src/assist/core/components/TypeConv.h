@@ -13,7 +13,9 @@ namespace assist::core {
 */
 
 class TypeConv : public SimpleTaskNode,
-                 public TaskRequirement_Connected, public core::TaskInput_OnModification, public core::TaskInput_OnTaskValidation {
+                 public TaskRequirement_Connected,
+                 public core::TaskInput_OnModification,
+                 public core::TaskInput_OnTaskValidation {
 public:
     static const char* getDescription() {
         return R"(* The `TypeConv` component performs data type conversion between two
@@ -35,7 +37,7 @@ public:
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
         virtual ~TypeConvLinkIn() {
-            destroySentinelle();
+            TypeConvLinkIn::destroySentinelle();
             disconnect(m_link_in);
         }
 
@@ -119,7 +121,7 @@ public:
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
         virtual ~TypeConvLinkOut() {
-            destroySentinelle();
+            TypeConvLinkOut::destroySentinelle();
             disconnect(m_link_out);
         }
 

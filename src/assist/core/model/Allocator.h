@@ -12,6 +12,7 @@ namespace assist::core {
 class ContainerContext;
 class BaseNodeContext;
 
+class Base;
 
 class BaseNode;
 class BlockNode;
@@ -93,7 +94,14 @@ class TaskInput_OnAnySignal;
 using Connection=std::pair<BaseConnectable*,BaseConnectable*>;
 
 
-class Allocator {
+class Base {
+public:
+
+    virtual ~Base() {}
+
+};
+
+class Allocator : public virtual Base {
 public :
 
     struct Sentinelle {
@@ -102,9 +110,9 @@ public :
         }
     };
 
-    void add_delete_callback(void * key,std::function<void()> f);
+    void add_delete_callback(Base * key,std::function<void()> f);
 
-    void del_delete_callback(void * key);
+    void del_delete_callback(Base * key);
 
 protected:
     Allocator() {}
@@ -324,7 +332,7 @@ public:
     virtual const char * getName() const = 0;
 };
 
-class ParamsContainer {
+class ParamsContainer : public virtual Base {
     friend class BaseParams;
     friend class BaseAllocator;
 
