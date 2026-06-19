@@ -129,9 +129,10 @@ public:
     }
 
     void updateValidity() {
+        if (isDeleting()) return;
         bool prev_valid = isTaskValid();
 
-        m_valid = !isDeleting() && is_requirement_met();
+        m_valid = is_requirement_met();
 
         if (!prev_valid && isTaskValid()) install_inputs_on_links();
         else if (prev_valid && !isTaskValid()) uninstall_inputs_on_links();
