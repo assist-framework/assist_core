@@ -3093,7 +3093,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "829b94cd73744fab",
+            "file_hash": "d36622c8a00fb870",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -4651,10 +4651,9 @@
                     "internal-class": "TaskRequirement_Conditional",
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
-                        "m_inputs_data_link_inout": "std::set<BaseDataLinkInOut*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
                         "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
-                        "m_inputs_data_out": "std::set<BaseDataOut*>",
+                        "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_links_in": "std::set<BaseDataLinkIn*>",
                         "m_links_list_input": "std::set<BaseDataListInput*>",
                         "m_links_list_output": "std::set<BaseDataListOutput*>",
@@ -4693,10 +4692,8 @@
                         "void on_connection(TaskEvent_Connection * ev)",
                         "void on_disconnection(TaskEvent_Disconnection * ev)",
                         "void addRequirementsDataValid(const std::list<LinkVariant> & links)",
-                        "void addLink(BaseDataLinkInOut* link)",
-                        "void addLink(BaseDataOut* link)",
-                        "void delLink(BaseDataLinkInOut* link)",
-                        "void delLink(BaseDataOut* link)",
+                        "void addLink(BaseDataSignal* link)",
+                        "void delLink(BaseDataSignal* link)",
                         "void on_data_validation(TaskEvent_DataValidation * )",
                         "void on_data_invalidation(TaskEvent_DataInvalidation * )",
                         "void install_data_signals_on(ObjT* obj)",
@@ -4809,10 +4806,9 @@
                     ],
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
-                        "m_inputs_data_link_inout": "std::set<BaseDataLinkInOut*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
                         "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
-                        "m_inputs_data_out": "std::set<BaseDataOut*>",
+                        "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_policy": "Policy",
                         "m_to_install": "std::list<LinkVariant>",
                         "m_trampoline_connection": "Trampoline<core::TaskEvent_Connection>",
@@ -4826,13 +4822,11 @@
                         "~Policy()",
                         "void addRequirementsDataValid(const std::list<LinkVariant> & links)",
                         "void addLink(BaseDataLinkIn* link)",
-                        "void addLink(BaseDataLinkInOut* link)",
-                        "void addLink(BaseDataOut* link)",
+                        "void addLink(BaseDataSignal* link)",
                         "void addLink(BaseDataListInput* link)",
                         "void addLink(BaseDataListOutput* link)",
                         "void delLink(BaseDataLinkIn* link)",
-                        "void delLink(BaseDataLinkInOut* link)",
-                        "void delLink(BaseDataOut* link)",
+                        "void delLink(BaseDataSignal* link)",
                         "void delLink(BaseDataListInput* link)",
                         "void delLink(BaseDataListOutput* link)",
                         "void on_connection(TaskEvent_Connection * ev)",
@@ -4853,7 +4847,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "8cb94ffa2406d7df",
+            "file_hash": "5ce7a2380f1cd4c",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {

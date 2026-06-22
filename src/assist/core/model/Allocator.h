@@ -161,8 +161,6 @@ public:
 template<class T>
 class InitLinkDefault : public BaseInitLink {
 public:
-    T m_value;
-
     InitLinkDefault(const char * name, const char * help, BaseLinkContainer * o)
         : BaseInitLink(name,help,o)
     {}
@@ -172,8 +170,6 @@ public:
 template<class T>
 class InitParamsDefault : public BaseInitParams {
 public:
-    T m_value;
-
     InitParamsDefault(const char * name, const char * help, ParamsContainer * o)
     : BaseInitParams(name,help,o)
     {}
@@ -341,6 +337,13 @@ private:
 
 public:
 
+    ParamsContainer() = default;
+    ParamsContainer(const ParamsContainer&) = delete;
+    ParamsContainer& operator=(const ParamsContainer&) = delete;
+
+    ParamsContainer(ParamsContainer&&) = delete;
+    ParamsContainer& operator=(ParamsContainer&&) = delete;
+
     virtual ~ParamsContainer() {}
 
     virtual Iterable<BaseParams> getParams() const;
@@ -363,6 +366,7 @@ public:
 
     void setParam(const std::string & name, const std::string & value);
 
+    const std::vector<BaseParams*> & getVecParams() const { return m_params; }
 };
 
 }

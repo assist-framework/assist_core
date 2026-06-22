@@ -33,7 +33,7 @@ public:
 
     DataNode()
     : BaseDataNode()
-    , TBaseData<T>({})
+    , TBaseData<T>()
     , ConnectableData<T>()
     {}
 

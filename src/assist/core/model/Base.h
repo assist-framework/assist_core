@@ -294,6 +294,14 @@ protected:
 
 public:
 
+    BaseLinkContainer() = default;
+    BaseLinkContainer(const BaseLinkContainer&) = delete;
+    BaseLinkContainer& operator=(const BaseLinkContainer&) = delete;
+
+    BaseLinkContainer(BaseLinkContainer&&) = delete;
+    BaseLinkContainer& operator=(BaseLinkContainer&&) = delete;
+
+
     BaseLink* getLink(const std::string & name);
 
     BaseDataIn* findDataIn(const std::string & name);
@@ -346,7 +354,6 @@ class SignalContainer {
 public:
 
     SignalContainer() = default;
-
     SignalContainer(const SignalContainer&) = delete;
     SignalContainer& operator=(const SignalContainer&) = delete;
 

@@ -221,6 +221,7 @@ public:
        return ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
    }
 
+   template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     void setValue(const T & v) {
         beginEdit() = v;
         endEdit();
@@ -244,7 +245,7 @@ public:
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , TBaseData<T>(init.m_value)
+    , TBaseData<T>()
     , m_internalData(this)
     {}
 

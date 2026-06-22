@@ -201,8 +201,7 @@ private:
 
 class TaskRequirement_DataValid : public virtual TaskPolicy {
 public:
-    // accepter la même forme que TaskRequirement_Connected
-    using LinkVariant = std::variant<BaseDataLinkIn*, BaseDataLinkInOut*, BaseDataListInput*,BaseDataListOutput*, BaseDataOut*/*, BaseParams**/>;
+    using LinkVariant = std::variant<BaseDataSignal*, BaseDataLinkIn*, BaseDataListInput*>;
 
     class Policy : public virtual BaseTaskRequirement {
     public:
@@ -221,13 +220,9 @@ public:
             destroySentinelle();
             // désinscription propre
             uninstall_requirements_t(m_inputs_data_link_in);
-            uninstall_requirements_t(m_inputs_data_link_inout);
-            uninstall_requirements_t(m_inputs_data_out);
+            uninstall_requirements_t(m_inputs_data_signal);
             uninstall_requirements_t(m_inputs_data_list_input);
-            uninstall_requirements_t(m_inputs_data_list_output);
-            // for (auto &p : m_inputs_params) {
-            //     uninstall_requirements_params(p.first, p.second);
-            // }
+//            uninstall_requirements_t(m_inputs_data_list_output);
         }
 
         // Add many via variant list (comme Connected)
@@ -238,18 +233,11 @@ public:
         // Surcharge addLink par type (API publique identique au style Connected)
         void addLink(BaseDataLinkIn* link) {
             addLink_t(link, m_inputs_data_link_in);
-            // si déjà connecté -> installer la surveillance des signals de la cible
             if (link->getLinked() != NULL) install_data_signals_on(link->getLinked());
         }
 
-        void addLink(BaseDataLinkInOut* link) {
-            addLink_t(link, m_inputs_data_link_inout);
-            // link local : installer directement les signaux locaux (DataValidation/DataInvalidation)
-            install_data_signals_on(link);
-        }
-
-        void addLink(BaseDataOut* link) {
-            addLink_t(link, m_inputs_data_out);
+        void addLink(BaseDataSignal* link) {
+            addLink_t(link, m_inputs_data_signal);
             install_data_signals_on(link);
         }
 
@@ -258,28 +246,16 @@ public:
             install_data_signals_on(link);
         }
 
-        void addLink(BaseDataListOutput* link) {
-            addLink_t(link, m_inputs_data_list_output);
-            install_data_signals_on(link);
-        }
-
-        // void addLink(BaseParams* params) {
-        //     // store index 0 by default (comme TaskInput_OnModification)
-        //     if (m_inputs_params.find(params) != m_inputs_params.cend()) return;
-        //     m_inputs_params[params] = 0;
-        //     // signaux connection/disconnection (si pertinents)
-        //     params->add_delete_callback(this, [this, params]() { delLink(params); });
-        //     // installer signaux locaux
-        //     install_data_signals_on(params);
-        //     updateValidity();
-        // }
+//        void addLink(BaseDataListOutput* link) {
+//            addLink_t(link, m_inputs_data_list_output);
+//            install_data_signals_on(link);
+//        }
 
         // remove helpers (surcharge)
         void delLink(BaseDataLinkIn* link)  { delLink_t(link, m_inputs_data_link_in); }
-        void delLink(BaseDataLinkInOut* link){ delLink_t(link, m_inputs_data_link_inout); }
-        void delLink(BaseDataOut* link)     { delLink_t(link, m_inputs_data_out); }
+        void delLink(BaseDataSignal* link){ delLink_t(link, m_inputs_data_signal); }
         void delLink(BaseDataListInput* link)     { delLink_t(link, m_inputs_data_list_input); }
-        void delLink(BaseDataListOutput* link)     { delLink_t(link, m_inputs_data_list_output); }
+//        void delLink(BaseDataListOutput* link)     { delLink_t(link, m_inputs_data_list_output); }
 
         void on_connection(TaskEvent_Connection * ev) {
             // Si un BaseDataLinkIn de nos listes est impliqué, installer signaux sur la cible
@@ -299,10 +275,14 @@ public:
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     install_data_signals_on(ev->getSrc());
                 }
-            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
-                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-                    install_data_signals_on(ev->getSrc());
-                }
+//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
+//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+//                    install_data_signals_on(ev->getDst());
+//                }
+//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
+//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+//                    install_data_signals_on(ev->getSrc());
+//                }
             }
             getTask()->updateValidity();
         }
@@ -325,10 +305,14 @@ public:
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     uninstall_data_signals_on(ev->getSrc());
                 }
-            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
-                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-                    uninstall_data_signals_on(ev->getSrc());
-                }
+//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
+//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+//                    uninstall_data_signals_on(ev->getDst());
+//                }
+//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
+//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+//                    uninstall_data_signals_on(ev->getSrc());
+//                }
             }
             getTask()->updateValidity();
         }
@@ -353,14 +337,9 @@ public:
                 if (! target->isValid()) return false;
             }
 
-            for (auto* link : m_inputs_data_link_inout) {
+            for (auto* link : m_inputs_data_signal) {
                 if (!link) continue;
                 if (! link->isValid()) return false;
-            }
-
-            for (auto* out : m_inputs_data_out) {
-                if (!out) continue;
-                if (! out->isValid()) return false;
             }
 
             for (auto* out : m_inputs_data_list_input) {
@@ -368,28 +347,20 @@ public:
                 if (! out->isValid()) return false;
             }
 
-            for (auto* out : m_inputs_data_list_output) {
-                if (!out) continue;
-                if (! out->isValid()) return false;
-            }
-
-            // for (auto & pr : m_inputs_params) {
-            //     BaseParams* p = pr.first;
-            //     if (!p) continue;
-            //     if (! p->isValid()) return false;
-            // }
+//            for (auto* out : m_inputs_data_list_output) {
+//                if (!out) continue;
+//                if (! out->isValid()) return false;
+//            }
 
             return true;
         }
 
         std::string toString() const override {
             std::string res = core::helper::NameDecoder::decodeFullName(typeid(*this)) + " : [";
+            for (auto* link : m_inputs_data_signal) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
-            for (auto* link : m_inputs_data_link_inout) res += std::string(link->getName()) + " ";
-            for (auto* link : m_inputs_data_out) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_list_input) res += std::string(link->getName()) + " ";
-            for (auto* link : m_inputs_data_list_output) res += std::string(link->getName()) + " ";
-            // for (auto & pr : m_inputs_params) res += std::string(pr.first->getName()) + " ";
+//            for (auto* link : m_inputs_data_list_output) res += std::string(link->getName()) + " ";
             res += "]";
             return res;
         }
@@ -405,11 +376,10 @@ public:
     private:
         std::list<LinkVariant> m_to_install;
 
+        std::set<BaseDataSignal*> m_inputs_data_signal;
         std::set<BaseDataLinkIn*>    m_inputs_data_link_in;
-        std::set<BaseDataLinkInOut*> m_inputs_data_link_inout;
-        std::set<BaseDataOut*>       m_inputs_data_out;
         std::set<BaseDataListInput*> m_inputs_data_list_input;
-        std::set<BaseDataListOutput*> m_inputs_data_list_output;
+//        std::set<BaseDataListOutput*> m_inputs_data_list_output;
 
         Trampoline<core::TaskEvent_DataValidation> m_trampoline_validation;
         Trampoline<core::TaskEvent_DataInvalidation> m_trampoline_invalidation;
@@ -419,30 +389,22 @@ public:
         template<class T>
         inline void uninstall_requirements_t(std::set<T*> & list) {
             for (auto it = list.cbegin(); it != list.cend(); ++it) {
-                // se désabonner des events de connection/disconnection
                 (*it)->signal_connection.del_requirement_on_event(m_trampoline_connection);
                 (*it)->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
-                // supprimer callback d'allocation
+
                 (*it)->del_delete_callback(this);
-                // si local, aussi désinstaller les signaux de data
+
                 uninstall_data_signals_on(*it);
             }
             list.clear();
         }
-
-        // inline void uninstall_requirements_params(BaseParams* p, size_t /*idx*/) {
-        //     if (!p) return;
-        //     // enlever delete callback et signaux de data
-        //     p->del_delete_callback(this);
-        //     uninstall_data_signals_on(p);
-        // }
 
         template<class T>
         inline void delLink_t(T* link, std::set<T*> & list) {
             link->signal_connection.del_requirement_on_event(m_trampoline_connection);
             link->signal_disconnection.del_requirement_on_event(m_trampoline_disconnection);
             link->del_delete_callback(this);
-            // si local type, désinstaller signaux localement
+
             uninstall_data_signals_on(link);
             list.erase(link);
             getTask()->updateValidity();
@@ -453,13 +415,11 @@ public:
             auto it = list.find(link);
             if (it != list.cend()) return; // déjà
             list.insert(link);
-            // écouter connections/disconnections sur ce link (pour DataLinkIn ça permet d'installer signaux sur la cible)
+
             link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);
             link->signal_disconnection.add_requirement_on_event(this,m_trampoline_disconnection);
-            // callback pour la destruction du link
+
             link->add_delete_callback(this, [this,link]() { delLink(link); });
-            // si local (inout/out) on installe de suite la surveillance des signaux data
-            // (pour BaseDataLinkIn, on attend la connexion pour s'abonner à la cible)
             getTask()->updateValidity();
         }
 
@@ -497,6 +457,12 @@ public:
     TaskRequirement_DataValid(Args_t... args)
     : TaskRequirement_DataValid() {
         m_policy.addRequirementsDataValid({args...});
+    }
+
+
+    TaskRequirement_DataValid(const std::list<LinkVariant> & links)
+    : TaskRequirement_DataValid() {
+        m_policy.addRequirementsDataValid(links);
     }
 
 

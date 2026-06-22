@@ -34,7 +34,7 @@ class Params : public virtual BaseParams, public virtual TBaseData<T> {
 public:
 
     Params(const InitParamsDefault<T> & init)
-    : TBaseData<T>(init.m_value)
+    : TBaseData<T>()
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
@@ -128,11 +128,6 @@ public:
         return (void*) &this->m_value;
     }
 
-    void setValue(const T & v) override {
-        beginEdit() = v;
-        endEdit();
-    }
-
     void endEdit() override {
         this->m_modifications++;
         update_validity();
@@ -201,6 +196,8 @@ private:
 
         const T & getValue() const { return m_param->endEdit(); }
 
+        template<class U = T,
+                 std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
         inline void setValue(const T & v) { m_param->setValue(v); }
 
         std::string getValueString() const override { return m_param->getValueString(); }

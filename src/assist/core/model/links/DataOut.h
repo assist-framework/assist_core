@@ -11,7 +11,7 @@
 
 namespace assist::core {
 
-class BaseDataOut : public BaseDataSignal {
+class BaseDataOut : public virtual BaseDataSignal {
     friend class BaseLinkContainer;
 public:
     BaseDataOut(const BaseInitLink & init)
@@ -42,13 +42,12 @@ protected:
 };
 
 template<class T>
-class DataOut : public virtual BaseDataOut, public TBaseData<T> {
+class DataOut : public virtual BaseDataOut, public virtual TBaseData<T> {
 public:
     DataOut(const InitLinkDefault<T> & init)
     : BaseDataOut(init)
-    , TBaseData<T>(init.m_value)
-    , m_internalData(this)
-    , m_value(init.m_value) {
+    , TBaseData<T>()
+    , m_internalData(this) {
         init_safe(this,this->getValue());
     }
 
@@ -103,11 +102,6 @@ public:
         l->endEdit();
     }
 
-    void setValue(const T & v) override {
-        beginEdit() = v;
-        endEdit();
-    }
-
     bool updateDataValid() override { return is_validity_safe(this,getValue()); }
 
     bool isLocalValid() const override { return true; }
@@ -143,7 +137,7 @@ private:
 
 
 
-class BaseDataIn : public BaseDataSignal {
+class BaseDataIn : public virtual BaseDataSignal {
     friend class BaseLinkContainer;
 public:
     BaseDataIn(const BaseInitLink & init)
@@ -174,13 +168,12 @@ protected:
 };
 
 template<class T>
-class DataIn : public virtual BaseDataIn, public TBaseData<T> {
+class DataIn : public virtual BaseDataIn, public virtual TBaseData<T> {
 public:
     DataIn(const InitLinkDefault<T> & init)
         : BaseDataIn(init)
-        , TBaseData<T>(init.m_value)
-        , m_internalData(this)
-        , m_value(init.m_value) {
+        , TBaseData<T>()
+        , m_internalData(this) {
         init_safe(this,this->getValue());
     }
 
@@ -233,11 +226,6 @@ public:
 
         CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
         l->endEdit();
-    }
-
-    void setValue(const T & v) override {
-        beginEdit() = v;
-        endEdit();
     }
 
     bool updateDataValid() override { return is_validity_safe(this,getValue()); }

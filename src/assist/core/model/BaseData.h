@@ -225,6 +225,11 @@ template<class T>
 class TBaseData : public virtual BaseData {
 public:
 
+    TBaseData() {
+        T tmp{};
+        m_default_value = to_string_safe(tmp);
+    }
+
     TBaseData(const T& val) {
         m_default_value = to_string_safe(val);
     }
@@ -233,7 +238,11 @@ public:
 
     virtual const T & getValue() const = 0;
 
-    virtual void setValue(const T & v) = 0;
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
 
     std::string getValueString() const override {
         return to_string_safe(getValue());
@@ -533,11 +542,6 @@ public:
         }
 
         return (void*) &this->m_value;
-    }
-
-    void setValue(const T & v) override {
-        beginEdit() = v;
-        endEdit();
     }
 
     bool isLocalValid() const override {
