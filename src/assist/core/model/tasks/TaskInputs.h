@@ -517,6 +517,8 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         virtual ~Policy() {
+            auto connected = m_connected;
+            for (auto s : connected) disconnect(s);
             destroySentinelle();
         }
 
@@ -621,6 +623,8 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         virtual ~Policy() {
+            auto connected = m_connected;
+            for (auto s : connected) disconnect(s);
             destroySentinelle();
         }
 
