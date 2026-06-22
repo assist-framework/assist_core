@@ -1172,9 +1172,6 @@
                             "initializers": []
                         }
                     ],
-                    "members": {
-                        "m_value": "T"
-                    },
                     "methods": [
                         "InitLinkDefault(const char * name, const char * help, BaseLinkContainer * o)"
                     ],
@@ -1214,9 +1211,6 @@
                             "initializers": []
                         }
                     ],
-                    "members": {
-                        "m_value": "T"
-                    },
                     "methods": [
                         "InitParamsDefault(const char * name, const char * help, ParamsContainer * o)"
                     ],
@@ -1271,9 +1265,15 @@
                         "m_params": "std::vector<BaseParams*>"
                     },
                     "methods": [
+                        "ParamsContainer()",
+                        "ParamsContainer(const ParamsContainer&)",
+                        "ParamsContainer & operator=(const ParamsContainer&)",
+                        "ParamsContainer(ParamsContainer&&)",
+                        "ParamsContainer & operator=(ParamsContainer&&)",
                         "~ParamsContainer()",
                         "void registerParam(BaseParams* d)",
-                        "void unregisterParam(BaseParams* d)"
+                        "void unregisterParam(BaseParams* d)",
+                        "std::vector<BaseParams*> & getVecParams() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1285,7 +1285,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "86957134cde9ab7a",
+            "file_hash": "db1809446c84666b",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
@@ -1350,6 +1350,11 @@
                         "m_output_links": "std::vector<BaseDataLinkOut*>"
                     },
                     "methods": [
+                        "BaseLinkContainer()",
+                        "BaseLinkContainer(const BaseLinkContainer&)",
+                        "BaseLinkContainer & operator=(const BaseLinkContainer&)",
+                        "BaseLinkContainer(BaseLinkContainer&&)",
+                        "BaseLinkContainer & operator=(BaseLinkContainer&&)",
                         "std::vector<BaseDataIn*> & getDataIn() const",
                         "std::vector<BaseDataOut*> & getDataOut() const",
                         "std::vector<BaseDataLinkIn*> & getInputLinks() const",
@@ -1586,7 +1591,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "12949b6481960e54",
+            "file_hash": "ca1ca0cbe2f8e23a",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1708,7 +1713,6 @@
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
-                        "void setValue(const T & v) override",
                         "bool isLocalValid() const override",
                         "bool updateDataValid() override",
                         "bool isConnected(const BaseDataSignal * l) const override",
@@ -1756,7 +1760,9 @@
                         "m_default_value": "std::string"
                     },
                     "methods": [
+                        "TBaseData()",
                         "TBaseData(const T& val)",
+                        "void setValue(const T & v)",
                         "std::string getValueString() const override",
                         "void setValueString(const std::string & v) override",
                         "std::string getDefaultValueString() const override"
@@ -1836,7 +1842,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "277bda6aa8015dd7",
+            "file_hash": "43b933155b827976",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2729,7 +2735,7 @@
                             "base_calls": [
                                 "BaseLink(init)",
                                 "BaseDataLinkInOut(init)",
-                                "TBaseData<T>(init.m_value)"
+                                "TBaseData<T>()"
                             ],
                             "initializers": [
                                 "m_internalData(this)"
@@ -2915,7 +2921,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "59ecce2ce6a2142f",
+            "file_hash": "55f427606bdf3456",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2983,11 +2989,10 @@
                         {
                             "base_calls": [
                                 "BaseDataIn(init)",
-                                "TBaseData<T>(init.m_value)"
+                                "TBaseData<T>()"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
-                                "m_value(init.m_value)"
+                                "m_internalData(this)"
                             ]
                         },
                         {
@@ -3020,7 +3025,6 @@
                         "void * beginEditVoid() override",
                         "void copyVoidValueFromData(BaseData * l) override",
                         "void copyVoidValueToData(BaseData * l) const override",
-                        "void setValue(const T & v) override",
                         "bool updateDataValid() override",
                         "bool isLocalValid() const override",
                         "BaseDataSignal * getLinked() const override",
@@ -3042,11 +3046,10 @@
                         {
                             "base_calls": [
                                 "BaseDataOut(init)",
-                                "TBaseData<T>(init.m_value)"
+                                "TBaseData<T>()"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
-                                "m_value(init.m_value)"
+                                "m_internalData(this)"
                             ]
                         },
                         {
@@ -3079,7 +3082,6 @@
                         "void * beginEditVoid() override",
                         "void copyVoidValueFromData(BaseData * l) override",
                         "void copyVoidValueToData(BaseData * l) const override",
-                        "void setValue(const T & v) override",
                         "bool updateDataValid() override",
                         "bool isLocalValid() const override",
                         "BaseDataSignal * getLinked() const override",
@@ -3093,7 +3095,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "d36622c8a00fb870",
+            "file_hash": "7ed9b2075aa89585",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3182,7 +3184,7 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "TBaseData<T>(init.m_value)"
+                                "TBaseData<T>()"
                             ],
                             "initializers": [
                                 "m_owner(init.m_owner)",
@@ -3236,7 +3238,6 @@
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
-                        "void setValue(const T & v) override",
                         "void endEdit() override",
                         "void update_validity() override",
                         "BaseConnectableParam * toConnectable() override",
@@ -3263,7 +3264,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1b00211cbacab868",
+            "file_hash": "247ddf9342d6ee47",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3967,7 +3968,7 @@
                         {
                             "base_calls": [
                                 "BaseDataNode()",
-                                "TBaseData<T>({})",
+                                "TBaseData<T>()",
                                 "ConnectableData<T>()"
                             ],
                             "initializers": []
@@ -3988,7 +3989,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7e2fcef7f1446246",
+            "file_hash": "1a8b0577767bdea",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -4652,7 +4653,6 @@
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
-                        "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
                         "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_links_in": "std::set<BaseDataLinkIn*>",
                         "m_links_list_input": "std::set<BaseDataListInput*>",
@@ -4807,7 +4807,6 @@
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
-                        "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
                         "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_policy": "Policy",
                         "m_to_install": "std::list<LinkVariant>",
@@ -4824,11 +4823,9 @@
                         "void addLink(BaseDataLinkIn* link)",
                         "void addLink(BaseDataSignal* link)",
                         "void addLink(BaseDataListInput* link)",
-                        "void addLink(BaseDataListOutput* link)",
                         "void delLink(BaseDataLinkIn* link)",
                         "void delLink(BaseDataSignal* link)",
                         "void delLink(BaseDataListInput* link)",
-                        "void delLink(BaseDataListOutput* link)",
                         "void on_connection(TaskEvent_Connection * ev)",
                         "void on_disconnection(TaskEvent_Disconnection * ev)",
                         "void on_data_validation(TaskEvent_DataValidation * )",
@@ -4842,12 +4839,13 @@
                         "void install_data_signals_on(ObjT* obj)",
                         "void uninstall_data_signals_on(ObjT* obj)",
                         "TaskRequirement_DataValid()",
-                        "TaskRequirement_DataValid(Args_t... args)"
+                        "TaskRequirement_DataValid(Args_t... args)",
+                        "TaskRequirement_DataValid(const std::list<LinkVariant> & links)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5ce7a2380f1cd4c",
+            "file_hash": "6f78fa9f704af5de",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {
