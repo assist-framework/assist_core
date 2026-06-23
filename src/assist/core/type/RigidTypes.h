@@ -121,7 +121,7 @@ public:
         Mat4x4d T3=T1*T2;
 
         Mat3x3d M;
-        Vector3 p;
+        Vec3d p;
         for (unsigned j=0;j<3;j++) {
             p[j]=T3[j][3];
             for (unsigned i=0;i<3;i++)

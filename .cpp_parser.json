@@ -3989,7 +3989,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1a8b0577767bdea",
+            "file_hash": "83ae39becf9ae931",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -5603,7 +5603,7 @@
                     "namespace": "core"
                 }
             },
-            "file_hash": "4e9fa691943d2489",
+            "file_hash": "5351153ffb418c6c",
             "include_path": "assist/core/type/RigidTypes.h"
         },
         "src/assist/core/type/TextFile.h": {
@@ -5746,7 +5746,7 @@
                     "namespace": "core"
                 }
             },
-            "file_hash": "663b62df47634796",
+            "file_hash": "428b4d1cab2d997b",
             "include_path": "assist/core/type/Vec.h"
         },
         "src/assist/core/type/VecAccessor.h": {
@@ -5987,7 +5987,7 @@
             "include_path": "assist/core/type/fixed_array.h"
         },
         "src/assist/core/type/vector.h": {
-            "file_hash": "25ca41252bcf2f10",
+            "file_hash": "4933062763e7604b",
             "include_path": "assist/core/type/vector.h"
         }
     }

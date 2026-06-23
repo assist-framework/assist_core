@@ -574,56 +574,39 @@ Vec<N,real> cross(const Vec<N,real>& a,const Vec<N,real>& b)
 {
         return a.cross(b);
 }
-///// Read from an input stream
-//template<int N,typename Real>
-//std::istream& operator >> ( std::istream& in, Vec<N,Real>& v )
-//{
-//        for( int i=0; i<N; ++i )
-//                in>>v[i];
-//        return in;
-//}
-
-///// Write to an output stream
-//template<int N,typename Real>
-//std::ostream& operator << ( std::ostream& out, const Vec<N,Real>& v )
-//{
-//        for( int i=0; i<N-1; ++i )
-//                out<<v[i]<<" ";
-//        out<<v[N-1];
-//        return out;
-//}
 
 }
 
 template <int N, typename real=SReal>
 using Vec=core::Vec<N,real>;
 
+typedef Vec<1,unsigned> Vec1u;
 typedef Vec<2,unsigned> Vec2u;
+
 typedef Vec<2,int> Vec2i;
 typedef Vec<3,int> Vec3i;
+typedef Vec<4,int> Vec4i;
+
 typedef Vec<3,unsigned> Vec3u;
 typedef Vec<4,unsigned> Vec4u;
 typedef Vec<6,unsigned> Vec6u;
 typedef Vec<8,unsigned> Vec8u;
-typedef Vec<4,int> Vec4i;
-typedef Vec<2,SReal> Vector2;
-typedef Vec<3,SReal> Vector3;
-typedef Vec<4,SReal> Vector4;
-typedef Vec<5,SReal> Vector5;
-typedef Vec<6,SReal> Vector6;
-typedef Vec<9,SReal> Vector9;
-typedef Vec<12,SReal> Vector12;
 
+typedef Vec<1,float> Vec1f;
 typedef Vec<2,float> Vec2f;
 typedef Vec<3,float> Vec3f;
 typedef Vec<4,float> Vec4f;
 typedef Vec<6,float> Vec6f;
 
+typedef Vec<1,double> Vec1d;
 typedef Vec<2,double> Vec2d;
 typedef Vec<3,double> Vec3d;
 typedef Vec<4,double> Vec4d;
 typedef Vec<6,double> Vec6d;
 
 typedef Vec<6,bool> Vec6b;
+
+
+typedef Vec<3,SReal> Vector3;
 
 }

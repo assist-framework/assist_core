@@ -6,9 +6,6 @@
 
 namespace std {
 
-
-
-
 /// Read from an input stream
 inline std::istream& operator >> ( std::istream& in, std::string & v )
 {

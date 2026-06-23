@@ -7,9 +7,6 @@
 
 namespace assist::core {
 
-// template<class T>
-// class DataLinkOut;
-
 class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {
 public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
