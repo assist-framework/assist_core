@@ -602,6 +602,7 @@ typedef Vec<1,double> Vec1d;
 typedef Vec<2,double> Vec2d;
 typedef Vec<3,double> Vec3d;
 typedef Vec<4,double> Vec4d;
+typedef Vec<5,double> Vec5d;
 typedef Vec<6,double> Vec6d;
 
 typedef Vec<6,bool> Vec6b;

@@ -201,7 +201,7 @@ private:
 
 class TaskRequirement_DataValid : public virtual TaskPolicy {
 public:
-    using LinkVariant = std::variant<BaseDataSignal*, BaseDataLinkIn*, BaseDataListInput*>;
+    using LinkVariant = std::variant<BaseDataSignal*, BaseDataLinkIn*, BaseDataListInput*, BaseDataLinkOut*, BaseDataListOutput*>;
 
     class Policy : public virtual BaseTaskRequirement {
     public:
@@ -220,9 +220,10 @@ public:
             destroySentinelle();
             // désinscription propre
             uninstall_requirements_t(m_inputs_data_link_in);
+            uninstall_requirements_t(m_inputs_data_link_out);
             uninstall_requirements_t(m_inputs_data_signal);
             uninstall_requirements_t(m_inputs_data_list_input);
-//            uninstall_requirements_t(m_inputs_data_list_output);
+            uninstall_requirements_t(m_inputs_data_list_output);
         }
 
         // Add many via variant list (comme Connected)
@@ -236,6 +237,11 @@ public:
             if (link->getLinked() != NULL) install_data_signals_on(link->getLinked());
         }
 
+        void addLink(BaseDataLinkOut* link) {
+            addLink_t(link, m_inputs_data_link_out);
+            if (link->getLinked() != NULL) install_data_signals_on(link->getLinked());
+        }
+
         void addLink(BaseDataSignal* link) {
             addLink_t(link, m_inputs_data_signal);
             install_data_signals_on(link);
@@ -246,16 +252,17 @@ public:
             install_data_signals_on(link);
         }
 
-//        void addLink(BaseDataListOutput* link) {
-//            addLink_t(link, m_inputs_data_list_output);
-//            install_data_signals_on(link);
-//        }
+        void addLink(BaseDataListOutput* link) {
+            addLink_t(link, m_inputs_data_list_output);
+            install_data_signals_on(link);
+        }
 
         // remove helpers (surcharge)
         void delLink(BaseDataLinkIn* link)  { delLink_t(link, m_inputs_data_link_in); }
+        void delLink(BaseDataLinkOut* link)  { delLink_t(link, m_inputs_data_link_out); }
         void delLink(BaseDataSignal* link){ delLink_t(link, m_inputs_data_signal); }
         void delLink(BaseDataListInput* link)     { delLink_t(link, m_inputs_data_list_input); }
-//        void delLink(BaseDataListOutput* link)     { delLink_t(link, m_inputs_data_list_output); }
+        void delLink(BaseDataListOutput* link)     { delLink_t(link, m_inputs_data_list_output); }
 
         void on_connection(TaskEvent_Connection * ev) {
             // Si un BaseDataLinkIn de nos listes est impliqué, installer signaux sur la cible
@@ -267,6 +274,14 @@ public:
                 if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
                     install_data_signals_on(ev->getSrc());
                 }
+            } else if (auto link = dynamic_cast<BaseDataLinkOut*>(ev->getSrc())) {
+                if (m_inputs_data_link_out.find(link) != m_inputs_data_link_out.cend()) {
+                    install_data_signals_on(ev->getDst());
+                }
+            } else if (auto link = dynamic_cast<BaseDataLinkOut*>(ev->getDst())) {
+                if (m_inputs_data_link_out.find(link) != m_inputs_data_link_out.cend()) {
+                    install_data_signals_on(ev->getSrc());
+                }
             } else if (auto link = dynamic_cast<BaseDataListInput*>(ev->getSrc())) {
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     install_data_signals_on(ev->getDst());
@@ -275,14 +290,14 @@ public:
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     install_data_signals_on(ev->getSrc());
                 }
-//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
-//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-//                    install_data_signals_on(ev->getDst());
-//                }
-//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
-//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-//                    install_data_signals_on(ev->getSrc());
-//                }
+            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
+                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+                    install_data_signals_on(ev->getDst());
+                }
+            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
+                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+                    install_data_signals_on(ev->getSrc());
+                }
             }
             getTask()->updateValidity();
         }
@@ -297,6 +312,14 @@ public:
                 if (m_inputs_data_link_in.find(link) != m_inputs_data_link_in.cend()) {
                     uninstall_data_signals_on(ev->getSrc());
                 }
+            } else if (auto link = dynamic_cast<BaseDataLinkOut*>(ev->getSrc())) {
+                if (m_inputs_data_link_out.find(link) != m_inputs_data_link_out.cend()) {
+                    uninstall_data_signals_on(ev->getDst());
+                }
+            } else if (auto link = dynamic_cast<BaseDataLinkOut*>(ev->getDst())) {
+                if (m_inputs_data_link_out.find(link) != m_inputs_data_link_out.cend()) {
+                    uninstall_data_signals_on(ev->getSrc());
+                }
             } else if (auto link = dynamic_cast<BaseDataListInput*>(ev->getSrc())) {
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     uninstall_data_signals_on(ev->getDst());
@@ -305,14 +328,14 @@ public:
                 if (m_inputs_data_list_input.find(link) != m_inputs_data_list_input.cend()) {
                     uninstall_data_signals_on(ev->getSrc());
                 }
-//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
-//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-//                    uninstall_data_signals_on(ev->getDst());
-//                }
-//            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
-//                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
-//                    uninstall_data_signals_on(ev->getSrc());
-//                }
+            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getSrc())) {
+                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+                    uninstall_data_signals_on(ev->getDst());
+                }
+            } else if (auto link = dynamic_cast<BaseDataListOutput*>(ev->getDst())) {
+                if (m_inputs_data_list_output.find(link) != m_inputs_data_list_output.cend()) {
+                    uninstall_data_signals_on(ev->getSrc());
+                }
             }
             getTask()->updateValidity();
         }
@@ -337,6 +360,17 @@ public:
                 if (! target->isValid()) return false;
             }
 
+            for (auto* link : m_inputs_data_link_out) {
+                if (!link) continue;
+                if (link->getLinked() == NULL) return false;
+
+                auto target = link->getLinked();
+
+                if (!target) return false;
+                if (! target->isValid()) return false;
+            }
+
+
             for (auto* link : m_inputs_data_signal) {
                 if (!link) continue;
                 if (! link->isValid()) return false;
@@ -347,10 +381,10 @@ public:
                 if (! out->isValid()) return false;
             }
 
-//            for (auto* out : m_inputs_data_list_output) {
-//                if (!out) continue;
-//                if (! out->isValid()) return false;
-//            }
+            for (auto* out : m_inputs_data_list_output) {
+                if (!out) continue;
+                if (! out->isValid()) return false;
+            }
 
             return true;
         }
@@ -359,8 +393,9 @@ public:
             std::string res = core::helper::NameDecoder::decodeFullName(typeid(*this)) + " : [";
             for (auto* link : m_inputs_data_signal) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_link_in) res += std::string(link->getName()) + " ";
+            for (auto* link : m_inputs_data_link_out) res += std::string(link->getName()) + " ";
             for (auto* link : m_inputs_data_list_input) res += std::string(link->getName()) + " ";
-//            for (auto* link : m_inputs_data_list_output) res += std::string(link->getName()) + " ";
+            for (auto* link : m_inputs_data_list_output) res += std::string(link->getName()) + " ";
             res += "]";
             return res;
         }
@@ -378,8 +413,9 @@ public:
 
         std::set<BaseDataSignal*> m_inputs_data_signal;
         std::set<BaseDataLinkIn*>    m_inputs_data_link_in;
+        std::set<BaseDataLinkOut*>    m_inputs_data_link_out;
         std::set<BaseDataListInput*> m_inputs_data_list_input;
-//        std::set<BaseDataListOutput*> m_inputs_data_list_output;
+        std::set<BaseDataListOutput*> m_inputs_data_list_output;
 
         Trampoline<core::TaskEvent_DataValidation> m_trampoline_validation;
         Trampoline<core::TaskEvent_DataInvalidation> m_trampoline_invalidation;
@@ -413,7 +449,7 @@ public:
         template<class T>
         inline void addLink_t(T* link, std::set<T*> & list) {
             auto it = list.find(link);
-            if (it != list.cend()) return; // déjà
+            if (it != list.cend()) return;
             list.insert(link);
 
             link->signal_connection.add_requirement_on_event(this,m_trampoline_connection);

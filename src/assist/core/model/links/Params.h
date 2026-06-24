@@ -44,6 +44,7 @@ public:
         init_safe(this,this->getValue());
     }
 
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     Params(InitParamsValue<T> && init)
     : TBaseData<T>(init.m_value)
     , m_value(std::move(init.m_value))
@@ -83,29 +84,35 @@ public:
     const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
     void copyVoidValueFromData(BaseData * data) override {
-        const T * src = core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(data->getValueVoid(),data->getDataTypeInfo());
+            if (src==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << data->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        if (src == NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << data->getDataTypeInfo() << std::endl;
-            return;
+            beginEdit() = *src;
+            endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
         }
-
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
-        endEdit();
     }
 
     void copyVoidValueToData(BaseData * data) const override {
-        T * dst = core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(data->beginEditVoid(),data->getDataTypeInfo());
+            if (dst==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << data->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        if (dst == NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << data->getDataTypeInfo() << std::endl;
-            return;
+            *dst = getValue();
+            data->endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
         }
-
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
-        data->endEdit();
     }
 
     T & beginEdit() override {
@@ -222,7 +229,7 @@ private:
                 return false;
             }
 
-            if (std::is_copy_constructible<T>::value) {
+            if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
                 if (!can_validate_input_path(c,err))
                     return false;
 
@@ -255,8 +262,10 @@ private:
             if (l==NULL) return;
 
             if (m_link == l) {
-                CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
-                                                                       *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+                if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+                    beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                }
+
                 m_link->signal_modification.del_callback_function<&ConnectableParam::forward_signal_modification>();
                 m_link = NULL;
                 endEdit();
@@ -264,7 +273,7 @@ private:
         }
 
         void connect(BaseDataSignal* l) override {
-            if (std::is_copy_constructible<T>::value) {
+            if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
                 if (! canConnect(l)) return;
                 if (isConnected(l)) return;
                 validate_input_path(l);
@@ -287,15 +296,16 @@ private:
 
                 m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
-                CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
-                                                                       *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+                beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
                 endEdit();
             }
         }
 
         void forward_signal_modification(core::TaskEvent_Modification * ) {
-            CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),
-                                                                   *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset)));
+            if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+                beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                endEdit();
+            }
             endEdit();
         }
 

@@ -221,7 +221,7 @@ public:
        return ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
    }
 
-   template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     void setValue(const T & v) {
         beginEdit() = v;
         endEdit();

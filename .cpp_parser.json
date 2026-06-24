@@ -1720,18 +1720,6 @@
                     ],
                     "namespace": "assist::core"
                 },
-                "CopyData<false>": {
-                    "methods": [
-                        "void doCopy(T1 & , const T1 & )"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "CopyData<true>": {
-                    "methods": [
-                        "void doCopy(T1 & dst, const T1 & src)"
-                    ],
-                    "namespace": "assist::core"
-                },
                 "DataForceCast": {
                     "bases": [
                         "core::BaseDataSignal"
@@ -1842,7 +1830,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "43b933155b827976",
+            "file_hash": "88199d88d8eee2f4",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2921,7 +2909,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "55f427606bdf3456",
+            "file_hash": "dddba777e3cf07e",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -3095,7 +3083,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7ed9b2075aa89585",
+            "file_hash": "e143d5e81328b958",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3264,7 +3252,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "247ddf9342d6ee47",
+            "file_hash": "111720223c5e9697",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -4652,7 +4640,9 @@
                     "internal-class": "TaskRequirement_Conditional",
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
+                        "m_inputs_data_link_out": "std::set<BaseDataLinkOut*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
+                        "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
                         "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_links_in": "std::set<BaseDataLinkIn*>",
                         "m_links_list_input": "std::set<BaseDataListInput*>",
@@ -4806,7 +4796,9 @@
                     ],
                     "members": {
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
+                        "m_inputs_data_link_out": "std::set<BaseDataLinkOut*>",
                         "m_inputs_data_list_input": "std::set<BaseDataListInput*>",
+                        "m_inputs_data_list_output": "std::set<BaseDataListOutput*>",
                         "m_inputs_data_signal": "std::set<BaseDataSignal*>",
                         "m_policy": "Policy",
                         "m_to_install": "std::list<LinkVariant>",
@@ -4821,11 +4813,15 @@
                         "~Policy()",
                         "void addRequirementsDataValid(const std::list<LinkVariant> & links)",
                         "void addLink(BaseDataLinkIn* link)",
+                        "void addLink(BaseDataLinkOut* link)",
                         "void addLink(BaseDataSignal* link)",
                         "void addLink(BaseDataListInput* link)",
+                        "void addLink(BaseDataListOutput* link)",
                         "void delLink(BaseDataLinkIn* link)",
+                        "void delLink(BaseDataLinkOut* link)",
                         "void delLink(BaseDataSignal* link)",
                         "void delLink(BaseDataListInput* link)",
+                        "void delLink(BaseDataListOutput* link)",
                         "void on_connection(TaskEvent_Connection * ev)",
                         "void on_disconnection(TaskEvent_Disconnection * ev)",
                         "void on_data_validation(TaskEvent_DataValidation * )",
@@ -4845,7 +4841,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6f78fa9f704af5de",
+            "file_hash": "229345d831f99d7c",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {
@@ -5746,7 +5742,7 @@
                     "namespace": "core"
                 }
             },
-            "file_hash": "428b4d1cab2d997b",
+            "file_hash": "5c756752ffc77573",
             "include_path": "assist/core/type/Vec.h"
         },
         "src/assist/core/type/VecAccessor.h": {

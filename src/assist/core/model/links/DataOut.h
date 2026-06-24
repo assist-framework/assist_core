@@ -51,6 +51,7 @@ public:
         init_safe(this,this->getValue());
     }
 
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataOut(InitLinkValue<T> && init)
     : BaseDataOut(init)
     , TBaseData<T>(init.m_value)
@@ -79,27 +80,35 @@ public:
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
     void copyVoidValueFromData(BaseData * l) override {
-        const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-        if (src==NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << l->getDataTypeInfo() << std::endl;
-            return;
-        }
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+            if (src==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << l->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
-        endEdit();
+            beginEdit() = *src;
+            endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
+        }
     }
 
     void copyVoidValueToData(BaseData * l) const override {
-        T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getDataTypeInfo());
-        if (dst==NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << l->getDataTypeInfo() << std::endl;
-            return;
-        }
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getDataTypeInfo());
+            if (dst==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << l->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
-        l->endEdit();
+            *dst = getValue();
+            l->endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
+        }
     }
 
     bool updateDataValid() override { return is_validity_safe(this,getValue()); }
@@ -177,6 +186,7 @@ public:
         init_safe(this,this->getValue());
     }
 
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataIn(InitLinkValue<T> && init)
         : BaseDataIn(init)
         , TBaseData<T>(init.m_value)
@@ -205,27 +215,35 @@ public:
     void * beginEditVoid() override  { return (void*) &this->m_value; }
 
     void copyVoidValueFromData(BaseData * l) override {
-        const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-        if (src==NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << l->getDataTypeInfo() << std::endl;
-            return;
-        }
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            const T * src=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+            if (src==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << l->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(beginEdit(),*src);
-        endEdit();
+            beginEdit() = *src;
+            endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
+        }
     }
 
     void copyVoidValueToData(BaseData * l) const override {
-        T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getDataTypeInfo());
-        if (dst==NULL) {
-            std::cerr << "Cannot cast type " << getDataTypeInfo()
-                      << " to " << l->getDataTypeInfo() << std::endl;
-            return;
-        }
+        if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+            T * dst=core::helper::AbiCast::abi_dynamic_cast<T>(l->beginEditVoid(),l->getDataTypeInfo());
+            if (dst==NULL) {
+                std::cerr << "Cannot cast type " << getDataTypeInfo()
+                          << " to " << l->getDataTypeInfo() << std::endl;
+                return;
+            }
 
-        CopyData<std::is_copy_constructible<T>::value>::doCopy(*dst,getValue());
-        l->endEdit();
+            *dst = getValue();
+            l->endEdit();
+        } else {
+            std::cerr << "Error copy operator is not defined for " << typeid(T) << std::endl;
+        }
     }
 
     bool updateDataValid() override { return is_validity_safe(this,getValue()); }
