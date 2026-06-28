@@ -28,7 +28,17 @@ public:
         return false;
     }
 
-    bool isDeleting() override { return BaseNode::isDeleting(); }
+    void finalize() override {
+        for (auto t : getTasks())
+            t->m_deleting = false;
+
+        BaseNode::finalize();
+    }
+
+    void beginDelete() override {
+        for (auto t : getTasks())
+            t->m_deleting = true;
+    }
 
 };
 

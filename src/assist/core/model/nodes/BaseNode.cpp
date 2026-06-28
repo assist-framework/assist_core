@@ -365,7 +365,7 @@ void BaseNode::setContainerContext(ContainerContext* newContext) {
         newContext->moveNode(this);
         return;
     } else {
-        m_deleting = true;
+        beginDelete();
         if (m_context) m_context->delNodeSPtr(getNodeSptr());
     }
 }

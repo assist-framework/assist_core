@@ -53,8 +53,6 @@ public:
 
     ContainerContext * getContainerContext() const override { return m_owner->getContainerContext(); }
 
-    bool isDeleting() override { return m_owner->isDeleting(); }
-
 protected:
     TaskContainer * m_owner;
     const char * m_sub_task_name;

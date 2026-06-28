@@ -1548,11 +1548,13 @@
                         {
                             "base_calls": [],
                             "initializers": [
+                                "m_deleting(true)",
                                 "m_valid(false)"
                             ]
                         }
                     ],
                     "members": {
+                        "m_deleting": "bool",
                         "m_inputs": "std::vector<BaseTaskInput *>",
                         "m_requirements": "std::vector<BaseTaskRequirement *>",
                         "m_valid": "bool"
@@ -1591,7 +1593,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ca1ca0cbe2f8e23a",
+            "file_hash": "27e5a38cc928fb67",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -3629,7 +3631,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "f67b0d5d69346b50",
+            "file_hash": "d45999538e4262a7",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3672,15 +3674,13 @@
                                 "d_name(_init(NodeNameParam(this), \"name\", \"Name of the component\"))",
                                 "d_printLog(_init(false, \"printLog\", \"Print the log of the component on terminal\"))",
                                 "m_internalData(this)",
-                                "m_context(NULL)",
-                                "m_deleting(true)"
+                                "m_context(NULL)"
                             ]
                         }
                     ],
                     "members": {
                         "d_name": "Params<NodeNameParam>",
                         "d_printLog": "Params<bool>",
-                        "m_deleting": "bool",
                         "m_empty": "bool",
                         "m_internalData": "InternalDataContainer",
                         "m_logs": "std::string",
@@ -3709,6 +3709,7 @@
                         "std::string & getName() const",
                         "void finalize()",
                         "BaseNode()",
+                        "void beginDelete()",
                         "Sentinelle destroySentinelle() const override",
                         "~BaseNode()",
                         "void setName(const std::string & name)",
@@ -3726,8 +3727,7 @@
                         "ContainerContext * getContainerContext() const override",
                         "void registerParam(BaseParams* p) override",
                         "bool isChild(core::BaseConnectableOwner * o)",
-                        "std::shared_ptr<BaseNode> getNodeSptr() const",
-                        "bool isDeleting()"
+                        "std::shared_ptr<BaseNode> getNodeSptr() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3859,7 +3859,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "bddf315976676188",
+            "file_hash": "fa2129a1a2436a36",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -4050,13 +4050,12 @@
                         "char * getHelp() const override",
                         "core::BaseLocalTask * getTask()",
                         "unsigned execID() override",
-                        "BaseConnectableOwner * getConnectableOwner() const override",
-                        "bool isDeleting() override"
+                        "BaseConnectableOwner * getConnectableOwner() const override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "44602dadb73c6922",
+            "file_hash": "c01de720e471e8ee",
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -4071,12 +4070,13 @@
                     "methods": [
                         "char * getName() const override",
                         "bool isChild(core::BaseConnectableOwner * o) override",
-                        "bool isDeleting() override"
+                        "void finalize() override",
+                        "void beginDelete() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1e846877f49bba49",
+            "file_hash": "55207a093b858851",
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {
@@ -4117,13 +4117,12 @@
                         "unsigned execID() override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "ContainerContext * getContainerContext() const override",
-                        "bool isDeleting() override",
                         "void init_task(const char * name, const char * desc, TaskContainer * c)"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3f859fd4d22e821b",
+            "file_hash": "198afbf4ad3ef29c",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {

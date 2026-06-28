@@ -31,8 +31,6 @@ public:
 
     BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
 
-    bool isDeleting() override { return BaseNode::isDeleting(); }
-
 };
 
 

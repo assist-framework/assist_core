@@ -112,10 +112,12 @@ constexpr auto make_trampoline(void* call) {
 class TaskPolicy {
     friend class BaseTaskRequirement;
     friend class BaseTaskInput;
+    friend class TaskNode;
 public:
 
     TaskPolicy()
-    : m_valid(false)
+    : m_deleting(true) //need to call finalize
+    , m_valid(false)
     {}
 
     inline bool isTaskValid() const { return m_valid;}
@@ -129,7 +131,7 @@ public:
     }
 
     void updateValidity() {
-        if (isDeleting()) return;
+        if (m_deleting) return;
         bool prev_valid = isTaskValid();
 
         m_valid = is_requirement_met();
@@ -175,6 +177,7 @@ public:
     }
 
 protected:
+    bool m_deleting;
     bool m_valid;
     std::vector<BaseTaskInput *> m_inputs;
     std::vector<BaseTaskRequirement *> m_requirements;
@@ -199,7 +202,6 @@ protected:
         m_requirements.push_back(req);
     }
 
-    virtual bool isDeleting() = 0;
 };
 
 class BaseLocalTask : public virtual Allocator, public virtual InternalDataOwner, public virtual TaskPolicy, public virtual core::BaseConnectableOwner {
@@ -267,8 +269,6 @@ public:
         std::cerr << "Task not found" << std::endl;
         return m_tasks.size();
     }
-
-    virtual bool isDeleting() = 0;
 
 private:
     std::vector<BaseLocalTask*> m_tasks;
