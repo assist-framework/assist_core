@@ -2840,7 +2840,6 @@
                         "T & getValue(unsigned id) const",
                         "const_iterator(DataListInput const * o, size_t i)",
                         "const_iterator & operator++()",
-                        "T & operator*()",
                         "T & operator*() const",
                         "bool operator==(const_iterator const& o)",
                         "bool operator!=(const_iterator const& o)",
@@ -2861,9 +2860,17 @@
                             "initializers": [
                                 "m_internalData(this)"
                             ]
+                        },
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "owner(o)",
+                                "index(i)"
+                            ]
                         }
                     ],
                     "members": {
+                        "index": "size_t",
                         "m_castOffset": "std::vector<unsigned>",
                         "m_connectedLinks": "std::vector<BaseDataSignal*>",
                         "m_internalData": "InternalDataContainer"
@@ -2882,7 +2889,15 @@
                         "unsigned size() const",
                         "T & getValue(unsigned id) const",
                         "T & beginEdit(unsigned id)",
-                        "void endEdit(unsigned id)"
+                        "void endEdit(unsigned id)",
+                        "iterator(DataListOutput * o, size_t i)",
+                        "iterator & operator++()",
+                        "T & operator*()",
+                        "T & operator*() const",
+                        "bool operator==(iterator const& o)",
+                        "bool operator!=(iterator const& o)",
+                        "iterator begin()",
+                        "iterator end()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2903,15 +2918,38 @@
                     "methods": [
                         "const_iterator(DataListInput const * o, size_t i)",
                         "const_iterator & operator++()",
-                        "T & operator*()",
                         "T & operator*() const",
                         "bool operator==(const_iterator const& o)",
                         "bool operator!=(const_iterator const& o)"
                     ],
                     "namespace": "assist::core"
+                },
+                "iterator": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "owner(o)",
+                                "index(i)"
+                            ]
+                        }
+                    ],
+                    "internal-class": "DataListOutput",
+                    "members": {
+                        "index": "size_t"
+                    },
+                    "methods": [
+                        "iterator(DataListOutput * o, size_t i)",
+                        "iterator & operator++()",
+                        "T & operator*()",
+                        "T & operator*() const",
+                        "bool operator==(iterator const& o)",
+                        "bool operator!=(iterator const& o)"
+                    ],
+                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "dddba777e3cf07e",
+            "file_hash": "7c9857548178a01a",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {

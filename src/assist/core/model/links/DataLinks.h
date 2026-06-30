@@ -376,7 +376,6 @@ public:
         const_iterator(DataListInput const * o, size_t i) : owner(o), index(i) {}
 
         inline const_iterator& operator++() { ++index; return *this; }
-        inline T const& operator*() { return owner->getValue(index); }
         inline T const& operator*() const { return owner->getValue(index); }
         inline bool operator==(const_iterator const& o) { return index == o.index; }
         inline bool operator!=(const_iterator const& o) { return !(index == o.index); }
@@ -502,6 +501,22 @@ public:
         return m_connectedLinks[id]->endEdit();
     }
 
+    struct iterator {
+        iterator(DataListOutput * o, size_t i) : owner(o), index(i) {}
+
+        inline iterator& operator++() { ++index; return *this; }
+        inline T & operator*() { return owner->getValue(index); }
+        inline T const& operator*() const { return owner->getValue(index); }
+        inline bool operator==(iterator const& o) { return index == o.index; }
+        inline bool operator!=(iterator const& o) { return !(index == o.index); }
+
+    private:
+        DataListOutput * owner;
+        size_t index;
+    };
+
+    iterator begin() { return const_iterator(this, 0); }
+    iterator end() { return const_iterator(this, size()); }
 
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
