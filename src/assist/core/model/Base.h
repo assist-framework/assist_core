@@ -116,7 +116,7 @@ class TaskPolicy {
 public:
 
     TaskPolicy()
-    : m_deleting(true) //need to call finalize
+    : m_deleting(false) //need to call finalize
     , m_valid(false)
     {}
 
