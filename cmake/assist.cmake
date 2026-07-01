@@ -28,7 +28,7 @@ set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/../lib")
 
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 
-# list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
+list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
@@ -299,6 +299,7 @@ macro(add_library)
         assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
+#        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_library(${ARGN})
         assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
@@ -321,6 +322,7 @@ macro(add_executable)
         assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
+#        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_executable(${ARGN})
         
@@ -353,53 +355,6 @@ macro(find_package)
     #     assist_append_global_property(ASSIST_MISSING_FIND_PACKAGE "${ARGV0}")
     # endif()
 endmacro()
-
-macro(export)
-    set(FINAL_ARGS "")
-    set(SKIP_NEXT FALSE)
-
-    foreach(arg IN LISTS ARGN)
-        if(SKIP_NEXT)
-            # On saute l'argument suivant à EXPORT
-            set(SKIP_NEXT FALSE)
-            continue()
-        endif()
-
-        if(arg STREQUAL "EXPORT")
-#            message(WARNING "Ignoring EXPORT in export(): skipping ${arg} and next parameter")
-            set(SKIP_NEXT TRUE)
-        else()
-            list(APPEND FINAL_ARGS "${arg}")
-        endif()
-    endforeach()
-
-    if(NOT "${FINAL_ARGS}" STREQUAL "")
-        _export(${FINAL_ARGS})
-    endif()
-endmacro()
-
-# macro(install)
-#    set(FINAL_ARGS "")
-#    set(SKIP_NEXT FALSE)
-
-#    foreach(arg IN LISTS ARGN)
-#        if(SKIP_NEXT)
-#            set(SKIP_NEXT FALSE)
-#            continue()
-#        endif()
-
-#        if(arg STREQUAL "EXPORT")
-##            message(WARNING "Ignoring EXPORT in install(): skipping ${arg} and next parameter")
-#            set(SKIP_NEXT TRUE)
-#        else()
-#            list(APPEND FINAL_ARGS "${arg}")
-#        endif()
-#    endforeach()
-
-#    if(NOT "${FINAL_ARGS}" STREQUAL "")
-#        _install(${FINAL_ARGS})
-#    endif()
-# endmacro()
 
 macro(assist_ignore_target)
     assist_append_global_property(ASSIST_IGNORE_TARGET "${ARGN}")
@@ -587,37 +542,49 @@ function(assist_target_link_library TARGET_NAME)
     endif()
 endfunction()
 
+macro(export)
+#    NO EXPORT ALLOWED
+endmacro()
 
-macro(assist_activate_default_callback TARGET_NAME)
+macro(install)
+#    NO INSTALL ALLOWED
+#    assist_get_global_property(ASSIST_CURRENT_TARGET)
+#    assist_append_target_property(${ASSIST_CURRENT_TARGET} INSTALL "[${ARGN}]")
+endmacro()
+
+macro(assist_make_export_install TARGET_NAME)
+#    assist_get_target_property(${TARGET_NAME} INSTALL)
+
+#    foreach(INSTALL_ARGS IN LISTS INSTALL)
+#        string(REPLACE "[" "" INSTALL_ARGS "${INSTALL_ARGS}")
+#        string(REPLACE "]" "" INSTALL_ARGS "${INSTALL_ARGS}")
+#        message("[INSTALL] ${INSTALL_ARGS}")
+#        _install(${INSTALL_ARGS})
+#    endforeach()
+
+    _install(TARGETS ${TARGET_NAME} EXPORT AssistTargets LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS})
+    _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
+endmacro()
+
+macro(assist_generate_plugin TARGET_NAME)
+    set(SYMLINK_FILE "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
+    add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL COMMAND ${CMAKE_COMMAND} -E touch "${SYMLINK_FILE}" )
+    add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+endmacro()
+
+macro(assist_target_callback TARGET_NAME)
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
-    
-    assist_target_link_library(${TARGET_NAME})    
+
+    assist_target_link_library(${TARGET_NAME})
 
     assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
     if (NOT IDX_PLUGIN EQUAL -1)
-        set(TARGET_FILE "$<TARGET_FILE:${TARGET_NAME}>")
-        set(SYMLINK_FILE "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
-
-        # Définir la custom target
-        # add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
-        #     COMMAND ${CMAKE_COMMAND} -E create_symlink "${TARGET_FILE}" "${SYMLINK_FILE}"
-        #     COMMENT "Creating symbolic link ${SYMLINK_FILE} -> ${TARGET_FILE}"
-        # )
-        add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -E touch "${SYMLINK_FILE}"
-        )
-        add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+        assist_generate_plugin(${TARGET_NAME})
     endif()
 
-    # assist_find_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}" IDX_AUTOLOAD)
-    # if (NOT IDX_AUTOLOAD EQUAL -1)
-    #     assist_get_target_property(${TARGET_NAME} INTERNAL_LINK)
-    #     file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${INTERNAL_LINK}\n")
-    # endif()
-
     write_config_in_file(${TARGET_NAME})
-    _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
-    
+    assist_make_export_install(${TARGET_NAME})
+
     set_target_properties(${TARGET_NAME} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
         LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
@@ -626,60 +593,6 @@ macro(assist_activate_default_callback TARGET_NAME)
         # INSTALL_RPATH "\$ORIGIN"
     )
 endmacro()
-
-macro(assist_target_callback TARGET_NAME)
-    assist_activate_default_callback(${TARGET_NAME})
-endmacro()
-
-function(add_documentation_files TARGET_NAME)
-    set(_dirs ${ARGN})
-
-    # Extensions à inclure
-    set(_exts "flow" "py" "scn" "md")
-
-    # Normaliser les chemins
-    set(_norm_dirs "")
-    foreach(d ${_dirs})
-        get_filename_component(_abs "${d}" ABSOLUTE)
-        list(APPEND _norm_dirs "${_abs}")
-    endforeach()
-
-    # Éliminer les sous-répertoires inclus dans d'autres
-    set(_filtered_dirs "")
-    foreach(d ${_norm_dirs})
-        set(_is_sub FALSE)
-        foreach(p ${_norm_dirs})
-            if(NOT d STREQUAL p AND d MATCHES "^${p}(/|$)")
-                set(_is_sub TRUE)
-                break()
-            endif()
-        endforeach()
-        if(NOT _is_sub)
-            list(APPEND _filtered_dirs "${d}")
-        endif()
-    endforeach()
-
-    # Collecte récursive de fichiers
-    set(_all_files "")
-    foreach(d ${_filtered_dirs})
-        foreach(ext ${_exts})
-            file(GLOB_RECURSE _tmp "${d}/*.${ext}")
-            list(APPEND _all_files ${_tmp})
-        endforeach()
-    endforeach()
-    list(REMOVE_DUPLICATES _all_files)
-
-    # Crée une target CUSTOM visible dans Qt Creator
-    add_custom_target(${TARGET_NAME}
-        SOURCES ${_all_files}
-    )
-
-    # Optionnel : dossier dans IDE
-    set_target_properties(${TARGET_NAME} PROPERTIES FOLDER "Documentation")
-
-    # Message debug
-    message(STATUS "Collected ${TARGET_NAME} files: ${_all_files}")
-endfunction()
 
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
@@ -836,7 +749,6 @@ function(assist_build_tree)
         list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/disable_targets/${TARGET_NAME}_Disable.cpp")
     endforeach()
 
-
     foreach(FILE IN LISTS ALL_PREV_LIBS)
         file(REMOVE ${ALL_PREV_LIBS})
         message("[Clean ${FILE}]")
@@ -850,14 +762,6 @@ function(assist_build_tree)
     if (NOT IGNORE_SIZE EQUAL 0)
         message("${IGNORE_SIZE} target were not activated (see ${CMAKE_BINARY_DIR}/lib/disable_targets/ for more informations)")
     endif()
-    
-    message("==============================")
-    
-    # set(SOURCES_DOC "")
-    # foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)
-    #     list(APPEND SOURCES_DOC ${${TARGET_NAME}_SOURCE_DIR})
-    # endforeach()
-    # add_documentation_files(Assist_Examples ${SOURCES_DOC})
 endfunction()
 
 # Appel automatique
