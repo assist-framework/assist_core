@@ -548,20 +548,9 @@ endmacro()
 
 macro(install)
 #    NO INSTALL ALLOWED
-#    assist_get_global_property(ASSIST_CURRENT_TARGET)
-#    assist_append_target_property(${ASSIST_CURRENT_TARGET} INSTALL "[${ARGN}]")
 endmacro()
 
 macro(assist_make_export_install TARGET_NAME)
-#    assist_get_target_property(${TARGET_NAME} INSTALL)
-
-#    foreach(INSTALL_ARGS IN LISTS INSTALL)
-#        string(REPLACE "[" "" INSTALL_ARGS "${INSTALL_ARGS}")
-#        string(REPLACE "]" "" INSTALL_ARGS "${INSTALL_ARGS}")
-#        message("[INSTALL] ${INSTALL_ARGS}")
-#        _install(${INSTALL_ARGS})
-#    endforeach()
-
     _install(TARGETS ${TARGET_NAME} EXPORT AssistTargets LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS})
     _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
 endmacro()

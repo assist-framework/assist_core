@@ -1548,7 +1548,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_deleting(true)",
+                                "m_deleting(false)",
                                 "m_valid(false)"
                             ]
                         }
@@ -1593,7 +1593,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "27e5a38cc928fb67",
+            "file_hash": "ced59a1ddadb82c",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
