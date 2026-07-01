@@ -299,7 +299,7 @@ macro(add_library)
         assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
-#        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
+        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_library(${ARGN})
         assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
@@ -322,7 +322,7 @@ macro(add_executable)
         assist_append_global_property(ASSIST_IMPORTED_DEPENDENCIES "${ARGV0}")
     else()
         print_info("FOUND" ${ARGV0} ${CMAKE_CURRENT_SOURCE_DIR})
-#        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
+        assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_executable(${ARGN})
         
@@ -548,10 +548,14 @@ endmacro()
 
 macro(install)
 #    NO INSTALL ALLOWED
+    assist_get_global_property(ASSIST_CURRENT_TARGET)
+    _install(TARGETS ${ASSIST_CURRENT_TARGET}
+         EXPORT AssistTargets
+         LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS}
+         PUBLIC_HEADER DESTINATION include)
 endmacro()
 
 macro(assist_make_export_install TARGET_NAME)
-    _install(TARGETS ${TARGET_NAME} EXPORT AssistTargets LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS})
     _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
 endmacro()
 
