@@ -28,7 +28,7 @@ set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/../lib")
 
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 
-list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
+#list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
 
 macro(add_search_path)
     get_filename_component(FULL_PATH "${ARGV0}" ABSOLUTE)
@@ -548,14 +548,15 @@ endmacro()
 
 macro(install)
 #    NO INSTALL ALLOWED
-    assist_get_global_property(ASSIST_CURRENT_TARGET)
-    _install(TARGETS ${ASSIST_CURRENT_TARGET}
-         EXPORT AssistTargets
-         LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS}
-         PUBLIC_HEADER DESTINATION include)
+#    assist_get_global_property(ASSIST_CURRENT_TARGET)
+
 endmacro()
 
 macro(assist_make_export_install TARGET_NAME)
+#    _install(TARGETS ${ASSIST_CURRENT_TARGET}
+#         EXPORT AssistTargets
+#         LIBRARY DESTINATION ${ASSIST_INSTALL_LIBS}
+#         PUBLIC_HEADER DESTINATION include)
     _export(TARGETS ${TARGET_NAME} FILE "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
 endmacro()
 
