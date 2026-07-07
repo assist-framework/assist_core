@@ -149,7 +149,7 @@ class TReadVecAccessor : public ReadVecAccessor<Real> {
 public:
     TReadVecAccessor(const VecDeriv * v) : m_vector(v) {}
 
-    unsigned size() const { return m_vector->size(); }
+    unsigned size() const override { return m_vector->size(); }
 
     const std::type_info * getValTypeInfo() const override { return &typeid(typename VecDeriv::value_type); }
 
