@@ -30,6 +30,17 @@ public:
         }
     }
 
+    SignalOut<Signal_t>* getSignal(int i){
+        if (i >= m_signals.size())
+            return nullptr;
+        else
+            return m_signals[i].get();
+    }
+
+    size_t getNbSignals(){
+        return m_signals.size();
+    }
+
 private:
     void update_output() {
         int to_add = (int)p_output_count.getValue() - m_signals.size();
