@@ -321,12 +321,14 @@
                     "methods": [
                         "SignalSequencerImpl()",
                         "~SignalSequencerImpl()",
+                        "SignalOut<Signal_t> * getSignal(int i)",
+                        "size_t getNbSignals()",
                         "void update_output()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "89a1b45e96effc0f",
+            "file_hash": "6066d1e3e05b5fc0",
             "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
