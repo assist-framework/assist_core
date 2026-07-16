@@ -426,16 +426,25 @@ public:
         Trampoline<T> m_trampoline_function;
     };
 
-    TaskInput_OnInternalSignal()
-    : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    // TaskInput_OnInternalSignal()
+    // : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    // {
+    //     registerInput(&m_policy);
+    // }
+
+    /**
+     * @brief Construct a new TaskInput_OnInternalSignal object
+     * 
+     * @param signal The first signal to trigger upon, guarentees that at least one signal is given.
+     * @param signals Other optional signals, if this task should trigger on multiple signals.
+     */
+    template<typename ...Signals_t>
+    TaskInput_OnInternalSignal(InternalSignal<T> * signal, Signals_t... signals) 
+        : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
     {
         registerInput(&m_policy);
-    }
-
-    template<typename ...Args_t>
-    TaskInput_OnInternalSignal(Args_t... args)
-    : TaskInput_OnInternalSignal() {
-        addInternalInput({args...});
+        addInternalInput({signal});
+        addInternalInput({signals...});
     }
 
     inline void addInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals) {
