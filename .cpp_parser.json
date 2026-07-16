@@ -3899,7 +3899,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "fa2129a1a2436a36",
+            "file_hash": "62c93a29418479bd",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {

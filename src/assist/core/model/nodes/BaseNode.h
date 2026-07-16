@@ -5,6 +5,7 @@
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/tasks/LocalTask.h>
+#include <assist/core/model/links/Signals.h>
 
 namespace assist::core {
 
