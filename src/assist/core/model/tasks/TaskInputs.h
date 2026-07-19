@@ -426,11 +426,11 @@ public:
         Trampoline<T> m_trampoline_function;
     };
 
-    // TaskInput_OnInternalSignal()
-    // : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
-    // {
-    //     registerInput(&m_policy);
-    // }
+    TaskInput_OnInternalSignal()
+    : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    {
+        registerInput(&m_policy);
+    }
 
     /**
      * @brief Construct a new TaskInput_OnInternalSignal object
@@ -439,11 +439,9 @@ public:
      * @param signals Other optional signals, if this task should trigger on multiple signals.
      */
     template<typename ...Signals_t>
-    TaskInput_OnInternalSignal(InternalSignal<T> * signal, Signals_t... signals) 
-        : m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))
+    TaskInput_OnInternalSignal(Signals_t const&... signals) 
+        : TaskInput_OnInternalSignal()
     {
-        registerInput(&m_policy);
-        addInternalInput({signal});
         addInternalInput({signals...});
     }
 

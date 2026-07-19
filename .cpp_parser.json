@@ -4465,6 +4465,12 @@
                             "initializers": [
                                 "m_policy(make_trampoline<&TaskInput_OnInternalSignal::on_internal_signal>(this))"
                             ]
+                        },
+                        {
+                            "base_calls": [
+                                "TaskInput_OnInternalSignal()"
+                            ],
+                            "initializers": []
                         }
                     ],
                     "members": {
@@ -4482,7 +4488,8 @@
                         "void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
                         "std::string toString() const override",
                         "char * getName() const override",
-                        "TaskInput_OnInternalSignal(InternalSignal<T> * signal, Signals_t... signals)",
+                        "TaskInput_OnInternalSignal()",
+                        "TaskInput_OnInternalSignal(Signals_t const&... signals)",
                         "void addInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals)",
                         "Policy & get_internal_signal_policy()"
                     ],
@@ -4646,7 +4653,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "973ce8cca8aa64d8",
+            "file_hash": "a80cb994be9daa6b",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
