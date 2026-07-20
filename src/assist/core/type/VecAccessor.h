@@ -109,7 +109,7 @@ public:
     virtual void update() = 0;
 
     //get element eid, at coord cid
-    virtual double read(unsigned eid,unsigned cid) const = 0;
+    virtual void write(unsigned eid,unsigned cid, double value) = 0;
 
 };
 
@@ -141,7 +141,7 @@ public:
 
     void * raw_data() const override { return (void*) data(); }
 
-    double read(unsigned eid,unsigned cid) const override { return get(eid)[cid]; }
+    void write(unsigned eid,unsigned cid, double value) override { get(eid)[cid] = value; }
 };
 
 template<class Real,class VecDeriv>

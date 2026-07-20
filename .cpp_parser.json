@@ -5902,12 +5902,12 @@
                     "methods": [
                         "ScalarType getScalarType() const override",
                         "void * raw_data() const override",
-                        "double read(unsigned eid,unsigned cid) const override"
+                        "void write(unsigned eid,unsigned cid, double value) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "cf4da42d5fb26b96",
+            "file_hash": "ebedaea64da416cc",
             "include_path": "assist/core/type/VecAccessor.h"
         },
         "src/assist/core/type/VectorGraph.h": {
