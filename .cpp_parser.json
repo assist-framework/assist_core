@@ -5884,7 +5884,7 @@
                     ],
                     "methods": [
                         "TWriteVecAccessor(VecDeriv * v)",
-                        "unsigned size() const",
+                        "unsigned size() const override",
                         "std::type_info * getValTypeInfo() const override",
                         "std::type_info * getVecTypeInfo() const override",
                         "Real * data() const override",
@@ -5907,7 +5907,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ebedaea64da416cc",
+            "file_hash": "505cf8bdf1e58c4d",
             "include_path": "assist/core/type/VecAccessor.h"
         },
         "src/assist/core/type/VectorGraph.h": {
