@@ -2154,7 +2154,6 @@
                     "methods": [
                         "void addNotifyer(CreationCallback::SPtr s)",
                         "bool callback_has(const std::string & type)",
-                        "void callback_clear(const std::string & type)",
                         "void callback_created(void * obj,const std::type_info & t)",
                         "void cleanup(std::set<CreationCallback::SPtr> & toDelete)"
                     ],
@@ -2194,7 +2193,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "8ce2f60663523989",
+            "file_hash": "4531d6451ebfee48",
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {

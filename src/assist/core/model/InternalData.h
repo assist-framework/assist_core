@@ -16,8 +16,6 @@ public:
 
     virtual bool has(const std::string & type) = 0;
 
-    virtual void clear(const std::string & type) = 0;
-
     virtual bool empty() = 0;
 
     virtual void componentCreated(void * obj,const std::type_info &) = 0;
@@ -41,15 +39,6 @@ protected:
                 return true;
 
         return false;
-    }
-
-    inline void callback_clear(const std::string & type) {
-        std::set<CreationCallback::SPtr> toDelete;
-        for (auto it=m_notifyer.begin();it!=m_notifyer.end();it++) {
-            (*it)->clear(type);
-            if ((*it)->empty()) toDelete.insert(*it);
-        }
-        cleanup(toDelete);
     }
 
     inline void callback_created(void * obj,const std::type_info & t) {
@@ -123,13 +112,6 @@ public:
         size_t hash = typeid(T).hash_code();
         m_internalData[hash] = std::shared_ptr<T>(ptr);
         callback_created(ptr,typeid(*ptr));
-    }
-
-    template<class T>
-    inline void clear() {
-        size_t hash = typeid (T).hash_code();
-        m_internalData.erase(hash);
-        callback_clear(helper::NameDecoder::decodeClassName(typeid(T)));
     }
 
     inline void clear() {
