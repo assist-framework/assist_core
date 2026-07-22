@@ -37,11 +37,15 @@ public:
     bool is() const { return dynamic_cast<const T*>(this) != nullptr; }
 
     template<class T>
-    T * as() { return dynamic_cast<T*>(this); }
+    T * as() {
+        T * res = dynamic_cast<T*>(this);
+        if (! res) std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+        return res;
+    }
 
     template<class T>
     const T * as() const {
-        T * res = dynamic_cast<const T*>(this);
+        const T * res = dynamic_cast<const T*>(this);
         if (! res) std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
         return res;
     }
@@ -65,6 +69,8 @@ public:
     typedef std::shared_ptr<AstAttribute> SPtr;
 
     static SPtr create(const std::string & n) { return SPtr(new AstAttribute(n)); }
+
+    const std::string & name() { return m_name; }
 
     bool hasValue() { return m_has_value; }
 
@@ -118,15 +124,14 @@ private:
     std::unordered_set<std::string> m_multiplex_out;
 };
 
-
 class AstParamContainer : public AstElement {
 public:
 
     typedef std::shared_ptr<AstParamContainer> SPtr;
 
-    void addAttribute(const std::string & name,AstAttribute::SPtr attr) {
+    void addAttribute(AstAttribute::SPtr attr) {
         if (attr)
-            m_attributes[name] = attr;
+            m_attributes[attr->name()] = attr;
     }
 
     AstAttribute::SPtr getAttribute(const std::string & name) {
@@ -139,8 +144,36 @@ public:
 
     const std::unordered_map<std::string,AstAttribute::SPtr> & getAttributes() { return m_attributes; }
 
+    void addChild(AstElementPtr node) { m_childs.push_back(node); }
+
+    const std::vector<AstElementPtr> & getChilds() { return m_childs; }
+
 private:
     std::unordered_map<std::string,AstAttribute::SPtr> m_attributes;
+    std::vector<AstElementPtr> m_childs;
+};
+
+class AstCommentElement : public AstElement {
+public:
+
+    typedef std::shared_ptr<AstCommentElement> SPtr;
+
+    AstCommentElement(const std::string & c)
+    : m_comment(c)
+    {}
+
+    bool equal(AstElement * e) override {
+        if (auto a = e->as<AstCommentElement>()) {
+            return a->m_comment == m_comment;
+        }
+        return false;
+    }
+
+    static SPtr create(const std::string & c) { return SPtr(new AstCommentElement(c)); }
+
+private:
+    std::string m_comment;
+
 };
 
 class AstNodeElement : public AstParamContainer {
@@ -178,36 +211,7 @@ private:
     std::string m_namespace;
 };
 
-class AstContextElement : public AstNodeElement {
-public:
-
-    typedef std::shared_ptr<AstContextElement> SPtr;
-
-    AstContextElement(const std::string & c,const std::string t,const std::string n)
-    : AstNodeElement(c,t,n)
-    {}
-
-    static SPtr create(const std::string & c,const std::string t = "",const std::string n = "") { return SPtr(new AstContextElement(c,t,n)); }
-
-    void addData(AstNodeElement::SPtr data) { m_data.push_back(data); }
-
-    void addNode(AstNodeElement::SPtr node) { m_nodes.push_back(node); }
-
-    void addContext(AstContextElement::SPtr node) { m_context.push_back(node); }
-
-    const std::vector<AstNodeElement::SPtr> & getData() { return m_data; }
-
-    const std::vector<AstNodeElement::SPtr> & getNodes() { return m_nodes; }
-
-    const std::vector<AstContextElement::SPtr> & getContext() { return m_context; }
-
-private:
-    std::vector<AstNodeElement::SPtr> m_data;
-    std::vector<AstNodeElement::SPtr> m_nodes;
-    std::vector<AstContextElement::SPtr> m_context;
-};
-
-class AstRootElement : public AstElement {
+class AstRootElement : public AstParamContainer {
 public:
 
     typedef std::shared_ptr<AstRootElement> SPtr;
@@ -218,18 +222,6 @@ public:
 
     const std::vector<std::string> & getPlugins() { return m_plugins; }
 
-    void addData(AstNodeElement::SPtr data) { m_data.push_back(data); }
-
-    void addNode(AstNodeElement::SPtr node) { m_nodes.push_back(node); }
-
-    void addContext(AstContextElement::SPtr node) { m_context.push_back(node); }
-
-    const std::vector<AstNodeElement::SPtr> & getData() { return m_data; }
-
-    const std::vector<AstNodeElement::SPtr> & getNodes() { return m_nodes; }
-
-    const std::vector<AstContextElement::SPtr> & getContext() { return m_context; }
-
     bool equal(AstElement * e) override {
         if (auto a = e->as<AstRootElement>()){
             return a->m_binded == m_binded;
@@ -239,11 +231,13 @@ public:
 
     bool load_connections();
 
+    const std::string & getClassName() const override {
+        static std::string s_root("RootAST");
+        return s_root;
+    }
+
 private:
     std::vector<std::string> m_plugins;
-    std::vector<AstNodeElement::SPtr> m_data;
-    std::vector<AstNodeElement::SPtr> m_nodes;
-    std::vector<AstContextElement::SPtr> m_context;
 };
 
 

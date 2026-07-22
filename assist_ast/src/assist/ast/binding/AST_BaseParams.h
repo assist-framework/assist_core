@@ -17,7 +17,7 @@ namespace AST_BaseData {
             auto attr = AstAttribute::create(c->getName());
             if (s->setAstValue(c,attr)) {
                 attr->bind(c);
-                pc->addAttribute(c->getName(),attr);
+                pc->addAttribute(attr);
             }
         } else {
             std::string value = c->getValueString();
@@ -27,7 +27,7 @@ namespace AST_BaseData {
             auto attr = AstAttribute::create(c->getName());
             attr->setValue(value);
             attr->bind(c);
-            pc->addAttribute(c->getName(), attr);
+            pc->addAttribute(attr);
         }
 
         return true;

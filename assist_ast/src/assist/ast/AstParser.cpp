@@ -123,8 +123,8 @@ void AstParserRegistry::internal_register(const char * name,const char * ext,std
 //    }
 //}
 
-//static void mergeNode(AstElement* loaded,AstElement* saved) {
-//    if (!loaded || !saved) return;
+static void mergeNode(const AstRootElement* loaded,AstRootElement* saved) {
+    if (!loaded || !saved) return;
 
 //    // merge attributs
 //    mergeAttributs(loaded, saved);
@@ -207,11 +207,10 @@ void AstParserRegistry::internal_register(const char * name,const char * ext,std
 //            }
 //        }
 //    }
-//}
+}
 
-AstRootElement::SPtr AstParserRegistry::make_incremental(const AstRootElement::SPtr loaded,AstRootElement::SPtr saved) {
-//    mergeNode(loaded.get(), saved.get());
-    return saved;
+void AstParserRegistry::increment(const AstRootElement::SPtr loaded,AstRootElement::SPtr saved) {
+    mergeNode(loaded.get(), saved.get());
 }
 
 void AstParserRegistry::save(const std::string & fn) { s_save(fn); }

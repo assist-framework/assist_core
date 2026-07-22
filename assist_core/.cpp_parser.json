@@ -195,56 +195,6 @@
             "file_hash": "63f9be4be7b4896",
             "include_path": "assist/core/components/RTScheduler.h"
         },
-        "src/assist/core/components/SignalDispatch.cpp": {
-            "factories": {
-                "ObjectFactory": {
-                    "RegisterObject": [
-                        {
-                            "class": "SignalSequencer",
-                            "params": [
-                                "\"Dispatch an input signals to N outputs, top to bottom.\""
-                            ]
-                        }
-                    ]
-                }
-            },
-            "file_hash": "cf8705c872476ab9",
-            "include_path": "assist/core/components/SignalDispatch.cpp"
-        },
-        "src/assist/core/components/SignalDispatch.h": {
-            "classes": {
-                "SignalSequencer": {
-                    "bases": [
-                        "SimpleTaskNode",
-                        "TaskInput_OnAnySignal"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [
-                                "TaskInput_OnAnySignal(\"signal\", \"Dispatch the input signal to all outputs.\")"
-                            ],
-                            "initializers": [
-                                "p_output_count(_init(1u, \"output_count\", \"Number of output signals, they are triggered top to bottom.\"))"
-                            ]
-                        }
-                    ],
-                    "members": {
-                        "m_names": "std::vector<const char*>",
-                        "m_signals": "std::vector<std::unique_ptr<SignalOut<int>>>",
-                        "p_output_count": "Params<uint>"
-                    },
-                    "methods": [
-                        "SignalSequencer()",
-                        "~SignalSequencer()",
-                        "void on_any_signal()",
-                        "void update_output()"
-                    ],
-                    "namespace": "assist::core"
-                }
-            },
-            "file_hash": "e23e70018aaa746f",
-            "include_path": "assist/core/components/SignalDispatch.h"
-        },
         "src/assist/core/components/SignalSequencer.cpp": {
             "factories": {
                 "ObjectFactory": {
@@ -1997,31 +1947,6 @@
             },
             "file_hash": "acf15eb054b7c30",
             "include_path": "assist/core/model/BaseLinks.h"
-        },
-        "src/assist/core/model/ConnectionError.h": {
-            "classes": {
-                "ConnectionStatus": {
-                    "constructors": [
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "m_error_code((int)err)"
-                            ]
-                        }
-                    ],
-                    "members": {
-                        "m_error_code": "uint8_t"
-                    },
-                    "methods": [
-                        "ConnectionStatus(Error const& err)",
-                        "operator bool() const",
-                        "ConnectionStatus & operator ||(ConnectionStatus const& other)",
-                        "std::ostream & operator<<(std::ostream & stream, ConnectionStatus const& cs)"
-                    ]
-                }
-            },
-            "file_hash": "de50fe44e7a37d43",
-            "include_path": "assist/core/model/ConnectionError.h"
         },
         "src/assist/core/model/Context.cpp": {
             "file_hash": "7f34a524dff790f7",

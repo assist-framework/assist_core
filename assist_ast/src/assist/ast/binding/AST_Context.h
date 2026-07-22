@@ -197,33 +197,13 @@ namespace AST_Context {
 
         //other
         for (auto n : ctx->getNodes()) {
-            if (dynamic_cast<core::BaseDataNode*>(n)) {
-                auto datanode = AstNodeElement::create(n->getClassName(),
-                                                       n->getTemplateName(),
-                                                       n->getNamespaceName());
+            auto node = AstNodeElement::create(n->getClassName(),
+                                               n->getTemplateName(),
+                                               n->getNamespaceName());
 
-                if (AstSaveFactory::invoke(n,datanode.get())) {
-                    root->addData(datanode);
-                    datanode->bind(n);
-                }
-            } else if (dynamic_cast<core::BaseNodeContext*>(n)) {
-                auto node = AstContextElement::create(n->getClassName(),
-                                                      n->getTemplateName(),
-                                                      n->getNamespaceName());
-
-                if (AstSaveFactory::invoke(n,node.get())) {
-                    root->addContext(node);
-                    node->bind(n);
-                }
-            } else {
-                auto node = AstNodeElement::create(n->getClassName(),
-                                                   n->getTemplateName(),
-                                                   n->getNamespaceName());
-
-                if (AstSaveFactory::invoke(n,node.get())) {
-                    root->addNode(node);
-                    node->bind(n);
-                }
+            if (AstSaveFactory::invoke(n,node.get())) {
+                root->addChild(node);
+                node->bind(n);
             }
         }
 
@@ -231,8 +211,8 @@ namespace AST_Context {
         return true;
     }
 
-    template<class T>
-    static void load_internal(T * ctx, AstElement * elmt) {
+
+    static void load_internal(core::Context * ctx, AstElement * elmt) {
         AstNodeElement * node = elmt->as<AstNodeElement>();
         if (!node) return;
 
@@ -269,9 +249,8 @@ namespace AST_Context {
 
         ctx->clear();
 
-        for (auto e : root->getData()) load_internal(ctx,e.get());
-        for (auto e : root->getNodes()) load_internal(ctx,e.get());
-        for (auto e : root->getContext()) load_internal(ctx,e.get());
+        for (auto e : root->getChilds())
+            load_internal(ctx,e.get());
 
         load_connections();
 

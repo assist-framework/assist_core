@@ -33,7 +33,7 @@ struct AstLoadTag{
 
     static bool defaultHandler(void * /*data*/, const std::type_info & runtime_type, AstElement*) {
         // not found in top-level children
-        std::cerr << "[AST] : Cannot find handler for type "
+        std::cerr << "[AST] Cannot find handler for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
