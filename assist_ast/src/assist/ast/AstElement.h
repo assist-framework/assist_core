@@ -263,4 +263,27 @@ public:
 
 };
 
+
+class AstSectionElement : public AstElement {
+public:
+
+    typedef std::shared_ptr<AstSectionElement> SPtr;
+
+    static SPtr create() { return SPtr(new AstSectionElement()); }
+
+    bool equal(AstElement * e) override {
+        if (auto a = e->as<AstSectionElement>()){
+            return a->m_binded == m_binded;
+        }
+        return false;
+    }
+
+    void addChild(AstElementPtr e) { m_childs.push_back(e); }
+
+    const std::vector<AstElementPtr> & getChilds() { return m_childs; }
+
+private:
+    std::vector<AstElementPtr> m_childs;
+};
+
 }

@@ -20,10 +20,10 @@ AstParserSPtr AstParserRegistry::getParserByName(const std::string & name) {
 }
 
 AstParserSPtr AstParserRegistry::getParserByExt(const std::string & ext) {
-    if (ext == "flow") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == "view") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == "xml") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == "ts") core::helper::PluginRepository::load_plugin("assist_dsl");
+    if (ext == ".flow") core::helper::PluginRepository::load_plugin("assist_xml");
+    else if (ext == ".view") core::helper::PluginRepository::load_plugin("assist_xml");
+    else if (ext == ".xml") core::helper::PluginRepository::load_plugin("assist_xml");
+    else if (ext == ".ts") core::helper::PluginRepository::load_plugin("assist_dsl");
 
     auto it = s_parsersByExt.find(ext);
     if (it == s_parsersByExt.end()) return nullptr;
@@ -33,7 +33,6 @@ AstParserSPtr AstParserRegistry::getParserByExt(const std::string & ext) {
 AstParserSPtr AstParserRegistry::getParserByFilename(const std::string &l) {
     std::filesystem::path file(l);
     std::string ext = file.extension();
-    ext = ext.substr(1);
     return getParserByExt(ext);
 }
 
