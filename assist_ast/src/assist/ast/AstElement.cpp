@@ -8,6 +8,25 @@
 namespace assist::ast {
 
 bool AstRootElement::load_connections() {
+    std::vector<AstConnectionPtr> connections;
+    collect_connections(connections);
+
+    // //load connection untile at least a new one is loaded
+    bool new_connection = true;
+    while (new_connection) {
+        new_connection = false;
+        for(auto connection : connections) {
+            if (connection->isLoaded()) continue;
+            new_connection |= connection->load_connection();
+        }
+    }
+
+    for (auto connection : connections) {
+        if (! connection->isLoaded()) {
+            std::cerr << connection->getError() << std::endl;
+        }
+    }
+
     return false;
 }
 
