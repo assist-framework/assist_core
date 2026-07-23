@@ -35,11 +35,11 @@
                         "AstAttribute(const std::string & n)",
                         "SPtr create(const std::string & n)",
                         "std::string & name()",
-                        "bool hasValue()",
-                        "bool isConnected()",
-                        "bool isInProxyExported()",
-                        "bool isOutProxyExported()",
-                        "std::string & getValue()",
+                        "bool hasValue() const",
+                        "bool isConnected() const",
+                        "bool isInProxyExported() const",
+                        "bool isOutProxyExported() const",
+                        "std::string & getValue() const",
                         "void setValue(const std::string & str)",
                         "void addConnectionPath(const std::string & path)",
                         "void setInProxyExport(const std::string & p)",
@@ -48,9 +48,14 @@
                         "std::string & getOutProxyExport()",
                         "void addInMultiplexExport(const std::string & m)",
                         "void addOutMultiplexExport(const std::string & m)",
-                        "std::unordered_set<std::string> & getInMultiplexExport()",
-                        "std::unordered_set<std::string> & getOutMultiplexExport()",
-                        "bool equal(AstElement * e) override"
+                        "std::unordered_set<std::string> & getInMultiplexExport() const",
+                        "std::unordered_set<std::string> & getOutMultiplexExport() const",
+                        "std::unordered_set<std::string> & getConnectionPaths() const",
+                        "bool hasConnection() const",
+                        "bool hasInProxyExport() const",
+                        "bool hasOutProxyExport() const",
+                        "bool equal(AstElement * e) const override",
+                        "void merge(const AstAttribute* attr)"
                     ],
                     "namespace": "assist::ast"
                 },
@@ -71,7 +76,7 @@
                     },
                     "methods": [
                         "AstCommentElement(const std::string & c)",
-                        "bool equal(AstElement * e) override",
+                        "bool equal(AstElement * e) const override",
                         "SPtr create(const std::string & c)"
                     ],
                     "namespace": "assist::ast"
@@ -94,7 +99,7 @@
                     ],
                     "methods": [
                         "SPtr create()",
-                        "bool equal(AstElement * e) override"
+                        "bool equal(AstElement * e) const override"
                     ],
                     "namespace": "assist::ast"
                 },
@@ -123,7 +128,9 @@
                         "std::string & getClassName() const",
                         "std::string & getTemplateName() const",
                         "std::string & getNamespaceName() const",
-                        "bool equal(AstElement * e) override"
+                        "void setTemplalte(const std::string & t)",
+                        "void setNamespace(const std::string & n)",
+                        "bool equal(AstElement * e) const override"
                     ],
                     "namespace": "assist::ast"
                 },
@@ -155,7 +162,7 @@
                         "SPtr create()",
                         "void addPlugin(const std::string & p)",
                         "std::vector<std::string> & getPlugins()",
-                        "bool equal(AstElement * e) override",
+                        "bool equal(AstElement * e) const override",
                         "std::string & getClassName() const override"
                     ],
                     "namespace": "assist::ast"
@@ -169,14 +176,14 @@
                     },
                     "methods": [
                         "SPtr create()",
-                        "bool equal(AstElement * e) override",
+                        "bool equal(AstElement * e) const override",
                         "void addChild(AstElementPtr e)",
                         "std::vector<AstElementPtr> & getChilds()"
                     ],
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "93e677195d030f97",
+            "file_hash": "373ff93a6fca7e1c",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -309,7 +316,7 @@
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
-            "file_hash": "3174fba7eaa302af",
+            "file_hash": "b18b772120653ff3",
             "include_path": "assist/ast/binding/AST_BaseConnectable.h"
         },
         "src/assist/ast/binding/AST_BaseDataNode.h": {
@@ -317,15 +324,15 @@
             "include_path": "assist/ast/binding/AST_BaseDataNode.h"
         },
         "src/assist/ast/binding/AST_BaseLocalTasks.h": {
-            "file_hash": "e75f4932de2a6489",
+            "file_hash": "1cc8dd864219f044",
             "include_path": "assist/ast/binding/AST_BaseLocalTasks.h"
         },
         "src/assist/ast/binding/AST_BaseNode.h": {
-            "file_hash": "bb91f45f4af4fd5b",
+            "file_hash": "b451f87a96e4769c",
             "include_path": "assist/ast/binding/AST_BaseNode.h"
         },
         "src/assist/ast/binding/AST_BaseParams.h": {
-            "file_hash": "d0dbf8d4a0a471d3",
+            "file_hash": "1aba1093b19d79e0",
             "include_path": "assist/ast/binding/AST_BaseParams.h"
         },
         "src/assist/ast/binding/AST_BlockNode.h": {
@@ -377,7 +384,7 @@
             "include_path": "assist/ast/binding/AST_InternalDataContainer.h"
         },
         "src/assist/ast/binding/binding.cpp": {
-            "file_hash": "b947f5118464d463",
+            "file_hash": "4d46c0820c04d8af",
             "include_path": "assist/ast/binding/binding.cpp"
         }
     }

@@ -77,20 +77,22 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
     return false;
 }
 
-void save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * c) {
-    if (ctx == c->getConnectableOwner()->getContainerContext()) { // spectific case the node is directly in the same context as the group
-        std::string path = AstGetConnectablePathFactory::invoke(c);
+bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * connected_to) {
+    if (ctx == connected_to->getConnectableOwner()->getContainerContext()) { // spectific case the node is directly in the same context as the group
+        std::string path = AstGetConnectablePathFactory::invoke(connected_to);
         attr->addConnectionPath(path);
+        return true;
     } else {
-        auto lca = core::BaseNodeContext::findLCA(ctx,c->getConnectableOwner()->getContainerContext());
-        auto dest_ctx = c->getConnectableOwner()->getContainerContext();
+        auto lca = core::BaseNodeContext::findLCA(ctx,connected_to->getConnectableOwner()->getContainerContext());
+        auto dest_ctx = connected_to->getConnectableOwner()->getContainerContext();
         while (dest_ctx && dest_ctx->getParent() !=  lca) dest_ctx = dest_ctx->getParent();
 
         if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(dest_ctx)) {
-            auto p_out = node_ctx->findExportedAsOutput(c);
+            auto p_out = node_ctx->findExportedAsOutput(connected_to);
             if (p_out) {
                 std::string path = std::string(node_ctx->getName()) + "." + p_out->getName();
                 attr->addConnectionPath(path);
+                return true;
             }
         }
     }
@@ -170,13 +172,17 @@ bool save_value(core::BaseData * c, AstAttribute::SPtr attr) {
 }
 
 template<class LINK>
-bool save_link(LINK * l, AstAttribute::SPtr attr) {
-    if (l->getLinked()) {
-        //Connection in context
-        save_link(attr,l->getConnectableOwner()->getContainerContext(),l->getLinked());
-        return true;
-    }
-    return false;
+bool load_connections(LINK * l, AstAttribute::SPtr attr) {
+    return true;
+}
+
+template<class LINK>
+bool save_connections(LINK * l, AstAttribute::SPtr attr) {
+    if (! l->getLinked()) return false;
+
+    auto ctx = l->getConnectableOwner()->getContainerContext();
+    auto connected_to = l->getLinked();
+    return save_link(attr,ctx,connected_to);
 }
 
 namespace AST_BaseDataLinkIn {
@@ -185,11 +191,9 @@ namespace AST_BaseDataLinkIn {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
         if (!pc) return false;
 
-        auto attr = AstAttribute::create();
-
-        bool add = save_proxies(c,attr) | save_link(c,attr);
-        if (add) {
-            pc->addAttribute(c->getName(),attr);
+        auto attr = AstAttribute::create(c->getName());
+        if (save_proxies(c,attr) | save_connections(c,attr)) {
+            pc->addAttribute(attr);
             attr->bind(c);
         }
 
@@ -203,8 +207,13 @@ namespace AST_BaseDataLinkIn {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        load_proxies(c,attr);
-        attr->bind(c);
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
+            attr->bind(c);
+        }
+
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field " << std::endl;;
+        }
 
         return true;
     }
@@ -224,11 +233,9 @@ namespace AST_BaseDataLinkOut {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
         if (!pc) return false;
 
-        auto attr = AstAttribute::create();
-
-        bool add = save_proxies(c,attr) | save_link(c,attr);
-        if (add) {
-            pc->addAttribute(c->getName(),attr);
+        auto attr = AstAttribute::create(c->getName());
+        if (save_proxies(c,attr) | save_connections(c,attr)) {
+            pc->addAttribute(attr);
             attr->bind(c);
         }
 
@@ -241,10 +248,14 @@ namespace AST_BaseDataLinkOut {
 
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
+            attr->bind(c);
+        }
 
-        load_proxies(c,attr);
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field " << std::endl;;
+        }
 
-        attr->bind(c);
         return true;
     }
 
@@ -263,11 +274,9 @@ namespace AST_BaseDataLinkInOut {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
         if (!pc) return false;
 
-        auto attr = AstAttribute::create();
-        bool add = save_value(c,attr) | save_proxies(c,attr) | save_link(c,attr);
-
-        if (add) {
-            pc->addAttribute(c->getName(),attr);
+        auto attr = AstAttribute::create(c->getName());
+        if (save_value(c,attr) | save_proxies(c,attr) | save_connections(c,attr)) {
+            pc->addAttribute(attr);
             attr->bind(c);
         }
 
@@ -280,8 +289,7 @@ namespace AST_BaseDataLinkInOut {
 
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
-
-        if (load_proxies(c,attr)) {
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
             attr->bind(c);
         }
 
@@ -309,33 +317,33 @@ namespace AST_BaseSignalOut {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
         if (!pc) return false;
 
-        auto attr = AstAttribute::create();
-        bool add = save_proxies(c,attr);
-
-        if (add) {
+        auto attr = AstAttribute::create(c->getName());
+        if (save_proxies(c,attr)) {
             attr->bind(c);
-            pc->addAttribute(c->getName(),attr);
+            pc->addAttribute(attr);
         }
 
         return true;
     }
 
-    static bool load(core::BaseSignalOut* c, AstElement * component) {
-        auto attr = component->Attribute(c->getName());
+    static bool load(core::BaseSignalOut* c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
-
-        std::string value = attr->get();
-
-        auto tokens = read_links(c,c->getConnectableOwner()->getContainerContext(),component->getRoot(),BaseConnectionLoading::splitLinks(value));
-        if (auto ctx = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()))
-            tokens = export_connectable(c,ctx,tokens);
-
-        if (! tokens.empty()) {
-            std::cerr << "[AST] " << c->getName() << " cannot read attribute " << attr->Value() << " tokens : " << std::endl;
-            for (auto t : tokens) std::cerr << " " << t << std::endl;
+        if (load_proxies(c,attr)) {
+            attr->bind(c);
         }
 
-        attr->bind(c);
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseSignalOut cannot have value field " << std::endl;
+        }
+
+        if (attr->hasConnection()) {
+            std::cerr << "[lOADER] BaseSignalOut cannot have connection " << std::endl;
+        }
+
         return true;
     }
 
@@ -349,58 +357,41 @@ namespace AST_BaseSignalOut {
 
 namespace AST_BaseDataListInput {
 
-    static bool save(core::BaseDataListInput* c, AstElement * component) {
-        std::string link;
+    static bool save(core::BaseDataListInput* c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
 
-        //Export in context
-        if (auto node = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext())) {
-            if (auto p = node->findExportedAsInput(c)) {
-                link += std::string("#in:") + p->getName();
-
-                if (auto m = p->getMultiplex()) {
-                    if (!link.empty()) link+= ";";
-                    link += std::string("}in:") + m->getName();
-                }
-            }
-        }
+        auto attr = AstAttribute::create(c->getName());
+        bool add = save_proxies(c,attr);
 
         //connections in context
         for (unsigned i=0;i<c->getLinked().size();i++) {
-            BaseConnectionLoading::appendPathToOutput(link,c->getConnectableOwner()->getContainerContext(),c->getLinked()[i]);
+            add |= save_link(attr,c->getConnectableOwner()->getContainerContext(),c->getLinked()[i]);
         }
 
-        if (! link.empty())
-            component->addAttribute(c->getName(),link)->bind(c);
+        if (add) {
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
 
         return true;
     }
 
-    static bool load(core::BaseDataListInput* c, AstElement * component) {
-        auto attr = component->Attribute(c->getName());
+    static bool load(core::BaseDataListInput* c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        std::string value = attr->get();
-
-        // auto connections=BaseConnectionLoading::splitLinks(value);
-        // if (!connections.empty()) {
-        //     for (unsigned i=0;i<connections.size();i++) {
-        //         component->getRoot()->add_connection(BaseConnectionLoading::SPtr(new LinkConnectionLoading(c,connections[i])));
-        //     }
-        //     attr->bind(c);
-        //     return true;
-        // }
-
-        // return false;
-        auto tokens = read_links(c,c->getConnectableOwner()->getContainerContext(),component->getRoot(),BaseConnectionLoading::splitLinks(value));
-        if (auto ctx = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()))
-            tokens = export_connectable(c,ctx,tokens);
-
-        if (! tokens.empty()) {
-            std::cerr << "[AST] " << c->getName() << " cannot read attribute " << attr->Value() << " tokens : " << std::endl;
-            for (auto t : tokens) std::cerr << " - " << t << std::endl;
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
+            attr->bind(c);
         }
 
-        attr->bind(c);
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseDataListInput cannot have value field " << std::endl;;
+        }
+
         return true;
     }
 
@@ -414,58 +405,41 @@ namespace AST_BaseDataListInput {
 
 namespace AST_BaseDataListOutput {
 
-    static bool save(core::BaseDataListOutput* c, AstElement * component) {
-        std::string link;
+    static bool save(core::BaseDataListOutput* c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
 
-        //Export in context
-        if (auto node = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext())) {
-            if (auto p = node->findExportedAsOutput(c)) {
-                link += std::string("#in:") + p->getName();
-
-                if (auto m = p->getMultiplex()) {
-                    if (!link.empty()) link+= ";";
-                    link += std::string("}in:") + m->getName();
-                }
-            }
-        }
+        auto attr = AstAttribute::create(c->getName());
+        bool add = save_proxies(c,attr);
 
         //connections in context
         for (unsigned i=0;i<c->getLinked().size();i++) {
-            BaseConnectionLoading::appendPathToOutput(link,c->getConnectableOwner()->getContainerContext(),c->getLinked()[i]);
+            add |= save_link(attr,c->getConnectableOwner()->getContainerContext(),c->getLinked()[i]);
         }
 
-        if (! link.empty())
-            component->addAttribute(c->getName(),link)->bind(c);
+        if (add) {
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
 
         return true;
     }
 
-    static bool load(core::BaseDataListOutput* c, AstElement * component) {
-        auto attr = component->Attribute(c->getName());
+    static bool load(core::BaseDataListOutput* c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        std::string value = attr->get();
-
-        // auto connections=BaseConnectionLoading::splitLinks(value);
-        // if (!connections.empty()) {
-        //     for (unsigned i=0;i<connections.size();i++) {
-        //         component->getRoot()->add_connection(BaseConnectionLoading::SPtr(new LinkConnectionLoading(c,connections[i])));
-        //     }
-        //     attr->bind(c);
-        //     return true;
-        // }
-
-        // return false;
-        auto tokens = read_links(c,c->getConnectableOwner()->getContainerContext(),component->getRoot(),BaseConnectionLoading::splitLinks(value));
-        if (auto ctx = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()))
-            tokens = export_connectable(c,ctx,tokens);
-
-        if (! tokens.empty()) {
-            std::cerr << "[AST] " << c->getName() << " cannot read attribute " << attr->Value() << " tokens : " << std::endl;
-            for (auto t : tokens) std::cerr << " - " << t << std::endl;
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
+            attr->bind(c);
         }
 
-        attr->bind(c);
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseDataListOutput cannot have value field " << std::endl;;
+        }
+
         return true;
     }
 
@@ -479,49 +453,41 @@ namespace AST_BaseDataListOutput {
 
 namespace AST_BaseDataOut {
 
-    static bool save(core::BaseDataOut * c, AstElement * component) {
-        std::string link;
+    static bool save(core::BaseDataOut * c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
 
-        //Export in context
-        if (auto node = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext())) {
-            if (auto p = node->findExportedAsOutput(c)) {
-                link += std::string("#out:") + p->getName();
+        auto attr = AstAttribute::create(c->getName());
+        bool add = save_proxies(c,attr);
 
-                if (auto m = p->getMultiplex()) {
-                    if (!link.empty()) link+= ";";
-                    link += std::string("}out:") + m->getName();
-                }
-            }
+        if (add) {
+            pc->addAttribute(attr);
+            attr->bind(c);
         }
-
-        if (AstSaveStatus * s = c->internalData().get<AstSaveStatus>()) {
-            if (s->getMode() == AstSaveStatus::MODE_FORCE_SAVE) {
-                link += c->getValueString();
-            }
-        }
-
-        if (! link.empty())
-            component->addAttribute(c->getName(),link)->bind(c);
 
         return true;
     }
 
-    static bool load(core::BaseDataOut * c, AstElement * component) {
-        auto attr = component->Attribute(c->getName());
+    static bool load(core::BaseDataOut * c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        std::string value = attr->get();
-
-        auto tokens = read_links(c,c->getConnectableOwner()->getContainerContext(),component->getRoot(),BaseConnectionLoading::splitLinks(value));
-        if (auto ctx = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()))
-            tokens = export_connectable(c,ctx,tokens);
-
-        if (! tokens.empty()) {
-            std::cerr << "[AST] " << c->getName() << " cannot read attribute " << attr->Value() << " tokens : " << std::endl;
-            for (auto t : tokens) std::cerr << " " << t << std::endl;
+        if (load_proxies(c,attr)) {
+            attr->bind(c);
         }
 
-        return AST_BaseData::load(c,component);
+        if (attr->hasConnection()) {
+            std::cerr << "[lOADER] BaseDataOut cannot have connections " << std::endl;;
+        }
+
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] BaseDataOut cannot have value field " << std::endl;;
+        }
+
+        return true;
     }
 
     static void initPlugin(void) __attribute__((constructor));
@@ -532,5 +498,109 @@ namespace AST_BaseDataOut {
 
 }
 
+namespace AST_TaskInput_BaseConnectable {
+
+    bool save(core::TaskInput_BaseConnectable* c, AstElement * elmt) {
+
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = AstAttribute::create(c->getName());
+        bool add = save_proxies(c,attr);
+
+        std::unordered_set<core::BaseConnectable*> connected;
+        for (auto it = c->getConnectectedSignals().cbegin();it!=c->getConnectectedSignals().cend();it++) {
+            if (auto owner = dynamic_cast<core::BaseConnectable*>((*it)->getOwner())) {
+                connected.insert(owner);
+            }
+        }
+
+        //connections in context
+        for (auto linked : connected) {
+            add |= save_link(attr,c->getConnectableOwner()->getContainerContext(),linked);
+        }
+
+
+        if (add) {
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
+
+        return true;
+    }
+
+    bool load(core::TaskInput_BaseConnectable * c, AstElement * elmt) {
+
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
+        if (! attr) return true;
+
+        if (load_proxies(c,attr) | load_connections(c,attr)) {
+            attr->bind(c);
+        }
+
+        if (attr->hasValue()) {
+            std::cerr << "[lOADER] TaskInput_BaseConnectable cannot have value field " << std::endl;;
+        }
+
+//        auto attr = component->Attribute(c->getName());
+//        if (! attr) return true;
+
+//        std::string value = attr->get();
+
+//        auto tokens = read_links(c,c->getConnectableOwner()->getContainerContext(),component->getRoot(),BaseConnectionLoading::splitLinks(value));
+//        if (auto ctx = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext()))
+//            tokens = export_connectable(c,ctx,tokens);
+
+//        if (! tokens.empty()) {
+//            std::cerr << "[AST] " << c->getName() << " cannot read attribute " << attr->Value() << " tokens : " << std::endl;
+//            for (auto t : tokens) std::cerr << " " << t << std::endl;
+//        }
+
+//        attr->bind(c);
+        return true;
+    }
+
+    bool isConnected(core::TaskInput_BaseConnectable * link,core::BaseDataSignal * node) {
+        auto & c = link->getConnectectedSignals();
+        if (c.find(&node->signal_modification) != c.cend()) return true;
+        if (c.find(&node->signal_validation) != c.cend()) return true;
+        if (c.find(&node->signal_invalidation) != c.cend()) return true;
+        return false;
+    }
+
+    bool isConnected(core::TaskInput_BaseConnectable * link,core::BaseSignalOut* signal) {
+        auto & c = link->getConnectectedSignals();
+        if (c.find(signal->getSignal()) != c.cend()) return true;
+        return false;
+    }
+
+    static bool connect_signal(core::TaskInput_BaseConnectable * link, core::BaseConnectable * c, std::stringstream  & error) {
+        if (auto * node = dynamic_cast<core::BaseDataSignal*>(c)) {
+            node->connect(link);//->connect(&node->signal_modification);
+            if (isConnected(link,node)) return true;
+
+            error << "Cannot connect task data " << link->getName() << " with " << node->getName();
+        } else if (auto * pin = dynamic_cast<core::BaseSignalOut*>(c)) {
+            pin->connect(link);
+            if (isConnected(link,pin)) return true;
+
+            error << "Cannot connect task signal " << link->getName() << " with " << pin->getName();
+        } else {
+            error << link->getName() << " core::TaskInput_BaseConnectable can only be connected to BaseDataSignal or BaseSignalOut. Provided link to : " << core::helper::NameDecoder::decodeClassName(typeid(*c)) << " " << c->getName();
+        }
+
+        return false;
+    }
+
+    static void initPlugin(void) __attribute__((constructor));
+    static void initPlugin(void) {
+        AstLoadFactory::add<core::TaskInput_BaseConnectable>(&load);
+        AstSaveFactory::add<core::TaskInput_BaseConnectable>(&save);
+        AstConnectFactory::add<core::TaskInput_BaseConnectable>(&connect_signal);
+    }
+}
 }
 

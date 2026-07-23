@@ -37,11 +37,8 @@ namespace AST_BaseData {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
         if (!pc) return false;
 
-        auto attr = pc->getAttribute(c->getName());
-        if (! attr) {
-            std::cerr << "[AST] " << pc->getClassName() << " has no BaseData attribute " << c->getName() << std::endl;
-            return true;
-        }
+        auto attr = pc->getAttribute("value");
+        if (! attr) return true;
 
         if (attr->hasValue()) {
             //This cast is needed to use the specialization of string that read the full string until the end (not stopping at end line)

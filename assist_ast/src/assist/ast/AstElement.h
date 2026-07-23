@@ -50,7 +50,7 @@ public:
         return res;
     }
 
-    virtual bool equal(AstElement * e) = 0;
+    virtual bool equal(AstElement * e) const = 0;
 
 protected:
     void * m_binded;
@@ -72,15 +72,15 @@ public:
 
     const std::string & name() { return m_name; }
 
-    bool hasValue() { return m_has_value; }
+    bool hasValue() const { return m_has_value; }
 
-    bool isConnected() { return m_connected_path.empty(); }
+    bool isConnected() const { return ! m_connected_path.empty(); }
 
-    bool isInProxyExported() { return m_proxy_in_name.size(); }
+    bool isInProxyExported() const { return m_proxy_in_name.size(); }
 
-    bool isOutProxyExported() { return m_proxy_out_name.size(); }
+    bool isOutProxyExported() const { return m_proxy_out_name.size(); }
 
-    const std::string & getValue() { return m_value; }
+    const std::string & getValue() const { return m_value; }
 
     void setValue(const std::string & str) {
         m_has_value = true;
@@ -101,16 +101,71 @@ public:
 
     void addOutMultiplexExport(const std::string & m) { m_multiplex_out.insert(m); }
 
-    const std::unordered_set<std::string> & getInMultiplexExport() { return m_multiplex_in; }
+    const std::unordered_set<std::string> & getInMultiplexExport() const { return m_multiplex_in; }
 
-    const std::unordered_set<std::string> & getOutMultiplexExport() { return m_multiplex_out; }
+    const std::unordered_set<std::string> & getOutMultiplexExport() const { return m_multiplex_out; }
 
-    bool equal(AstElement * e) override {
+    const std::unordered_set<std::string> & getConnectionPaths() const { return m_connected_path; }
+
+    bool hasConnection() const { return !m_connected_path.empty(); }
+
+    bool hasInProxyExport() const { return !m_proxy_in_name.empty(); }
+
+    bool hasOutProxyExport() const { return !m_proxy_out_name.empty(); }
+
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstAttribute>()) {
             return a->m_name == m_name &&
                    a->m_binded == m_binded;
         }
         return false;
+    }
+
+    void merge(const AstAttribute* attr) {
+        if (!attr) return;
+
+        if (attr->m_has_value) {
+            if (!m_has_value) {
+                m_has_value = true;
+                m_value = attr->m_value;
+            } else if (m_value != attr->m_value) {
+                std::cerr << "Warning: conflicting values for attribute '"
+                          << m_name << "': '"
+                          << m_value << "' vs '"
+                          << attr->m_value << "'\n";
+            }
+        }
+
+        m_connected_path.insert(attr->m_connected_path.begin(),
+                                attr->m_connected_path.end());
+
+        if (!attr->m_proxy_in_name.empty()) {
+            if (m_proxy_in_name.empty()) {
+                m_proxy_in_name = attr->m_proxy_in_name;
+            } else if (m_proxy_in_name != attr->m_proxy_in_name) {
+                std::cerr << "Warning: conflicting proxy_in for attribute '"
+                          << m_name << "': '"
+                          << m_proxy_in_name << "' vs '"
+                          << attr->m_proxy_in_name << "'\n";
+            }
+        }
+
+        if (!attr->m_proxy_out_name.empty()) {
+            if (m_proxy_out_name.empty()) {
+                m_proxy_out_name = attr->m_proxy_out_name;
+            } else if (m_proxy_out_name != attr->m_proxy_out_name) {
+                std::cerr << "Warning: conflicting proxy_out for attribute '"
+                          << m_name << "': '"
+                          << m_proxy_out_name << "' vs '"
+                          << attr->m_proxy_out_name << "'\n";
+            }
+        }
+
+        m_multiplex_in.insert(attr->m_multiplex_in.begin(),
+                              attr->m_multiplex_in.end());
+
+        m_multiplex_out.insert(attr->m_multiplex_out.begin(),
+                               attr->m_multiplex_out.end());
     }
 
 private:
@@ -130,8 +185,11 @@ public:
     typedef std::shared_ptr<AstParamContainer> SPtr;
 
     void addAttribute(AstAttribute::SPtr attr) {
-        if (attr)
-            m_attributes[attr->name()] = attr;
+        if (attr) {
+            auto it = m_attributes.find(attr->name());
+            if (it == m_attributes.cend()) m_attributes[attr->name()] = attr;
+            else it->second->merge(attr.get());
+        }
     }
 
     AstAttribute::SPtr getAttribute(const std::string & name) {
@@ -162,7 +220,7 @@ public:
     : m_comment(c)
     {}
 
-    bool equal(AstElement * e) override {
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstCommentElement>()) {
             return a->m_comment == m_comment;
         }
@@ -195,7 +253,10 @@ public:
 
     const std::string & getNamespaceName() const { return m_namespace; }
 
-    bool equal(AstElement * e) override {
+    void setTemplalte(const std::string & t) { m_templatename = t; }
+    void setNamespace(const std::string & n) { m_namespace = n; }
+
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstNodeElement>()) {
             return a->m_classname == m_classname &&
                    a->m_templatename == m_templatename &&
@@ -222,7 +283,7 @@ public:
 
     const std::vector<std::string> & getPlugins() { return m_plugins; }
 
-    bool equal(AstElement * e) override {
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstRootElement>()){
             return a->m_binded == m_binded;
         }
@@ -248,7 +309,7 @@ public:
 
     static SPtr create() { return SPtr(new AstInternalDataElement()); }
 
-    bool equal(AstElement * e) override {
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstInternalDataElement>()){
             return a->m_binded == m_binded;
         }
@@ -265,7 +326,7 @@ public:
 
     static SPtr create() { return SPtr(new AstSectionElement()); }
 
-    bool equal(AstElement * e) override {
+    bool equal(AstElement * e) const override {
         if (auto a = e->as<AstSectionElement>()){
             return a->m_binded == m_binded;
         }
