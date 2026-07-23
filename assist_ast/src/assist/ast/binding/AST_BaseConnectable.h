@@ -212,7 +212,7 @@ namespace AST_BaseDataLinkIn {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field : " << attr->getValue() << std::endl;;
         }
 
         return true;
@@ -253,7 +253,7 @@ namespace AST_BaseDataLinkOut {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field : " << attr->getValue() << std::endl;;
         }
 
         return true;
@@ -337,7 +337,7 @@ namespace AST_BaseSignalOut {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseSignalOut cannot have value field " << std::endl;
+            std::cerr << "[lOADER] BaseSignalOut cannot have value field : " << attr->getValue() << std::endl;
         }
 
         if (attr->hasConnection()) {
@@ -389,7 +389,7 @@ namespace AST_BaseDataListInput {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataListInput cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] BaseDataListInput cannot have value field : " << attr->getValue() << std::endl;;
         }
 
         return true;
@@ -437,7 +437,7 @@ namespace AST_BaseDataListOutput {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataListOutput cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] BaseDataListOutput cannot have value field : " << attr->getValue() << std::endl;;
         }
 
         return true;
@@ -484,7 +484,7 @@ namespace AST_BaseDataOut {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataOut cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] BaseDataOut cannot have value field : " << attr->getValue() << std::endl;;
         }
 
         return true;
@@ -542,7 +542,7 @@ namespace AST_TaskInput_BaseConnectable {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] TaskInput_BaseConnectable cannot have value field " << std::endl;;
+            std::cerr << "[lOADER] TaskInput_BaseConnectable cannot have value field : " << attr->getValue() << std::endl;;
         }
 
 //        auto attr = component->Attribute(c->getName());
