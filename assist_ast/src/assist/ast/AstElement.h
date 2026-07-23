@@ -34,7 +34,10 @@ public:
     void * getBind() { return m_binded; }
 
     template<class T>
-    bool is() const { return dynamic_cast<const T*>(this) != nullptr; }
+    T * is() { return dynamic_cast<T*>(this); }
+
+    template<class T>
+    const T * is() const { return dynamic_cast<const T*>(this); }
 
     template<class T>
     T * as() {

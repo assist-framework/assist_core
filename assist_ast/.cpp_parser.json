@@ -87,7 +87,8 @@
                         "std::type_info & getTypeInfo() const",
                         "void bind(T * b)",
                         "void * getBind()",
-                        "bool is() const",
+                        "T * is()",
+                        "T * is() const",
                         "T * as()",
                         "T * as() const"
                     ],
@@ -183,7 +184,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "373ff93a6fca7e1c",
+            "file_hash": "d0cc23316f30afcb",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
