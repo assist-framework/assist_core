@@ -95,7 +95,7 @@ namespace AST_TaskInput_BaseConnectable {
             }
         }
 
-        if (save_proxies(c,attr) | save_connections(c,attr,connected)) {
+        if (save_proxies(c,attr) || save_connections(c,attr,connected)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -111,7 +111,7 @@ namespace AST_TaskInput_BaseConnectable {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        if (load_proxies(c,attr) | load_connections(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr)) {
             attr->bind(c);
         }
 

@@ -117,7 +117,8 @@
                         "path_node": "std::string"
                     },
                     "methods": [
-                        "bool operator==(const AstConnectionPath& other) const"
+                        "bool operator==(const AstConnectionPath& other) const",
+                        "std::ostream & operator<<(std::ostream& os, const AstConnectionPath& path)"
                     ],
                     "namespace": "assist::ast"
                 },
@@ -302,7 +303,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "d48f23c7751e889c",
+            "file_hash": "e1302eafaff462f2",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -437,11 +438,11 @@
             "include_path": "assist/ast/binding/AST_BaseConnectable.h"
         },
         "src/assist/ast/binding/AST_BaseDataNode.h": {
-            "file_hash": "4b9362ebb7bac03d",
+            "file_hash": "d9b55f62408e4035",
             "include_path": "assist/ast/binding/AST_BaseDataNode.h"
         },
         "src/assist/ast/binding/AST_BaseLocalTasks.h": {
-            "file_hash": "2a90c0bb9c84a0d0",
+            "file_hash": "49cedca427c5b9d4",
             "include_path": "assist/ast/binding/AST_BaseLocalTasks.h"
         },
         "src/assist/ast/binding/AST_BaseNode.h": {
@@ -492,7 +493,7 @@
                     "namespace": "AST_InternalDataContainer"
                 }
             },
-            "file_hash": "b890d1e8c32cf445",
+            "file_hash": "8e8cf33729cbfcd4",
             "include_path": "assist/ast/binding/AST_InternalDataContainer.h"
         },
         "src/assist/ast/binding/AST_Utils.h": {
@@ -522,7 +523,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "bb703ac138e8d265",
+            "file_hash": "8b91fe3ba314b450",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {

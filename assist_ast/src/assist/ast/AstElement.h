@@ -118,6 +118,11 @@ struct AstConnectionPath {
         return path_node == other.path_node &&
                node_attribute == other.node_attribute;
     }
+
+    friend std::ostream& operator<<(std::ostream& os, const AstConnectionPath& path) {
+        os << "[" << path.path_node << " | " << path.node_attribute << "]";
+        return os;
+    }
 };
 
 class AstAttribute : public AstElement {

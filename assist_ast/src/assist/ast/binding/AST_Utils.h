@@ -4,7 +4,7 @@
 #include <assist/core/model/links/ProxyLink.h>
 #include <assist/ast/AstFactory.h>
 #include <assist/core/model/BaseLinks.h>
-#include <assist/ast/binding/AST_BaseParams.h>
+#include <assist/ast/AstSaveStatus.h>
 #include <assist/core/model/Context.h>
 
 namespace assist::ast {
@@ -209,7 +209,7 @@ public:
         auto c = AstGetConnectableFactory::invoke(m_context,m_path);
 
         if (c == NULL) {
-            error() << "No connectable found with path [" << m_path.path_node << " | " << m_path.node_attribute << "] from context " << m_context->getName();
+            error() << "No connectable found with path " << m_path << " from context " << m_context->getName();
             return false;
         }
 
@@ -222,20 +222,20 @@ private:
     AstConnectionPath m_path;
 };
 
-template<class LINK>
+template<class LINK,class AST_CONNECTION = TAstConnection<LINK>>
 bool load_connections(LINK * l, core::ContainerContext * ctx, AstAttribute::SPtr attr) {
     if (attr->getConnectionPaths().empty()) return false;
 
     for (auto path : attr->getConnectionPaths()) {
-        attr->make_connection_loading<TAstConnection<LINK>>(l,ctx,path);
+        attr->make_connection_loading<AST_CONNECTION>(l,ctx,path);
     }
 
     return true;
 }
 
-template<class LINK>
+template<class LINK,class AST_CONNECTION = TAstConnection<LINK>>
 bool load_connections(LINK * l, AstAttribute::SPtr attr) {
-    return load_connections(l,l->getConnectableOwner()->getContainerContext(),attr);
+    return load_connections<LINK,AST_CONNECTION>(l,l->getConnectableOwner()->getContainerContext(),attr);
 }
 
 template<class LINK>
@@ -289,7 +289,7 @@ void write_mplex_connection(core::BaseNodeContext * group, AstParamContainer * c
     if (add) child->addAttribute(attr);
 }
 
-static void load_proxy_connections(core::BaseNodeContext * ctx,AstNodeElement * elmt) {
+void load_proxy_connections(core::BaseNodeContext * ctx,AstNodeElement * elmt) {
     //Here we need to read exports (proxy and multiplex)
     for (auto p : ctx->inputProxies()) {
         if (!p->isMultiplex()) {
@@ -338,7 +338,7 @@ static void load_node(core::ContainerContext * ctx, AstElement * elmt) {
         node->bind(obj.get());
 }
 
-static void load_section(core::GroupNode * group, AstSectionElement * elmt) {
+void load_section(core::GroupNode * group, AstSectionElement * elmt) {
     for (auto e : elmt->getChilds()) {
         if (auto section = std::dynamic_pointer_cast<AstSectionElement>(e)) load_section(group,section.get());
         else if (auto node = std::dynamic_pointer_cast<AstNodeElement>(e)) load_node(group,node.get());

@@ -16,7 +16,7 @@ namespace AST_BaseDataNode {
         auto node = AstNodeElement::create(c->getClassName(),c->getTemplateName(),c->getNamespaceName());
 
         auto attr = AstAttribute::create("value");
-        if (save_value(c,attr) | save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_value(c,attr) || save_proxies(c,attr) || save_connections(c,attr)) {
             node->addAttribute(attr);
             attr->bind(c);
         }
@@ -43,7 +43,7 @@ namespace AST_BaseDataNode {
         if (!pc) return false;
 
         auto attr_value = pc->getAttribute("value");
-        if (load_value(data,attr_value)) {
+        if (load_value(data,attr_value) || load_proxies(data,attr_value)) {
             attr_value->bind(data);
         }
 

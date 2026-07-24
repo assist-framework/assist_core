@@ -47,7 +47,6 @@ namespace AST_InternalDataContainer {
                 auto& c = *it;
 
                 if (c->getClassName() == assist::core::helper::NameDecoder::decodeClassName(t)) {
-                    std::cout << "Internal Data create " << t << " ==> callback" << std::endl;
                     AstLoadFactory::invoke(po, t, c.get());
                     m_loadedElements.erase(it);
                     return;
