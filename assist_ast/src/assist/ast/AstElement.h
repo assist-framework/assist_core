@@ -8,21 +8,35 @@
 #include <assist/core/model/InternalData.h>
 #include <assist/core/model/Base.h>
 #include <assist/core/helper/BackTrace.h>
+#include <assist/core/helper/BackTrace.h>
 
 namespace assist::ast {
 
 class AstConnection {
 public:
 
-    virtual bool load_connection() = 0;
+    AstConnection() : m_loaded(false) {}
 
-    virtual bool isLoaded() = 0;
+    bool load_connection() {
+        if (m_loaded) return true;
+        m_error.str("");
+        m_error.clear();
+        m_loaded = do_load();
+        return m_loaded;
+    }
 
-    virtual std::string getError() = 0;
+    virtual bool do_load()  = 0;
+
+    virtual bool isLoaded() { return m_loaded; }
+
+    std::stringstream & error() { return m_error;}
+
+private:
+    std::stringstream m_error;
+    bool m_loaded;
 };
 
 using AstConnectionPtr = std::shared_ptr<AstConnection>;
-
 
 class AstElement {
 public:
@@ -61,14 +75,20 @@ public:
     template<class T>
     T * as() {
         T * res = dynamic_cast<T*>(this);
-        if (! res) std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+        if (! res) {
+            std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+            assist::core::helper::BackTrace::dump(5);
+        }
         return res;
     }
 
     template<class T>
     const T * as() const {
         const T * res = dynamic_cast<const T*>(this);
-        if (! res) std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+        if (! res) {
+            std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+            assist::core::helper::BackTrace::dump(5);
+        }
         return res;
     }
 
@@ -90,6 +110,16 @@ protected:
 
 using AstElementPtr = std::shared_ptr<AstElement>;
 
+struct AstConnectionPath {
+    std::string path_node;
+    std::string node_attribute;
+
+    bool operator==(const AstConnectionPath& other) const {
+        return path_node == other.path_node &&
+               node_attribute == other.node_attribute;
+    }
+};
+
 class AstAttribute : public AstElement {
 public:
 
@@ -101,7 +131,7 @@ public:
 
     static SPtr create(const std::string & n) { return SPtr(new AstAttribute(n)); }
 
-    const std::string & name() { return m_name; }
+    const std::string & getName() { return m_name; }
 
     bool hasValue() const { return m_has_value; }
 
@@ -113,36 +143,53 @@ public:
 
     const std::string & getValue() const { return m_value; }
 
-    void setValue(const std::string & str) {
+    template<class T>
+    inline void setValue(const T & v) {
+        std::ostringstream ss;
+        ss << v;
         m_has_value = true;
-        m_value = str;
+        m_value = ss.str();
     }
 
-    void addConnectionPath(const std::string & path) { m_connected_path.insert(path); }
+    template<class T>
+    inline void readValue(T & v) {
+        if (!hasValue()) {
+            std::cerr << "[AST] Error the attribute " << getName() << " does not have any value" << std::endl;
+            return;
+        }
+        std::stringstream ss(m_value);
+        ss >> v;
+    }
+
+    void addConnectionPath(const AstConnectionPath & path) { m_connected_path.push_back(path); }
 
     void setInProxyExport(const std::string & p) { m_proxy_in_name = p; }
 
     void setOutProxyExport(const std::string & p) { m_proxy_out_name = p; }
 
-    const std::string & getInProxyExport() { return m_proxy_in_name; }
+    const std::string & getInProxyExport() const { return m_proxy_in_name; }
 
-    const std::string & getOutProxyExport() { return m_proxy_out_name; }
+    const std::string & getOutProxyExport() const { return m_proxy_out_name; }
 
-    void addInMultiplexExport(const std::string & m) { m_multiplex_in.insert(m); }
+    void setInMultiplexExport(const std::string & m) { m_multiplex_in = m; }
 
-    void addOutMultiplexExport(const std::string & m) { m_multiplex_out.insert(m); }
+    void setOutMultiplexExport(const std::string & m) { m_multiplex_out = m; }
 
-    const std::unordered_set<std::string> & getInMultiplexExport() const { return m_multiplex_in; }
+    const std::string & getInMultiplexExport() const { return m_multiplex_in; }
 
-    const std::unordered_set<std::string> & getOutMultiplexExport() const { return m_multiplex_out; }
+    const std::string & getOutMultiplexExport() const { return m_multiplex_out; }
 
-    const std::unordered_set<std::string> & getConnectionPaths() const { return m_connected_path; }
+    const std::vector<AstConnectionPath> & getConnectionPaths() const { return m_connected_path; }
 
     bool hasConnection() const { return !m_connected_path.empty(); }
 
-    bool hasInProxyExport() const { return !m_proxy_in_name.empty(); }
+    bool isInProxyExport() const { return !m_proxy_in_name.empty(); }
 
-    bool hasOutProxyExport() const { return !m_proxy_out_name.empty(); }
+    bool isOutProxyExport() const { return !m_proxy_out_name.empty(); }
+
+    bool isInMultiplexExport() const { return !m_multiplex_in.empty(); }
+
+    bool isOutMultiplexExport() const { return !m_multiplex_out.empty(); }
 
     bool equal(AstElement * e) const override {
         if (auto a = e->as<AstAttribute>()) {
@@ -167,8 +214,13 @@ public:
             }
         }
 
-        m_connected_path.insert(attr->m_connected_path.begin(),
-                                attr->m_connected_path.end());
+        for (const auto& path : attr->m_connected_path) {
+            if (std::find(m_connected_path.begin(),
+                          m_connected_path.end(),
+                          path) == m_connected_path.end()) {
+                m_connected_path.push_back(path);
+            }
+        }
 
         if (!attr->m_proxy_in_name.empty()) {
             if (m_proxy_in_name.empty()) {
@@ -192,11 +244,27 @@ public:
             }
         }
 
-        m_multiplex_in.insert(attr->m_multiplex_in.begin(),
-                              attr->m_multiplex_in.end());
+        if (!attr->m_multiplex_in.empty()) {
+           if (m_multiplex_in.empty()) {
+               m_multiplex_in = attr->m_multiplex_in;
+           } else if (m_multiplex_in != attr->m_multiplex_in) {
+               std::cerr << "Warning: conflicting multiplex_in for attribute '"
+                         << m_name << "': '"
+                         << m_multiplex_in << "' vs '"
+                         << attr->m_multiplex_in << "'\n";
+           }
+       }
 
-        m_multiplex_out.insert(attr->m_multiplex_out.begin(),
-                               attr->m_multiplex_out.end());
+       if (!attr->m_multiplex_out.empty()) {
+           if (m_multiplex_out.empty()) {
+               m_multiplex_out = attr->m_multiplex_out;
+           } else if (m_multiplex_out != attr->m_multiplex_out) {
+               std::cerr << "Warning: conflicting multiplex_out for attribute '"
+                         << m_name << "': '"
+                         << m_multiplex_out << "' vs '"
+                         << attr->m_multiplex_out << "'\n";
+           }
+       }
     }
 
     AstElementPtr clone() const override {
@@ -217,7 +285,10 @@ public:
         return res;
     }
 
-    void addConnectionLoading(AstConnectionPtr c) { m_connections_loading.push_back(c); }
+    template<class CONNECTION, class... Args>
+    inline void make_connection_loading(Args&&... a) {
+        m_connections_loading.push_back(AstConnectionPtr(new CONNECTION(a...)));
+    }
 
     void collect_connections(std::vector<AstConnectionPtr> & res) override {
         for (auto c : m_connections_loading) res.push_back(c);
@@ -228,11 +299,11 @@ private:
     std::string m_name;
     bool m_has_value;
     std::string m_value;
-    std::unordered_set<std::string> m_connected_path;
+    std::vector<AstConnectionPath> m_connected_path;
     std::string m_proxy_in_name;
     std::string m_proxy_out_name;
-    std::unordered_set<std::string> m_multiplex_in;
-    std::unordered_set<std::string> m_multiplex_out;
+    std::string m_multiplex_in;
+    std::string m_multiplex_out;
 
     std::vector<AstConnectionPtr> m_connections_loading;
 };
@@ -244,8 +315,8 @@ public:
 
     void addAttribute(AstAttribute::SPtr attr) {
         if (attr) {
-            auto it = m_attributes.find(attr->name());
-            if (it == m_attributes.cend()) m_attributes[attr->name()] = attr;
+            auto it = m_attributes.find(attr->getName());
+            if (it == m_attributes.cend()) m_attributes[attr->getName()] = attr;
             else it->second->merge(attr.get());
         }
     }
@@ -259,6 +330,16 @@ public:
     virtual const std::string & getClassName() const = 0;
 
     const std::unordered_map<std::string,AstAttribute::SPtr> & getAttributes() const { return m_attributes; }
+
+protected:
+    std::unordered_map<std::string,AstAttribute::SPtr> m_attributes;
+
+};
+
+
+class AstNodeContainer : public AstParamContainer {
+public:
+    typedef std::shared_ptr<AstNodeContainer> SPtr;
 
     void addChild(AstElementPtr node) { m_childs.push_back(node); }
 
@@ -316,13 +397,11 @@ public:
     }
 
 protected:
-    std::unordered_map<std::string,AstAttribute::SPtr> m_attributes;
     std::vector<AstElementPtr> m_childs;
 };
 
-class AstNodeElement : public AstParamContainer {
+class AstNodeElement : public AstNodeContainer {
 public:
-
     typedef std::shared_ptr<AstNodeElement> SPtr;
 
     AstNodeElement(const std::string & c,const std::string t,const std::string n)
@@ -365,22 +444,27 @@ public:
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
 
-        for (auto attr : m_attributes)
-            res->m_attributes[attr.first] = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
+        for (auto attr : m_attributes) {
+            auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
+            if (attr_clone) res->m_attributes[attr.first] = attr_clone;
+        }
 
-        for (auto node : m_childs)
+        for (auto node : m_childs) {
             res->m_childs.push_back(node->clone());
+        }
 
         return res;
     }
+
 
 private:
     std::string m_classname;
     std::string m_templatename;
     std::string m_namespace;
+
 };
 
-class AstRootElement : public AstParamContainer {
+class AstRootElement : public AstNodeContainer {
 public:
 
     typedef std::shared_ptr<AstRootElement> SPtr;
@@ -408,7 +492,6 @@ public:
     void make_incremental(const AstElement* e) {
         auto clone = e->clone();
         auto clone_root = clone->as<AstRootElement>();
-
         merge_attributes(clone_root->getAttributes());
         merge_childs(clone_root->getChilds());
     }
@@ -420,8 +503,10 @@ public:
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
 
-        for (auto attr : m_attributes)
-            res->m_attributes[attr.first] = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
+        for (auto attr : m_attributes) {
+            auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
+            if (attr_clone) res->m_attributes[attr.first] = attr_clone;
+        }
 
         for (auto node : m_childs)
             res->m_childs.push_back(node->clone());
@@ -462,18 +547,23 @@ public:
         return res;
     }
 
+    const std::string & getComment() { return m_comment; }
 
 private:
     std::string m_comment;
 
 };
 
-class AstInternalDataElement : public AstElement {
+class AstInternalDataElement : public AstParamContainer {
 public:
 
     typedef std::shared_ptr<AstInternalDataElement> SPtr;
 
-    static SPtr create() { return SPtr(new AstInternalDataElement()); }
+    AstInternalDataElement(const std::string & s)
+    : m_class_name(s)
+    {}
+
+    static SPtr create(const std::string & s) { return SPtr(new AstInternalDataElement(s)); }
 
     bool equal(AstElement * e) const override {
         if (auto a = e->as<AstInternalDataElement>()){
@@ -483,23 +573,89 @@ public:
     }
 
     AstElementPtr clone() const override {
+        auto res = create(m_class_name);
+
+        res->m_enable = m_enable;
+        res->m_binded = m_binded;
+        res->m_bind_type = m_bind_type;
+
+        for (auto attr : m_attributes) {
+            auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
+            if (attr_clone) res->m_attributes[attr.first] = attr_clone;
+        }
+
+        for (auto node : m_childs) {
+            auto node_clone = std::dynamic_pointer_cast<AstInternalDataElement>(node->clone());
+            if (node_clone) res->m_childs.push_back(node_clone);
+        }
+
+        return res;
+    }
+
+    const std::string & getClassName() const { return m_class_name; }
+
+    const std::vector<AstInternalDataElement::SPtr> & getChilds() const { return m_childs; }
+
+    void addChild(AstInternalDataElement::SPtr node) { m_childs.push_back(node); }
+
+private:
+    std::string m_class_name;
+    std::vector<AstInternalDataElement::SPtr> m_childs;
+};
+
+class AstInternalDataContainer : public AstElement {
+public:
+    typedef std::shared_ptr<AstInternalDataContainer> SPtr;
+
+    static SPtr create() { return SPtr(new AstInternalDataContainer()); }
+
+    bool equal(AstElement * e) const override {
+        if (auto a = e->as<AstInternalDataContainer>()){
+            return a->m_binded == m_binded;
+        }
+        return false;
+    }
+
+    void addChild(AstInternalDataElement::SPtr e) { m_childs.push_back(e); }
+
+    const std::vector<AstInternalDataElement::SPtr> & getChilds() { return m_childs; }
+
+    AstElementPtr clone() const override {
         auto res = create();
 
         res->m_enable = m_enable;
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
 
+        for (auto node : m_childs) {
+            auto node_clone = std::dynamic_pointer_cast<AstInternalDataElement>(node->clone());
+            if (node_clone) res->m_childs.push_back(node_clone);
+        }
+
         return res;
     }
+
+private:
+    std::vector<AstInternalDataElement::SPtr> m_childs;
+
+
 };
 
 
-class AstSectionElement : public AstElement {
+class AstSectionElement : public AstNodeContainer {
 public:
 
     typedef std::shared_ptr<AstSectionElement> SPtr;
 
-    static SPtr create() { return SPtr(new AstSectionElement()); }
+    AstSectionElement(const std::string & n)
+    : m_section_name(n) {}
+
+    static SPtr create(const std::string & section = "") { return SPtr(new AstSectionElement(section)); }
+
+    const std::string & getClassName() const override {
+        static std::string s_root("SectionAST");
+        return s_root;
+    }
 
     bool equal(AstElement * e) const override {
         if (auto a = e->as<AstSectionElement>()){
@@ -525,7 +681,10 @@ public:
         return res;
     }
 
+    const std::string & getSection() const { return m_section_name; }
+
 private:
+    std::string m_section_name;
     std::vector<AstElementPtr> m_childs;
 };
 

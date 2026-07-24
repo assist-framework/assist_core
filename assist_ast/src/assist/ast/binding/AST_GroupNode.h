@@ -11,74 +11,55 @@ namespace assist::ast {
 namespace AST_GroupNode {
 
 static bool save(core::GroupNode * group, AstElement * elmt) {
-    AstContextElement * root = elmt->as<AstContextElement>();
+    AstNodeElement * root = elmt->as<AstNodeElement>();
     if (!root) return false;
 
     AST_ParamsContainer::save(group,root);
 
+    for (auto p:group->inputProxies()) write_proxy_connection(group,root,p);
+    for (auto p:group->outputProxies()) write_proxy_connection(group,root,p);
+    for (auto m:group->inputLinkMultiplex()) write_mplex_connection(group,root,m);
+    for (auto m:group->inputSignalMultiplex()) write_mplex_connection(group,root,m);
+    for (auto m:group->outputLinkMultiplex()) write_mplex_connection(group,root,m);
+    for (auto m:group->outputSignalMultiplex()) write_mplex_connection(group,root,m);
+
+    auto section = AstSectionElement::create();
+    root->addChild(section);
+
     for (auto n : group->getNodes()) {
-        if (dynamic_cast<core::BaseDataNode*>(n)) {
-            auto datanode = AstNodeElement::create(n->getClassName(),
-                                                   n->getTemplateName(),
-                                                   n->getNamespaceName());
+        auto node = AstNodeElement::create(n->getClassName(),
+                                           n->getTemplateName(),
+                                           n->getNamespaceName());
 
-            if (AstSaveFactory::invoke(n,datanode.get())) {
-                root->addData(datanode);
-                datanode->bind(n);
-            }
-        } else if (dynamic_cast<core::BaseNodeContext*>(n)) {
-            auto node = AstContextElement::create(n->getClassName(),
-                                                  n->getTemplateName(),
-                                                  n->getNamespaceName());
-
-            if (AstSaveFactory::invoke(n,node.get())) {
-                root->addContext(node);
-                node->bind(n);
-            }
-        } else {
-            auto node = AstNodeElement::create(n->getClassName(),
-                                               n->getTemplateName(),
-                                               n->getNamespaceName());
-
-            if (AstSaveFactory::invoke(n,node.get())) {
-                root->addNode(node);
-                node->bind(n);
-            }
+        if (AstSaveFactory::invoke(n,node.get())) {
+            section->addChild(node);
+            node->bind(n);
         }
     }
-
-    for (auto p:group->inputProxies()) AST_Context::write_proxy_connection(group,parent,p);
-    for (auto p:group->outputProxies()) AST_Context::write_proxy_connection(group,parent,p);
-    for (auto m:group->inputLinkMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-    for (auto m:group->inputSignalMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-    for (auto m:group->outputLinkMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-    for (auto m:group->outputSignalMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
 
     root->bind(group);
     return true;
 }
 
+
 static bool load(core::GroupNode * group, AstElement * elmt) {
-    AstContextElement * root = elmt->as<AstContextElement>();
+    AstNodeElement * root = elmt->as<AstNodeElement>();
     if (!root) return false;
 
-    for (auto e : root->getData()) AST_Context::load_internal(group,e.get());
-    for (auto e : root->getNodes()) AST_Context::load_internal(group,e.get());
-    for (auto e : root->getContext()) AST_Context::load_internal(group,e.get());
-
-    //Here we need to read exports (proxy and multiplex)
-    for (auto p : group->inputProxies()) {
-        if (!p->isMultiplex()) AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getName()));
-        else AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getMultiplex()->getName()));
+    for (auto e : root->getChilds()) {
+        if (auto section = std::dynamic_pointer_cast<AstSectionElement>(e)) load_section(group,section.get());
+        else if (auto node = std::dynamic_pointer_cast<AstNodeElement>(e)) load_node(group,node.get());
     }
 
-    for (auto p : group->outputProxies()) {
-        if (!p->isMultiplex()) AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getName()));
-        else AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getMultiplex()->getName()));
-    }
+    load_proxy_connections(group,root);
 
     //Read params at end
     AST_ParamsContainer::load(group,root);
+
+    for (auto attr : root->getAttributes()) {
+        if (! attr.second->getBind())
+            std::cerr << "[AST] " << root->getClassName() << " has no attribute " << attr.first << " cannot load attribute in node " << group->getName() << std::endl;
+    }
 
     root->bind(group);
     return true;

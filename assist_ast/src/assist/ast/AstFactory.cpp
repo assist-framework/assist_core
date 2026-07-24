@@ -3,98 +3,82 @@
 
 namespace assist::ast {
 
-std::string compute_path_from_context(core::Context * ) {
-    return "";
+AstConnectionPath compute_path_from_context(core::Context * ) {
+    return {};
 }
 
-std::string compute_path_from_node(core::BaseNode * node) {
-    return node->getName();
+AstConnectionPath compute_path_from_node(core::BaseNode * node) {
+    return {node->getName(),""};
 }
 
-std::string compute_path_from_datanode(core::BaseDataNode * node) {
-    return node->getName();
+AstConnectionPath compute_path_from_datanode(core::BaseDataNode * node) {
+    return {node->getName(),""};
 }
 
-std::string compute_path_from_connectable(core::BaseConnectable * c) {
-    return (c->getConnectableOwner()) ?
-        AstGetConnectablePathFactory::invoke(c->getConnectableOwner()) + "." + c->getName() : c->getName();
+AstConnectionPath compute_path_from_connectable(core::BaseConnectable * c) {
+    if (c->getConnectableOwner()) {
+        auto path_owner = AstGetConnectablePathFactory::invoke(c->getConnectableOwner());
+        return {path_owner.path_node,c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
 }
 
-std::string compute_path_from_proxy_input(core::InputProxy * c) {
-    return (c->getNodeContext()) ?
-        std::string(c->getNodeContext()->getName()) + "." + c->getName() : c->getName();
+AstConnectionPath compute_path_from_proxy_input(core::InputProxy * c) {
+    if(c->getNodeContext()) {
+        return {c->getNodeContext()->getName(),c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
 }
 
-std::string compute_path_from_proxy_output(core::OutputProxy * c) {
-    return (c->getNodeContext()) ?
-        std::string(c->getNodeContext()->getName()) + "." + c->getName() : c->getName();
+AstConnectionPath compute_path_from_proxy_output(core::OutputProxy * c) {
+    if (c->getNodeContext()) {
+        return {c->getNodeContext()->getName(),c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
 }
 
-static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,const std::string & name) {
+static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,const AstConnectionPath & path) {
     for (auto c : node->getConnectable())
-        if (c->getName() == name) return c;
+        if (c->getName() == path.node_attribute) return c;
 
     return NULL;
 }
 
-static inline void splitFirst(const std::string& path,std::string& head,std::string& tail)
-{
-    size_t dot = path.find('.');
-    size_t slash = path.find('/');
+static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeContext * context, const AstConnectionPath & path) {
+    if (!context) return nullptr;
 
-    size_t pos;
-
-    if (dot == std::string::npos) pos = slash;
-    else if (slash == std::string::npos) pos = dot;
-    else pos = std::min(dot, slash);
-
-    if (pos == std::string::npos) {
-        head = path;
-        tail.clear();
+    if (! path.path_node.empty()) {
+        if (auto child = context->getNode(path.path_node)) {
+            if (path.node_attribute.empty()) return dynamic_cast<core::BaseConnectable*>(child);
+            return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
+        }
     } else {
-        head = path.substr(0, pos);
-        tail = path.substr(pos + 1);
-    }
-}
+        for (auto c : context->getConnectable())
+            if (c->getName() == path.node_attribute) return c;
 
-static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeContext * context, const std::string & path) {
-    if (!context || path.empty())
-        return nullptr;
+        for (auto input : context->inputProxies())
+            if (input->getName() == path.node_attribute)
+                return input->getConnectable();
 
-    for (auto c : context->getConnectable())
-        if (c->getName() == path) return c;
-
-    std::string head, tail;
-    splitFirst(path, head, tail);
-
-    for (auto input : context->inputProxies())
-        if (input->getName() == head)
-            return input->getConnectable();
-
-    for (auto output : context->outputProxies())
-        if (output->getName() == head)
-            return output->getConnectable();
-
-    if (auto child = context->getNode(head)) {
-        if (tail.empty())
-            return dynamic_cast<core::BaseConnectable*>(child);
-        return AstGetConnectableFactory::invoke(child, tail);
+        for (auto output : context->outputProxies())
+            if (output->getName() == path.node_attribute)
+                return output->getConnectable();
     }
 
     return nullptr;
 }
 
-static core::BaseConnectable * getConnectableInContext(core::Context * context, const std::string & path) {
-    if (!context || path.empty()) return nullptr;
+static core::BaseConnectable * getConnectableInContext(core::Context * context, const AstConnectionPath & path) {
+    if (!context) return nullptr;
 
-    std::string head, tail;
-    splitFirst(path, head, tail);
-
-    if (auto child = context->getNode(head)) {
-        if (tail.empty())
-            return dynamic_cast<core::BaseConnectable*>(child);
-
-        return AstGetConnectableFactory::invoke(child, tail);
+    if (! path.path_node.empty()) {
+        if (auto child = context->getNode(path.path_node)) {
+            if (path.node_attribute.empty()) return dynamic_cast<core::BaseConnectable*>(child);
+            return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
+        }
     }
 
     return nullptr;

@@ -9,67 +9,23 @@ namespace assist::ast {
 
 namespace AST_BaseDataNode {
 
-    std::string save_value(core::BaseData * c) {
-        std::string value = c->getValueString();
-        if (value == c->getDefaultValueString()) return "";
+    static bool save(core::BaseDataNode * c, AstElement * elmt) {
+        AstNodeContainer * pc = elmt->as<AstNodeContainer>();
+        if (!pc) return false;
 
-        if (AstSaveStatus * s = c->internalData().get<AstSaveStatus>()) {
-            std::ostringstream is;
-            if (s->save(c,is)) return is.str();
-            else return "";
+        auto node = AstNodeElement::create(c->getClassName(),c->getTemplateName(),c->getNamespaceName());
+
+        auto attr = AstAttribute::create("value");
+        if (save_value(c,attr) | save_proxies(c,attr) | save_connections(c,attr)) {
+            node->addAttribute(attr);
+            attr->bind(c);
         }
 
-        if (c->getNbModification() == 0) return "";
-        return value;
-    }
+        AST_ParamsContainer::save(c,node.get());
 
-    static void save_value(core::BaseDataNode * c, AstElement * parent) {
-        std::string link = c->getLinked() ? "" : save_value(c);
+        pc->addChild(node);
 
-        //Export in context
-        if (auto node = dynamic_cast<core::BaseNodeContext*>(c->getContainerContext())) {
-            if (auto p = node->findExportedAsInput(c)) {
-                link = std::string("#in:") + p->getName();
-
-                if (auto m = p->getMultiplex()) {
-                    if (!link.empty()) link+= ";";
-                    link += std::string("}in:") + m->getName();
-                }
-            }
-            if (auto p = node->findExportedAsOutput(c)) {
-                if (!link.empty()) link+= ";";
-                link = std::string("#out:") + p->getName();
-
-                if (auto m = p->getMultiplex()) {
-                    if (!link.empty()) link+= ";";
-                    link += std::string("}out:") + m->getName();
-                }
-            }
-        }
-
-        if (c->getLinked()) {
-            //Connection in context
-            BaseConnectionLoading::appendPathToOutput(link,c->getConnectableOwner()->getContainerContext(),c->getLinked());
-        }
-
-        if (! link.empty())
-            parent->addAttribute("value",link)->bind(c);
-    }
-
-    static bool save(core::BaseDataNode * c, AstElement * data) {
-        if (! std::string(c->getTemplateName()).empty()) {
-            data->addAttribute("template",c->getTemplateName())->bind(c);
-        }
-
-        if (! std::string(c->getNamespaceName()).empty()) {
-            data->addAttribute("namespace",c->getNamespaceName())->bind(c);
-        }
-
-        save_value(c,data);
-
-        data->bind(c);
-
-        return AST_ParamsContainer::save(c,data);
+        return true;
     }
 
     core::BaseConnectable * getConnectableObject(core::BaseDataNode * c,const std::string & name) {
@@ -82,30 +38,22 @@ namespace AST_BaseDataNode {
     }
 
 
-    static bool load(core::BaseDataNode * data, AstElement * parent) {
-        if (auto attr = parent->Attribute("namespace")) attr->bind(data);
-        if (auto attr = parent->Attribute("template")) attr->bind(data);
+    static bool load(core::BaseDataNode * data, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
 
-        for (auto attr : parent->attributes()) {
-            if (attr->Value() == "value") {
-                if (attr->get()[0] == BaseConnectionLoading::linkStr()[0]) { //steal_connections
-                    parent->getRoot()->add_connection(BaseConnectionLoading::SPtr(new ConnectionLoading(data,data->getContainerContext(), attr->get())));
-                } else {
-                    std::string value(attr->get());
-                    data->internalData().get_or_create<SaveStatus>(value, SaveStatus::MODE_NORMAL);
-                    data->setValueString(value.c_str());
-                }
-                attr->bind(data);
-            }
+        auto attr_value = pc->getAttribute("value");
+        if (load_value(data,attr_value)) {
+            attr_value->bind(data);
         }
 
-        AST_ParamsContainer::load(data,parent);
+        AST_ParamsContainer::load(data,elmt);
 
-        for (auto attr : parent->attributes()) {
-            std::cerr << "[AST] " << typeid(*data) << " has no attribute " << attr->Value() << std::endl;
+        for (auto attr : pc->getAttributes()) {
+            if (! attr.second->getBind())
+                std::cerr << "[AST] " << data->getClassName() << " has no attribute " << attr.first << " cannot load attribute in node " << data->getName() << std::endl;
         }
 
-        parent->bind(data);
         return true;
     }
 

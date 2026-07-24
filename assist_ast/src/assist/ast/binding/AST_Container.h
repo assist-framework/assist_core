@@ -16,10 +16,7 @@ namespace AST_ParamsContainer {
 
     bool load(core::ParamsContainer * container, AstElement * elmt) {
         AstParamContainer * pc = elmt->as<AstParamContainer>();
-        if (!pc) {
-            std::cerr << "[AST] provided element is not a AstParamContainer. Provided type is " << elmt->getTypeInfo() << std::endl;
-            return false;
-        }
+        if (!pc) return false;
 
         for (auto it : pc->getAttributes()) {
             if (auto res = container->getParam(it.first)) {

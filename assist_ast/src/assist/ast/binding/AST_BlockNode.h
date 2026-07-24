@@ -11,41 +11,40 @@ namespace assist::ast {
 
 namespace AST_BlockNode {
 
-    static bool save(core::BlockNode * group, AstElement * parent) {
-        // AST_ParamsContainer::save(group,parent);
+    static bool save(core::BlockNode * group, AstElement * elmt) {
+        AstNodeElement * root = elmt->as<AstNodeElement>();
+        if (!root) return false;
 
-        AST_BaseNode::save(group,parent);
+        AST_BaseNode::save(group,root);
 
-        for (auto p:group->inputProxies()) AST_Context::write_proxy_connection(group,parent,p);
-        for (auto p:group->outputProxies()) AST_Context::write_proxy_connection(group,parent,p);
-        for (auto m:group->inputLinkMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-        for (auto m:group->inputSignalMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-        for (auto m:group->outputLinkMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
-        for (auto m:group->outputSignalMultiplex()) AST_Context::write_mplex_connection(group,parent,m);
+        for (auto p:group->inputProxies()) write_proxy_connection(group,root,p);
+        for (auto p:group->outputProxies()) write_proxy_connection(group,root,p);
+        for (auto m:group->inputLinkMultiplex()) write_mplex_connection(group,root,m);
+        for (auto m:group->inputSignalMultiplex()) write_mplex_connection(group,root,m);
+        for (auto m:group->outputLinkMultiplex()) write_mplex_connection(group,root,m);
+        for (auto m:group->outputSignalMultiplex()) write_mplex_connection(group,root,m);
 
-        parent->bind(group);
+        root->bind(group);
+
         return true;
     }
 
+    static bool load(core::BlockNode * block, AstElement * elmt) {
+        AstNodeElement * root = elmt->as<AstNodeElement>();
+        if (!root) return false;
 
-    static bool load(core::BlockNode * group, AstElement * parent) {
-        //Here we need to read exports (proxy and multiplex)
-        for (auto p : group->inputProxies()) {
-            if (!p->isMultiplex()) AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getName()));
-            else AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getMultiplex()->getName()));
+        //lod node export proxies
+        AST_BaseNode::load(block,elmt);
+
+        load_proxy_connections(block,root);
+
+        root->bind(block);
+
+        for (auto attr : root->getAttributes()) {
+            if (! attr.second->getBind())
+                std::cerr << "[AST] " << root->getClassName() << " has no attribute " << attr.first << " cannot load attribute in node " << block->getName() << std::endl;
         }
 
-        for (auto p : group->outputProxies()) {
-            if (!p->isMultiplex()) AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getName()));
-            else AST_Context::read_connection_attribute(group->getParent(), p, parent->getRoot(), parent->Attribute(p->getMultiplex()->getName()));
-        }
-
-        //Read params at end
-        // AST_ParamsContainer::load(group,parent);
-
-        AST_BaseNode::load(group,parent);
-
-        parent->bind(group);
         return true;
     }
 
