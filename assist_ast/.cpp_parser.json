@@ -186,7 +186,7 @@
                         "SPtr create(const std::string & s)",
                         "bool equal(AstElement * e) const override",
                         "AstElementPtr clone() const override",
-                        "std::string & getClassName() const",
+                        "std::string & getClassName() const override",
                         "std::vector<AstInternalDataElement::SPtr> & getChilds() const",
                         "void addChild(AstInternalDataElement::SPtr node)"
                     ],
@@ -302,7 +302,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "ac63fe3d9a61fb35",
+            "file_hash": "d48f23c7751e889c",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -346,7 +346,7 @@
             "include_path": "assist/ast/AstFactory.h"
         },
         "src/assist/ast/AstParser.cpp": {
-            "file_hash": "4e4b6fd51207f433",
+            "file_hash": "9b2121145cfd70e9",
             "include_path": "assist/ast/AstParser.cpp"
         },
         "src/assist/ast/AstParser.h": {
@@ -433,7 +433,7 @@
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
-            "file_hash": "ff9340420b6c7695",
+            "file_hash": "a930cf44b5388502",
             "include_path": "assist/ast/binding/AST_BaseConnectable.h"
         },
         "src/assist/ast/binding/AST_BaseDataNode.h": {
@@ -516,12 +516,13 @@
                     },
                     "methods": [
                         "TAstConnection(LINK * l, core::ContainerContext * ctx, const AstConnectionPath & p)",
+                        "~TAstConnection()",
                         "bool do_load() override"
                     ],
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "1db8f6ca6bdf9ef0",
+            "file_hash": "bb703ac138e8d265",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {

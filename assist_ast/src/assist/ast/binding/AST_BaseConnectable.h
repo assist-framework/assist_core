@@ -17,7 +17,7 @@ namespace AST_BaseDataLinkIn {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_proxies(c,attr) || save_connections(c,attr)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -32,7 +32,7 @@ namespace AST_BaseDataLinkIn {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        if (load_proxies(c,attr) | load_connections(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr)) {
             attr->bind(c);
         }
 
@@ -59,7 +59,7 @@ namespace AST_BaseDataLinkOut {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_proxies(c,attr) || save_connections(c,attr)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -73,7 +73,7 @@ namespace AST_BaseDataLinkOut {
 
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
-        if (load_proxies(c,attr) | load_connections(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr)) {
             attr->bind(c);
         }
 
@@ -100,7 +100,7 @@ namespace AST_BaseDataLinkInOut {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_value(c,attr) | save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_value(c,attr) || save_proxies(c,attr) || save_connections(c,attr)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -114,7 +114,7 @@ namespace AST_BaseDataLinkInOut {
 
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
-        if (load_proxies(c,attr) | load_connections(c,attr) | load_value(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr) || load_value(c,attr)) {
             attr->bind(c);
         }
 
@@ -181,7 +181,7 @@ namespace AST_BaseDataListInput {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_proxies(c,attr) || save_connections(c,attr)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -196,7 +196,7 @@ namespace AST_BaseDataListInput {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        if (load_proxies(c,attr) | load_connections(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr)) {
             attr->bind(c);
         }
 
@@ -222,7 +222,7 @@ namespace AST_BaseDataListOutput {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_proxies(c,attr) | save_connections(c,attr)) {
+        if (save_proxies(c,attr) || save_connections(c,attr)) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -237,7 +237,7 @@ namespace AST_BaseDataListOutput {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        if (load_proxies(c,attr) | load_connections(c,attr)) {
+        if (load_proxies(c,attr) || load_connections(c,attr)) {
             attr->bind(c);
         }
 

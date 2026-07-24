@@ -592,7 +592,7 @@ public:
         return res;
     }
 
-    const std::string & getClassName() const { return m_class_name; }
+    const std::string & getClassName() const override { return m_class_name; }
 
     const std::vector<AstInternalDataElement::SPtr> & getChilds() const { return m_childs; }
 

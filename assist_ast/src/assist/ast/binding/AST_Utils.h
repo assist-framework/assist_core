@@ -203,6 +203,8 @@ public:
     , m_context(ctx)
     , m_path(p) {}
 
+    virtual ~TAstConnection() {}
+
     bool do_load() override {
         auto c = AstGetConnectableFactory::invoke(m_context,m_path);
 
