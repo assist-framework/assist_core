@@ -80,17 +80,17 @@ void AstParserRegistry::internal_register(const char * name,const char * ext,std
 //    // ---- children (ORDER IS CRITICAL) ----
 //    for (auto child : node->all_childs(true))
 //    {
-//        if (auto n = dynamic_cast<treeio::TreeElement*>(child))
+//        if (auto n = dynamic_cast<ast::TreeElement*>(child))
 //        {
 //            serializeNode(n, out, depth + 1);
 //            out << "\n";
 //        }
-//        else if (auto comment = dynamic_cast<treeio::CommentTreeElement*>(child))
+//        else if (auto comment = dynamic_cast<ast::CommentTreeElement*>(child))
 //        {
 //            indent(out, depth + 1);
 //            out << "<!-- " << comment->Value() << " -->\n";
 //        }
-//        else if (dynamic_cast<treeio::NewLineTreeElement*>(child))
+//        else if (dynamic_cast<ast::NewLineTreeElement*>(child))
 //        {
 //            out << "\n"; // preserve blank line
 //        }
@@ -129,13 +129,13 @@ static void mergeNode(const AstRootElement* loaded,AstRootElement* saved) {
 //    // merge attributs
 //    mergeAttributs(loaded, saved);
 
-//    treeio::BaseTreeElement* lastInsertedInSaved = nullptr;
+//    ast::BaseTreeElement* lastInsertedInSaved = nullptr;
 
 //    for (auto childLoadedBase : loaded->all_childs(true)) {
 //        // ----------------------------
 //        // CAS 1 : Commentaire
 //        // ----------------------------
-//        if (auto comment = dynamic_cast<treeio::CommentTreeElement*>(childLoadedBase)) {
+//        if (auto comment = dynamic_cast<ast::CommentTreeElement*>(childLoadedBase)) {
 //            auto inserted = saved->addCommentAfter(comment->Value(), lastInsertedInSaved);
 //            lastInsertedInSaved = inserted;
 //            continue;
@@ -144,7 +144,7 @@ static void mergeNode(const AstRootElement* loaded,AstRootElement* saved) {
 //        // ----------------------------
 //        // CAS 2 : NewLine
 //        // ----------------------------
-//        if (dynamic_cast<treeio::NewLineTreeElement*>(childLoadedBase)) {
+//        if (dynamic_cast<ast::NewLineTreeElement*>(childLoadedBase)) {
 //            auto inserted = saved->addTextAfter(lastInsertedInSaved);
 //            lastInsertedInSaved = inserted;
 //            continue;
@@ -153,11 +153,11 @@ static void mergeNode(const AstRootElement* loaded,AstRootElement* saved) {
 //        // ----------------------------
 //        // CAS 3 : TreeElement
 //        // ----------------------------
-//        auto childLoaded = dynamic_cast<treeio::TreeElement*>(childLoadedBase);
+//        auto childLoaded = dynamic_cast<ast::TreeElement*>(childLoadedBase);
 
 //        if (!childLoaded) continue;
 
-//        treeio::TreeElement* equivalent = findEquivalentChild(saved, childLoaded);
+//        ast::TreeElement* equivalent = findEquivalentChild(saved, childLoaded);
 
 //        if (equivalent) {
 //            // existe → merge récursif
@@ -179,7 +179,7 @@ static void mergeNode(const AstRootElement* loaded,AstRootElement* saved) {
 //                std::string trimmed = line;
 //                trimmed.erase(0, trimmed.find_first_not_of(" \t"));
 
-//                treeio::BaseTreeElement* inserted = nullptr;
+//                ast::BaseTreeElement* inserted = nullptr;
 
 //                if (trimmed.rfind("<!--", 0) == 0)
 //                {
