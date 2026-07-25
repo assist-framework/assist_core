@@ -26,9 +26,9 @@ namespace AST_Context {
 
         //other
         for (auto n : ctx->getNodes()) {
-            auto node = AstNodeElement::create(n->getClassName(),
-                                               n->getTemplateName(),
-                                               n->getNamespaceName());
+            auto node = AstNodeElement::create(n->getClassName());
+            node->setTemplalte(n->getTemplateName());
+            node->setNamespace(n->getNamespaceName());
 
             if (AstSaveFactory::invoke(n,node.get())) {
                 root->addChild(node);

@@ -13,7 +13,9 @@ namespace AST_BaseDataNode {
         AstNodeContainer * pc = elmt->as<AstNodeContainer>();
         if (!pc) return false;
 
-        auto node = AstNodeElement::create(c->getClassName(),c->getTemplateName(),c->getNamespaceName());
+        auto node = AstNodeElement::create(c->getClassName());
+        node->setTemplalte(c->getTemplateName());
+        node->setNamespace(c->getNamespaceName());
 
         auto attr = AstAttribute::create("value");
         if (save_value(c,attr) || save_proxies(c,attr) || save_connections(c,attr)) {

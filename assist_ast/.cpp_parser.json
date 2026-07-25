@@ -218,9 +218,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_classname(c)",
-                                "m_templatename(t)",
-                                "m_namespace(n)"
+                                "m_classname(c)"
                             ]
                         }
                     ],
@@ -230,8 +228,8 @@
                         "m_templatename": "std::string"
                     },
                     "methods": [
-                        "AstNodeElement(const std::string & c,const std::string t,const std::string n)",
-                        "SPtr create(const std::string & c,const std::string t,const std::string n)",
+                        "AstNodeElement(const std::string & c)",
+                        "SPtr create(const std::string & c)",
                         "std::string & getClassName() const override",
                         "std::string & getTemplateName() const",
                         "std::string & getNamespaceName() const",
@@ -303,7 +301,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "e1302eafaff462f2",
+            "file_hash": "5a54d1d4cc7f934f",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -416,12 +414,14 @@
                             "base_calls": [],
                             "initializers": [
                                 "m_loaded_model(NULL)",
+                                "m_loaded_view(NULL)",
                                 "m_write_incremental_model(true)"
                             ]
                         }
                     ],
                     "members": {
                         "m_loaded_model": "AstRootElement::SPtr",
+                        "m_loaded_view": "AstInternalDataContainer::SPtr",
                         "m_write_incremental_model": "bool"
                     },
                     "methods": [
@@ -430,7 +430,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "cdb6c9c78f20688b",
+            "file_hash": "8b97dab1a3b911a8",
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
@@ -438,7 +438,7 @@
             "include_path": "assist/ast/binding/AST_BaseConnectable.h"
         },
         "src/assist/ast/binding/AST_BaseDataNode.h": {
-            "file_hash": "d9b55f62408e4035",
+            "file_hash": "4653f4ec7cd61b5e",
             "include_path": "assist/ast/binding/AST_BaseDataNode.h"
         },
         "src/assist/ast/binding/AST_BaseLocalTasks.h": {
@@ -462,11 +462,11 @@
             "include_path": "assist/ast/binding/AST_Container.h"
         },
         "src/assist/ast/binding/AST_Context.h": {
-            "file_hash": "979a45cece639ac0",
+            "file_hash": "b58f195e8cd42aa9",
             "include_path": "assist/ast/binding/AST_Context.h"
         },
         "src/assist/ast/binding/AST_GroupNode.h": {
-            "file_hash": "e87d805394230db3",
+            "file_hash": "f33566dec4b208b3",
             "include_path": "assist/ast/binding/AST_GroupNode.h"
         },
         "src/assist/ast/binding/AST_InternalData.h": {

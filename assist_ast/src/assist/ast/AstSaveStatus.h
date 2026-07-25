@@ -9,12 +9,12 @@ namespace assist::ast {
 class AstWriteOptions : public core::InternalData {
 public:
     AstRootElement::SPtr m_loaded_model;
-//    AstInternalDataContainer::SPtr m_loaded_view;
+   AstInternalDataContainer::SPtr m_loaded_view;
     bool m_write_incremental_model;
 
     AstWriteOptions()
     : m_loaded_model(NULL)
-//    , m_loaded_view(NULL)
+    , m_loaded_view(NULL)
     , m_write_incremental_model(true)
     {}
 };

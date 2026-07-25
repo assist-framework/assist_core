@@ -409,13 +409,11 @@ class AstNodeElement : public AstNodeContainer {
 public:
     typedef std::shared_ptr<AstNodeElement> SPtr;
 
-    AstNodeElement(const std::string & c,const std::string t,const std::string n)
-        : m_classname(c)
-        , m_templatename(t)
-        , m_namespace(n)
+    AstNodeElement(const std::string & c)
+    : m_classname(c)
     {}
 
-    static SPtr create(const std::string & c,const std::string t,const std::string n) { return SPtr(new AstNodeElement(c,t,n)); }
+    static SPtr create(const std::string & c) { return SPtr(new AstNodeElement(c)); }
 
     const std::string & getClassName() const override { return m_classname; }
 
@@ -443,11 +441,13 @@ public:
     // }
 
     AstElementPtr clone() const override {
-        auto res = create(m_classname,m_templatename,m_namespace);
+        auto res = create(m_classname);
 
         res->m_enable = m_enable;
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
+        res->m_templatename = m_templatename;
+        res->m_namespace = m_namespace;
 
         for (auto attr : m_attributes) {
             auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
