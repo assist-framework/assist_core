@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
+#include <assist/core/model/BaseData.h>
 
 namespace assist::core {
 
@@ -15,9 +16,7 @@ public:
 
     DataInterface(INTERFACE * o)
     : m_interface(o)
-    , m_internal_data(this) {
-        std::cout << "OWNER " << m_interface << std::endl;
-    }
+    , m_internal_data(this) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataInterface() {
@@ -28,54 +27,48 @@ public:
 
     const char * getHelp() const override { return "Accessor to the component"; }
 
-    bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const {
+    bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override {
         if (err) *err << "Interface cannot be connected" << std::endl;
         return false;
     }
 
-    core::InternalDataContainer & internalData() {
-        m_interface->doThat();
-        return m_internal_data;
-    }
+    core::InternalDataContainer & internalData() override { return m_internal_data; }
 
-    std::string getValueString() const { return ""; }
+    std::string getValueString() const override { return ""; }
 
-    std::string getDefaultValueString() const { return ""; }
+    std::string getDefaultValueString() const override { return ""; }
 
-    void setValueString(const std::string & ) {}
+    void setValueString(const std::string & ) override {}
 
-    const void * getValueVoid() const {
-        m_interface->doThat();
-        return m_interface;
-    }
+    const void * getValueVoid() const override { return m_interface; }
 
-    void * beginEditVoid() { return m_interface; }
+    void * beginEditVoid() override { return m_interface; }
 
-    long getNbModification() const { return 0; }
+    long getNbModification() const override { return 0; }
 
-    void endEdit() {}
+    void endEdit() override {}
 
-    void copyVoidValueFromData(BaseData * ) {}
+    void copyVoidValueFromData(BaseData * ) override {}
 
-    void copyVoidValueToData(BaseData * ) const {}
+    void copyVoidValueToData(BaseData * ) const override {}
 
-    const std::type_info& getDataTypeInfo() const { return typeid(INTERFACE); }
+    const std::type_info& getDataTypeInfo() const override { return typeid(INTERFACE); }
 
-    core::BaseConnectableOwner * getConnectableOwner() const { return dynamic_cast<core::BaseConnectableOwner *>(m_interface); }
+    core::BaseConnectableOwner * getConnectableOwner() const override { return dynamic_cast<core::BaseConnectableOwner *>(m_interface); }
 
-    Iterable<BaseConnectable> connectedTo() const { return core::makeEmptyIterable<BaseConnectable>(); }
+    Iterable<BaseConnectable> connectedTo() const override { return core::makeEmptyIterable<BaseConnectable>(); }
 
-    void connect(BaseDataSignal * ) {}
+    void connect(BaseDataSignal * ) override {}
 
-    void disconnect(BaseDataSignal * ) {}
+    void disconnect(BaseDataSignal * ) override {}
 
-    BaseDataSignal * getLinked() const { return NULL; }
+    BaseDataSignal * getLinked() const override { return NULL; }
 
-    bool isLocalValid() const { return true; }
+    bool isLocalValid() const override { return true; }
 
-    bool isConnected(const BaseDataSignal * ) const { return false; }
+    bool isConnected(const BaseDataSignal * ) const override { return false; }
 
-    bool updateDataValid() { return true; }
+    bool updateDataValid() override { return true; }
 
 private:
     INTERFACE * m_interface;
@@ -89,18 +82,18 @@ public:
 
 };
 
-template<class REAL_OBJECT,class... Interfaces>
+template<class... Interfaces>
 class ExposeInterface : public InterfaceContainer, public Interfaces... {
 public:
 
     ExposeInterface()
-    : d_data_interface((REAL_OBJECT*) this)
+        : d_data_interface(this)
     {}
 
     BaseDataInterface * getDataInterface() override { return &d_data_interface; }
 
 private:
-    DataInterface<REAL_OBJECT> d_data_interface;
+    DataInterface<ExposeInterface<Interfaces...>> d_data_interface;
 };
 
 } // namespace assist::core

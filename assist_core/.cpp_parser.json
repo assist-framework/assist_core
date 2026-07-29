@@ -3077,31 +3077,31 @@
                         "m_internal_data": "core::InternalDataContainer"
                     },
                     "methods": [
-                        "DataInterface(INTERFACE * o)",
+                        "DataInterface(REAL_OBJECT * o)",
                         "Sentinelle destroySentinelle() const override",
                         "~DataInterface()",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const",
-                        "core::InternalDataContainer & internalData()",
-                        "std::string getValueString() const",
-                        "std::string getDefaultValueString() const",
-                        "void setValueString(const std::string & )",
-                        "void * getValueVoid() const",
-                        "void * beginEditVoid()",
-                        "long getNbModification() const",
-                        "void endEdit()",
-                        "void copyVoidValueFromData(BaseData * )",
-                        "void copyVoidValueToData(BaseData * ) const",
-                        "std::type_info & getDataTypeInfo() const",
-                        "core::BaseConnectableOwner * getConnectableOwner() const",
-                        "Iterable<BaseConnectable> connectedTo() const",
-                        "void connect(BaseDataSignal * )",
-                        "void disconnect(BaseDataSignal * )",
-                        "BaseDataSignal * getLinked() const",
-                        "bool isLocalValid() const",
-                        "bool isConnected(const BaseDataSignal * ) const",
-                        "bool updateDataValid()"
+                        "core::InternalDataContainer & internalData() override",
+                        "std::string getValueString() const override",
+                        "std::string getDefaultValueString() const override",
+                        "void setValueString(const std::string & ) override",
+                        "void * getValueVoid() const override",
+                        "void * beginEditVoid() override",
+                        "long getNbModification() const override",
+                        "void endEdit() override",
+                        "void copyVoidValueFromData(BaseData * ) override",
+                        "void copyVoidValueToData(BaseData * ) const override",
+                        "std::type_info & getDataTypeInfo() const override",
+                        "core::BaseConnectableOwner * getConnectableOwner() const override",
+                        "Iterable<BaseConnectable> connectedTo() const override",
+                        "void connect(BaseDataSignal * ) override",
+                        "void disconnect(BaseDataSignal * ) override",
+                        "BaseDataSignal * getLinked() const override",
+                        "bool isLocalValid() const override",
+                        "bool isConnected(const BaseDataSignal * ) const override",
+                        "bool updateDataValid() override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3114,7 +3114,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_data_interface((REAL_OBJECT*) this)"
+                                "d_data_interface(static_cast<REAL_OBJECT*>(this))"
                             ]
                         }
                     ],
@@ -3131,7 +3131,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e441c5e9fa16af62",
+            "file_hash": "58a9db8066df2302",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {

@@ -81,7 +81,7 @@ public:
             return;
         }
 
-        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+        m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
@@ -187,7 +187,7 @@ public:
             return;
         }
 
-        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
+        m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
