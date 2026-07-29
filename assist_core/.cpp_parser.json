@@ -3052,6 +3052,88 @@
             "file_hash": "e143d5e81328b958",
             "include_path": "assist/core/model/links/DataOut.h"
         },
+        "src/assist/core/model/links/Interface.h": {
+            "classes": {
+                "BaseDataInterface": {
+                    "bases": [
+                        "core::BaseDataSignal"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "DataInterface": {
+                    "bases": [
+                        "BaseDataInterface"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_interface(o)",
+                                "m_internal_data(this)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_internal_data": "core::InternalDataContainer"
+                    },
+                    "methods": [
+                        "DataInterface(INTERFACE * o)",
+                        "Sentinelle destroySentinelle() const override",
+                        "~DataInterface()",
+                        "char * getName() const override",
+                        "char * getHelp() const override",
+                        "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const",
+                        "core::InternalDataContainer & internalData()",
+                        "std::string getValueString() const",
+                        "std::string getDefaultValueString() const",
+                        "void setValueString(const std::string & )",
+                        "void * getValueVoid() const",
+                        "void * beginEditVoid()",
+                        "long getNbModification() const",
+                        "void endEdit()",
+                        "void copyVoidValueFromData(BaseData * )",
+                        "void copyVoidValueToData(BaseData * ) const",
+                        "std::type_info & getDataTypeInfo() const",
+                        "core::BaseConnectableOwner * getConnectableOwner() const",
+                        "Iterable<BaseConnectable> connectedTo() const",
+                        "void connect(BaseDataSignal * )",
+                        "void disconnect(BaseDataSignal * )",
+                        "BaseDataSignal * getLinked() const",
+                        "bool isLocalValid() const",
+                        "bool isConnected(const BaseDataSignal * ) const",
+                        "bool updateDataValid()"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "ExposeInterface": {
+                    "bases": [
+                        "InterfaceContainer",
+                        "Interfaces"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "d_data_interface(this)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "d_data_interface": "DataInterface<ExposeInterface<Interfaces...> >"
+                    },
+                    "methods": [
+                        "ExposeInterface()",
+                        "BaseDataInterface * getDataInterface() override"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "InterfaceContainer": {
+                    "namespace": "assist::core"
+                }
+            },
+            "file_hash": "764d2daafdc97ae",
+            "include_path": "assist/core/model/links/Interface.h"
+        },
         "src/assist/core/model/links/Params.cpp": {
             "file_hash": "b4171c00303e6ee2",
             "include_path": "assist/core/model/links/Params.cpp"
