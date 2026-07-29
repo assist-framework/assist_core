@@ -298,6 +298,10 @@ private:
     virtual bool updateDataValid() = 0;
 };
 
+class BaseDataInterface : public core::BaseDataSignal {
+public:
+};
+
 template<class T>
 class ConnectableData : public virtual BaseDataSignal, public virtual TBaseData<T> {
 public:

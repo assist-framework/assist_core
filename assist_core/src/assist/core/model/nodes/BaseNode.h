@@ -6,6 +6,7 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/links/Signals.h>
+#include <assist/core/model/links/Interface.h>
 
 namespace assist::core {
 
@@ -203,6 +204,10 @@ public:
     virtual Iterable<core::BaseConnectable> getConnectable() const {
         auto res = makeMultiIterable<core::BaseConnectable>();
         res.add(getConnectableParams());
+
+        if (auto * lc = dynamic_cast<const core::BaseInterfaceContainer*>(this)) {
+            res.addSingle(lc->getDataInterface());
+        }
 
         if (auto * lc = dynamic_cast<const core::BaseLinkContainer*>(this)) {
             res.addContainer(lc->getInputLinks());

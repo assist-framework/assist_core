@@ -149,6 +149,8 @@ class TReadVecAccessor : public ReadVecAccessor<Real> {
 public:
     TReadVecAccessor(const VecDeriv * v) : m_vector(v) {}
 
+    virtual ~TReadVecAccessor() {}
+
     unsigned size() const override { return m_vector->size(); }
 
     const std::type_info * getValTypeInfo() const override { return &typeid(typename VecDeriv::value_type); }
@@ -173,6 +175,8 @@ template<class Real,class VecDeriv>
 class TWriteVecAccessor : public WriteVecAccessor<Real> {
 public:
     TWriteVecAccessor(VecDeriv * v) : m_vector(v) {}
+
+    virtual ~TWriteVecAccessor() {}
 
     unsigned size() const override { return m_vector->size(); }
 

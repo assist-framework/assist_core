@@ -12,6 +12,7 @@ namespace assist::core {
 class ContainerContext;
 class BaseNodeContext;
 
+class BaseDataInterface;
 class Base;
 
 class BaseNode;

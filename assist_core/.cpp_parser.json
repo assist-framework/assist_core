@@ -1237,7 +1237,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "db1809446c84666b",
+            "file_hash": "f21b0d3b27be6e7c",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
@@ -1273,6 +1273,9 @@
                         "void delConnectionCallback(InternalSignal<TaskEvent_Connection>::SignalTrampoline t)",
                         "void delDisconnectionCallback(InternalSignal<TaskEvent_Disconnection>::SignalTrampoline t)"
                     ],
+                    "namespace": "assist::core"
+                },
+                "BaseInterfaceContainer": {
                     "namespace": "assist::core"
                 },
                 "BaseInternalSignal": {
@@ -1545,7 +1548,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "27e5a38cc928fb67",
+            "file_hash": "ac6e6ad040c3c30a",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1580,6 +1583,12 @@
                         "void delFlag(FlagParams f)",
                         "bool hasFlag(FlagParams f) const",
                         "bool isValid() const"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "BaseDataInterface": {
+                    "bases": [
+                        "core::BaseDataSignal"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1784,7 +1793,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "88199d88d8eee2f4",
+            "file_hash": "488cac7bae194580",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2875,7 +2884,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7c9857548178a01a",
+            "file_hash": "c0153af6f45cff42",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -3054,12 +3063,6 @@
         },
         "src/assist/core/model/links/Interface.h": {
             "classes": {
-                "BaseDataInterface": {
-                    "bases": [
-                        "core::BaseDataSignal"
-                    ],
-                    "namespace": "assist::core"
-                },
                 "DataInterface": {
                     "bases": [
                         "BaseDataInterface"
@@ -3068,6 +3071,8 @@
                         {
                             "base_calls": [],
                             "initializers": [
+                                "m_name(name)",
+                                "m_help(help)",
                                 "m_interface(o)",
                                 "m_internal_data(this)"
                             ]
@@ -3077,12 +3082,12 @@
                         "m_internal_data": "core::InternalDataContainer"
                     },
                     "methods": [
-                        "DataInterface(REAL_OBJECT * o)",
+                        "DataInterface(INTERFACE * o,const char * name,const char * help)",
                         "Sentinelle destroySentinelle() const override",
                         "~DataInterface()",
                         "char * getName() const override",
                         "char * getHelp() const override",
-                        "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const",
+                        "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override",
                         "core::InternalDataContainer & internalData() override",
                         "std::string getValueString() const override",
                         "std::string getDefaultValueString() const override",
@@ -3101,37 +3106,36 @@
                         "BaseDataSignal * getLinked() const override",
                         "bool isLocalValid() const override",
                         "bool isConnected(const BaseDataSignal * ) const override",
-                        "bool updateDataValid() override"
+                        "bool updateDataValid() override",
+                        "INTERFACE & getValue() const"
                     ],
                     "namespace": "assist::core"
                 },
                 "ExposeInterface": {
                     "bases": [
-                        "InterfaceContainer",
+                        "BaseInterfaceContainer",
                         "Interfaces"
                     ],
                     "constructors": [
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_data_interface(static_cast<REAL_OBJECT*>(this))"
+                                "d_data_interface(this,name,help)"
                             ]
                         }
                     ],
                     "members": {
-                        "d_data_interface": "DataInterface<REAL_OBJECT>"
+                        "d_data_interface": "DataInterface<ExposeInterface<Interfaces...>>"
                     },
                     "methods": [
-                        "ExposeInterface()",
-                        "BaseDataInterface * getDataInterface() override"
+                        "ExposeInterface(const char * name = \"accessor\",\n                    const char * help = \"Accessor to the interface\")",
+                        "BaseDataInterface * getDataInterface() override",
+                        "BaseDataInterface * getDataInterface() const override"
                     ],
-                    "namespace": "assist::core"
-                },
-                "InterfaceContainer": {
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "58a9db8066df2302",
+            "file_hash": "64ec416f9c16c57a",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3905,7 +3909,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "62c93a29418479bd",
+            "file_hash": "67086be4daf9930b",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -5865,6 +5869,7 @@
                     ],
                     "methods": [
                         "TReadVecAccessor(const VecDeriv * v)",
+                        "~TReadVecAccessor()",
                         "unsigned size() const override",
                         "std::type_info * getValTypeInfo() const override",
                         "std::type_info * getVecTypeInfo() const override",
@@ -5890,6 +5895,7 @@
                     ],
                     "methods": [
                         "TWriteVecAccessor(VecDeriv * v)",
+                        "~TWriteVecAccessor()",
                         "unsigned size() const override",
                         "std::type_info * getValTypeInfo() const override",
                         "std::type_info * getVecTypeInfo() const override",
@@ -5913,7 +5919,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "505cf8bdf1e58c4d",
+            "file_hash": "90fcdcc54b9d5bef",
             "include_path": "assist/core/type/VecAccessor.h"
         },
         "src/assist/core/type/VectorGraph.h": {

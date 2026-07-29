@@ -274,6 +274,16 @@ private:
     std::vector<BaseLocalTask*> m_tasks;
 };
 
+
+class BaseInterfaceContainer {
+public:
+
+    virtual BaseDataInterface * getDataInterface() = 0;
+
+    virtual const BaseDataInterface * getDataInterface() const = 0;
+
+};
+
 class BaseLinkContainer : public virtual BaseConnectableOwner {
     friend class BaseDataIn;
     friend class BaseDataOut;

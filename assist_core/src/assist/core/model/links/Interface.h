@@ -5,17 +5,16 @@
 
 namespace assist::core {
 
-class BaseDataInterface : public core::BaseDataSignal {
-public:
 
-};
 
 template<class INTERFACE>
 class DataInterface : public BaseDataInterface {
 public:
 
-    DataInterface(INTERFACE * o)
-    : m_interface(o)
+    DataInterface(INTERFACE * o,const char * name,const char * help)
+    : m_name(name)
+    , m_help(help)
+    , m_interface(o)
     , m_internal_data(this) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -23,9 +22,9 @@ public:
         DataInterface::destroySentinelle();
     }
 
-    const char * getName() const override { return "accessor"; }
+    const char * getName() const override { return m_name; }
 
-    const char * getHelp() const override { return "Accessor to the component"; }
+    const char * getHelp() const override { return m_help; }
 
     bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override {
         if (err) *err << "Interface cannot be connected" << std::endl;
@@ -70,27 +69,27 @@ public:
 
     bool updateDataValid() override { return true; }
 
+    const INTERFACE & getValue() const { return *m_interface; }
+
 private:
+    const char * m_name;
+    const char * m_help;
     INTERFACE * m_interface;
     core::InternalDataContainer m_internal_data;
 };
 
-class InterfaceContainer {
-public:
-
-    virtual BaseDataInterface * getDataInterface() = 0;
-
-};
-
 template<class... Interfaces>
-class ExposeInterface : public InterfaceContainer, public Interfaces... {
+class ExposeInterface : public BaseInterfaceContainer, public Interfaces... {
 public:
 
-    ExposeInterface()
-        : d_data_interface(this)
+    ExposeInterface(const char * name = "accessor",
+                    const char * help = "Accessor to the interface")
+        : d_data_interface(this,name,help)
     {}
 
     BaseDataInterface * getDataInterface() override { return &d_data_interface; }
+
+    const BaseDataInterface * getDataInterface() const override { return &d_data_interface; }
 
 private:
     DataInterface<ExposeInterface<Interfaces...>> d_data_interface;
