@@ -1,0 +1,110 @@
+#include <assist/core/model/Context.h>
+#include <assist/ast/AstFactory.h>
+
+namespace assist::ast {
+
+AstConnectionPath compute_path_from_context(core::Context * ) {
+    return {};
+}
+
+AstConnectionPath compute_path_from_node(core::BaseNode * node) {
+    return {node->getName(),""};
+}
+
+AstConnectionPath compute_path_from_datanode(core::BaseDataNode * node) {
+    return {node->getName(),""};
+}
+
+AstConnectionPath compute_path_from_connectable(core::BaseConnectable * c) {
+    if (c->getConnectableOwner()) {
+        auto path_owner = AstGetConnectablePathFactory::invoke(c->getConnectableOwner());
+        if (path_owner.node_attribute.size())
+            return {path_owner.path_node,path_owner.node_attribute + "." + c->getName()};
+        else
+            return {path_owner.path_node,c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
+}
+
+AstConnectionPath compute_path_from_proxy_input(core::InputProxy * c) {
+    if(c->getNodeContext()) {
+        return {c->getNodeContext()->getName(),c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
+}
+
+AstConnectionPath compute_path_from_proxy_output(core::OutputProxy * c) {
+    if (c->getNodeContext()) {
+        return {c->getNodeContext()->getName(),c->getName()};
+    } else {
+        return {"",c->getName()};
+    }
+}
+
+static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,const AstConnectionPath & path) {
+    for (auto c : node->getConnectable())
+        if (c->getName() == path.node_attribute) return c;
+
+    return NULL;
+}
+
+static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeContext * context, const AstConnectionPath & path) {
+    if (!context) return nullptr;
+
+    if (! path.path_node.empty()) {
+        if (auto child = context->getNode(path.path_node)) {
+            if (path.node_attribute.empty()) return dynamic_cast<core::BaseConnectable*>(child);
+            return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
+        }
+    } else {
+        for (auto c : context->getConnectable())
+            if (c->getName() == path.node_attribute) return c;
+
+        for (auto input : context->inputProxies())
+            if (input->getName() == path.node_attribute)
+                return input->getConnectable();
+
+        for (auto output : context->outputProxies())
+            if (output->getName() == path.node_attribute)
+                return output->getConnectable();
+    }
+
+    return nullptr;
+}
+
+static core::BaseConnectable * getConnectableInContext(core::Context * context, const AstConnectionPath & path) {
+    if (!context) return nullptr;
+
+    if (! path.path_node.empty()) {
+        if (auto child = context->getNode(path.path_node)) {
+            if (path.node_attribute.empty()) return dynamic_cast<core::BaseConnectable*>(child);
+            return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
+        }
+    }
+
+    return nullptr;
+}
+
+static void initPlugin(void) __attribute__((constructor));
+static void initPlugin(void) {
+    AstGetConnectableFactory::add<core::Context>(&getConnectableInContext);
+    // ASTGetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
+    // ASTGetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
+    AstGetConnectableFactory::add<core::BaseNodeContext>(&getConnectableInBaseNodeContext);
+    AstGetConnectableFactory::add<core::BaseNode>(&getConnectableInBaseNode);
+
+
+
+    AstGetConnectablePathFactory::add<core::Context>(&compute_path_from_context);
+    AstGetConnectablePathFactory::add<core::BaseNode>(&compute_path_from_node);
+    AstGetConnectablePathFactory::add<core::BaseConnectable>(&compute_path_from_connectable);
+
+    AstGetConnectablePathFactory::add<core::BaseDataNode>(&compute_path_from_datanode);
+
+    AstGetConnectablePathFactory::add<core::InputProxy>(&compute_path_from_proxy_input);
+    AstGetConnectablePathFactory::add<core::OutputProxy>(&compute_path_from_proxy_output);
+}
+
+}

@@ -1,0 +1,33 @@
+#include <assist/ast/AstElement.h>
+#include <assist/core/model/BaseData.h>
+#include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/model/Context.h>
+#include <assist/ast/AstFactory.h>
+
+namespace assist::ast {
+
+bool AstRootElement::load_connections() {
+    std::vector<AstConnectionPtr> connections;
+    collect_connections(connections);
+
+    // //load connection untile at least a new one is loaded
+    bool new_connection = true;
+    while (new_connection) {
+        new_connection = false;
+        for(auto connection : connections) {
+            if (connection->isLoaded()) continue;
+            new_connection |= connection->load_connection();
+        }
+    }
+
+    for (auto connection : connections) {
+        if (! connection->isLoaded()) {
+            std::cerr << "[Connection error] " << connection->error().str() << std::endl;
+        }
+    }
+
+    return false;
+}
+
+}
