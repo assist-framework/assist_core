@@ -33,7 +33,10 @@ public:
         return false;
     }
 
-    core::InternalDataContainer & internalData() { return m_internal_data; }
+    core::InternalDataContainer & internalData() {
+        m_interface->doThat();
+        return m_internal_data;
+    }
 
     std::string getValueString() const { return ""; }
 
@@ -41,7 +44,10 @@ public:
 
     void setValueString(const std::string & ) {}
 
-    const void * getValueVoid() const { return m_interface; }
+    const void * getValueVoid() const {
+        m_interface->doThat();
+        return m_interface;
+    }
 
     void * beginEditVoid() { return m_interface; }
 
@@ -83,18 +89,18 @@ public:
 
 };
 
-template<class... Interfaces>
+template<class REAL_OBJECT,class... Interfaces>
 class ExposeInterface : public InterfaceContainer, public Interfaces... {
 public:
 
     ExposeInterface()
-    : d_data_interface(this)
+    : d_data_interface((REAL_OBJECT*) this)
     {}
 
     BaseDataInterface * getDataInterface() override { return &d_data_interface; }
 
 private:
-    DataInterface<ExposeInterface<Interfaces...> > d_data_interface;
+    DataInterface<REAL_OBJECT> d_data_interface;
 };
 
 } // namespace assist::core

@@ -3114,12 +3114,12 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_data_interface(this)"
+                                "d_data_interface((REAL_OBJECT*) this)"
                             ]
                         }
                     ],
                     "members": {
-                        "d_data_interface": "DataInterface<ExposeInterface<Interfaces...> >"
+                        "d_data_interface": "DataInterface<REAL_OBJECT>"
                     },
                     "methods": [
                         "ExposeInterface()",
@@ -3131,7 +3131,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "764d2daafdc97ae",
+            "file_hash": "e441c5e9fa16af62",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {
