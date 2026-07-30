@@ -1331,13 +1331,11 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_executing(false)",
                                 "m_numberOfExecution(0)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_executing": "bool",
                         "m_numberOfExecution": "unsigned long",
                         "m_signals_out": "std::vector<BaseSignalOut*>"
                     },
@@ -1414,6 +1412,7 @@
                         }
                     ],
                     "members": {
+                        "executing": "bool",
                         "m_tasks_callback": "std::vector<TaskCallbackEntry>",
                         "m_tasks_inputs": "std::vector<TaskInputEntry>",
                         "m_tasks_requirements": "std::vector<TaskRequirementEntry>",
@@ -1491,6 +1490,7 @@
                 "TaskInputEntry": {
                     "internal-class": "InternalSignal",
                     "members": {
+                        "executing": "bool",
                         "trampoline": "SignalTrampoline"
                     },
                     "methods": [
@@ -1548,7 +1548,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ac6e6ad040c3c30a",
+            "file_hash": "84d49cfdf399dce0",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {

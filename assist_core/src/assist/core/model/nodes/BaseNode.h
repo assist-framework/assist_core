@@ -138,21 +138,6 @@ public:
     Params<NodeNameParam> d_name;
     Params<bool> d_printLog;
 
-
-    //this method is call after full construction of object
-    //it can be used to install task or check validity of data
-    virtual void finalize() {
-        for (auto p : getParams()) p->update_validity();
-        if (auto * lc = dynamic_cast<core::BaseLinkContainer*>(this)) {
-            for (auto l : lc->getDataIn()) l->update_validity();
-            for (auto l : lc->getDataOut()) l->update_validity();
-            for (auto l : lc->getInOutputLinks()) l->update_validity();
-        }
-        if (auto * tc = dynamic_cast<core::TaskContainer*>(this)) {
-            for(auto task : tc->getTasks()) task->finalize_policy(task);
-        }
-    }
-
 protected:
     BaseNode()
     : ParamsContainer()

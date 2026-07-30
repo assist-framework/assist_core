@@ -21,6 +21,7 @@ public:
 class BaseTaskInput : public virtual Allocator {
     friend class BaseTaskPolicy;
     friend class LocalTask;
+
 public:
 
     BaseTaskInput()
@@ -214,8 +215,7 @@ private:
 public:
 
     BaseLocalTask()
-    : m_executing(false)
-    , m_numberOfExecution(0)
+    : m_numberOfExecution(0)
     {}
 
     virtual const char * getHelp() const = 0;
@@ -237,9 +237,7 @@ public:
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
 
 protected:
-    bool m_executing;
     unsigned long m_numberOfExecution;
-
 };
 
 class TaskContainer : public virtual BaseConnectableOwner {
@@ -448,6 +446,9 @@ public:
     struct TaskInputEntry {
         SignalTrampoline trampoline;
         BaseTaskInput* input;
+        const char * name;
+        mutable unsigned long * n_execution;
+        mutable bool executing;
 
         bool operator<(TaskInputEntry const& other) const {
             return input->getTask()->execID() < other.input->getTask()->execID();
@@ -487,31 +488,32 @@ public:
 
     inline void notify(EV* ev) const {
         // REQUIREMENTS (safe, tasks are not removed here)
-        for (auto const& e : m_tasks_requirements)
-            e.trampoline.fct(e.trampoline.call, ev);
+        for(size_t i = 0; i < m_tasks_requirements.size(); i++) {
+            auto& e = m_tasks_requirements[i];
+            e.trampoline.fct(e.trampoline.call,ev);
+        }
 
         // INPUTS (these can remove themselves → need iterator-safe loop)
-        for (size_t i = 0; i < m_tasks_inputs.size(); ++i) {
-            auto const& e = m_tasks_inputs[i];
-            auto * task = e.input->getTask();
-
-            if (task->m_executing) {
-                std::cerr << "It seems that there is a loop in the calling function " << task->getName() << " ... abort ! (" << std::this_thread::get_id() << ")" << std::endl;
+        for(size_t i = 0; i < m_tasks_inputs.size(); i++) {
+            auto& e = m_tasks_inputs[i];
+            if (e.executing) {
+                std::cerr << "It seems that there is a loop in the calling function " << e.name << " ... abort ! (" << std::this_thread::get_id() << ")" << std::endl;
                 continue;
             }
 
-            auto r = helper::AdvancedTimer::stepBegin(task->getName());
-            task->m_executing = true;
-            task->m_numberOfExecution++;
-
+            auto r = helper::AdvancedTimer::stepBegin(e.name);
+            (*e.n_execution)++;
+            e.executing = true;
             e.trampoline.fct(e.trampoline.call,ev);
-
-            task->m_executing = false;
+            e.executing = false;
             helper::AdvancedTimer::stepEnd(r);
         }
 
-        for (auto const& e : m_tasks_callback)
-            e.trampoline.fct(e.trampoline.call, ev);
+        // Last step : callback
+        for(size_t i = 0; i < m_tasks_callback.size(); i++) {
+            auto& e = m_tasks_callback[i];
+            e.trampoline.fct(e.trampoline.call,ev);
+        }
     }
 
     const std::type_info& getSignalTypeInfo() const override { return typeid(EV); }
@@ -552,7 +554,12 @@ public:
     }
 
     void add_input_on_event(BaseTaskInput* task, const SignalTrampoline & f) {
-        TaskInputEntry e{f,task};
+        TaskInputEntry e{f,
+                         task,
+                         task->getTask()->getName(),
+                         &task->getTask()->m_numberOfExecution,
+                         false};
+
         if (task->getTask()) {
             auto it = std::lower_bound(m_tasks_inputs.begin(), m_tasks_inputs.end(), e);
             m_tasks_inputs.insert(it, e);
@@ -587,7 +594,7 @@ public:
     void del_callback_by_function(void * f) override {
         m_tasks_callback.erase(
             std::remove_if(m_tasks_callback.begin(), m_tasks_callback.end(),
-                           [f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_callback.end());
+                           [f](auto const& e){ return f == (void*) e.trampoline.fct;}),m_tasks_callback.end());        
     }
 
     void del_input_by_function(void * f) override {
@@ -605,6 +612,7 @@ private:
     std::vector<TaskRequirementEntry> m_tasks_requirements;
     std::vector<TaskInputEntry> m_tasks_inputs;
     std::vector<TaskCallbackEntry> m_tasks_callback;
+
     SignalContainer* m_owner;
 
     // ANY EVENT versions
@@ -617,6 +625,7 @@ private:
         typedef void (*fct)(void*, EV*);
         add_requirement_on_event(task, SignalTrampoline{(fct) f.fct,f.call});
     }
+
 };
 
 ///Shared interface betwwen data / Params / datalinks / signals
