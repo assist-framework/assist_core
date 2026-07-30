@@ -210,4 +210,19 @@ public:
 };
 
 
+class BlockTaskNode : public BlockNode
+                    , public virtual core::BaseLocalTask
+                    , public virtual core::BaseLinkContainer
+                    , public virtual core::SignalContainer
+                    , public core::TaskContainer {
+public:
+    BlockTaskNode() { register_task(this); }
+    inline const char * getName() const override { return core::BlockNode::getName(); }
+    inline const char * getHelp() const override { return BaseNode::getDescription(); }
+    inline unsigned execID() override { return 0; }
+    inline BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
+
+
+};
+
 }

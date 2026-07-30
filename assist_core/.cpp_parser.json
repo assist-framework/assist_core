@@ -3916,9 +3916,26 @@
                         "bool isDynamicExport() override"
                     ],
                     "namespace": "assist::core"
+                },
+                "BlockTaskNode": {
+                    "bases": [
+                        "BlockNode",
+                        "core::BaseLocalTask",
+                        "core::BaseLinkContainer",
+                        "core::SignalContainer",
+                        "core::TaskContainer"
+                    ],
+                    "methods": [
+                        "BlockTaskNode()",
+                        "char * getName() const override",
+                        "char * getHelp() const override",
+                        "unsigned execID() override",
+                        "BaseConnectableOwner * getConnectableOwner() const override"
+                    ],
+                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "76b8b8ff55198e62",
+            "file_hash": "5ce964f775063e27",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
