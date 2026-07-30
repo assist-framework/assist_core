@@ -96,10 +96,6 @@ public:
         }
     }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
-
-    const InternalDataContainer & internalData() const  { return m_internalData; }
-
     void initContext() {
         for (auto n : getNodes()) {
             n->init();
@@ -180,6 +176,7 @@ public:
     }
 
     void delNodeSPtr(std::shared_ptr<BaseNode> tn) override {
+        tn->m_context = NULL; // disable tasks
         m_nodes.erase(std::remove(m_nodes.begin(), m_nodes.end(), tn), m_nodes.end());
         notify_del(tn.get());
     }
@@ -200,8 +197,7 @@ public:
     ContainerContext * getParent() const override { return NULL; }
 
 private:
-    Context()
-    : m_internalData(this) {
+    Context() {
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
         m_groups = getFastAccess<GroupNode>();
@@ -218,8 +214,6 @@ private:
     std::unordered_set<ContextModificationCallback*> m_modification_call_back;
 
     std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>> m_allocator_map;
-
-    InternalDataContainer m_internalData;
 
     void addContextModificationCallback(ContextModificationCallback * l) {
         m_modification_call_back.insert(l);

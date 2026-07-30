@@ -24,7 +24,6 @@ public:
     : m_owner(init.m_owner)
     , m_sub_task_name(init.m_name)
     , m_sub_task_desc(init.m_help)
-    , m_internal_data(this)
     {
         init.m_owner->register_task(this);
     }
@@ -41,8 +40,6 @@ public:
 
     inline const TaskContainer * owner() const { return m_owner;}
 
-    InternalDataContainer & internalData() override { return m_internal_data; }
-
     const char * getName() const override { return m_sub_task_name; }
 
     const char * getHelp() const override { return m_sub_task_desc; }
@@ -57,7 +54,6 @@ protected:
     TaskContainer * m_owner;
     const char * m_sub_task_name;
     const char * m_sub_task_desc;
-    InternalDataContainer m_internal_data;
 
     void init_task(const char * name, const char * desc, TaskContainer * c) {
          m_owner = c;

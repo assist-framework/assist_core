@@ -520,7 +520,7 @@ public:
         : m_signal_name(name)
         , m_description(desc)
         , m_trampoline_function(func)
-        , m_internalData(this) {}
+        {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         virtual ~Policy() {
@@ -593,15 +593,12 @@ public:
 
         const std::type_info& getSignalTypeInfo() const override { return typeid(T); }
 
-        InternalDataContainer& internalData() override { return m_internalData; }
-
         BaseConnectableOwner * getConnectableOwner() const override { return getTask(); }
 
     private:
         const char * m_signal_name;
         const char * m_description;
         Trampoline<T> m_trampoline_function;
-        InternalDataContainer m_internalData;
     };
 
     TaskInput_OnSignal(const char * name, const char * desc)
@@ -626,7 +623,7 @@ public:
         : m_any_signal_name(name)
         , m_any_signal_desc(desc)
         , m_trampoline_function(func)
-        , m_internalData(this) {}
+        {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         virtual ~Policy() {
@@ -679,13 +676,11 @@ public:
 
         const std::type_info& getSignalTypeInfo() const override { return typeid(*this); }
 
-        InternalDataContainer& internalData() override { return m_internalData; }
 
     private:
         const char * m_any_signal_name;
         const char * m_any_signal_desc;
         TrampolineAny m_trampoline_function;
-        InternalDataContainer m_internalData;
     };
 
     TaskInput_OnAnySignal(const char * name,const char * desc)

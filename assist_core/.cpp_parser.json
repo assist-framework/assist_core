@@ -330,7 +330,6 @@
                                 "BaseDataLinkIn(init)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_conv_owner(o)",
                                 "m_link_in(NULL)"
                             ]
@@ -340,7 +339,6 @@
                                 "BaseDataLinkOut(init)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_conv_owner(o)",
                                 "nb_event(0)",
                                 "m_link_out(NULL)"
@@ -359,7 +357,6 @@
                         "d_conv_in": "TypeConvLinkIn",
                         "d_conv_out": "TypeConvLinkOut",
                         "m_conv_entries": "TypeConvFactory::TypeConvEntry::SPtr",
-                        "m_internalData": "InternalDataContainer",
                         "nb_event": "unsigned"
                     },
                     "methods": [
@@ -374,7 +371,6 @@
                         "bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal* l) override",
                         "void disconnect(BaseDataSignal* l) override",
-                        "InternalDataContainer & internalData() override",
                         "bool isValid() const override",
                         "TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)",
                         "~TypeConvLinkOut()",
@@ -396,16 +392,12 @@
                                 "BaseDataLinkIn(init)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_conv_owner(o)",
                                 "m_link_in(NULL)"
                             ]
                         }
                     ],
                     "internal-class": "TypeConv",
-                    "members": {
-                        "m_internalData": "InternalDataContainer"
-                    },
                     "methods": [
                         "TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)",
                         "Sentinelle destroySentinelle() const override",
@@ -417,7 +409,6 @@
                         "bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal* l) override",
                         "void disconnect(BaseDataSignal* l) override",
-                        "InternalDataContainer & internalData() override",
                         "bool isValid() const override"
                     ],
                     "namespace": "assist::core"
@@ -432,7 +423,6 @@
                                 "BaseDataLinkOut(init)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_conv_owner(o)",
                                 "nb_event(0)",
                                 "m_link_out(NULL)"
@@ -441,7 +431,6 @@
                     ],
                     "internal-class": "TypeConv",
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "nb_event": "unsigned"
                     },
                     "methods": [
@@ -456,13 +445,12 @@
                         "bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override",
                         "void connect(BaseDataSignal* l) override",
                         "void disconnect(BaseDataSignal* l) override",
-                        "InternalDataContainer & internalData() override",
                         "void endEdit()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "40be82bc3a44823",
+            "file_hash": "e461e402a25ffd5c",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -542,7 +530,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "cca680d8de891cde",
+            "file_hash": "88dfe34e415fbb94",
             "include_path": "assist/core/factory/ClassEntry.h"
         },
         "src/assist/core/factory/TreeFactory.cpp": {
@@ -1241,7 +1229,7 @@
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "498b27c4d0149674",
+            "file_hash": "ea9a177bd2fad7df",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1342,7 +1330,8 @@
                     "methods": [
                         "BaseLocalTask()",
                         "unsigned long getNbExec() const",
-                        "Iterable<BaseSignalOut> getOutputSignals() const"
+                        "Iterable<BaseSignalOut> getOutputSignals() const",
+                        "bool isFinalized() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1396,6 +1385,12 @@
                 "InternalDataOwner": {
                     "bases": [
                         "Base"
+                    ],
+                    "members": {
+                        "m_internal_data": "InternalDataContainer"
+                    },
+                    "methods": [
+                        "InternalDataContainer & internalData()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1503,13 +1498,11 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_deleting(true)",
                                 "m_valid(false)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_deleting": "bool",
                         "m_inputs": "std::vector<BaseTaskInput *>",
                         "m_requirements": "std::vector<BaseTaskRequirement *>",
                         "m_valid": "bool"
@@ -1548,7 +1541,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "84d49cfdf399dce0",
+            "file_hash": "fc5a384b31eaca1b",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1579,6 +1572,8 @@
                     },
                     "methods": [
                         "BaseData()",
+                        "BaseData(BaseData&&)",
+                        "BaseData & operator=(BaseData&&)",
                         "void addFlag(FlagParams f)",
                         "void delFlag(FlagParams f)",
                         "bool hasFlag(FlagParams f) const",
@@ -1793,7 +1788,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "488cac7bae194580",
+            "file_hash": "92a13ba7b7a95005",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -1969,20 +1964,11 @@
                         "ContainerContext",
                         "FastAccessor"
                     ],
-                    "constructors": [
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
-                        }
-                    ],
                     "members": {
                         "m_allocator_map": "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>>",
                         "m_data": "TFastAccessor<BaseDataNode>::SPtr",
                         "m_fast_access": "std::unordered_map<std::type_index,FastAccessor::SPtr>",
                         "m_groups": "TFastAccessor<GroupNode>::SPtr",
-                        "m_internalData": "InternalDataContainer",
                         "m_modification_call_back": "std::unordered_set<ContextModificationCallback*>",
                         "m_nodes": "std::vector<std::shared_ptr<BaseNode> >",
                         "m_objects": "std::vector<T*>",
@@ -2004,8 +1990,6 @@
                         "auto cend()   const",
                         "std::vector<T*> & get() const",
                         "TFastAccessor<T>::SPtr getFastAccess()",
-                        "InternalDataContainer & internalData() override",
-                        "InternalDataContainer & internalData() const",
                         "void initContext()",
                         "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>> & getAllocatorMap()",
                         "void notify_add(BaseNode * n) const",
@@ -2069,11 +2053,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1b89498edb50c4a6",
+            "file_hash": "3110854b6fa505b1",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
-            "file_hash": "57aca75dcdafe520",
+            "file_hash": "a4c3a859b4c8d9c3",
             "include_path": "assist/core/model/InternalData.cpp"
         },
         "src/assist/core/model/InternalData.h": {
@@ -2112,6 +2096,7 @@
                         "m_internalData": "std::unordered_map<size_t,InternalData::SPtr >"
                     },
                     "methods": [
+                        "~InternalDataContainer()",
                         "bool has()",
                         "CLASS * get(size_t hash)",
                         "CLASS * get()",
@@ -2122,12 +2107,12 @@
                         "unsigned size() const",
                         "std::unordered_map<size_t,std::shared_ptr<InternalData> >::const_iterator cbegin() const",
                         "std::unordered_map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const",
-                        "InternalDataOwner * getOwner()"
+                        "InternalDataContainer()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "4531d6451ebfee48",
+            "file_hash": "ac75189857099e0e",
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {
@@ -2622,14 +2607,12 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_internalData(this)",
                                 "m_cast_offset(0)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_cast_offset": "int",
-                        "m_internalData": "InternalDataContainer"
+                        "m_cast_offset": "int"
                     },
                     "methods": [
                         "DataLinkIn(const BaseInitLink & init)",
@@ -2645,8 +2628,7 @@
                         "void * getValueVoid()",
                         "std::string getValueString() const",
                         "T & getValue() const",
-                        "T * getValuePtr() const",
-                        "InternalDataContainer & internalData() override"
+                        "T * getValuePtr() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2662,9 +2644,7 @@
                                 "BaseDataLinkInOut(init)",
                                 "TBaseData<T>()"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [
@@ -2673,14 +2653,9 @@
                                 "TBaseData<T>(init.m_value)",
                                 "ConnectableData<T>(std::move(init.m_value))"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         }
                     ],
-                    "members": {
-                        "m_internalData": "InternalDataContainer"
-                    },
                     "methods": [
                         "DataLinkInOut(const InitLinkDefault<T> & init)",
                         "DataLinkInOut(InitLinkValue<T> && init)",
@@ -2688,7 +2663,6 @@
                         "~DataLinkInOut()",
                         "char * getName() const override",
                         "char * getHelp() const override",
-                        "InternalDataContainer & internalData() override",
                         "bool isConnected(const BaseDataSignal * l) const override",
                         "bool isValid() const override"
                     ],
@@ -2705,14 +2679,12 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_internalData(this)",
                                 "m_cast_offset(0)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_cast_offset": "int",
-                        "m_internalData": "InternalDataContainer"
+                        "m_cast_offset": "int"
                     },
                     "methods": [
                         "DataLinkOut(const BaseInitLink & init)",
@@ -2728,8 +2700,7 @@
                         "T & getValue() const",
                         "T * getValuePtr() const",
                         "void setValue(const T & v)",
-                        "void endEdit()",
-                        "InternalDataContainer & internalData() override"
+                        "void endEdit()"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2742,9 +2713,7 @@
                             "base_calls": [
                                 "BaseDataListInput(init)"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [],
@@ -2757,8 +2726,7 @@
                     "members": {
                         "index": "size_t",
                         "m_castOffset": "std::vector<unsigned>",
-                        "m_connectedLinks": "std::vector<BaseDataSignal*>",
-                        "m_internalData": "InternalDataContainer"
+                        "m_connectedLinks": "std::vector<BaseDataSignal*>"
                     },
                     "methods": [
                         "DataListInput(const BaseInitLink & init)",
@@ -2770,7 +2738,6 @@
                         "void connect(BaseDataSignal * l) override",
                         "void disconnect(BaseDataSignal * l) override",
                         "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
-                        "InternalDataContainer & internalData() override",
                         "unsigned size() const",
                         "T & getValue(unsigned id) const",
                         "const_iterator(DataListInput const * o, size_t i)",
@@ -2792,9 +2759,7 @@
                             "base_calls": [
                                 "BaseDataListOutput(init)"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [],
@@ -2807,8 +2772,7 @@
                     "members": {
                         "index": "size_t",
                         "m_castOffset": "std::vector<unsigned>",
-                        "m_connectedLinks": "std::vector<BaseDataSignal*>",
-                        "m_internalData": "InternalDataContainer"
+                        "m_connectedLinks": "std::vector<BaseDataSignal*>"
                     },
                     "methods": [
                         "DataListOutput(const BaseInitLink & init)",
@@ -2820,7 +2784,6 @@
                         "void connect(BaseDataSignal * l) override",
                         "void disconnect(BaseDataSignal * l) override",
                         "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
-                        "InternalDataContainer & internalData() override",
                         "unsigned size() const",
                         "T & getValue(unsigned id) const",
                         "T & beginEdit(unsigned id)",
@@ -2884,7 +2847,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "c0153af6f45cff42",
+            "file_hash": "87ed1e997ce5ea56",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2954,9 +2917,7 @@
                                 "BaseDataIn(init)",
                                 "TBaseData<T>()"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [
@@ -2964,13 +2925,11 @@
                                 "TBaseData<T>(init.m_value)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_value(std::move(init.m_value))"
                             ]
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_value": "T"
                     },
                     "methods": [
@@ -2979,7 +2938,6 @@
                         "Sentinelle destroySentinelle() const override",
                         "~DataIn()",
                         "char * getName() const override",
-                        "InternalDataContainer & internalData() override",
                         "std::type_info & getDataTypeInfo() const override",
                         "T & beginEdit() override",
                         "T & getValue() const override",
@@ -3011,9 +2969,7 @@
                                 "BaseDataOut(init)",
                                 "TBaseData<T>()"
                             ],
-                            "initializers": [
-                                "m_internalData(this)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [
@@ -3021,13 +2977,11 @@
                                 "TBaseData<T>(init.m_value)"
                             ],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_value(std::move(init.m_value))"
                             ]
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_value": "T"
                     },
                     "methods": [
@@ -3036,7 +2990,6 @@
                         "Sentinelle destroySentinelle() const override",
                         "~DataOut()",
                         "char * getName() const override",
-                        "InternalDataContainer & internalData() override",
                         "std::type_info & getDataTypeInfo() const override",
                         "T & beginEdit() override",
                         "T & getValue() const override",
@@ -3058,7 +3011,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e143d5e81328b958",
+            "file_hash": "3c6090abfcfd5564",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Interface.h": {
@@ -3073,14 +3026,10 @@
                             "initializers": [
                                 "m_name(name)",
                                 "m_help(help)",
-                                "m_interface(o)",
-                                "m_internal_data(this)"
+                                "m_interface(o)"
                             ]
                         }
                     ],
-                    "members": {
-                        "m_internal_data": "core::InternalDataContainer"
-                    },
                     "methods": [
                         "DataInterface(INTERFACE * o,const char * name,const char * help)",
                         "Sentinelle destroySentinelle() const override",
@@ -3088,7 +3037,6 @@
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override",
-                        "core::InternalDataContainer & internalData() override",
                         "std::string getValueString() const override",
                         "std::string getDefaultValueString() const override",
                         "void setValueString(const std::string & ) override",
@@ -3130,12 +3078,13 @@
                     "methods": [
                         "ExposeInterface(const char * name = \"accessor\",\n                    const char * help = \"Accessor to the interface\")",
                         "BaseDataInterface * getDataInterface() override",
-                        "BaseDataInterface * getDataInterface() const override"
+                        "BaseDataInterface * getDataInterface() const override",
+                        "bool isValid()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "64ec416f9c16c57a",
+            "file_hash": "6e8ef0d8a7cb929",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3185,7 +3134,6 @@
                     "methods": [
                         "ConnectableParam(core::BaseNode * owner, Params<T> * p)",
                         "Allocator::Sentinelle destroySentinelle() const override",
-                        "InternalDataContainer & internalData() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
@@ -3229,8 +3177,7 @@
                             "initializers": [
                                 "m_owner(init.m_owner)",
                                 "m_name(init.m_name)",
-                                "m_help(init.m_help)",
-                                "m_internalData(this)"
+                                "m_help(init.m_help)"
                             ]
                         },
                         {
@@ -3241,8 +3188,7 @@
                                 "m_value(std::move(init.m_value))",
                                 "m_owner(init.m_owner)",
                                 "m_name(init.m_name)",
-                                "m_help(init.m_help)",
-                                "m_internalData(this)"
+                                "m_help(init.m_help)"
                             ]
                         },
                         {
@@ -3257,7 +3203,6 @@
                     "members": {
                         "m_callbacks": "std::unordered_map<size_t,std::function<void()> >",
                         "m_cast_offset": "int",
-                        "m_internalData": "InternalDataContainer",
                         "m_value": "T"
                     },
                     "methods": [
@@ -3267,7 +3212,6 @@
                         "~Params()",
                         "char * getName() const override",
                         "char * getHelp() const override",
-                        "InternalDataContainer & internalData() override",
                         "size_t add_callback(std::function<void()> f)",
                         "void del_callback(size_t key)",
                         "std::type_info & getDataTypeInfo() const override",
@@ -3304,7 +3248,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "111720223c5e9697",
+            "file_hash": "d21cd5872c3e0ca3",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3318,13 +3262,11 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_owner(owner)",
-                                "m_internalData(this)"
+                                "m_owner(owner)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_name": "std::string"
                     },
                     "methods": [
@@ -3333,7 +3275,6 @@
                         "~BaseMultiplexProxy()",
                         "char * getName() const",
                         "char * getHelp() const",
-                        "InternalDataContainer & internalData() override",
                         "void setName(const std::string & name)",
                         "BaseNodeContext * getNodeContext() const",
                         "void unexport()"
@@ -3419,13 +3360,11 @@
                             "initializers": [
                                 "m_owner(owner)",
                                 "m_connectable(c)",
-                                "m_internalData(this)",
                                 "m_multiplex(NULL)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_name": "std::string"
                     },
                     "methods": [
@@ -3434,7 +3373,6 @@
                         "~BaseProxy()",
                         "char * getName() const",
                         "char * getHelp() const",
-                        "InternalDataContainer & internalData() override",
                         "void setName(const std::string & name)",
                         "BaseNodeContext * getNodeContext()",
                         "BaseConnectable * getConnectable()",
@@ -3600,7 +3538,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1deedf1ce0b24624",
+            "file_hash": "cba606dab4353ec2",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
@@ -3617,7 +3555,6 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_internalData(this)",
                                 "m_owner(init.m_owner)",
                                 "m_name(init.m_name)",
                                 "m_help(init.m_help)",
@@ -3626,7 +3563,6 @@
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_nb_event": "unsigned"
                     },
                     "methods": [
@@ -3634,7 +3570,6 @@
                         "~BaseSignalOut()",
                         "bool acceptEventType(const std::type_info & event_type)",
                         "char * getName() const override",
-                        "InternalDataContainer & internalData() override",
                         "BaseLocalTask * getOwner()",
                         "char * getHelp() const override",
                         "unsigned getNbEvent() const",
@@ -3677,11 +3612,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6632f97f8463e4aa",
+            "file_hash": "f8d971bea4508423",
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "d45999538e4262a7",
+            "file_hash": "350f66495a557ade",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3723,7 +3658,6 @@
                                 "sendl(this)",
                                 "d_name(_init(NodeNameParam(this), \"name\", \"Name of the component\"))",
                                 "d_printLog(_init(false, \"printLog\", \"Print the log of the component on terminal\"))",
-                                "m_internalData(this)",
                                 "m_context(NULL)"
                             ]
                         }
@@ -3732,7 +3666,6 @@
                         "d_name": "Params<NodeNameParam>",
                         "d_printLog": "Params<bool>",
                         "m_empty": "bool",
-                        "m_internalData": "InternalDataContainer",
                         "m_logs": "std::string",
                         "m_name": "std::string",
                         "sendl": "InternalStreamEndl",
@@ -3757,9 +3690,7 @@
                         "std::istream & operator >> (std::istream& in, NodeNameParam & d)",
                         "std::ostream & operator << ( std::ostream& out, const NodeNameParam & d)",
                         "std::string & getName() const",
-                        "void finalize()",
                         "BaseNode()",
-                        "void beginDelete()",
                         "Sentinelle destroySentinelle() const override",
                         "~BaseNode()",
                         "void setName(const std::string & name)",
@@ -3768,8 +3699,6 @@
                         "std::string getTemplateName() const",
                         "std::string getNamespaceName() const",
                         "void init()",
-                        "InternalDataContainer & internalData() override",
-                        "InternalDataContainer & internalData() const",
                         "std::string & getInternalStream() const",
                         "std::weak_ptr<BaseNode> getWptr()",
                         "Iterable<core::BaseConnectable> getConnectable() const",
@@ -3778,47 +3707,6 @@
                         "void registerParam(BaseParams* p) override",
                         "bool isChild(core::BaseConnectableOwner * o)",
                         "std::shared_ptr<BaseNode> getNodeSptr() const"
-                    ],
-                    "namespace": "assist::core"
-                },
-                "BaseNodeContext": {
-                    "bases": [
-                        "BaseNode",
-                        "ContainerContext",
-                        "BaseConnectableOwner"
-                    ],
-                    "members": {
-                        "m_multiplex_link_inputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>>",
-                        "m_multiplex_link_outputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorLinkOutputAccessor>>",
-                        "m_multiplex_signal_inputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorSignalInputAccessor>>",
-                        "m_multiplex_signal_outputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorSignalOutputAccessor>>",
-                        "m_nodes": "std::vector<std::shared_ptr<BaseNode> >",
-                        "m_proxy_input": "std::unordered_set<std::shared_ptr<InputProxy> >",
-                        "m_proxy_output": "std::unordered_set<std::shared_ptr<OutputProxy> >"
-                    },
-                    "methods": [
-                        "BaseNode * getNode(std::string name)",
-                        "bool nameExists(const std::string & id) const override",
-                        "std::string makeUniqueProxyName(const std::string& base) const",
-                        "ContainerContext * getParent() const override",
-                        "Iterable<BaseNode> getNodes() const override",
-                        "std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode * s) const override",
-                        "Iterable<InputProxy> inputProxies() const",
-                        "Iterable<OutputProxy> outputProxies() const",
-                        "Iterable<BaseMultiplexProxy> inputMultiplex() const",
-                        "Iterable<BaseMultiplexProxy> outputMultiplex() const",
-                        "Iterable<BaseMultiplexorLinkInputAccessor> inputLinkMultiplex() const",
-                        "Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const",
-                        "Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const",
-                        "Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const",
-                        "bool isChild(core::BaseConnectableOwner * o) override",
-                        "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)",
-                        "bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
-                        "bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
-                        "void local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
-                        "void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
-                        "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr)",
-                        "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3909,8 +3797,59 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "67086be4daf9930b",
+            "file_hash": "c9789a90be3619e7",
             "include_path": "assist/core/model/nodes/BaseNode.h"
+        },
+        "src/assist/core/model/nodes/BaseNodeContext.cpp": {
+            "file_hash": "7a981878077b3690",
+            "include_path": "assist/core/model/nodes/BaseNodeContext.cpp"
+        },
+        "src/assist/core/model/nodes/BaseNodeContext.h": {
+            "classes": {
+                "BaseNodeContext": {
+                    "bases": [
+                        "BaseNode",
+                        "ContainerContext",
+                        "BaseConnectableOwner"
+                    ],
+                    "members": {
+                        "m_multiplex_link_inputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>>",
+                        "m_multiplex_link_outputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorLinkOutputAccessor>>",
+                        "m_multiplex_signal_inputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorSignalInputAccessor>>",
+                        "m_multiplex_signal_outputs": "std::unordered_set<std::shared_ptr<BaseMultiplexorSignalOutputAccessor>>",
+                        "m_nodes": "std::vector<std::shared_ptr<BaseNode> >",
+                        "m_proxy_input": "std::unordered_set<std::shared_ptr<InputProxy> >",
+                        "m_proxy_output": "std::unordered_set<std::shared_ptr<OutputProxy> >"
+                    },
+                    "methods": [
+                        "BaseNode * getNode(std::string name)",
+                        "bool nameExists(const std::string & id) const override",
+                        "std::string makeUniqueProxyName(const std::string& base) const",
+                        "ContainerContext * getParent() const override",
+                        "Iterable<BaseNode> getNodes() const override",
+                        "std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode * s) const override",
+                        "Iterable<InputProxy> inputProxies() const",
+                        "Iterable<OutputProxy> outputProxies() const",
+                        "Iterable<BaseMultiplexProxy> inputMultiplex() const",
+                        "Iterable<BaseMultiplexProxy> outputMultiplex() const",
+                        "Iterable<BaseMultiplexorLinkInputAccessor> inputLinkMultiplex() const",
+                        "Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const",
+                        "Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const",
+                        "Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const",
+                        "bool isChild(core::BaseConnectableOwner * o) override",
+                        "std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node)",
+                        "bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
+                        "bool local_exportOutput(BaseNodeContext * n, BaseConnectable * c, std::string name)",
+                        "void local_unExportInput(BaseNodeContext * n, BaseConnectable * in)",
+                        "void local_unExportOutput(BaseNodeContext * n, BaseConnectable * out)",
+                        "bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr)",
+                        "bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr)"
+                    ],
+                    "namespace": "assist::core"
+                }
+            },
+            "file_hash": "bbacd86e8b18b49e",
+            "include_path": "assist/core/model/nodes/BaseNodeContext.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
             "classes": {
@@ -3979,7 +3918,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "c00f91d986c0b51c",
+            "file_hash": "76b8b8ff55198e62",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -4017,17 +3956,17 @@
                         "Sentinelle destroySentinelle() const override",
                         "~DataNode()",
                         "char * getHelp() const override",
-                        "void finalize() override",
                         "Iterable<BaseParams> getParams() const override",
                         "std::string getClassName() const override",
                         "std::string getTemplateName() const override",
                         "std::string getNamespaceName() const override",
-                        "Iterable<core::BaseConnectable> getConnectable() const override"
+                        "Iterable<core::BaseConnectable> getConnectable() const override",
+                        "void init_value()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "83ae39becf9ae931",
+            "file_hash": "dd2a2481df2951ee",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -4119,14 +4058,12 @@
                     ],
                     "methods": [
                         "char * getName() const override",
-                        "bool isChild(core::BaseConnectableOwner * o) override",
-                        "void finalize() override",
-                        "void beginDelete() override"
+                        "bool isChild(core::BaseConnectableOwner * o) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "55207a093b858851",
+            "file_hash": "84f709ff72990aa1",
             "include_path": "assist/core/model/nodes/TaskNode.h"
         },
         "src/assist/core/model/tasks/LocalTask.cpp": {
@@ -4146,14 +4083,10 @@
                             "initializers": [
                                 "m_owner(init.m_owner)",
                                 "m_sub_task_name(init.m_name)",
-                                "m_sub_task_desc(init.m_help)",
-                                "m_internal_data(this)"
+                                "m_sub_task_desc(init.m_help)"
                             ]
                         }
                     ],
-                    "members": {
-                        "m_internal_data": "InternalDataContainer"
-                    },
                     "methods": [
                         "LocalTask(BaseInitTask const& init)",
                         "Sentinelle destroySentinelle() const override",
@@ -4161,7 +4094,6 @@
                         "BaseLocalTask * getTask()",
                         "TaskContainer * owner()",
                         "TaskContainer * owner() const",
-                        "InternalDataContainer & internalData() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "unsigned execID() override",
@@ -4172,7 +4104,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "198afbf4ad3ef29c",
+            "file_hash": "d9d4c68f1ab13c9",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -4339,8 +4271,7 @@
                             "initializers": [
                                 "m_signal_name(name)",
                                 "m_description(desc)",
-                                "m_trampoline_function(func)",
-                                "m_internalData(this)"
+                                "m_trampoline_function(func)"
                             ]
                         },
                         {
@@ -4348,8 +4279,7 @@
                             "initializers": [
                                 "m_any_signal_name(name)",
                                 "m_any_signal_desc(desc)",
-                                "m_trampoline_function(func)",
-                                "m_internalData(this)"
+                                "m_trampoline_function(func)"
                             ]
                         }
                     ],
@@ -4357,7 +4287,6 @@
                     "members": {
                         "m_inputs_data": "std::set<BaseDataSignal*>",
                         "m_inputs_data_link_in": "std::set<BaseDataLinkIn*>",
-                        "m_internalData": "InternalDataContainer",
                         "m_signals": "std::set<InternalSignal<T>*>",
                         "m_to_install": "std::list<LinkVariant>",
                         "m_trampoline_connection": "Trampoline<core::TaskEvent_Connection>",
@@ -4400,7 +4329,6 @@
                         "void disconnect(BaseInternalSignal * signal) override",
                         "char * getHelp() const override",
                         "std::type_info & getSignalTypeInfo() const override",
-                        "InternalDataContainer & internalData() override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "Policy(const char * name, const char * desc,const TrampolineAny & func)",
                         "bool canConnect(const BaseInternalSignal * , std::stringstream*  = nullptr)  override"
@@ -4439,7 +4367,6 @@
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_trampoline_function": "TrampolineAny",
                         "signal_onAnySignal": "Policy"
                     },
@@ -4457,7 +4384,6 @@
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "std::type_info & getSignalTypeInfo() const override",
-                        "InternalDataContainer & internalData() override",
                         "TaskInput_OnAnySignal(const char * name,const char * desc)",
                         "Policy * get_any_signal()",
                         "void on_any_event(void * )"
@@ -4577,7 +4503,6 @@
                         }
                     ],
                     "members": {
-                        "m_internalData": "InternalDataContainer",
                         "m_trampoline_function": "Trampoline<T>",
                         "signal_onSignal": "Policy"
                     },
@@ -4594,7 +4519,6 @@
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "std::type_info & getSignalTypeInfo() const override",
-                        "InternalDataContainer & internalData() override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "TaskInput_OnSignal(const char * name, const char * desc)"
                     ],
@@ -4663,7 +4587,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "a80cb994be9daa6b",
+            "file_hash": "3fdbcfd7fa72ffe4",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {

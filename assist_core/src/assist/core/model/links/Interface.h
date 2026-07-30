@@ -14,8 +14,7 @@ public:
     DataInterface(INTERFACE * o,const char * name,const char * help)
     : m_name(name)
     , m_help(help)
-    , m_interface(o)
-    , m_internal_data(this) {}
+    , m_interface(o) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataInterface() {
@@ -30,8 +29,6 @@ public:
         if (err) *err << "Interface cannot be connected" << std::endl;
         return false;
     }
-
-    core::InternalDataContainer & internalData() override { return m_internal_data; }
 
     std::string getValueString() const override { return ""; }
 
@@ -63,7 +60,7 @@ public:
 
     BaseDataSignal * getLinked() const override { return NULL; }
 
-    bool isLocalValid() const override { return true; }
+    bool isLocalValid() const override { return m_interface->isValid(); }
 
     bool isConnected(const BaseDataSignal * ) const override { return false; }
 
@@ -75,7 +72,6 @@ private:
     const char * m_name;
     const char * m_help;
     INTERFACE * m_interface;
-    core::InternalDataContainer m_internal_data;
 };
 
 template<class... Interfaces>
@@ -90,6 +86,8 @@ public:
     BaseDataInterface * getDataInterface() override { return &d_data_interface; }
 
     const BaseDataInterface * getDataInterface() const override { return &d_data_interface; }
+
+    virtual bool isValid() { return true; }
 
 private:
     DataInterface<ExposeInterface<Interfaces...>> d_data_interface;

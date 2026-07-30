@@ -30,7 +30,6 @@ public:
 
         TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)
         : BaseDataLinkIn(init)
-        , m_internalData(this)
         , m_conv_owner(o)
         , m_link_in(NULL) {}
 
@@ -99,12 +98,9 @@ public:
             }
         }
 
-        InternalDataContainer & internalData() override { return m_internalData; }
-
         bool isValid() const override { return getLinked() ? getLinked()->isValid() : false; }
 
     private:
-        InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         BaseDataSignal * m_link_in;
     };
@@ -113,7 +109,6 @@ public:
     public:
         TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)
         : BaseDataLinkOut(init)        
-        , m_internalData(this)
         , m_conv_owner(o)
         , nb_event(0)
         , m_link_out(NULL) {}
@@ -185,12 +180,9 @@ public:
             }
         }
 
-        InternalDataContainer & internalData() override { return m_internalData; }
-
         void endEdit() { nb_event++; }
 
     private:
-        InternalDataContainer m_internalData;
         TypeConv * m_conv_owner;
         unsigned nb_event;
         BaseDataSignal * m_link_out;

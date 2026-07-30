@@ -63,7 +63,6 @@ public:
 
     std::shared_ptr<BaseNode> create() override {
         std::shared_ptr<BaseNode> res(new core::DataNode<T>());
-        res->finalize();
         return res;
     }
 
@@ -83,7 +82,6 @@ public:
 
     std::shared_ptr<BaseNode> create() override {
         std::shared_ptr<BaseNode> res(new T());
-        res->finalize();
         return res;
     }
 

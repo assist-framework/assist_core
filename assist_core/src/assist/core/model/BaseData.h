@@ -21,6 +21,9 @@ public:
         , m_valid(false)
         , m_modifications(0){}
 
+    BaseData(BaseData&&) = delete;
+    BaseData& operator=(BaseData&&) = delete;
+
     typedef enum {
         NO_SAVE = 1<<1,
     } FlagParams;

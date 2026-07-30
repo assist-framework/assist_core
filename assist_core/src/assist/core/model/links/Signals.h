@@ -15,8 +15,7 @@ class BaseSignalOut : public virtual BaseConnectable {
 public:
 
     BaseSignalOut(const BaseInitSignalOut & init)
-    : m_internalData(this)
-    , m_owner(init.m_owner)
+    : m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
     , m_nb_event(0) {
@@ -34,8 +33,6 @@ public:
     }
 
     const char * getName() const override { return m_name; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     BaseLocalTask * getOwner() { return m_owner; }
 
@@ -60,7 +57,6 @@ public:
     bool isOutputConnectable() const override { return true; }
 
 protected:
-    InternalDataContainer m_internalData;
     BaseLocalTask * m_owner;
     const char * m_name;
     const char * m_help;

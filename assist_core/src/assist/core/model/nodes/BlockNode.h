@@ -42,7 +42,6 @@ public:
 
             block->moveNode(res);
             res->setName(name);
-            res->finalize();
             return res.get();
         }
 
@@ -63,7 +62,6 @@ public:
 
         this->moveNode(res);
         res->setName(name);
-        res->finalize();
 
         return res.get();
     }

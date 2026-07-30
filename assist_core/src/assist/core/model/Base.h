@@ -3,6 +3,7 @@
 #include <cmath>
 #include <assist/core/helper/Cast.h>
 #include <assist/core/model/Allocator.h>
+#include <assist/core/model/InternalData.h>
 #include <assist/core/model/tasks/TaskEvent.h>
 #include <vector>
 #include <memory>
@@ -15,7 +16,10 @@ namespace assist::core {
 class InternalDataOwner : public virtual Base {
 public:
 
-    virtual InternalDataContainer & internalData() = 0;
+    inline InternalDataContainer & internalData() { return m_internal_data; }
+
+protected:
+    InternalDataContainer m_internal_data;
 };
 
 class BaseTaskInput : public virtual Allocator {
@@ -117,8 +121,7 @@ class TaskPolicy {
 public:
 
     TaskPolicy()
-    : m_deleting(true) //need to call finalize
-    , m_valid(false)
+    : m_valid(false)
     {}
 
     inline bool isTaskValid() const { return m_valid;}
@@ -132,7 +135,7 @@ public:
     }
 
     void updateValidity() {
-        if (m_deleting) return;
+        if (! isFinalized()) return;
         bool prev_valid = isTaskValid();
 
         m_valid = is_requirement_met();
@@ -177,8 +180,9 @@ public:
         }
     }
 
+    virtual bool isFinalized() const = 0;
+
 protected:
-    bool m_deleting;
     bool m_valid;
     std::vector<BaseTaskInput *> m_inputs;
     std::vector<BaseTaskRequirement *> m_requirements;
@@ -235,6 +239,8 @@ public:
     virtual void unregisterSignalOut(BaseSignalOut* d);
 
     virtual BaseConnectableOwner * getConnectableOwner() const = 0;
+
+    bool isFinalized() const override { return getContainerContext() != NULL; }
 
 protected:
     unsigned long m_numberOfExecution;

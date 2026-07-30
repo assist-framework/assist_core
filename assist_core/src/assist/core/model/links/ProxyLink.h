@@ -5,6 +5,7 @@
 #include <cmath>
 #include <sstream>
 #include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/BaseNodeContext.h>
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/tasks/TaskInputs.h>
 #include <assist/core/model/links/DataOut.h>
@@ -18,7 +19,6 @@ public:
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
         , m_connectable(c)
-        , m_internalData(this)
         , m_multiplex(NULL) {
         setName(name);
     }
@@ -29,8 +29,6 @@ public:
     const char * getName() const { return m_name.c_str(); }
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueProxyName(name); }
 
@@ -58,7 +56,6 @@ protected:
     std::string m_name;
     BaseNodeContext * m_owner;
     core::BaseConnectable * m_connectable;
-    InternalDataContainer m_internalData;
     BaseMultiplexProxy * m_multiplex;
 
     void unExportInput() { getConnectable()->unExportInput(m_owner); }
@@ -89,8 +86,8 @@ class BaseMultiplexProxy : public InternalDataOwner, public core::Allocator {
 public:
 
     BaseMultiplexProxy(BaseNodeContext * owner, const std::string & name)
-        : m_owner(owner)
-        , m_internalData(this) {
+    : m_owner(owner)
+    {
         setName(name);
     }
 
@@ -100,8 +97,6 @@ public:
     const char * getName() const { return m_name.c_str(); }
 
     const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 
@@ -113,7 +108,6 @@ public:
 
 private:
     BaseNodeContext * m_owner;
-    InternalDataContainer m_internalData;
     std::string m_name;
 
 };

@@ -47,7 +47,7 @@ public:
     DataOut(const InitLinkDefault<T> & init)
     : BaseDataOut(init)
     , TBaseData<T>()
-    , m_internalData(this) {
+    {
         init_safe(this,this->getValue());
     }
 
@@ -55,7 +55,6 @@ public:
     DataOut(InitLinkValue<T> && init)
     : BaseDataOut(init)
     , TBaseData<T>(init.m_value)
-    , m_internalData(this)
     , m_value(std::move(init.m_value)) {
         init_safe(this,this->getValue());
     }
@@ -64,8 +63,6 @@ public:
     virtual ~DataOut() { DataOut::destroySentinelle(); }
 
     const char * getName() const override { return BaseDataOut::getName(); }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info & getDataTypeInfo() const override { return typeid(T); }
 
@@ -139,7 +136,6 @@ public:
     }
 
 private:
-    InternalDataContainer m_internalData;
     T m_value;
 };
 
@@ -150,9 +146,9 @@ class BaseDataIn : public virtual BaseDataSignal {
     friend class BaseLinkContainer;
 public:
     BaseDataIn(const BaseInitLink & init)
-        : m_name(init.m_name)
-        , m_help(init.m_help)
-        , m_owner(init.m_owner)
+    : m_name(init.m_name)
+    , m_help(init.m_help)
+    , m_owner(init.m_owner)
     {
         m_owner->registerDataIn(this);
     }
@@ -180,18 +176,18 @@ template<class T>
 class DataIn : public virtual BaseDataIn, public virtual TBaseData<T> {
 public:
     DataIn(const InitLinkDefault<T> & init)
-        : BaseDataIn(init)
-        , TBaseData<T>()
-        , m_internalData(this) {
+    : BaseDataIn(init)
+    , TBaseData<T>()
+    {
         init_safe(this,this->getValue());
     }
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataIn(InitLinkValue<T> && init)
-        : BaseDataIn(init)
-        , TBaseData<T>(init.m_value)
-        , m_internalData(this)
-        , m_value(std::move(init.m_value)) {
+    : BaseDataIn(init)
+    , TBaseData<T>(init.m_value)
+    , m_value(std::move(init.m_value))
+    {
         init_safe(this,this->getValue());
     }
 
@@ -199,8 +195,6 @@ public:
     virtual ~DataIn() { DataIn::destroySentinelle(); }
 
     const char * getName() const override { return BaseDataIn::getName(); }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     const std::type_info & getDataTypeInfo() const override { return typeid(T); }
 
@@ -274,7 +268,6 @@ public:
     }
 
 private:
-    InternalDataContainer m_internalData;
     T m_value;
 };
 

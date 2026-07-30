@@ -38,7 +38,6 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
-    , m_internalData(this)
     {
         m_owner->registerParam(this);
         init_safe(this,this->getValue());
@@ -51,7 +50,6 @@ public:
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
-    , m_internalData(this)
     {
         m_owner->registerParam(this);
         init_safe(this,this->getValue());
@@ -67,8 +65,6 @@ public:
     const char * getName() const override { return m_name; }
 
     const char * getHelp() const override { return m_help; }
-
-    InternalDataContainer & internalData() override { return m_internalData; }
 
     inline size_t add_callback(std::function<void()> f) {
         size_t key = m_callbacks.size();
@@ -160,15 +156,13 @@ public:
         }
     }
 
-    BaseConnectableParam * toConnectable() override { return m_internalData.get<BaseConnectableParam>(); }
+    BaseConnectableParam * toConnectable() override { return m_internal_data.get<BaseConnectableParam>(); }
 
 private:
     T m_value;
-
     ParamsContainer * m_owner;
     const char * m_name;
     const char * m_help;
-    InternalDataContainer m_internalData;
     std::unordered_map<size_t,std::function<void()> > m_callbacks;
 
     bool updateDataValid() {
@@ -184,8 +178,6 @@ private:
         , m_link(NULL) {}
 
         Allocator::Sentinelle destroySentinelle() const override { return m_param->destroySentinelle(); }
-
-        InternalDataContainer & internalData() override { return m_param->internalData(); }
 
         const char * getName() const override { return m_param->getName(); }
 
@@ -330,7 +322,7 @@ private:
     };
 
     void create_connectable(core::BaseNode * n) override {
-        m_internalData.get_or_create<BaseConnectableParam,ConnectableParam>(n,this);
+        m_internal_data.get_or_create<BaseConnectableParam,ConnectableParam>(n,this);
     }
 
 };

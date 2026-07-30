@@ -28,18 +28,6 @@ public:
         return false;
     }
 
-    void finalize() override {
-        for (auto t : getTasks())
-            t->m_deleting = false;
-
-        BaseNode::finalize();
-    }
-
-    void beginDelete() override {
-        for (auto t : getTasks())
-            t->m_deleting = true;
-    }
-
 };
 
 using AssistNode=TaskNode;

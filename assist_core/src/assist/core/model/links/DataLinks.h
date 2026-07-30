@@ -20,7 +20,6 @@ public:
     DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_internalData(this)
     , m_cast_offset(0) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -120,11 +119,8 @@ public:
         return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
     }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
-
 private:
     BaseDataSignal * m_link;
-    InternalDataContainer m_internalData;
     int m_cast_offset;
 };
 
@@ -134,7 +130,6 @@ public:
     DataLinkOut(const BaseInitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
-    , m_internalData(this)
     , m_cast_offset(0)
     {}
 
@@ -231,11 +226,8 @@ public:
         return m_link->endEdit();
     }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
-
 private:
     BaseDataSignal * m_link;
-    InternalDataContainer m_internalData;
     int m_cast_offset;
 };
 
@@ -246,7 +238,6 @@ public:
     : BaseLink(init)
     , BaseDataLinkInOut(init)
     , TBaseData<T>()
-    , m_internalData(this)
     {}
 
     DataLinkInOut(InitLinkValue<T> && init)
@@ -254,7 +245,6 @@ public:
     , BaseDataLinkInOut(init)
     , TBaseData<T>(init.m_value)
     , ConnectableData<T>(std::move(init.m_value))
-    , m_internalData(this)
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -264,14 +254,9 @@ public:
 
     const char * getHelp() const override { return this->m_help; }
 
-    InternalDataContainer & internalData() override { return m_internalData; }
-
     bool isConnected(const BaseDataSignal * l) const override { return ConnectableData<T>::isConnected(l); }
 
     bool isValid() const override { return ConnectableData<T>::isValid(); }
-
-private:
-    InternalDataContainer m_internalData;
 };
 
 template<class T>
@@ -282,7 +267,6 @@ public:
 
     DataListInput(const BaseInitLink & init)
     : BaseDataListInput(init)
-    , m_internalData(this)
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -364,8 +348,6 @@ public:
         return true;
     }
 
-    inline InternalDataContainer & internalData() override { return m_internalData; }
-
     unsigned size() const { return m_connectedLinks.size(); }
 
     const T & getValue(unsigned id) const {
@@ -391,7 +373,6 @@ public:
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
-    InternalDataContainer m_internalData;
 };
 
 
@@ -403,7 +384,6 @@ public:
 
     DataListOutput(const BaseInitLink & init)
     : BaseDataListOutput(init)
-        , m_internalData(this)
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -485,8 +465,6 @@ public:
         return true;
     }
 
-    inline InternalDataContainer & internalData() override { return m_internalData; }
-
     unsigned size() const { return m_connectedLinks.size(); }
 
     const T & getValue(unsigned id) const {
@@ -521,7 +499,6 @@ public:
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
     std::vector<unsigned> m_castOffset;
-    InternalDataContainer m_internalData;
 };
 
 }

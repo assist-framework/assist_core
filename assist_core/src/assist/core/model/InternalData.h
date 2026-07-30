@@ -2,7 +2,6 @@
 
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/model/Allocator.h>
-#include <assist/core/model/Base.h>
 #include <unordered_set>
 #include <unordered_map>
 
@@ -72,16 +71,17 @@ public:
 
 };
 
+
 /// Small class allowing to store internal data (Node,Params,DataNode inherit from that)
 /// InternalData may be created by any other process (gui,visual,...) and stored in the object
 /// Then can be accessed by providing a class template getInternalData<T> and data associated to class T will be returned (warning it may be null)
 /// The data are stored as smart pointer so that when the object is deleted data are also automatically deleted
 class InternalDataContainer : public CreationCallbackNotifyer {
+    friend class InternalDataOwner;
+
 public:
 
-    InternalDataContainer(InternalDataOwner * o);
-
-    virtual ~InternalDataContainer();
+    virtual ~InternalDataContainer() {}
 
     template<class KEY>
     inline bool has() {
@@ -153,14 +153,10 @@ public:
 
     std::unordered_map<size_t,std::shared_ptr<InternalData> >::const_iterator cend() const { return m_internalData.cend(); }
 
-    static const std::set<InternalDataContainer*> & getRegisteredInternalData();
-
-    InternalDataOwner * getOwner() { return m_owner; }
-
 private:
-    InternalDataOwner * m_owner;
     std::unordered_map<size_t,InternalData::SPtr > m_internalData;
-};
 
+    InternalDataContainer() {}
+};
 }
 

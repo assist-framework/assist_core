@@ -19,6 +19,8 @@ public:
     const char * getHelp() const override { return BaseNode::getDescription(); }
 
     BaseConnectableOwner * getConnectableOwner() const override { return (BaseConnectableOwner *) this; }
+
+    virtual void init_value() = 0;
 };
 
 template<class T>
@@ -40,12 +42,6 @@ public:
     }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
-
-    void finalize() override {
-        BaseNode::finalize();
-        init_safe(this,this->getValue());
-        update_validity();        
-    }
 
     Iterable<BaseParams> getParams() const override {
         if constexpr (std::is_base_of_v<ParamsContainer, T>) {
@@ -71,6 +67,11 @@ public:
         return makeMultiIterable<core::BaseConnectable>()
                 .addSingle(this)
                 .add(BaseNode::getConnectable());
+    }
+
+    void init_value() {
+        init_safe(this,this->getValue());
+        this->update_validity();
     }
 
 private:
