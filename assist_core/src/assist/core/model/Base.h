@@ -226,7 +226,7 @@ public:
 
     inline unsigned long getNbExec() const { return m_numberOfExecution; }
 
-    virtual const char * getName() const = 0;
+    virtual const char * getName() const override = 0;
 
     virtual unsigned execID() = 0;
 

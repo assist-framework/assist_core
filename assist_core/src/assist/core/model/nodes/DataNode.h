@@ -36,6 +36,14 @@ public:
     , ConnectableData<T>()
     {}
 
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    DataNode(const T & val)
+    : BaseDataNode()
+    , TBaseData<T>()
+    , ConnectableData<T>() {
+        this->m_value = val;
+    }
+
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     virtual ~DataNode() {
         destroySentinelle();
@@ -69,7 +77,7 @@ public:
                 .add(BaseNode::getConnectable());
     }
 
-    void init_value() {
+    void init_value() override {
         init_safe(this,this->getValue());
         this->update_validity();
     }

@@ -1541,7 +1541,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "fc5a384b31eaca1b",
+            "file_hash": "f73c825581d5cea4",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -3978,12 +3978,12 @@
                         "std::string getTemplateName() const override",
                         "std::string getNamespaceName() const override",
                         "Iterable<core::BaseConnectable> getConnectable() const override",
-                        "void init_value()"
+                        "void init_value() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "dd2a2481df2951ee",
+            "file_hash": "6629f6c68c56634b",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
