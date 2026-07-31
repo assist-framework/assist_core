@@ -3970,6 +3970,7 @@
                     ],
                     "methods": [
                         "DataNode()",
+                        "DataNode(const T & val)",
                         "Sentinelle destroySentinelle() const override",
                         "~DataNode()",
                         "char * getHelp() const override",
@@ -3983,7 +3984,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6629f6c68c56634b",
+            "file_hash": "597dd358576dc2e9",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -5749,7 +5750,7 @@
                     ],
                     "methods": [
                         "ScalarType getScalarType() const override",
-                        "void * raw_data() const override",
+                        "void * raw_data(unsigned i = 0) const override",
                         "double read(unsigned eid,unsigned cid) const override"
                     ],
                     "namespace": "assist::core"
@@ -5854,13 +5855,13 @@
                     ],
                     "methods": [
                         "ScalarType getScalarType() const override",
-                        "void * raw_data() const override",
+                        "void * raw_data(unsigned i = 0) const override",
                         "void write(unsigned eid,unsigned cid, double value) override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "90fcdcc54b9d5bef",
+            "file_hash": "a88ede18b4656eb1",
             "include_path": "assist/core/type/VecAccessor.h"
         },
         "src/assist/core/type/VectorGraph.h": {
