@@ -42,11 +42,11 @@ protected:
 };
 
 template<class T>
-class DataOut : public virtual BaseDataOut, public virtual TBaseData<T> {
+class DataOut : public virtual BaseDataOut, public virtual DataValueString<T> {
 public:
     DataOut(const InitLinkDefault<T> & init)
     : BaseDataOut(init)
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe(T{}))
     {
         init_safe(this,this->getValue());
     }
@@ -54,7 +54,7 @@ public:
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataOut(InitLinkValue<T> && init)
     : BaseDataOut(init)
-    , TBaseData<T>(init.m_value)
+    , DataValueString<T>(to_string_safe(init.m_value))
     , m_value(std::move(init.m_value)) {
         init_safe(this,this->getValue());
     }
@@ -66,9 +66,15 @@ public:
 
     const std::type_info & getDataTypeInfo() const override { return typeid(T); }
 
-    T & beginEdit() override { return this->m_value; }
+    T & beginEdit() { return this->m_value; }
 
-    const T & getValue() const override { return this->m_value; }
+    const T & getValue() const { return this->m_value; }
+
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
 
     long getNbModification() const override { return this->m_modifications; }
 
@@ -137,6 +143,11 @@ public:
 
 private:
     T m_value;
+
+    const T * internal_value() const override { return &m_value; }
+
+    T * internal_value() override { return &m_value; }
+
 };
 
 
@@ -173,11 +184,11 @@ protected:
 };
 
 template<class T>
-class DataIn : public virtual BaseDataIn, public virtual TBaseData<T> {
+class DataIn : public virtual BaseDataIn, public virtual DataValueString<T> {
 public:
     DataIn(const InitLinkDefault<T> & init)
     : BaseDataIn(init)
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe(T{}))
     {
         init_safe(this,this->getValue());
     }
@@ -185,7 +196,7 @@ public:
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataIn(InitLinkValue<T> && init)
     : BaseDataIn(init)
-    , TBaseData<T>(init.m_value)
+    , DataValueString<T>(to_string_safe(init.m_value))
     , m_value(std::move(init.m_value))
     {
         init_safe(this,this->getValue());
@@ -198,9 +209,15 @@ public:
 
     const std::type_info & getDataTypeInfo() const override { return typeid(T); }
 
-    T & beginEdit() override { return this->m_value; }
+    inline T & beginEdit() { return this->m_value; }
 
-    const T & getValue() const override { return this->m_value; }
+    inline const T & getValue() const { return this->m_value; }
+
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
 
     long getNbModification() const override { return this->m_modifications; }
 
@@ -269,6 +286,11 @@ public:
 
 private:
     T m_value;
+
+    const T * internal_value() const override { return &m_value; }
+
+    T * internal_value() override { return &m_value; }
+
 };
 
 }

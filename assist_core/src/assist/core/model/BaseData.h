@@ -203,36 +203,34 @@ inline bool is_validity_safe(const OWNER * owner,const T& v) {
     }
 }
 
+//small class to get the value string at constructor
 template<class T>
-class TBaseData : public virtual BaseData {
+class DataValueAccessor : public virtual BaseData {
+protected:
+
+    virtual const T * internal_value() const = 0;
+
+    virtual T * internal_value() = 0;
+
+};
+
+
+//small class to get the value string at constructor
+template<class T>
+class DataValueString : public virtual DataValueAccessor<T> {
 public:
 
-    TBaseData() {
-        T tmp{};
-        m_default_value = to_string_safe(tmp);
-    }
-
-    TBaseData(const T& val) {
-        m_default_value = to_string_safe(val);
-    }
-
-    virtual T & beginEdit() = 0;
-
-    virtual const T & getValue() const = 0;
-
-    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
-    void setValue(const T & v) {
-        beginEdit() = v;
-        endEdit();
+    DataValueString(const std::string & default_str) {
+        m_default_value = default_str;
     }
 
     std::string getValueString() const override {
-        return to_string_safe(getValue());
+        return to_string_safe(*this->internal_value());
     }
 
     void setValueString(const std::string & v) override {
-        from_string_safe(beginEdit(),v);
-        endEdit();
+        from_string_safe(*this->internal_value(),v);
+        this->endEdit();
     }
 
     std::string getDefaultValueString() const override {
@@ -305,35 +303,22 @@ class BaseDataInterface : public core::BaseDataSignal {
 public:
 };
 
+//This class has been added so that it does not hold the data but manage all the connections with the data
+//This is needed if you want to have a data holding an abstract type where value cannot be instantiated
+//It is still possible to inherit from this class to get the logic around connections
 template<class T>
-class ConnectableData : public virtual BaseDataSignal, public virtual TBaseData<T> {
+class BaseConnectableData : public virtual BaseDataSignal, public virtual DataValueString<T> {
 public:
 
-    ConnectableData()
-    : TBaseData<T>(m_value)
-    , m_link(NULL)
-    , m_cast_offset(0)
-    , m_link_valid(false) {}
+    BaseConnectableData(T&) = delete;  // pas de copy
 
-    ConnectableData(T&) = delete;  // pas de copy
-
-    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
-    ConnectableData(T&& val)
-    : TBaseData<T>(val)
-    , m_link(NULL)
-    , m_cast_offset(0)
-    , m_link_valid(false)
-    , m_value(std::move(val)) {}
-
-    virtual ~ConnectableData() {
-        disconnect(m_link);
-    }
+    virtual ~BaseConnectableData() { disconnect(m_link); }
 
     Iterable<BaseInternalSignal> getSignals() const override {
         auto res = makeMultiIterable<BaseInternalSignal>();
         res.add(SignalContainer::getSignals());
         if constexpr (std::is_base_of_v<SignalContainer, T>) {
-            if (auto c = static_cast<const SignalContainer*>(&m_value)) {
+            if (auto c = static_cast<const SignalContainer*>(this->internal_value())) {
                 res.add(c->getSignals());
             }
         }
@@ -398,9 +383,9 @@ public:
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
 
-        m_link->signal_modification.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_modification>(this));
-        m_link->signal_validation.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_validation>(this));
-        m_link->signal_invalidation.add_callback_on_event(this,make_trampoline<&ConnectableData::forward_signal_invalidation>(this));
+        m_link->signal_modification.add_callback_on_event(this,make_trampoline<&BaseConnectableData::forward_signal_modification>(this));
+        m_link->signal_validation.add_callback_on_event(this,make_trampoline<&BaseConnectableData::forward_signal_validation>(this));
+        m_link->signal_invalidation.add_callback_on_event(this,make_trampoline<&BaseConnectableData::forward_signal_invalidation>(this));
 
         m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
@@ -429,7 +414,7 @@ public:
 
         if (m_link == l) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             this->m_modifications = m_link->getNbModification();
@@ -438,9 +423,9 @@ public:
 
             m_cast_offset = 0;
 
-            m_link->signal_modification.del_callback_function<&ConnectableData::forward_signal_modification>();
-            m_link->signal_validation.del_callback_function<&ConnectableData::forward_signal_validation>();
-            m_link->signal_invalidation.del_callback_function<&ConnectableData::forward_signal_invalidation>();
+            m_link->signal_modification.del_callback_function<&BaseConnectableData::forward_signal_modification>();
+            m_link->signal_validation.del_callback_function<&BaseConnectableData::forward_signal_validation>();
+            m_link->signal_invalidation.del_callback_function<&BaseConnectableData::forward_signal_invalidation>();
 
             m_link->del_delete_callback(this);
 
@@ -484,10 +469,10 @@ public:
         }
     }
 
-    T & beginEdit() override {
+    inline T & beginEdit() {
         if (m_link && m_link_valid) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             // this->m_modifications = m_link->getNbModification();
@@ -495,14 +480,20 @@ public:
             m_link_valid=false;
         }
         // std::cout << "RETURN LOCAL" << std::endl;
-        return this->m_value;
+        return *this->internal_value();
     }
 
-    const T & getValue() const override {
+    inline const T & getValue() const {
         if (m_link && m_link_valid) {
             return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
-        return this->m_value;
+        return *this->internal_value();
+    }
+
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
     }
 
     long getNbModification() const override {
@@ -516,14 +507,14 @@ public:
             return (const void *) ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
 
-        return (const void*) &this->m_value;
+        return (const void*) this->internal_value();
     }
 
     void * beginEditVoid() override  {
         //do not break link
         if (m_link && m_link_valid) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                this->m_value = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             this->m_modifications = m_link->getNbModification();
@@ -531,7 +522,7 @@ public:
             m_link_valid=false;
         }
 
-        return (void*) &this->m_value;
+        return (void*) this->internal_value();
     }
 
     bool isLocalValid() const override {
@@ -552,24 +543,74 @@ public:
         else return makeEmptyIterable<BaseConnectable>();
     }
 
-private:
+protected:
     BaseDataSignal * m_link;
     int m_cast_offset;
     bool m_link_valid;
 
+    BaseConnectableData(const std::string & default_value)
+    : DataValueString<T>(default_value)
+    , m_link(NULL)
+    , m_cast_offset(0)
+    , m_link_valid(false) {}
+
+};
+
+//This class is a simple wrapper to BaseConnectableData hlong the data (no abstract)
+//functions getvalue/beginedit are overloaded (but not virtual) so that final class uses inlines access to m_value
+template<class T>
+class ConnectableData : public BaseConnectableData<T> {
+public:
+
+    ConnectableData()
+    : BaseConnectableData<T>(to_string_safe(m_value))
+    {}
+
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    ConnectableData(T&& val)
+    : BaseConnectableData<T>(to_string_safe(val))
+    , m_value(std::move(val))
+    {}
+
+
+    inline T & beginEdit() {
+        if (this->m_link && this->m_link_valid) {
+            if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
+                *this->internal_value() = *((const T*) ((char *) this->m_link->getValueVoid() + this->m_cast_offset));
+            }
+
+            // this->m_modifications = m_link->getNbModification();
+            this->m_valid = this->m_link->isValid();
+            this->m_link_valid=false;
+        }
+        // std::cout << "RETURN LOCAL" << std::endl;
+        return m_value;
+    }
+
+    inline const T & getValue() const {
+        if (this->m_link && this->m_link_valid) {
+            return *((const T*) ((char *) this->m_link->getValueVoid() + this->m_cast_offset));
+        }
+        return m_value;
+    }
+
 protected:
+    T * internal_value() override { return &m_value; }
+    const T * internal_value() const override { return &m_value; }
+
+private:
     T m_value;
 };
 
 
 template<>
-inline std::string TBaseData<std::string>::getValueString() const {
-    return getValue();
+inline std::string DataValueString<std::string>::getValueString() const {
+    return *this->internal_value();
 }
 
 template<>
-inline void TBaseData<std::string>::setValueString(const std::string & v) {
-    beginEdit() = std::string(v);
+inline void DataValueString<std::string>::setValueString(const std::string & v) {
+    *this->internal_value() = std::string(v);
     endEdit();
 }
 

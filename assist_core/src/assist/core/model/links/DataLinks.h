@@ -237,13 +237,13 @@ public:
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe(T{}))
     {}
 
     DataLinkInOut(InitLinkValue<T> && init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , TBaseData<T>(init.m_value)
+    , DataValueString<T>(to_string_safe(init.m_value))
     , ConnectableData<T>(std::move(init.m_value))
     {}
 

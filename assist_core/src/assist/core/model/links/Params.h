@@ -28,13 +28,13 @@ public:
 };
 
 template<class T>
-class Params : public virtual BaseParams, public virtual TBaseData<T> {
+class Params : public virtual BaseParams, public virtual DataValueString<T> {
     friend class ObjectFactory;
 
 public:
 
     Params(const InitParamsDefault<T> & init)
-    : TBaseData<T>()
+    : DataValueString<T>(to_string_safe(T{}))
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)
@@ -45,7 +45,7 @@ public:
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     Params(InitParamsValue<T> && init)
-    : TBaseData<T>(init.m_value)
+    : DataValueString<T>(to_string_safe(init.m_value))
     , m_value(std::move(init.m_value))
     , m_owner(init.m_owner)
     , m_name(init.m_name)
@@ -111,13 +111,9 @@ public:
         }
     }
 
-    T & beginEdit() override {
-        return this->m_value;
-    }
+    inline T & beginEdit() { return this->m_value; }
 
-    const T & getValue() const override {
-        return this->m_value;
-    }
+    inline const T & getValue() const { return this->m_value; }
 
     long getNbModification() const override {
         return this->m_modifications;
@@ -158,7 +154,18 @@ public:
 
     BaseConnectableParam * toConnectable() override { return m_internal_data.get<BaseConnectableParam>(); }
 
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T & v) {
+        beginEdit() = v;
+        endEdit();
+    }
+
+
 private:
+    const T * internal_value() const override { return &m_value; }
+
+    T * internal_value() override { return &m_value; }
+
     T m_value;
     ParamsContainer * m_owner;
     const char * m_name;

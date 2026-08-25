@@ -1550,6 +1550,57 @@
         },
         "src/assist/core/model/BaseData.h": {
             "classes": {
+                "BaseConnectableData": {
+                    "bases": [
+                        "BaseDataSignal",
+                        "DataValueString<T>"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "DataValueString<T>(default_value)"
+                            ],
+                            "initializers": [
+                                "m_link(NULL)",
+                                "m_cast_offset(0)",
+                                "m_link_valid(false)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_cast_offset": "int",
+                        "m_link_valid": "bool"
+                    },
+                    "methods": [
+                        "BaseConnectableData(T&)",
+                        "~BaseConnectableData()",
+                        "Iterable<BaseInternalSignal> getSignals() const override",
+                        "void endEdit() override",
+                        "bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override",
+                        "void connect(BaseDataSignal * l) override",
+                        "void forward_signal_modification(core::TaskEvent_Modification * s)",
+                        "void forward_signal_validation(core::TaskEvent_DataValidation * s)",
+                        "void forward_signal_invalidation(core::TaskEvent_DataInvalidation * s)",
+                        "bool isValid() const override",
+                        "BaseDataSignal * getLinked() const override",
+                        "void disconnect(BaseDataSignal * l) override",
+                        "std::type_info & getDataTypeInfo() const override",
+                        "void copyVoidValueFromData(BaseData * data) override",
+                        "void copyVoidValueToData(BaseData * data) const override",
+                        "T & beginEdit()",
+                        "T & getValue() const",
+                        "void setValue(const T & v)",
+                        "long getNbModification() const override",
+                        "void * getValueVoid() const override",
+                        "void * beginEditVoid() override",
+                        "bool isLocalValid() const override",
+                        "bool updateDataValid() override",
+                        "bool isConnected(const BaseDataSignal * l) const override",
+                        "Iterable<BaseConnectable> connectedTo() const override",
+                        "BaseConnectableData(const std::string & default_value)"
+                    ],
+                    "namespace": "assist::core"
+                },
                 "BaseData": {
                     "bases": [
                         "Base",
@@ -1617,64 +1668,34 @@
                 },
                 "ConnectableData": {
                     "bases": [
-                        "BaseDataSignal",
-                        "TBaseData<T>"
+                        "BaseConnectableData<T>"
                     ],
                     "constructors": [
                         {
                             "base_calls": [
-                                "TBaseData<T>(m_value)"
+                                "BaseConnectableData<T>(to_string_safe(m_value))"
                             ],
-                            "initializers": [
-                                "m_link(NULL)",
-                                "m_cast_offset(0)",
-                                "m_link_valid(false)"
-                            ]
+                            "initializers": []
                         },
                         {
                             "base_calls": [
-                                "TBaseData<T>(val)"
+                                "BaseConnectableData<T>(to_string_safe(val))"
                             ],
                             "initializers": [
-                                "m_link(NULL)",
-                                "m_cast_offset(0)",
-                                "m_link_valid(false)",
                                 "m_value(std::move(val))"
                             ]
                         }
                     ],
                     "members": {
-                        "m_cast_offset": "int",
-                        "m_link_valid": "bool",
                         "m_value": "T"
                     },
                     "methods": [
                         "ConnectableData()",
-                        "ConnectableData(T&)",
                         "ConnectableData(T&& val)",
-                        "~ConnectableData()",
-                        "Iterable<BaseInternalSignal> getSignals() const override",
-                        "void endEdit() override",
-                        "bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override",
-                        "void connect(BaseDataSignal * l) override",
-                        "void forward_signal_modification(core::TaskEvent_Modification * s)",
-                        "void forward_signal_validation(core::TaskEvent_DataValidation * s)",
-                        "void forward_signal_invalidation(core::TaskEvent_DataInvalidation * s)",
-                        "bool isValid() const override",
-                        "BaseDataSignal * getLinked() const override",
-                        "void disconnect(BaseDataSignal * l) override",
-                        "std::type_info & getDataTypeInfo() const override",
-                        "void copyVoidValueFromData(BaseData * data) override",
-                        "void copyVoidValueToData(BaseData * data) const override",
-                        "T & beginEdit() override",
-                        "T & getValue() const override",
-                        "long getNbModification() const override",
-                        "void * getValueVoid() const override",
-                        "void * beginEditVoid() override",
-                        "bool isLocalValid() const override",
-                        "bool updateDataValid() override",
-                        "bool isConnected(const BaseDataSignal * l) const override",
-                        "Iterable<BaseConnectable> connectedTo() const override"
+                        "T & beginEdit()",
+                        "T & getValue() const",
+                        "T * internal_value() override",
+                        "T * internal_value() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1698,17 +1719,21 @@
                     ],
                     "namespace": "assist::core"
                 },
-                "TBaseData": {
+                "DataValueAccessor": {
                     "bases": [
                         "BaseData"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "DataValueString": {
+                    "bases": [
+                        "DataValueAccessor<T>"
                     ],
                     "members": {
                         "m_default_value": "std::string"
                     },
                     "methods": [
-                        "TBaseData()",
-                        "TBaseData(const T& val)",
-                        "void setValue(const T & v)",
+                        "DataValueString(const std::string & default_str)",
                         "std::string getValueString() const override",
                         "void setValueString(const std::string & v) override",
                         "std::string getDefaultValueString() const override"
@@ -1788,7 +1813,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "92a13ba7b7a95005",
+            "file_hash": "bb04b92db2073939",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2642,7 +2667,7 @@
                             "base_calls": [
                                 "BaseLink(init)",
                                 "BaseDataLinkInOut(init)",
-                                "TBaseData<T>()"
+                                "DataValueString<T>(to_string_safe(T{}))"
                             ],
                             "initializers": []
                         },
@@ -2650,7 +2675,7 @@
                             "base_calls": [
                                 "BaseLink(init)",
                                 "BaseDataLinkInOut(init)",
-                                "TBaseData<T>(init.m_value)",
+                                "DataValueString<T>(to_string_safe(init.m_value))",
                                 "ConnectableData<T>(std::move(init.m_value))"
                             ],
                             "initializers": []
@@ -2847,7 +2872,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "87ed1e997ce5ea56",
+            "file_hash": "b1ebaa03f36c5ec6",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2909,20 +2934,20 @@
                 "DataIn": {
                     "bases": [
                         "BaseDataIn",
-                        "TBaseData<T>"
+                        "DataValueString<T>"
                     ],
                     "constructors": [
                         {
                             "base_calls": [
                                 "BaseDataIn(init)",
-                                "TBaseData<T>()"
+                                "DataValueString<T>(to_string_safe(T{}))"
                             ],
                             "initializers": []
                         },
                         {
                             "base_calls": [
                                 "BaseDataIn(init)",
-                                "TBaseData<T>(init.m_value)"
+                                "DataValueString<T>(to_string_safe(init.m_value))"
                             ],
                             "initializers": [
                                 "m_value(std::move(init.m_value))"
@@ -2939,8 +2964,9 @@
                         "~DataIn()",
                         "char * getName() const override",
                         "std::type_info & getDataTypeInfo() const override",
-                        "T & beginEdit() override",
-                        "T & getValue() const override",
+                        "T & beginEdit()",
+                        "T & getValue() const",
+                        "void setValue(const T & v)",
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
@@ -2954,27 +2980,29 @@
                         "void connect(BaseDataSignal * ) override",
                         "void disconnect(BaseDataSignal * ) override",
                         "bool isConnected(const BaseDataSignal * ) const override",
-                        "Iterable<BaseConnectable> connectedTo() const override"
+                        "Iterable<BaseConnectable> connectedTo() const override",
+                        "T * internal_value() const override",
+                        "T * internal_value() override"
                     ],
                     "namespace": "assist::core"
                 },
                 "DataOut": {
                     "bases": [
                         "BaseDataOut",
-                        "TBaseData<T>"
+                        "DataValueString<T>"
                     ],
                     "constructors": [
                         {
                             "base_calls": [
                                 "BaseDataOut(init)",
-                                "TBaseData<T>()"
+                                "DataValueString<T>(to_string_safe(T{}))"
                             ],
                             "initializers": []
                         },
                         {
                             "base_calls": [
                                 "BaseDataOut(init)",
-                                "TBaseData<T>(init.m_value)"
+                                "DataValueString<T>(to_string_safe(init.m_value))"
                             ],
                             "initializers": [
                                 "m_value(std::move(init.m_value))"
@@ -2991,8 +3019,9 @@
                         "~DataOut()",
                         "char * getName() const override",
                         "std::type_info & getDataTypeInfo() const override",
-                        "T & beginEdit() override",
-                        "T & getValue() const override",
+                        "T & beginEdit()",
+                        "T & getValue() const",
+                        "void setValue(const T & v)",
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
@@ -3006,12 +3035,14 @@
                         "void connect(BaseDataSignal * ) override",
                         "void disconnect(BaseDataSignal * ) override",
                         "bool isConnected(const BaseDataSignal * ) const override",
-                        "Iterable<BaseConnectable> connectedTo() const override"
+                        "Iterable<BaseConnectable> connectedTo() const override",
+                        "T * internal_value() const override",
+                        "T * internal_value() override"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3c6090abfcfd5564",
+            "file_hash": "7bd64ae9850956ae",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Interface.h": {
@@ -3166,13 +3197,13 @@
                 "Params": {
                     "bases": [
                         "BaseParams",
-                        "TBaseData<T>",
+                        "DataValueString<T>",
                         "BaseConnectableParam"
                     ],
                     "constructors": [
                         {
                             "base_calls": [
-                                "TBaseData<T>()"
+                                "DataValueString<T>(to_string_safe(T{}))"
                             ],
                             "initializers": [
                                 "m_owner(init.m_owner)",
@@ -3182,7 +3213,7 @@
                         },
                         {
                             "base_calls": [
-                                "TBaseData<T>(init.m_value)"
+                                "DataValueString<T>(to_string_safe(init.m_value))"
                             ],
                             "initializers": [
                                 "m_value(std::move(init.m_value))",
@@ -3217,20 +3248,20 @@
                         "std::type_info & getDataTypeInfo() const override",
                         "void copyVoidValueFromData(BaseData * data) override",
                         "void copyVoidValueToData(BaseData * data) const override",
-                        "T & beginEdit() override",
-                        "T & getValue() const override",
+                        "T & beginEdit()",
+                        "T & getValue() const",
                         "long getNbModification() const override",
                         "void * getValueVoid() const override",
                         "void * beginEditVoid() override",
                         "void endEdit() override",
                         "void update_validity() override",
                         "BaseConnectableParam * toConnectable() override",
+                        "void setValue(const T & v)",
+                        "T * internal_value() const override",
+                        "T * internal_value() override",
                         "bool updateDataValid()",
                         "ConnectableParam(core::BaseNode * owner, Params<T> * p)",
                         "BaseConnectableOwner * getConnectableOwner() const override",
-                        "T & beginEdit()",
-                        "T & getValue() const",
-                        "void setValue(const T & v)",
                         "std::string getValueString() const override",
                         "void setValueString(const std::string & v) override",
                         "std::string getDefaultValueString() const override",
@@ -3248,7 +3279,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "d21cd5872c3e0ca3",
+            "file_hash": "5ce8e69822e5e8a6",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3962,7 +3993,7 @@
                         {
                             "base_calls": [
                                 "BaseDataNode()",
-                                "TBaseData<T>()",
+                                "DataValueString<T>(to_string_safe(T{}))",
                                 "ConnectableData<T>()"
                             ],
                             "initializers": []
@@ -3984,7 +4015,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "597dd358576dc2e9",
+            "file_hash": "54bedd5c63bdf8a1",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
