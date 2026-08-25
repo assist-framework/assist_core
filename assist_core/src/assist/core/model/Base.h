@@ -710,6 +710,72 @@ class ContainerContext {
 
 public:
 
+
+    class FastAccessor {
+    public:
+        typedef std::shared_ptr<FastAccessor> SPtr;
+
+        virtual void notify_add(BaseNode * n) = 0;
+
+        virtual void notify_del(BaseNode * n) = 0;
+
+    };
+
+    template<class T>
+    class TFastAccessor : public FastAccessor {
+    public:
+
+        virtual ~TFastAccessor(){}
+
+        typedef std::shared_ptr<TFastAccessor<T>> SPtr;
+
+        void notify_add(BaseNode * n) override {
+            if (auto c = dynamic_cast<T*>(n)) {
+                m_objects.push_back(c);
+            }
+        }
+
+        void notify_del(BaseNode * n) override {
+            if (auto c = dynamic_cast<T*>(n)) {
+                m_objects.erase(std::remove(m_objects.begin(), m_objects.end(), c), m_objects.end());
+            }
+        }
+
+        T * find(std::string name) {
+            for (auto it=m_objects.cbegin();it!=m_objects.cend();it++) {
+                if ((*it)->getName() == name) return *it;
+            }
+            return NULL;
+        }
+
+        auto begin() { return m_objects.begin(); }
+        auto end()   { return m_objects.end(); }
+
+        auto begin() const { return m_objects.begin(); }
+        auto end()   const { return m_objects.end(); }
+
+        auto cbegin() const { return m_objects.cbegin(); }
+        auto cend()   const { return m_objects.cend(); }
+
+        const std::vector<T*>& get() const { return m_objects; }
+
+    private:
+        std::vector<T*> m_objects;
+    };
+
+    template<class T>
+    typename TFastAccessor<T>::SPtr getFastAccess() {
+        auto it = m_fast_access.find(typeid(T));
+        if (it==m_fast_access.cend()) {
+            typename TFastAccessor<T>::SPtr res(new TFastAccessor<T>());
+            for (auto n : getNodes()) res->notify_add(n);
+            m_fast_access[typeid(T)] = res;
+            return res;
+        } else {
+            return std::reinterpret_pointer_cast<TFastAccessor<T>>(it->second);
+        }
+    }
+
     virtual ~ContainerContext() {}
 
     // ------------------------------------------------------------
@@ -780,6 +846,8 @@ public:
     }
 
 protected:
+    std::unordered_map<std::type_index,FastAccessor::SPtr> m_fast_access;
+
     virtual void storeNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
 
     virtual void delNodeSPtr(std::shared_ptr<BaseNode> n) = 0;

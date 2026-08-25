@@ -113,6 +113,10 @@ void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {
     node->d_name.endEdit();
 
     m_nodes.push_back(node);
+
+    for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
+        it->second->notify_add(node.get());
+    }
 }
 
 void BaseNodeContext::delNodeSPtr(std::shared_ptr<BaseNode> node) {
@@ -144,6 +148,11 @@ void BaseNodeContext::delNodeSPtr(std::shared_ptr<BaseNode> node) {
         std::remove(m_nodes.begin(), m_nodes.end(), node),
         m_nodes.end()
     );
+
+    for (auto it=m_fast_access.cbegin();it!=m_fast_access.cend();it++) {
+        it->second->notify_del(node.get());
+    }
+
 }
 
 InputProxy* BaseNodeContext::findExportedAsInput(const BaseConnectable* c) const {

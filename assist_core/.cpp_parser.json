@@ -1374,12 +1374,35 @@
                     "namespace": "assist::core"
                 },
                 "ContainerContext": {
+                    "bases": [
+                        "FastAccessor"
+                    ],
+                    "members": {
+                        "m_fast_access": "std::unordered_map<std::type_index,FastAccessor::SPtr>",
+                        "m_objects": "std::vector<T*>"
+                    },
                     "methods": [
+                        "~TFastAccessor()",
+                        "void notify_add(BaseNode * n) override",
+                        "void notify_del(BaseNode * n) override",
+                        "T * find(std::string name)",
+                        "auto begin()",
+                        "auto end()",
+                        "auto begin() const",
+                        "auto end()   const",
+                        "auto cbegin() const",
+                        "auto cend()   const",
+                        "std::vector<T*> & get() const",
+                        "TFastAccessor<T>::SPtr getFastAccess()",
                         "~ContainerContext()",
                         "std::string makeUniqueName(const std::string& base) const",
                         "ContainerContext * findLCA(ContainerContext* a, ContainerContext* b)",
                         "bool isParent(const ContainerContext * ctx) const"
                     ],
+                    "namespace": "assist::core"
+                },
+                "FastAccessor": {
+                    "internal-class": "ContainerContext",
                     "namespace": "assist::core"
                 },
                 "InternalDataOwner": {
@@ -1457,6 +1480,29 @@
                         "SignalContainer & operator=(SignalContainer&&)",
                         "void addSignal(BaseInternalSignal * s)",
                         "Iterable<BaseInternalSignal> getSignals() const"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "TFastAccessor": {
+                    "bases": [
+                        "FastAccessor"
+                    ],
+                    "internal-class": "ContainerContext",
+                    "members": {
+                        "m_objects": "std::vector<T*>"
+                    },
+                    "methods": [
+                        "~TFastAccessor()",
+                        "void notify_add(BaseNode * n) override",
+                        "void notify_del(BaseNode * n) override",
+                        "T * find(std::string name)",
+                        "auto begin()",
+                        "auto end()",
+                        "auto begin() const",
+                        "auto end()   const",
+                        "auto cbegin() const",
+                        "auto cend()   const",
+                        "std::vector<T*> & get() const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -1541,7 +1587,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "f73c825581d5cea4",
+            "file_hash": "4fc71e89c3348884",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1986,35 +2032,20 @@
                 "Context": {
                     "bases": [
                         "InternalDataOwner",
-                        "ContainerContext",
-                        "FastAccessor"
+                        "ContainerContext"
                     ],
                     "members": {
                         "m_allocator_map": "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>>",
                         "m_data": "TFastAccessor<BaseDataNode>::SPtr",
-                        "m_fast_access": "std::unordered_map<std::type_index,FastAccessor::SPtr>",
                         "m_groups": "TFastAccessor<GroupNode>::SPtr",
                         "m_modification_call_back": "std::unordered_set<ContextModificationCallback*>",
                         "m_nodes": "std::vector<std::shared_ptr<BaseNode> >",
-                        "m_objects": "std::vector<T*>",
                         "m_tasks": "TFastAccessor<TaskNode>::SPtr"
                     },
                     "methods": [
                         "ContextModificationCallback()",
                         "~ContextModificationCallback()",
                         "bool empty()",
-                        "~TFastAccessor()",
-                        "void notify_add(BaseNode * n) override",
-                        "void notify_del(BaseNode * n) override",
-                        "T * find(std::string name)",
-                        "auto begin()",
-                        "auto end()",
-                        "auto begin() const",
-                        "auto end()   const",
-                        "auto cbegin() const",
-                        "auto cend()   const",
-                        "std::vector<T*> & get() const",
-                        "TFastAccessor<T>::SPtr getFastAccess()",
                         "void initContext()",
                         "std::unordered_map<const Allocator* ,std::unordered_map<Base*,std::function<void()>>> & getAllocatorMap()",
                         "void notify_add(BaseNode * n) const",
@@ -2049,36 +2080,9 @@
                         "~ContextModificationCallback()"
                     ],
                     "namespace": "assist::core"
-                },
-                "FastAccessor": {
-                    "internal-class": "Context",
-                    "namespace": "assist::core"
-                },
-                "TFastAccessor": {
-                    "bases": [
-                        "FastAccessor"
-                    ],
-                    "internal-class": "Context",
-                    "members": {
-                        "m_objects": "std::vector<T*>"
-                    },
-                    "methods": [
-                        "~TFastAccessor()",
-                        "void notify_add(BaseNode * n) override",
-                        "void notify_del(BaseNode * n) override",
-                        "T * find(std::string name)",
-                        "auto begin()",
-                        "auto end()",
-                        "auto begin() const",
-                        "auto end()   const",
-                        "auto cbegin() const",
-                        "auto cend()   const",
-                        "std::vector<T*> & get() const"
-                    ],
-                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "3110854b6fa505b1",
+            "file_hash": "ad4323a2132c741b",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
@@ -3832,7 +3836,7 @@
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BaseNodeContext.cpp": {
-            "file_hash": "7a981878077b3690",
+            "file_hash": "e576a49544e21af2",
             "include_path": "assist/core/model/nodes/BaseNodeContext.cpp"
         },
         "src/assist/core/model/nodes/BaseNodeContext.h": {
