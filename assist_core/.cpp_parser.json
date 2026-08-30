@@ -1608,13 +1608,12 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_cast_offset(0)",
+                                "m_cast_data(NULL)",
                                 "m_link_valid(false)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_cast_offset": "int",
                         "m_link_valid": "bool"
                     },
                     "methods": [
@@ -1859,7 +1858,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "bb04b92db2073939",
+            "file_hash": "2423cbfea600c13d",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2636,13 +2635,10 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_cast_offset(0)"
+                                "m_data_cast(0)"
                             ]
                         }
                     ],
-                    "members": {
-                        "m_cast_offset": "int"
-                    },
                     "methods": [
                         "DataLinkIn(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
@@ -2708,13 +2704,10 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_cast_offset(0)"
+                                "m_data_cast(NULL)"
                             ]
                         }
                     ],
-                    "members": {
-                        "m_cast_offset": "int"
-                    },
                     "methods": [
                         "DataLinkOut(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
@@ -2876,7 +2869,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b1ebaa03f36c5ec6",
+            "file_hash": "a02a8633aadb20ce",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -3163,9 +3156,6 @@
                         }
                     ],
                     "internal-class": "Params",
-                    "members": {
-                        "m_cast_offset": "int"
-                    },
                     "methods": [
                         "ConnectableParam(core::BaseNode * owner, Params<T> * p)",
                         "Allocator::Sentinelle destroySentinelle() const override",
@@ -3237,7 +3227,6 @@
                     ],
                     "members": {
                         "m_callbacks": "std::unordered_map<size_t,std::function<void()> >",
-                        "m_cast_offset": "int",
                         "m_value": "T"
                     },
                     "methods": [
@@ -3283,7 +3272,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5ce8e69822e5e8a6",
+            "file_hash": "50f978f73548b7bd",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {

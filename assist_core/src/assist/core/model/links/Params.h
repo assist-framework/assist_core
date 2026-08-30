@@ -262,7 +262,7 @@ private:
 
             if (m_link == l) {
                 if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                    beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                    beginEdit() = *((const T*) m_cast_data);
                 }
 
                 m_link->signal_modification.del_callback_function<&ConnectableParam::forward_signal_modification>();
@@ -281,28 +281,25 @@ private:
 
                 m_link = l;
 
-                const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-                if (! value) {
+                m_cast_data = (void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+                if (! m_cast_data) {
                     std::cerr << "[DataNode] Error cannot cast " << l->getDataTypeInfo()
                               << " to " << getDataTypeInfo() << std::endl;
                     m_link = NULL;
                     return;
                 }
 
-                m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
-
                 m_link->signal_modification.add_callback_on_event(this,make_trampoline<&ConnectableParam::forward_signal_modification>(this));
-
                 m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
-                beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                beginEdit() = *((const T*) m_cast_data);
                 endEdit();
             }
         }
 
         void forward_signal_modification(core::TaskEvent_Modification * ) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+                beginEdit() = *((const T*) m_cast_data);
                 endEdit();
             }
             endEdit();
@@ -322,7 +319,7 @@ private:
         const std::type_info& getDataTypeInfo() const override { return m_param->getDataTypeInfo(); }
 
     private:
-        int m_cast_offset;
+        void * m_cast_data;
         Params<T> * m_param;
         core::BaseNode * m_owner;
         BaseDataSignal * m_link;

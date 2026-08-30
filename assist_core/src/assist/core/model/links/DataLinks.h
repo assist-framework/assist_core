@@ -20,7 +20,7 @@ public:
     DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_cast_offset(0) {}
+    , m_data_cast(0) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
@@ -72,15 +72,14 @@ public:
 
         m_link = l;
 
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-        if (! value) {
+        m_data_cast=(void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        if (! m_data_cast) {
             std::cerr << "[DataLinkIn] Error cannot cast " << l->getDataTypeInfo()
                       << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
 
-        m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
@@ -89,12 +88,11 @@ public:
         if (l == NULL) return;
 
         if (m_link == l) {
-            m_cast_offset = 0;
-
             m_link->del_delete_callback(this);
             auto prev = m_link;
             m_link = NULL;
             signal_disconnection.notify_event(this,prev);
+            m_data_cast = NULL;
         } else {
             std::cerr << "[DataLinkIn] Disconnection to a link that is not connected " << l->getName() << std::endl;
         }
@@ -111,17 +109,17 @@ public:
     }
 
     inline const T & getValue() const {
-        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        return *((const T*) m_data_cast);
     }
 
     inline const T * getValuePtr() const {
         if (m_link == NULL) return NULL;
-        return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
+        return (const T*) m_data_cast;
     }
 
 private:
     BaseDataSignal * m_link;
-    int m_cast_offset;
+    void * m_data_cast;
 };
 
 template<class T>
@@ -130,7 +128,7 @@ public:
     DataLinkOut(const BaseInitLink & init)
     : BaseDataLinkOut(init)
     , m_link(NULL)
-    , m_cast_offset(0)
+    , m_data_cast(NULL)
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -174,15 +172,14 @@ public:
 
         m_link = l;
 
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-        if (! value) {
+        m_data_cast=(void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        if (! m_data_cast) {
             std::cerr << "[DataLinkOut] Error cannot cast " << l->getDataTypeInfo()
                       << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
 
-        m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
         signal_connection.notify_event(this,m_link);
     }
@@ -190,12 +187,12 @@ public:
     void disconnect(BaseDataSignal* l) override {
         if (l==NULL) return;
         if (m_link == l) {
-            m_cast_offset = 0;
 
             m_link->del_delete_callback(this);
             auto prev= m_link;
             m_link = NULL;
             signal_disconnection.notify_event(this,prev);
+            m_data_cast = NULL;
         } else {
             std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << l->getName() << std::endl;
         }
@@ -204,16 +201,16 @@ public:
     BaseDataSignal * getLinked() const override { return m_link; }
 
     inline T & beginEdit() {
-        return *(reinterpret_cast<T*>(m_link->beginEditVoid()));
+        return *((T*) m_data_cast);
     }
 
     inline const T & getValue() const {
-        return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+        return *((const T*) m_data_cast);
     }
 
    inline const T * getValuePtr() const {
        if (m_link == NULL) return NULL;
-       return ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
+       return ((const T*) m_data_cast);
    }
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
@@ -228,7 +225,7 @@ public:
 
 private:
     BaseDataSignal * m_link;
-    int m_cast_offset;
+    void * m_data_cast;
 };
 
 template<class T>
