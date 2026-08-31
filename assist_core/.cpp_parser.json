@@ -2635,10 +2635,13 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_data_cast(0)"
+                                "m_data_cast(NULL)"
                             ]
                         }
                     ],
+                    "members": {
+                        "can_connect_function": "std::function<bool(BaseDataSignal *l, std::stringstream *err)>"
+                    },
                     "methods": [
                         "DataLinkIn(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
@@ -2653,7 +2656,9 @@
                         "void * getValueVoid()",
                         "std::string getValueString() const",
                         "T & getValue() const",
-                        "T * getValuePtr() const"
+                        "T * getValuePtr() const",
+                        "void setConnectionFunction(std::function<bool(BaseDataSignal *l, std::stringstream *err)> f)",
+                        "bool default_canConnect(BaseDataSignal *l, std::stringstream *err) const"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2747,7 +2752,7 @@
                     ],
                     "members": {
                         "index": "size_t",
-                        "m_castOffset": "std::vector<unsigned>",
+                        "m_cast_data": "std::vector<void *>",
                         "m_connectedLinks": "std::vector<BaseDataSignal*>"
                     },
                     "methods": [
@@ -2793,7 +2798,7 @@
                     ],
                     "members": {
                         "index": "size_t",
-                        "m_castOffset": "std::vector<unsigned>",
+                        "m_cast_data": "std::vector<void*>",
                         "m_connectedLinks": "std::vector<BaseDataSignal*>"
                     },
                     "methods": [
@@ -2869,7 +2874,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "a02a8633aadb20ce",
+            "file_hash": "6103fe994015aec3",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
