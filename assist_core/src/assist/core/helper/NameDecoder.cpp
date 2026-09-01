@@ -9,25 +9,35 @@ namespace assist::core::helper {
 
 static inline std::string _decodeFullName(const char * classname) {
 #ifdef __GNUC__
+    std::string result;
+
     int status;
     char * allocname = abi::__cxa_demangle(classname, 0, /*&length*/0, &status);
     if(allocname == 0) {
         std::cerr << "BaseClass" << "decodeFullName: Unable to demangle symbol: " << classname;
-        return classname;
+        result = classname;
+    } else {
+        int length = 0;
+        while(allocname[length] != '\0')
+        {
+            length++;
+        }
+        result.resize(length);
+        for(int i=0; i<(int)length; i++)
+            result[i] = allocname[i];
+        free(allocname);
     }
-    std::string name;
 
-    int length = 0;
-    while(allocname[length] != '\0')
-    {
-        length++;
+    // remove spaces
+    size_t offset = 0;
+    for(size_t i = 0; i < result.size(); ++i) {
+        if(result[i] == ' ') continue;
+        if(offset > 0)
+            result[offset] = result[i];
+        ++offset;
     }
-    name.resize(length);
-    for(int i=0; i<(int)length; i++)
-        name[i] = allocname[i];
-    free(allocname);
-
-    return name;
+    result.resize(offset);
+    return result;
 #else
     return classname;
 #endif

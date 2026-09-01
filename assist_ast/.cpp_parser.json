@@ -550,7 +550,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "bbb3dfde919572d2",
+            "file_hash": "68d17bde38e4eb08",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {

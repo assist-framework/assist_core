@@ -318,23 +318,40 @@ void load_proxy_connections(core::BaseNodeContext * ctx,AstNodeElement * elmt) {
     }
 }
 
+static std::string remove_spaces(std::string const& string) {
+    std::string result(string);
+    
+    size_t offset = 0;
+    for(size_t i = 0; i < result.size(); ++i) {
+        if(result[i] == ' ') continue;
+        if(offset > 0)
+            result[offset] = result[i];
+        ++offset;
+    }
+    result.resize(offset);
+    return result;
+}
+
 void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     AstNodeElement * node = elmt->as<AstNodeElement>();
     if (!node) return;
 
     assist::core::BaseObjectDescription arg;
-    arg.className = node->getClassName();
+    arg.className = remove_spaces(node->getClassName());
 
     auto attr_template = node->getAttribute("template");
-    if (attr_template) arg.templateName = attr_template->getValue();
+    if (attr_template) arg.templateName = remove_spaces(attr_template->getValue());
 
     auto attr_namespace = node->getAttribute("namespace");
-    if (attr_namespace) arg.namespaceName = attr_namespace->getValue();
+    if (attr_namespace) arg.namespaceName = remove_spaces(attr_namespace->getValue());
 
     core::BaseNode::SPtr obj = core::ObjectFactory::create(&arg);
 
     if (obj == NULL) {
-        std::cerr << "[AST] Error cannot create Task with type " << arg.className << std::endl;
+        std::cerr << "[AST] Error cannot create Task with type " << arg.className;
+        if(!arg.templateName.empty())
+            std::cerr << " with template '" << arg.templateName << "'";
+        std::cerr << std::endl;
         return;
     }
 
