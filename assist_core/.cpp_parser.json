@@ -876,7 +876,7 @@
             "include_path": "assist/core/helper/FileRepository.h"
         },
         "src/assist/core/helper/NameDecoder.cpp": {
-            "file_hash": "87a31fa4a4dd7357",
+            "file_hash": "fbcec84b429af7a0",
             "include_path": "assist/core/helper/NameDecoder.cpp"
         },
         "src/assist/core/helper/NameDecoder.h": {
@@ -3970,6 +3970,7 @@
                     ],
                     "methods": [
                         "DataNode()",
+                        "DataNode(const T & val)",
                         "Sentinelle destroySentinelle() const override",
                         "~DataNode()",
                         "char * getHelp() const override",
@@ -3983,7 +3984,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6629f6c68c56634b",
+            "file_hash": "597dd358576dc2e9",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
