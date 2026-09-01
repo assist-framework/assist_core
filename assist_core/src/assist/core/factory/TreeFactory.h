@@ -224,6 +224,48 @@ public:
         return invoke(sp.get(), std::forward<ARGS>(args)...);
     }
 
+
+    // --- Handler lookup ---
+    static bool has_handler(void* data,const std::type_info& runtime_type) {
+        // Check cache first
+        if (getCache().find(&runtime_type) != getCache().cend())
+            return true;
+
+        std::vector<Candidate> candidates;
+
+        for (const auto& child : getRoot()->m_childs) {
+            std::vector<const std::type_info*> path;
+            child->findBest(data, runtime_type, 1, candidates, path);
+        }
+
+        return !candidates.empty();
+    }
+
+    template <class T>
+    static bool has_handler(T* typed_ptr) {
+        if (!typed_ptr)
+            return false;
+
+        const std::type_info& runtime_type = typeid(*typed_ptr);
+
+        void* real_ptr =
+            core::helper::AbiCast::abi_dynamic_cast(
+                static_cast<void*>(typed_ptr),
+                typeid(T),
+                runtime_type
+            );
+
+        return has_handler(
+            real_ptr ? real_ptr : static_cast<void*>(typed_ptr),
+            runtime_type
+        );
+    }
+
+    template <class T>
+    static bool has_handler(const std::shared_ptr<T>& sp) {
+        return has_handler(sp.get());
+    }
+
 private:
     const std::type_info& m_type;
     Handler m_handler;

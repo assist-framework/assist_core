@@ -593,6 +593,9 @@
                         "RETURN invoke(void* data, const std::type_info& runtime_type, ARGS... args)",
                         "RETURN invoke(T* typed_ptr, ARGS... args)",
                         "RETURN invoke(std::shared_ptr<T> sp, ARGS... args)",
+                        "bool has_handler(void* data,const std::type_info& runtime_type)",
+                        "bool has_handler(T* typed_ptr)",
+                        "bool has_handler(const std::shared_ptr<T>& sp)",
                         "TreeFactory()",
                         "std::unordered_map<const std::type_info *, CachedHandler> & getCache()",
                         "void add_root(const std::type_info& type, Handler h)",
@@ -622,7 +625,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "58cc53adc1acff0f",
+            "file_hash": "b11c495f2a30292e",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
