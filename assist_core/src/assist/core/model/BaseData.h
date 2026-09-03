@@ -163,6 +163,22 @@ inline std::string to_string_safe(const T& v) {
     return "";
 }
 
+template<class T>
+inline std::string to_string_safe() {
+    std::ostringstream ss;
+
+    if constexpr (detail::has_toStream<T>::value && std::is_default_constructible_v<T>) {
+        T{}.toStream(ss);
+        return ss.str();
+    }
+    else if constexpr (detail::has_ostream<T>::value && std::is_default_constructible_v<T>) {
+        ss << T{};
+        return ss.str();
+    }
+
+    return "";
+}
+
 
 // ======================================================
 // from_string_safe (C++17 version)
@@ -561,7 +577,7 @@ class ConnectableData : public BaseConnectableData<T> {
 public:
 
     ConnectableData()
-    : BaseConnectableData<T>(to_string_safe(m_value))
+    : BaseConnectableData<T>(to_string_safe<T>())
     {}
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>

@@ -241,7 +241,7 @@ public:
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , DataValueString<T>(to_string_safe(T{}))
+    , DataValueString<T>(to_string_safe<T>())
     {}
 
     DataLinkInOut(InitLinkValue<T> && init)

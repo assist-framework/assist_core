@@ -46,7 +46,7 @@ class DataOut : public virtual BaseDataOut, public virtual DataValueString<T> {
 public:
     DataOut(const InitLinkDefault<T> & init)
     : BaseDataOut(init)
-    , DataValueString<T>(to_string_safe(T{}))
+    , DataValueString<T>(to_string_safe<T>())
     {
         init_safe(this,this->getValue());
     }
@@ -188,7 +188,7 @@ class DataIn : public virtual BaseDataIn, public virtual DataValueString<T> {
 public:
     DataIn(const InitLinkDefault<T> & init)
     : BaseDataIn(init)
-    , DataValueString<T>(to_string_safe(T{}))
+    , DataValueString<T>(to_string_safe<T>())
     {
         init_safe(this,this->getValue());
     }

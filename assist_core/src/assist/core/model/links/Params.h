@@ -34,7 +34,7 @@ class Params : public virtual BaseParams, public virtual DataValueString<T> {
 public:
 
     Params(const InitParamsDefault<T> & init)
-    : DataValueString<T>(to_string_safe(T{}))
+    : DataValueString<T>(to_string_safe<T>())
     , m_owner(init.m_owner)
     , m_name(init.m_name)
     , m_help(init.m_help)

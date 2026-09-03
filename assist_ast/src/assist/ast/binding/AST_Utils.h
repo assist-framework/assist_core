@@ -348,9 +348,10 @@ void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     core::BaseNode::SPtr obj = core::ObjectFactory::create(&arg);
 
     if (obj == NULL) {
-        std::cerr << "[AST] Error cannot create Task with type " << arg.className;
-        if(!arg.templateName.empty())
-            std::cerr << " with template '" << arg.templateName << "'";
+        std::cerr << "[AST] Error cannot create Task with type " 
+            << (arg.namespaceName.empty() ? "" : arg.namespaceName + "::") 
+            << arg.className
+            << (arg.templateName.empty() ? "" : '<' + arg.templateName + '>');
         std::cerr << std::endl;
         return;
     }

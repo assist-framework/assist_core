@@ -32,14 +32,14 @@ public:
 
     DataNode()
     : BaseDataNode()
-    , DataValueString<T>(to_string_safe(T{}))
+    , DataValueString<T>(to_string_safe<T>())
     , ConnectableData<T>()
     {}
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataNode(const T & val)
     : BaseDataNode()
-    , DataValueString<T>(to_string_safe(T{}))
+    , DataValueString<T>(to_string_safe<T>())
     , ConnectableData<T>() {
         *this->internal_value() = val;
     }

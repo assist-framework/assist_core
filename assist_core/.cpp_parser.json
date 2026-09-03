@@ -1721,7 +1721,7 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "BaseConnectableData<T>(to_string_safe(m_value))"
+                                "BaseConnectableData<T>(to_string_safe<T>())"
                             ],
                             "initializers": []
                         },
@@ -1861,7 +1861,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "2423cbfea600c13d",
+            "file_hash": "f907f01254673fcd",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2675,7 +2675,7 @@
                             "base_calls": [
                                 "BaseLink(init)",
                                 "BaseDataLinkInOut(init)",
-                                "DataValueString<T>(to_string_safe(T{}))"
+                                "DataValueString<T>(to_string_safe<T>())"
                             ],
                             "initializers": []
                         },
@@ -2877,7 +2877,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6103fe994015aec3",
+            "file_hash": "7dcc891ef42358a2",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2945,7 +2945,7 @@
                         {
                             "base_calls": [
                                 "BaseDataIn(init)",
-                                "DataValueString<T>(to_string_safe(T{}))"
+                                "DataValueString<T>(to_string_safe<T>())"
                             ],
                             "initializers": []
                         },
@@ -3000,7 +3000,7 @@
                         {
                             "base_calls": [
                                 "BaseDataOut(init)",
-                                "DataValueString<T>(to_string_safe(T{}))"
+                                "DataValueString<T>(to_string_safe<T>())"
                             ],
                             "initializers": []
                         },
@@ -3047,7 +3047,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7bd64ae9850956ae",
+            "file_hash": "88044b711c76a814",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Interface.h": {
@@ -3205,7 +3205,7 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "DataValueString<T>(to_string_safe(T{}))"
+                                "DataValueString<T>(to_string_safe<T>())"
                             ],
                             "initializers": [
                                 "m_owner(init.m_owner)",
@@ -3280,7 +3280,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "50f978f73548b7bd",
+            "file_hash": "9185a483888742b0",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3994,7 +3994,7 @@
                         {
                             "base_calls": [
                                 "BaseDataNode()",
-                                "DataValueString<T>(to_string_safe(T{}))",
+                                "DataValueString<T>(to_string_safe<T>())",
                                 "ConnectableData<T>()"
                             ],
                             "initializers": []
@@ -4016,7 +4016,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "54bedd5c63bdf8a1",
+            "file_hash": "913418405a7e0724",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
