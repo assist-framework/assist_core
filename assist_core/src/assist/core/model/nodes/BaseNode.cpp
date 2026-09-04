@@ -27,7 +27,7 @@ bool BaseNode::NodeNameParam::update(const std::string& name)
 
     if (name.empty())
     {
-        std::cerr << "Cannot set empty name" << std::endl;
+        std::cerr << "[Node] A component name cannot be empty." << std::endl;
         return false;
     }
 
@@ -37,7 +37,8 @@ bool BaseNode::NodeNameParam::update(const std::string& name)
         name.find(".") != std::string::npos ||
         name.find("#") != std::string::npos)
     {
-        std::cerr << "Invalid character in node name" << std::endl;
+        std::cerr << "[Node] Invalid component name '" << name
+                  << "': '/', '@', '~', '.', and '#' are reserved characters." << std::endl;
         return false;
     }
 

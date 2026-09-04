@@ -580,6 +580,7 @@ public:
 
     ConnectableData()
     : BaseConnectableData<T>(to_string_safe<T>())
+    , m_value(T{})
     {}
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>

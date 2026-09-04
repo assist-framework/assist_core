@@ -13,7 +13,7 @@ struct AstSaveTag {
 
     static bool defaultHandler(void * /*data*/, const std::type_info & runtime_type, AstElement*) {
         // not found in top-level children
-        std::cerr << "[AstSaveTag] : Cannot find handler for type "
+        std::cerr << "[AST Save] No save handler is registered for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
@@ -33,7 +33,7 @@ struct AstLoadTag{
 
     static bool defaultHandler(void * /*data*/, const std::type_info & runtime_type, AstElement*) {
         // not found in top-level children
-        std::cerr << "[AST] Cannot find handler for type "
+        std::cerr << "[AST Load] No load handler is registered for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
@@ -52,7 +52,7 @@ struct AstLoadTag{
 struct AstGetConnectablePathTag {
     static AstConnectionPath defaultHandler(void * /*data*/, const std::type_info & runtime_type) {
         // not found in top-level children
-        std::cerr << "[AST] : Cannot find handler for type "
+        std::cerr << "[AST Path] No path handler is registered for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
@@ -68,8 +68,8 @@ struct AstGetConnectablePathTag {
 
 struct AstGetConnectableTag{
     static core::BaseConnectable* defaultHandler(void * /*data*/, const std::type_info & runtime_type,const AstConnectionPath & path) {
-        std::cerr << "[AST] : Cannot find BaseConnectable for type "
-                  << core::helper::NameDecoder::decodeFullName(runtime_type) << " with name " << path.path_node << "|" << path.node_attribute
+        std::cerr << "[AST Path] Cannot find a connectable endpoint on type "
+                  << core::helper::NameDecoder::decodeFullName(runtime_type) << " at '" << path.path_node << "|" << path.node_attribute << "'."
                   << std::endl;
         return NULL;
     }
@@ -82,8 +82,8 @@ struct AstGetConnectableTag{
 
 struct AstConnectFactoryTag{
     static bool defaultHandler(void * /*data*/, const std::type_info & runtime_type,core::BaseConnectable * c,std::stringstream  & error) {
-        error << "[AST] : Cannot find BaseConnectable for type "
-                  << core::helper::NameDecoder::decodeFullName(runtime_type) << " with name " << c->getName()
+        error << "[AST Connection] No connection handler is registered for type "
+                  << core::helper::NameDecoder::decodeFullName(runtime_type) << " and endpoint '" << c->getName() << "'."
                   << std::endl;
         return false;
     }
@@ -103,4 +103,3 @@ using AstGetConnectablePathFactory = AstGetConnectablePathTag::Factory;
 using AstGetConnectableFactory = AstGetConnectableTag::Factory;
 
 }
-

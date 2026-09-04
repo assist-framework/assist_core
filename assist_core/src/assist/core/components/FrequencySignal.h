@@ -17,12 +17,9 @@ namespace assist::core {
 class FrequencySignal : public core::SimpleTaskNode, public core::TaskInput_OnAnySignal {
 public:
     static const char* getDescription() {
-        return R"(
-**FrequencySignal** is a real-time component for tracking the elapsed time between events and updating frequency data for performance monitoring and analysis.
+        return R"(**FrequencySignal** measures the interval between incoming events.
 
-Tracks elapsed time between events and stores frequency data in real-time.
-Used for performance analysis and monitoring event frequencies.
-)";
+Connect an event source to `signal`. After the first event, each measured interval is appended to the `frequency` graph data for monitoring and visualization.)";
     }
     /**
      * @brief A parameter that stores frequency data.
@@ -41,8 +38,8 @@ Used for performance analysis and monitoring event frequencies.
      * It also installs the `update_frequency` task, which will be triggered when the signal is received.
      */
     FrequencySignal()
-    : TaskInput_OnAnySignal("signal","Signal executing the task")
-    , d_frequency(_init("frequency", "Stores the elapsed time between events for real-time analysis"))
+    : TaskInput_OnAnySignal("signal", "Event input used to measure the interval between consecutive notifications.")
+    , d_frequency(_init("frequency", "Graph data containing measured event intervals in milliseconds."))
     {
         m_initialized = false;
     }

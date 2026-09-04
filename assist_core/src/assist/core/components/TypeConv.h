@@ -18,11 +18,9 @@ class TypeConv : public SimpleTaskNode,
                  public core::TaskInput_OnTaskValidation {
 public:
     static const char* getDescription() {
-        return R"(* The `TypeConv` component performs data type conversion between two
-                 * types registered in the `TypeConvFactory`. It dynamically checks
-                 * compatibility between the input (`d_conv_in`) and the output (`d_conv_out`),
-                 * then applies the appropriate conversion function. This mechanism enables
-                 * seamless adaptation of data flows within the task graph.)";
+        return R"(**TypeConv** converts data between two types registered in the conversion factory.
+
+Connect the source to `in` and the destination to `out`. The component validates that a compatible conversion exists and updates the destination whenever the source changes.)";
     }
 
     class TypeConvLinkIn : public BaseDataLinkIn {
@@ -51,7 +49,7 @@ public:
         bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override {
             if (!t) return false;
             if (!can_validate_input_path(t)) {
-                if (err) *err << "cannot validate input path";
+                if (err) *err << "The source is not a valid input for this conversion component.";
                 return false;
             }
 
@@ -133,7 +131,7 @@ public:
         bool canConnect(BaseDataSignal* t, std::stringstream* err = nullptr) const override {
             if (!t) return false;
             if (!can_validate_output_path(t)) {
-                if (err) *err << "cannot validate input path";
+                if (err) *err << "The destination is not a valid output for this conversion component.";
                 return false;
             }
 
@@ -192,8 +190,8 @@ public:
     TypeConvLinkOut d_conv_out;
 
     TypeConv()
-    : d_conv_in(_init("in","pin conversion in"),this)
-    , d_conv_out(_init("out","pin conversion out"),this)
+    : d_conv_in(_init("in", "Source data to convert."), this)
+    , d_conv_out(_init("out", "Destination data that receives the converted value."), this)
     {
         addRequirementsConnected({&d_conv_in,&d_conv_out});
         addInputModification({&d_conv_in});
@@ -216,7 +214,7 @@ public:
         d_conv_out.getLinked()->endEdit();
 
         if (m_conv_entries == NULL) {
-            std::cerr << "Cannot find conversion for "
+            std::cerr << "[TypeConv] No registered conversion is available from "
                       << d_conv_in.getLinked()->getDataTypeInfo()
                       << " -> "
                       << d_conv_out.getLinked()->getDataTypeInfo()

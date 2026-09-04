@@ -26,7 +26,7 @@ public:
     const char * getHelp() const override { return m_help; }
 
     bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override {
-        if (err) *err << "Interface cannot be connected" << std::endl;
+        if (err) *err << "Connection failed: this interface endpoint does not accept direct connections." << std::endl;
         return false;
     }
 

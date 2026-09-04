@@ -80,7 +80,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "18e09aace48382cd",
+            "file_hash": "969c4bfb627693c6",
             "include_path": "assist/core/ObjectFactory.h"
         },
         "src/assist/core/components/FrequencySignal.cpp": {
@@ -107,14 +107,14 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "TaskInput_OnAnySignal(\"signal\",\"Signal executing the task\")"
+                                "TaskInput_OnAnySignal(\"signal\", \"Event input used to measure the interval between consecutive notifications.\")"
                             ],
                             "initializers": [
-                                "d_frequency(_init(\"frequency\", \"Stores the elapsed time between events for real-time analysis\"))"
+                                "d_frequency(_init(\"frequency\", \"Graph data containing measured event intervals in milliseconds.\"))"
                             ]
                         }
                     ],
-                    "description": "\n**FrequencySignal** is a real-time component for tracking the elapsed time between events and updating frequency data for performance monitoring and analysis.\n\nTracks elapsed time between events and stores frequency data in real-time.\nUsed for performance analysis and monitoring event frequencies.\n",
+                    "description": "**FrequencySignal** measures the interval between incoming events.\n\nConnect an event source to `signal`. After the first event, each measured interval is appended to the `frequency` graph data for monitoring and visualization.",
                     "members": {
                         "d_frequency": "DataOut<VectorGraph>",
                         "m_initialized": "bool",
@@ -128,7 +128,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e66b7636858b8e34",
+            "file_hash": "32716574c5245f45",
             "include_path": "assist/core/components/FrequencySignal.h"
         },
         "src/assist/core/components/RTScheduler.cpp": {
@@ -173,12 +173,12 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_ellapsed(_init(25.0, \"ellapsed\", \"Desired elapsed time in milliseconds between updates\"))",
-                                "d_signal(_init(\"signal\", \"Signal link for notifying scheduling events\"))"
+                                "d_ellapsed(_init(25.0, \"ellapsed\", \"Requested interval between events, in milliseconds.\"))",
+                                "d_signal(_init(\"signal\", \"Periodic event output containing the measured elapsed time.\"))"
                             ]
                         }
                     ],
-                    "description": "**RTScheduler** is a real-time scheduler component for managing and executing periodic tasks.\n\nIt ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.\nThis makes it ideal for **time-critical applications** in areas like robotics and simulation.\n\n![](/Documentation/ressources/rt.png)",
+                    "description": "**RTScheduler** emits periodic events from the Assist scheduler loop.\n\nSet the requested interval in milliseconds and connect the `signal` output to the tasks that should run periodically. Each event includes the measured time since the previous execution.\n\nTiming depends on the host system and the work performed by connected components; this component does not provide hard real-time guarantees.",
                     "members": {
                         "d_ellapsed": "Params<double>",
                         "d_signal": "SignalOut<RTEvent>"
@@ -192,7 +192,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "63f9be4be7b4896",
+            "file_hash": "b74d58303b39275f",
             "include_path": "assist/core/components/RTScheduler.h"
         },
         "src/assist/core/components/SignalSequencer.cpp": {
@@ -201,14 +201,12 @@
                     "RegisterObject": [
                         {
                             "class": "AnySignalSequencer",
-                            "params": [
-                                "\"Dispatch an input signals to N outputs, top to bottom.\""
-                            ]
+                            "params": []
                         }
                     ]
                 }
             },
-            "file_hash": "ef9f545850f3ce4c",
+            "file_hash": "11a0f6c1274f6851",
             "include_path": "assist/core/components/SignalSequencer.cpp"
         },
         "src/assist/core/components/SignalSequencer.h": {
@@ -221,12 +219,14 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "TaskInput_OnAnySignal(\"signal\", \"Dispatch the input signal to all outputs.\")"
+                                "TaskInput_OnAnySignal(\"signal\", \"Event input that triggers each numbered output in ascending order.\")"
                             ],
                             "initializers": []
                         }
                     ],
+                    "description": "**AnySignalSequencer** turns one incoming notification into an ordered sequence of numbered events.\n\nUse `output_count` to choose how many outputs are exposed. When `signal` is triggered, the component emits `output_0`, `output_1`, and the remaining outputs in ascending order. Each output carries its zero-based position in the sequence.",
                     "methods": [
+                        "char * getDescription()",
                         "AnySignalSequencer()",
                         "void on_any_signal() override"
                     ],
@@ -240,12 +240,14 @@
                     "constructors": [
                         {
                             "base_calls": [
-                                "TaskInput_OnSignal<Signal_t>(\"signal\", \"Dispatch the input signal to all outputs.\")"
+                                "TaskInput_OnSignal<Signal_t>(\"signal\", \"Event input forwarded to each output in ascending order.\")"
                             ],
                             "initializers": []
                         }
                     ],
+                    "description": "**SignalSequencer** forwards each incoming typed event to a configurable sequence of outputs.\n\nUse `output_count` to choose how many outputs are exposed. When `signal` receives an event, the same event is emitted through `output_0`, `output_1`, and the remaining outputs in ascending order.",
                     "methods": [
+                        "char * getDescription()",
                         "SignalSequencer()",
                         "void on_signal(Signal_t * ev) override"
                     ],
@@ -259,7 +261,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_output_count(_init(1u, \"output_count\", \"Number of output signals, they are triggered top to bottom.\"))"
+                                "p_output_count(_init(1u, \"output_count\", \"Number of output signals to create. Outputs are triggered in ascending order.\"))"
                             ]
                         }
                     ],
@@ -278,7 +280,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6066d1e3e05b5fc0",
+            "file_hash": "169de9b85d5c0396",
             "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
@@ -347,12 +349,12 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_conv_in(_init(\"in\",\"pin conversion in\"),this)",
-                                "d_conv_out(_init(\"out\",\"pin conversion out\"),this)"
+                                "d_conv_in(_init(\"in\", \"Source data to convert.\"), this)",
+                                "d_conv_out(_init(\"out\", \"Destination data that receives the converted value.\"), this)"
                             ]
                         }
                     ],
-                    "description": "* The `TypeConv` component performs data type conversion between two\n                 * types registered in the `TypeConvFactory`. It dynamically checks\n                 * compatibility between the input (`d_conv_in`) and the output (`d_conv_out`),\n                 * then applies the appropriate conversion function. This mechanism enables\n                 * seamless adaptation of data flows within the task graph.",
+                    "description": "**TypeConv** converts data between two types registered in the conversion factory.\n\nConnect the source to `in` and the destination to `out`. The component validates that a compatible conversion exists and updates the destination whenever the source changes.",
                     "members": {
                         "d_conv_in": "TypeConvLinkIn",
                         "d_conv_out": "TypeConvLinkOut",
@@ -450,7 +452,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "e461e402a25ffd5c",
+            "file_hash": "9a5eb49c6d1b7a32",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -879,7 +881,7 @@
             "include_path": "assist/core/helper/FileRepository.h"
         },
         "src/assist/core/helper/NameDecoder.cpp": {
-            "file_hash": "87a31fa4a4dd7357",
+            "file_hash": "cf0eee4cd64ccc13",
             "include_path": "assist/core/helper/NameDecoder.cpp"
         },
         "src/assist/core/helper/NameDecoder.h": {
@@ -924,7 +926,7 @@
             "include_path": "assist/core/helper/PluginRepository.h"
         },
         "src/assist/core/helper/Scheduler.cpp": {
-            "file_hash": "3615a029582b9cf9",
+            "file_hash": "e8a233689c9c347c",
             "include_path": "assist/core/helper/Scheduler.cpp"
         },
         "src/assist/core/helper/Scheduler.h": {
@@ -1232,7 +1234,7 @@
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "ea9a177bd2fad7df",
+            "file_hash": "383404e050416619",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -1590,7 +1592,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "4fc71e89c3348884",
+            "file_hash": "decf38cab48d06c5",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1724,7 +1726,9 @@
                             "base_calls": [
                                 "BaseConnectableData<T>(to_string_safe<T>())"
                             ],
-                            "initializers": []
+                            "initializers": [
+                                "m_value(T{})"
+                            ]
                         },
                         {
                             "base_calls": [
@@ -1862,7 +1866,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "bb04b92db2073939",
+            "file_hash": "a90ddd1ae516a43d",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2144,7 +2148,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ac75189857099e0e",
+            "file_hash": "2bab3e79b9d28f17",
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {
@@ -2644,6 +2648,7 @@
                         }
                     ],
                     "members": {
+                        "can_connect_function": "std::function<bool(BaseDataSignal *l, std::stringstream *err)>",
                         "m_cast_offset": "int"
                     },
                     "methods": [
@@ -2881,7 +2886,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b1ebaa03f36c5ec6",
+            "file_hash": "665efa792999b942",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -3124,7 +3129,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6e8ef0d8a7cb929",
+            "file_hash": "3e9b02695d01b8a2",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3288,7 +3293,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5ce8e69822e5e8a6",
+            "file_hash": "6fddc9e78c0bd2b8",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3578,7 +3583,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "cba606dab4353ec2",
+            "file_hash": "aedcc306a025dd11",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
@@ -3656,7 +3661,7 @@
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
-            "file_hash": "350f66495a557ade",
+            "file_hash": "67221dc760068987",
             "include_path": "assist/core/model/nodes/BaseNode.cpp"
         },
         "src/assist/core/model/nodes/BaseNode.h": {
@@ -3696,8 +3701,8 @@
                                 "sout(this)",
                                 "serr(this)",
                                 "sendl(this)",
-                                "d_name(_init(NodeNameParam(this), \"name\", \"Name of the component\"))",
-                                "d_printLog(_init(false, \"printLog\", \"Print the log of the component on terminal\"))",
+                                "d_name(_init(NodeNameParam(this), \"name\", \"Unique component name within its parent graph.\"))",
+                                "d_printLog(_init(false, \"printLog\", \"Also print this component's log messages to the terminal.\"))",
                                 "m_context(NULL)"
                             ]
                         }
@@ -3837,7 +3842,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "c9789a90be3619e7",
+            "file_hash": "a1d78ee0ad53e27c",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BaseNodeContext.cpp": {
@@ -4051,11 +4056,11 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_dynamic(_init(true, \"dynamic\",\"Set the group in dynamic mode (can or not export proxies/multiplex\"))"
+                                "d_dynamic(_init(true, \"dynamic\", \"Allow the group to expose or update proxy and multiplex interfaces dynamically.\"))"
                             ]
                         }
                     ],
-                    "description": "Group node to structure the graph",
+                    "description": "Organizes related nodes in a hierarchical subgraph with an optional dynamic external interface.",
                     "members": {
                         "d_dynamic": "Params<bool>"
                     },
@@ -4071,7 +4076,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "a9e3bff0df51b295",
+            "file_hash": "6da42cee80c1316d",
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {
@@ -5097,7 +5102,7 @@
                             "class": "vector",
                             "namespace": "std",
                             "params": [
-                                "\"Vector of fixed_array of 3 unsigned integers\""
+                                "\"List of unsigned integer triplets, typically used for indexed geometry\""
                             ],
                             "template": "fixed_array<unsigned int, 3"
                         },
@@ -5284,7 +5289,7 @@
                     ]
                 }
             },
-            "file_hash": "f62acb45f1e1b72f",
+            "file_hash": "ff34dc9a6b4d2652",
             "include_path": "assist/core/type/DefaultData.cpp"
         },
         "src/assist/core/type/FileName.h": {
@@ -5298,7 +5303,7 @@
                             ]
                         }
                     ],
-                    "description": "File name representation",
+                    "description": "Reference to a file, stored relative to the current workflow when possible.",
                     "members": {
                         "m_path": "std::string"
                     },
@@ -5319,7 +5324,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5c5652e6f24bbd46",
+            "file_hash": "67f45dacea5e8886",
             "include_path": "assist/core/type/FileName.h"
         },
         "src/assist/core/type/Mat.h": {
@@ -5643,7 +5648,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_filename(_init(\"filename\",\"file to load\"))",
+                                "p_filename(_init(\"filename\", \"Text file to load.\"))",
                                 "m_modified(false)",
                                 "m_loaded(false)"
                             ]
@@ -5651,14 +5656,14 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_filename(_init(\"filename\",\"file to load\"))",
+                                "p_filename(_init(\"filename\", \"Text file to load.\"))",
                                 "m_file_content(other.m_file_content)",
                                 "m_modified(other.m_modified)",
                                 "m_loaded(other.m_loaded)"
                             ]
                         }
                     ],
-                    "description": "Text file representation for file content",
+                    "description": "Text content loaded from a workflow-relative file.",
                     "members": {
                         "m_file_content": "std::string",
                         "m_loaded": "bool",
@@ -5683,7 +5688,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "1cb77478753e922a",
+            "file_hash": "48d605dd9f8a5e5b",
             "include_path": "assist/core/type/TextFile.h"
         },
         "src/assist/core/type/Vec.h": {
@@ -5935,7 +5940,7 @@
                             ]
                         }
                     ],
-                    "description": "Data for drawing graph",
+                    "description": "Named numeric series for plotting measurements and values over time.",
                     "members": {
                         "data": "std::vector<double>",
                         "index": "std::size_t",
@@ -5965,7 +5970,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "d30e332f23882703",
+            "file_hash": "35df7b571902488",
             "include_path": "assist/core/type/VectorGraph.h"
         },
         "src/assist/core/type/fixed_array.h": {

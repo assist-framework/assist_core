@@ -31,7 +31,9 @@ namespace AST_BaseNode {
             auto namespace_fac = *avail_namespace.cbegin();
 
             if (node->getNamespaceName() != namespace_fac) {                
-                std::cerr << "[AST] Cannot find namespace at run time " << node->getClassName() << " has namespace " << node->getNamespaceName() << " but factory has only one namespace " << namespace_fac << std::endl;
+                std::cerr << "[AST Save] Component '" << node->getClassName()
+                          << "' uses namespace '" << node->getNamespaceName()
+                          << "', but the factory only registers namespace '" << namespace_fac << "'." << std::endl;
 
                 auto attr_namespace = AstAttribute::create("namespace");
                 attr_namespace->setValue(node->getNamespaceName());
@@ -42,7 +44,8 @@ namespace AST_BaseNode {
             auto it = avail_namespace.find(node->getNamespaceName());
 
             if (it==avail_namespace.cend()) {
-                std::cerr << "[AST] Cannot find namespace at run time " << node->getClassName() << " has namespace " << node->getNamespaceName() << " but factory has not this namespace " << std::endl;
+                std::cerr << "[AST Save] Namespace '" << node->getNamespaceName()
+                          << "' is not registered for component '" << node->getClassName() << "'." << std::endl;
             }
 
             auto attr_namespace = AstAttribute::create("namespace");
@@ -59,7 +62,9 @@ namespace AST_BaseNode {
             auto template_fac = avail_templates_namespace.cbegin()->first;
 
             if (node->getTemplateName() != template_fac) {
-                std::cerr << "Cannot find template at run time " << node->getClassName() << " has template " << node->getTemplateName() << " but factory has only one template " << template_fac << std::endl;
+                std::cerr << "[AST Save] Component '" << node->getClassName()
+                          << "' uses template '" << node->getTemplateName()
+                          << "', but the factory only registers template '" << template_fac << "'." << std::endl;
 
                 auto attr_template = AstAttribute::create("template");
                 attr_template->setValue(node->getTemplateName());
@@ -83,7 +88,8 @@ namespace AST_BaseNode {
             attr_template->bind(node);
 
             if (it==avail_templates_namespace.cend()) {
-                std::cerr << "Cannot find template at run time " << node->getClassName() << " has template " << node->getTemplateName() << " but factory has not this template " << std::endl;
+                std::cerr << "[AST Save] Template '" << node->getTemplateName()
+                          << "' is not registered for component '" << node->getClassName() << "'." << std::endl;
 
                 auto attr_namespace = AstAttribute::create("namespace");
                 attr_namespace->setValue(node->getNamespaceName());
@@ -136,7 +142,8 @@ namespace AST_BaseNode {
 
         for (auto attr : ast->getAttributes()) {
             if (! attr.second->getBind())
-                std::cerr << "[AST] " << node->getClassName() << " has no attribute '" << attr.first << "' cannot load attribute in node " << node->getName() << std::endl;
+                std::cerr << "[AST Load] Component '" << node->getName() << "' ("
+                          << node->getClassName() << ") has no attribute named '" << attr.first << "'." << std::endl;
         }
 
         ast->bind(node);
@@ -199,4 +206,3 @@ namespace AST_SimpleTaskNode {
 }
 
 }
-

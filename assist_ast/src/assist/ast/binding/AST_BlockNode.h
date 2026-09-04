@@ -42,7 +42,8 @@ namespace AST_BlockNode {
 
         for (auto attr : root->getAttributes()) {
             if (! attr.second->getBind())
-                std::cerr << "[AST] " << root->getClassName() << " has no attribute '" << attr.first << "' cannot load attribute in node " << block->getName() << std::endl;
+                std::cerr << "[AST Load] Block '" << block->getName() << "' ("
+                          << root->getClassName() << ") has no attribute named '" << attr.first << "'." << std::endl;
         }
 
         return true;

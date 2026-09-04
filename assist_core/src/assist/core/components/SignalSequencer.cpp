@@ -4,6 +4,6 @@
 namespace assist::core {
 
 static int RegisteredObject = ObjectFactory::RegisterObject()
-.add<AnySignalSequencer>("Dispatch an input signals to N outputs, top to bottom.");
+.add<AnySignalSequencer>();
 
 }

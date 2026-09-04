@@ -14,7 +14,7 @@ static inline std::string _decodeFullName(const char * classname) {
     int status;
     char * allocname = abi::__cxa_demangle(classname, 0, /*&length*/0, &status);
     if(allocname == 0) {
-        std::cerr << "BaseClass" << "decodeFullName: Unable to demangle symbol: " << classname;
+        std::cerr << "[TypeName] Unable to decode C++ type symbol: " << classname << std::endl;
         result = classname;
     } else {
         int length = 0;

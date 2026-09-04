@@ -116,7 +116,7 @@ namespace AST_TaskInput_BaseConnectable {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] TaskInput_BaseConnectable cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Task input '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
 //        auto attr = component->Attribute(c->getName());
@@ -181,4 +181,3 @@ namespace AST_TaskInput_BaseConnectable {
 }
 
 }
-

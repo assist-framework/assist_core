@@ -144,8 +144,8 @@ protected:
     , sout(this)
     , serr(this)
     , sendl(this)
-    , d_name(_init(NodeNameParam(this), "name", "Name of the component"))
-    , d_printLog(_init(false, "printLog", "Print the log of the component on terminal"))
+    , d_name(_init(NodeNameParam(this), "name", "Unique component name within its parent graph."))
+    , d_printLog(_init(false, "printLog", "Also print this component's log messages to the terminal."))
     , m_context(NULL)    
     {}
 

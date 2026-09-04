@@ -63,7 +63,7 @@ bool Scheduler::loop_unpause() {
 
     if (s_unpause_key != NULL) {
         if (s_paused_keys.empty()) {
-            std::cerr << "Error there are no paused process !!! cannot unpause " << std::endl;
+            std::cerr << "[Scheduler] Cannot resume a process because no process is currently paused." << std::endl;
             s_unpause_key = NULL;
             return false;
         }
@@ -71,7 +71,7 @@ bool Scheduler::loop_unpause() {
         const void * res = s_paused_keys.back();
         auto it = s_callbacks.find(res);
         if (it == s_callbacks.cend()) {
-            std::cerr << "Error !!! The paused process is no longer valid ==> cannot unpause !!! "<< std::endl;
+            std::cerr << "[Scheduler] Cannot resume the process because it is no longer registered." << std::endl;
             return true; // specific case where a paused process has been removed from scheduler.
         }
 
@@ -101,18 +101,18 @@ void Scheduler::main_loop() {
 
 void Scheduler::pause() {
     if (s_running_key == NULL) {
-        std::cerr << "Error no process is running cannot pause ...."  << std::endl;
+        std::cerr << "[Scheduler] Cannot pause because no scheduled process is currently running." << std::endl;
         return;
     }
 
     auto it = s_callbacks.find(s_running_key);
     if (it == s_callbacks.cend()) {
-        std::cerr << "Error !!! No running process to pause ... "<< std::endl;
+        std::cerr << "[Scheduler] Cannot pause because the current process is no longer registered." << std::endl;
         return;
     }
 
     if (it->second.m_pause) {
-        std::cerr << "Error this process " << it->second.m_name << " is alread paused !!! " << std::endl;
+        std::cerr << "[Scheduler] Process '" << it->second.m_name << "' is already paused." << std::endl;
         return;
     }
 

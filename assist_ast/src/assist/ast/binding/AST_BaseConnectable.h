@@ -37,7 +37,7 @@ namespace AST_BaseDataLinkIn {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Data input '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         return true;
@@ -78,7 +78,7 @@ namespace AST_BaseDataLinkOut {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataLinkOut cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Data output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         return true;
@@ -156,11 +156,11 @@ namespace AST_BaseSignalOut {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseSignalOut cannot have value field : " << attr->getValue() << std::endl;
+            std::cerr << "[AST Load] Signal output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         if (attr->hasConnection()) {
-            std::cerr << "[lOADER] BaseSignalOut cannot have connection " << std::endl;
+            std::cerr << "[AST Load] Signal output '" << c->getName() << "' cannot restore this connection direction." << std::endl;
         }
 
         return true;
@@ -201,7 +201,7 @@ namespace AST_BaseDataListInput {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataListInput cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Data-list input '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         return true;
@@ -242,7 +242,7 @@ namespace AST_BaseDataListOutput {
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataListOutput cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Data-list output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         return true;
@@ -283,11 +283,11 @@ namespace AST_BaseDataOut {
         }
 
         if (attr->hasConnection()) {
-            std::cerr << "[lOADER] BaseDataOut cannot have connections " << std::endl;;
+            std::cerr << "[AST Load] Standalone data output '" << c->getName() << "' cannot restore connections from this attribute." << std::endl;
         }
 
         if (attr->hasValue()) {
-            std::cerr << "[lOADER] BaseDataOut cannot have value field : " << attr->getValue() << std::endl;;
+            std::cerr << "[AST Load] Standalone data output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
         return true;
@@ -302,4 +302,3 @@ namespace AST_BaseDataOut {
 }
 
 }
-

@@ -270,7 +270,7 @@ public:
         for (unsigned i=0;i<m_tasks.size();i++) {
             if (m_tasks[i] == t) return i;
         }
-        std::cerr << "Task not found" << std::endl;
+        std::cerr << "[Task] The requested task is not registered on this component." << std::endl;
         return m_tasks.size();
     }
 
@@ -503,7 +503,8 @@ public:
         for(size_t i = 0; i < m_tasks_inputs.size(); i++) {
             auto& e = m_tasks_inputs[i];
             if (e.executing) {
-                std::cerr << "It seems that there is a loop in the calling function " << e.name << " ... abort ! (" << std::this_thread::get_id() << ")" << std::endl;
+                std::cerr << "[Task] Recursive execution detected in '" << e.name
+                          << "' on thread " << std::this_thread::get_id() << "; execution was stopped." << std::endl;
                 continue;
             }
 
