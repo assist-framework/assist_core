@@ -1611,12 +1611,13 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_cast_data(NULL)",
+                                "m_cast_offset(0)",
                                 "m_link_valid(false)"
                             ]
                         }
                     ],
                     "members": {
+                        "m_cast_offset": "int",
                         "m_link_valid": "bool"
                     },
                     "methods": [
@@ -1861,7 +1862,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "f907f01254673fcd",
+            "file_hash": "bb04b92db2073939",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -2638,12 +2639,12 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_data_cast(NULL)"
+                                "m_cast_offset(0)"
                             ]
                         }
                     ],
                     "members": {
-                        "can_connect_function": "std::function<bool(BaseDataSignal *l, std::stringstream *err)>"
+                        "m_cast_offset": "int"
                     },
                     "methods": [
                         "DataLinkIn(const BaseInitLink & init)",
@@ -2712,10 +2713,13 @@
                             ],
                             "initializers": [
                                 "m_link(NULL)",
-                                "m_data_cast(NULL)"
+                                "m_cast_offset(0)"
                             ]
                         }
                     ],
+                    "members": {
+                        "m_cast_offset": "int"
+                    },
                     "methods": [
                         "DataLinkOut(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
@@ -2877,7 +2881,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "7dcc891ef42358a2",
+            "file_hash": "b1ebaa03f36c5ec6",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -3164,6 +3168,9 @@
                         }
                     ],
                     "internal-class": "Params",
+                    "members": {
+                        "m_cast_offset": "int"
+                    },
                     "methods": [
                         "ConnectableParam(core::BaseNode * owner, Params<T> * p)",
                         "Allocator::Sentinelle destroySentinelle() const override",
@@ -3235,6 +3242,7 @@
                     ],
                     "members": {
                         "m_callbacks": "std::unordered_map<size_t,std::function<void()> >",
+                        "m_cast_offset": "int",
                         "m_value": "T"
                     },
                     "methods": [
@@ -3280,7 +3288,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "9185a483888742b0",
+            "file_hash": "5ce8e69822e5e8a6",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {

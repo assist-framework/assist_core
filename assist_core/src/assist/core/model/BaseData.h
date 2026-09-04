@@ -386,13 +386,15 @@ public:
 
         m_link = l;
 
-        m_cast_data = (void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
-        if (! m_cast_data) {
+        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        if (! value) {
             std::cerr << "[DataNode] Error cannot cast " << l->getDataTypeInfo()
                       << " to " << typeid(T) << std::endl;
             m_link = NULL;
             return;
         }
+
+        m_cast_offset = (char *) m_link->getValueVoid() - (char*) value;
 
         m_link_valid = true;
         this->m_modifications = m_link->getNbModification();
@@ -428,13 +430,14 @@ public:
 
         if (m_link == l) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                *this->internal_value() = *((const T*) m_cast_data);
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             this->m_modifications = m_link->getNbModification();
             this->m_valid = m_link->isValid();
             m_link_valid = false;
 
+            m_cast_offset = 0;
 
             m_link->signal_modification.del_callback_function<&BaseConnectableData::forward_signal_modification>();
             m_link->signal_validation.del_callback_function<&BaseConnectableData::forward_signal_validation>();
@@ -443,7 +446,6 @@ public:
             m_link->del_delete_callback(this);
 
             m_link = NULL;
-            m_cast_data = NULL;
 
             endEdit();
         }
@@ -486,7 +488,7 @@ public:
     inline T & beginEdit() {
         if (m_link && m_link_valid) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                *this->internal_value() = *((const T*) m_cast_data);
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             // this->m_modifications = m_link->getNbModification();
@@ -499,7 +501,7 @@ public:
 
     inline const T & getValue() const {
         if (m_link && m_link_valid) {
-            return *((const T*) m_cast_data);
+            return *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
         return *this->internal_value();
     }
@@ -518,7 +520,7 @@ public:
     const void * getValueVoid() const override {
         if (m_link && m_link_valid) {
             // return reinterpret_cast<const T*>(m_link->getValueVoid());
-            return (const void *) m_cast_data;
+            return (const void *) ((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
         }
 
         return (const void*) this->internal_value();
@@ -528,7 +530,7 @@ public:
         //do not break link
         if (m_link && m_link_valid) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                *this->internal_value() = *((const T*) m_cast_data);
+                *this->internal_value() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
             }
 
             this->m_modifications = m_link->getNbModification();
@@ -559,13 +561,13 @@ public:
 
 protected:
     BaseDataSignal * m_link;
-    void * m_cast_data;
+    int m_cast_offset;
     bool m_link_valid;
 
     BaseConnectableData(const std::string & default_value)
     : DataValueString<T>(default_value)
     , m_link(NULL)
-    , m_cast_data(NULL)
+    , m_cast_offset(0)
     , m_link_valid(false) {}
 
 };
@@ -590,7 +592,7 @@ public:
     inline T & beginEdit() {
         if (this->m_link && this->m_link_valid) {
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
-                *this->internal_value() = *((const T*) this->m_cast_data);
+                *this->internal_value() = *((const T*) ((char *) this->m_link->getValueVoid() + this->m_cast_offset));
             }
 
             // this->m_modifications = m_link->getNbModification();
@@ -603,7 +605,7 @@ public:
 
     inline const T & getValue() const {
         if (this->m_link && this->m_link_valid) {
-            return *((const T*) this->m_cast_data);
+            return *((const T*) ((char *) this->m_link->getValueVoid() + this->m_cast_offset));
         }
         return m_value;
     }
