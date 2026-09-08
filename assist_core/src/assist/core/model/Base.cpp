@@ -449,7 +449,7 @@ bool BaseConnectable::can_validate_output_path(BaseConnectable *dst, std::string
     }
 
     if (!dst->isInputConnectable()) {
-        if (err) *err << "Export input failed: cannot validate intput path.";
+        if (err) *err << "Export input failed: cannot validate input path.";
         return false;
     }
 

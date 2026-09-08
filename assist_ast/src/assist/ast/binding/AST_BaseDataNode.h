@@ -47,7 +47,8 @@ namespace AST_BaseDataNode {
 
         for (auto attr : pc->getAttributes()) {
             if (! attr.second->getBind())
-                std::cerr << "[AST] " << data->getClassName() << " has no attribute '" << attr.first << "' cannot load attribute in node " << data->getName() << std::endl;
+                std::cerr << "[AST Load] Data node '" << data->getName() << "' ("
+                          << data->getClassName() << ") has no attribute named '" << attr.first << "'." << std::endl;
         }
 
         return true;
@@ -81,4 +82,3 @@ namespace AST_BaseDataNode {
 }
 
 }
-

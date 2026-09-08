@@ -11,7 +11,7 @@ namespace assist::core {
 class TextFile : public ParamsContainer {
 public:
 
-    static const char* getDescription() { return "Text file representation for file content"; }
+    static const char* getDescription() { return "Text content loaded from a workflow-relative file."; }
 
     Params<Filename> p_filename;
 
@@ -28,13 +28,13 @@ public:
     }
 
     TextFile()
-    : p_filename(_init("filename","file to load"))
+    : p_filename(_init("filename", "Text file to load."))
     , m_modified(false)
     , m_loaded(false)
     {}
 
     TextFile(const TextFile& other)
-    : p_filename(_init("filename","file to load")),
+    : p_filename(_init("filename", "Text file to load.")),
       m_file_content(other.m_file_content),
       m_modified(other.m_modified),
       m_loaded(other.m_loaded)

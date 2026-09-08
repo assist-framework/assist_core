@@ -32,7 +32,7 @@ public:
     static int register_factory(FACTORY * f) {
         size_t hash = typeid(T).hash_code();
         if (getFactories().find(hash)!=getFactories().cend()) {
-            std::cerr << "Error the factory is already registered for type " << typeid(T) << std::endl;
+            std::cerr << "[ObjectFactory] A factory is already registered for base type " << typeid(T) << "." << std::endl;
             return 1;
         }
         getFactories()[hash] = f;
@@ -43,7 +43,7 @@ public:
     static void register_entry_to_factory(ClassEntry::SPtr entry) {
         size_t hash = typeid(T).hash_code();
         if (getFactories().find(hash)==getFactories().cend()) {
-            std::cerr << "Error no factory registered for type " << typeid(T) << std::endl;
+            std::cerr << "[ObjectFactory] Cannot register the component because no factory exists for base type " << typeid(T) << "." << std::endl;
             return;
         }
         getFactories()[hash]->register_entry(entry);

@@ -56,7 +56,8 @@ static bool load(core::GroupNode * group, AstElement * elmt) {
 
     for (auto attr : root->getAttributes()) {
         if (! attr.second->getBind())
-            std::cerr << "[AST] " << root->getClassName() << " has no attribute '" << attr.first << "' cannot load attribute in node " << group->getName() << std::endl;
+            std::cerr << "[AST Load] Group '" << group->getName() << "' ("
+                      << root->getClassName() << ") has no attribute named '" << attr.first << "'." << std::endl;
     }
 
     root->bind(group);

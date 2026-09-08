@@ -23,7 +23,7 @@ bool AstRootElement::load_connections() {
 
     for (auto connection : connections) {
         if (! connection->isLoaded()) {
-            std::cerr << "[Connection error] " << connection->error().str() << std::endl;
+            std::cerr << "[AST Connection] Failed to restore connection: " << connection->error().str() << std::endl;
         }
     }
 

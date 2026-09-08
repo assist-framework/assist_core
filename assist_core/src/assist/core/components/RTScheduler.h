@@ -37,12 +37,11 @@ private:
 class RTScheduler : public SimpleTaskNode {
 public:
     static const char* getDescription() { return
-R"(**RTScheduler** is a real-time scheduler component for managing and executing periodic tasks.
+R"(**RTScheduler** emits periodic events from the Assist scheduler loop.
 
-It ensures tasks are executed within specified time constraints, monitors performance, and emits events to notify connected components of scheduling updates.
-This makes it ideal for **time-critical applications** in areas like robotics and simulation.
+Set the requested interval in milliseconds and connect the `signal` output to the tasks that should run periodically. Each event includes the measured time since the previous execution.
 
-![](/Documentation/ressources/rt.png))";
+Timing depends on the host system and the work performed by connected components; this component does not provide hard real-time guarantees.)";
 }
 
     //! Parameter controlling the desired elapsed time between updates, in milliseconds.
@@ -59,8 +58,8 @@ This makes it ideal for **time-critical applications** in areas like robotics an
      * the global scheduler system.
      */
     RTScheduler()
-    : d_ellapsed(_init(25.0, "ellapsed", "Desired elapsed time in milliseconds between updates"))
-    , d_signal(_init("signal", "Signal link for notifying scheduling events"))
+    : d_ellapsed(_init(25.0, "ellapsed", "Requested interval between events, in milliseconds."))
+    , d_signal(_init("signal", "Periodic event output containing the measured elapsed time."))
     {
         // Register this scheduler with the global scheduler helper
         helper::Scheduler::addScheduler(this, "RTScheduler", std::bind(&RTScheduler::execute, this), d_ellapsed.getValue());

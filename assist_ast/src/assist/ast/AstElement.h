@@ -85,7 +85,7 @@ public:
     T * as() {
         T * res = dynamic_cast<T*>(this);
         if (! res) {
-            std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+            std::cerr << "[AST] Type mismatch: expected " << typeid(T) << ", received " << getTypeInfo() << "." << std::endl;
             assist::core::helper::BackTrace::dump(10);
         }
         return res;
@@ -95,7 +95,7 @@ public:
     const T * as() const {
         const T * res = dynamic_cast<const T*>(this);
         if (! res) {
-            std::cerr << "[AST] provided element is not a " << typeid(T) << ". Provided type is " << getTypeInfo() << std::endl;
+            std::cerr << "[AST] Type mismatch: expected " << typeid(T) << ", received " << getTypeInfo() << "." << std::endl;
             assist::core::helper::BackTrace::dump(10);
         }
         return res;
@@ -168,7 +168,7 @@ public:
     template<class T>
     inline void readValue(T & v) {
         if (!hasValue()) {
-            std::cerr << "[AST] Error the attribute " << getName() << " does not have any value" << std::endl;
+            std::cerr << "[AST] Cannot read attribute '" << getName() << "' because it has no value." << std::endl;
             return;
         }
         std::stringstream ss(m_value);

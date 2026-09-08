@@ -32,16 +32,16 @@ public:
 
     DataNode()
     : BaseDataNode()
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe<T>())
     , ConnectableData<T>()
     {}
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataNode(const T & val)
     : BaseDataNode()
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe<T>())
     , ConnectableData<T>() {
-        this->m_value = val;
+        *this->internal_value() = val;
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
@@ -56,7 +56,7 @@ public:
             auto res = makeMultiIterable<BaseParams>();
             res.add(ParamsContainer::getParams());
 
-            const ParamsContainer* container = static_cast<const ParamsContainer*>(&this->m_value);
+            const ParamsContainer* container = static_cast<const ParamsContainer*>(this->internal_value());
             res.add(container->getParams());
 
             return res;
@@ -81,10 +81,6 @@ public:
         init_safe(this,this->getValue());
         this->update_validity();
     }
-
-private:
-    BaseDataSignal * m_link;
-    const char * m_help;
 };
 
 }

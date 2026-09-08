@@ -124,7 +124,9 @@ public:
 
         auto it = m_internalData.find(hash);
         if (it!=m_internalData.cend()) {
-            std::cerr << "Error internal data " << core::helper::NameDecoder::decodeClassName(typeid(KEY)) << " already exists" << std::endl;
+            std::cerr << "[InternalData] An entry of type "
+                      << core::helper::NameDecoder::decodeClassName(typeid(KEY))
+                      << " is already registered for this owner." << std::endl;
         }
 
         std::shared_ptr<CLASS> ptr = std::shared_ptr<CLASS>(new CLASS(args...));
@@ -159,4 +161,3 @@ private:
     InternalDataContainer() {}
 };
 }
-

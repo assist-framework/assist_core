@@ -7,7 +7,7 @@ namespace assist::core {
 class Filename {
 public:
 
-    static const char* getDescription() { return "File name representation"; }
+    static const char* getDescription() { return "Reference to a file, stored relative to the current workflow when possible."; }
 
     friend std::istream& operator >> ( std::istream& in, Filename & d) {
         std::string read;
@@ -15,7 +15,7 @@ public:
         if (read.empty()) return in;
 
         std::string full_path = helper::FileRepository::getFullPath(read);
-        if (full_path.empty()) std::cerr << "File not found : " << read << std::endl;
+        if (full_path.empty()) std::cerr << "[File] Cannot resolve file path: " << read << std::endl;
         d.m_path = full_path;
         return in;
     }

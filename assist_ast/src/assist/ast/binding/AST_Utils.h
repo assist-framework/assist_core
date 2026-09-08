@@ -73,7 +73,10 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
         if (link->isConnected(data)) return true;
     }
 
-    error << link->getName()  << " " << core::helper::NameDecoder::decodeFullName(typeid(T)) << " can only be connected to BaseDataSignal. Provided link to : " << core::helper::NameDecoder::decodeClassName(typeid(*c)) << " " << c->getName();
+    error << "Endpoint '" << link->getName() << "' ("
+          << core::helper::NameDecoder::decodeFullName(typeid(T))
+          << ") requires a data signal, but '" << c->getName() << "' is a "
+          << core::helper::NameDecoder::decodeClassName(typeid(*c)) << ".";
 
     return false;
 }
@@ -143,12 +146,14 @@ bool load_proxies(core::BaseConnectable * c,AstAttribute::SPtr attr) {
             auto proxy = c->exportInputToContext(ctx,attr->getInProxyExport());
             res = true;
             if (! proxy) {
-                std::cerr << "[AST] Cannot export proxy " << c->getName() << " as " <<  attr->getInProxyExport() << std::endl;
+                std::cerr << "[AST Load] Cannot expose endpoint '" << c->getName()
+                          << "' as input proxy '" << attr->getInProxyExport() << "'." << std::endl;
                 return false;
             }
             if (attr->isInMultiplexExport()) {
                 if (! addToMultiplex(proxy,attr->getInMultiplexExport())) {
-                    std::cerr << "[AST] cannot add proxy " << proxy->getName() << " to multiplex "<< std::endl;
+                    std::cerr << "[AST Load] Cannot add input proxy '" << proxy->getName()
+                              << "' to multiplex interface '" << attr->getInMultiplexExport() << "'." << std::endl;
                 }
             }
 
@@ -158,12 +163,14 @@ bool load_proxies(core::BaseConnectable * c,AstAttribute::SPtr attr) {
             auto proxy = c->exportOutputToContext(ctx,attr->getOutProxyExport());
             res = true;
             if (! proxy) {
-                std::cerr << "[AST] Cannot export proxy " << c->getName() << " as " <<  attr->getOutProxyExport() << std::endl;
+                std::cerr << "[AST Load] Cannot expose endpoint '" << c->getName()
+                          << "' as output proxy '" << attr->getOutProxyExport() << "'." << std::endl;
                 return false;
             }
             if (attr->isOutMultiplexExport()) {
                 if (! addToMultiplex(proxy,attr->getOutMultiplexExport())) {
-                    std::cerr << "[AST] cannot add proxy " << proxy->getName() << " to multiplex "<< std::endl;
+                    std::cerr << "[AST Load] Cannot add output proxy '" << proxy->getName()
+                              << "' to multiplex interface '" << attr->getOutMultiplexExport() << "'." << std::endl;
                 }
             }
         }
@@ -348,9 +355,10 @@ void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     core::BaseNode::SPtr obj = core::ObjectFactory::create(&arg);
 
     if (obj == NULL) {
-        std::cerr << "[AST] Error cannot create Task with type " << arg.className;
-        if(!arg.templateName.empty())
-            std::cerr << " with template '" << arg.templateName << "'";
+        std::cerr << "[AST Load] Cannot create component of type "
+            << (arg.namespaceName.empty() ? "" : arg.namespaceName + "::") 
+            << arg.className
+            << (arg.templateName.empty() ? "" : '<' + arg.templateName + '>');
         std::cerr << std::endl;
         return;
     }
@@ -376,4 +384,3 @@ void load_section(T * ctx, AstSectionElement * elmt) {
 
 
 }
-

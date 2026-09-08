@@ -70,7 +70,7 @@ public:
     //size in char
     virtual unsigned raw_size() const = 0;
 
-    virtual const void * raw_data() const = 0;
+    virtual const void * raw_data(unsigned e = 0) const = 0;
 
     virtual const std::type_info * getValTypeInfo() const = 0;
 
@@ -99,7 +99,7 @@ public:
     //size in char
     virtual unsigned raw_size() const = 0;
 
-    virtual void * raw_data() const = 0;
+    virtual void * raw_data(unsigned e = 0) const = 0;
 
     virtual const std::type_info * getValTypeInfo() const = 0;
 
@@ -124,7 +124,7 @@ public:
 
     virtual const Real * get(unsigned i) const = 0;
 
-    const void * raw_data() const override { return (const void*) data(); }
+    const void * raw_data(unsigned i = 0) const override { return get(i); }
 
     double read(unsigned eid,unsigned cid) const override { return get(eid)[cid]; }
 };
@@ -139,7 +139,7 @@ public:
 
     virtual Real * get(unsigned i) const = 0;
 
-    void * raw_data() const override { return (void*) data(); }
+    void * raw_data(unsigned i = 0) const override { return get(i); }
 
     void write(unsigned eid,unsigned cid, double value) override { get(eid)[cid] = value; }
 };

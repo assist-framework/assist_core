@@ -11,10 +11,10 @@ public:
     Params<bool> d_dynamic;
 
     GroupNode()
-    : d_dynamic(_init(true, "dynamic","Set the group in dynamic mode (can or not export proxies/multiplex"))
+    : d_dynamic(_init(true, "dynamic", "Allow the group to expose or update proxy and multiplex interfaces dynamically."))
     {}
 
-    static const char* getDescription() { return "Group node to structure the graph"; }
+    static const char* getDescription() { return "Organizes related nodes in a hierarchical subgraph with an optional dynamic external interface."; }
 
     const char * getName() const override { return BaseNode::getName(); }
 
@@ -62,4 +62,3 @@ public:
 };
 
 }
-

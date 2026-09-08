@@ -28,7 +28,7 @@ public:
 
     const char * getName() const { return m_name.c_str(); }
 
-    const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
+    const char * getHelp() const { return "Exposes an internal endpoint through the parent block's public interface."; }
 
     void setName(const std::string & name) { m_name = m_owner->makeUniqueProxyName(name); }
 
@@ -96,7 +96,7 @@ public:
 
     const char * getName() const { return m_name.c_str(); }
 
-    const char * getHelp() const { return "Accessor to internal pin (either in/out or multiplexors)"; }
+    const char * getHelp() const { return "Combines compatible internal endpoints behind one public block interface."; }
 
     virtual const std::type_info& getOwnerTypeInfo() const = 0;
 

@@ -6,8 +6,8 @@
 
 namespace assist::ast {
 
-static std::function<void(const std::string &)> s_load = [](const std::string &) { std::cerr << "[ASTParserSPtr] Non load function provided" << std::endl; };
-static std::function<void(const std::string &)> s_save = [](const std::string &) { std::cerr << "[ASTParserSPtr] Non save function provided" << std::endl; };
+static std::function<void(const std::string &)> s_load = [](const std::string &) { std::cerr << "[AST Parser] No application load callback has been configured." << std::endl; };
+static std::function<void(const std::string &)> s_save = [](const std::string &) { std::cerr << "[AST Parser] No application save callback has been configured." << std::endl; };
 
 using ParserFactory = std::function<AstParserSPtr()>;
 static std::unordered_map<std::string, ParserFactory> s_parsersByName;

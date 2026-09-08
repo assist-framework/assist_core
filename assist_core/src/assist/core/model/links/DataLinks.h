@@ -20,7 +20,9 @@ public:
     DataLinkIn(const BaseInitLink & init)
     : BaseDataLinkIn(init)
     , m_link(NULL)
-    , m_cast_offset(0) {}
+    , m_cast_offset(0) {
+        can_connect_function = std::bind(&DataLinkIn::default_canConnect,this,std::placeholders::_1,std::placeholders::_2);
+    }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
@@ -42,26 +44,7 @@ public:
 
     BaseDataSignal * getLinked() const override { return m_link; }
 
-    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override {
-        if (l == nullptr) {
-            if (err) *err << "Connection failed: target signal pointer is null.";
-            return false;
-        }
-
-        if (!can_validate_input_path(l,err))
-            return false;
-
-        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
-            if (err) *err << "Connection failed: incompatible data types ("
-                     << l->getDataTypeInfo()
-                     << " -> "
-                     << getDataTypeInfo()
-                     << ").";
-            return false;
-        }
-
-        return true;
-    }
+    bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override { return can_connect_function(l,err); }
 
     void connect(BaseDataSignal * l) override {
         if (isConnected(l)) return;
@@ -119,9 +102,33 @@ public:
         return (const T*) ((char *) m_link->getValueVoid() + m_cast_offset);
     }
 
+    inline void setConnectionFunction(std::function<bool(BaseDataSignal *l, std::stringstream *err)> f) { can_connect_function = f; }
+
+    bool default_canConnect(BaseDataSignal *l, std::stringstream *err) const {
+        if (l == nullptr) {
+            if (err) *err << "Connection failed: target signal pointer is null.";
+            return false;
+        }
+
+        if (!can_validate_input_path(l,err))
+            return false;
+
+        if (!core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(), l->getDataTypeInfo())) {
+            if (err) *err << "Connection failed: incompatible data types ("
+                     << l->getDataTypeInfo()
+                     << " -> "
+                     << getDataTypeInfo()
+                     << ").";
+            return false;
+        }
+
+        return true;
+    }
+
 private:
     BaseDataSignal * m_link;
     int m_cast_offset;
+    std::function<bool(BaseDataSignal *l, std::stringstream *err)> can_connect_function;
 };
 
 template<class T>
@@ -237,13 +244,13 @@ public:
     DataLinkInOut(const InitLinkDefault<T> & init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , TBaseData<T>()
+    , DataValueString<T>(to_string_safe<T>())
     {}
 
     DataLinkInOut(InitLinkValue<T> && init)
     : BaseLink(init)
     , BaseDataLinkInOut(init)
-    , TBaseData<T>(init.m_value)
+    , DataValueString<T>(to_string_safe(init.m_value))
     , ConnectableData<T>(std::move(init.m_value))
     {}
 
@@ -294,16 +301,15 @@ public:
         if (! canConnect(l)) return;
         validate_input_path(l);
 
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        void * value = (void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
             std::cerr << "[DataListInput] Error cannot cast " << l->getDataTypeInfo()
                       << " to " << typeid(T) << std::endl;
             return;
         }
-        unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
 
         m_connectedLinks.push_back(l);
-        m_castOffset.push_back(cast_offset);
+        m_cast_data.push_back(value);
 
         l->add_delete_callback(this,[this,l]() { disconnect(l); });
 
@@ -316,7 +322,7 @@ public:
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) {
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
-                m_castOffset.erase(m_castOffset.begin()+i);
+                m_cast_data.erase(m_cast_data.begin()+i);
 
                 l->del_delete_callback(this);
                 signal_disconnection.notify_event(this,l);
@@ -351,7 +357,7 @@ public:
     unsigned size() const { return m_connectedLinks.size(); }
 
     const T & getValue(unsigned id) const {
-        return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+        return *((const T*) m_cast_data[id]);
     }
 
     struct const_iterator {
@@ -372,7 +378,7 @@ public:
 
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
-    std::vector<unsigned> m_castOffset;
+    std::vector<void *> m_cast_data;
 };
 
 
@@ -411,16 +417,14 @@ public:
         if (! canConnect(l)) return;
         validate_output_path(l);
 
-        const T * value=core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
+        void * value= (void*) core::helper::AbiCast::abi_dynamic_cast<T>(l->getValueVoid(),l->getDataTypeInfo());
         if (! value) {
             std::cerr << "[DataListInput] Error cannot cast " << l->getDataTypeInfo()
                       << " to " << typeid(T) << std::endl;
             return;
         }
-        unsigned cast_offset = (char *) l->getValueVoid() - (char*) value;
-
         m_connectedLinks.push_back(l);
-        m_castOffset.push_back(cast_offset);
+        m_cast_data.push_back(value);
 
         l->add_delete_callback(this,[this,l]() { disconnect(l); });
 
@@ -433,7 +437,7 @@ public:
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             if (m_connectedLinks[i] == l) {
                 m_connectedLinks.erase(m_connectedLinks.begin()+i);
-                m_castOffset.erase(m_castOffset.begin()+i);
+                m_cast_data.erase(m_cast_data.begin()+i);
 
                 l->del_delete_callback(this);
                 signal_disconnection.notify_event(this,l);
@@ -468,11 +472,11 @@ public:
     unsigned size() const { return m_connectedLinks.size(); }
 
     const T & getValue(unsigned id) const {
-        return *((const T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+        return *((const T*) m_cast_data[id]);
     }
 
     inline T & beginEdit(unsigned id) {
-        return *((T*) ((char *) m_connectedLinks[id]->getValueVoid() + m_castOffset[id]));
+        return *((T*) m_cast_data[id]);
     }
 
     void endEdit(unsigned id) {
@@ -498,7 +502,7 @@ public:
 
 protected:
     std::vector<BaseDataSignal*> m_connectedLinks;
-    std::vector<unsigned> m_castOffset;
+    std::vector<void*> m_cast_data;
 };
 
 }

@@ -27,7 +27,7 @@ public:
         MANUAL           // accumulation jusqu'au clear
     };
 
-    static const char* getDescription() { return "Data for drawing graph"; }
+    static const char* getDescription() { return "Named numeric series for plotting measurements and values over time."; }
 
     VectorGraph(const VectorGraph& other)
     : m_graphs(other.m_graphs), m_maxSize(other.m_maxSize), m_mode(other.m_mode) {}
