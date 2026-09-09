@@ -119,6 +119,10 @@ namespace AST_BaseNode {
             AST_TaskContainer::save(tc,ast);
         }
 
+        if (auto tc = dynamic_cast<core::BaseInterfaceContainer*>(node)) {
+            AstSaveFactory::invoke(tc->getDataInterface(),elmt);
+        }
+
         ast->bind(node);
         return true;
     }
@@ -138,6 +142,10 @@ namespace AST_BaseNode {
 
         if (auto tc = dynamic_cast<core::TaskContainer*>(node)) {
             AST_TaskContainer::load(tc,elmt);
+        }
+
+        if (auto tc = dynamic_cast<core::BaseInterfaceContainer*>(node)) {
+            AstLoadFactory::invoke(tc->getDataInterface(),elmt);
         }
 
         for (auto attr : ast->getAttributes()) {

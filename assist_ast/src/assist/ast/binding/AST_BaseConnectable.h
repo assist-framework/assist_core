@@ -301,4 +301,51 @@ namespace AST_BaseDataOut {
 
 }
 
+
+
+namespace AST_BaseDataInterface {
+
+    static bool save(core::BaseDataInterface * c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = AstAttribute::create(c->getName());
+        if (save_proxies(c,attr)) {
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
+
+        return true;
+    }
+
+    static bool load(core::BaseDataInterface * c, AstElement * elmt) {
+        AstParamContainer * pc = elmt->as<AstParamContainer>();
+        if (!pc) return false;
+
+        auto attr = pc->getAttribute(c->getName());
+        if (! attr) return true;
+
+        if (load_proxies(c,attr)) {
+            attr->bind(c);
+        }
+
+        if (attr->hasConnection()) {
+            std::cerr << "[AST Load] Standalone data output '" << c->getName() << "' cannot restore connections from this attribute." << std::endl;
+        }
+
+        if (attr->hasValue()) {
+            std::cerr << "[AST Load] Standalone data output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
+        }
+
+        return true;
+    }
+
+    static void initPlugin(void) __attribute__((constructor));
+    static void initPlugin(void) {
+        AstLoadFactory::add<core::BaseDataInterface>(&load);
+        AstSaveFactory::add<core::BaseDataInterface>(&save);
+    }
+
+}
+
 }

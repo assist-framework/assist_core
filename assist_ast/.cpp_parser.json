@@ -461,7 +461,7 @@
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
-            "file_hash": "9fcbd8ce570cffe3",
+            "file_hash": "c89fc77810308263",
             "include_path": "assist/ast/binding/AST_BaseConnectable.h"
         },
         "src/assist/ast/binding/AST_BaseDataNode.h": {
@@ -473,7 +473,7 @@
             "include_path": "assist/ast/binding/AST_BaseLocalTasks.h"
         },
         "src/assist/ast/binding/AST_BaseNode.h": {
-            "file_hash": "98fcbdc278f8227d",
+            "file_hash": "1645a05f69b19794",
             "include_path": "assist/ast/binding/AST_BaseNode.h"
         },
         "src/assist/ast/binding/AST_BaseParams.h": {
