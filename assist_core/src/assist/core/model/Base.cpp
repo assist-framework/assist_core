@@ -35,7 +35,8 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     //----------------------------------
     // 1) COLLECT EXTERNAL CONNECTIONS ONLY
     //----------------------------------
-    std::vector<Connection> external_connections;
+    struct ExternalConnection { Connection connection; bool firstMoving; };
+    std::vector<ExternalConnection> external_connections;
 
     auto root = core::Context::getRootContext();
 
@@ -58,18 +59,21 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
 
             // only connections touching the batch
             if (aMoving || bMoving)
-                external_connections.push_back(*conn);
+                external_connections.push_back({*conn, aMoving});
         }
     }
 
     //----------------------------------
     // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
     //----------------------------------
-    for (const auto& conn : external_connections) {
+    for (const auto& external : external_connections) {
+        const auto& conn = external.connection;
         std::stringstream err1, err2;
         bool valid =
             conn.first->can_validate_input_path(conn.second, &err1) ||
-            conn.first->can_validate_output_path(conn.second, &err2);
+            conn.second->can_validate_input_path(conn.first, &err1) ||
+            conn.first->can_validate_output_path(conn.second, &err2) ||
+            conn.second->can_validate_output_path(conn.first, &err2);
 
         if (!valid) {
             // rollback
@@ -122,8 +126,9 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     //----------------------------------
     // 6) REBUILD PROXIES (FINAL STATE ONLY)
     //----------------------------------
-    for (const auto& conn : external_connections) {
-        if (isMoving(conn.first->getConnectableOwner())) {
+    for (const auto& external : external_connections) {
+        const auto& conn = external.connection;
+        if (external.firstMoving) {
             if (conn.first->can_validate_input_path(conn.second))
                 conn.first->validate_input_path(conn.second);
             else if(conn.second->can_validate_input_path(conn.first)) // important for link out
@@ -135,6 +140,7 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
                 conn.first->validate_output_path(conn.second);
         }
     }
+
 }
 
 void ContainerContext::moveNodes(const std::vector<BaseNode *>& nodes) {

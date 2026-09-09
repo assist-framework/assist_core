@@ -177,6 +177,12 @@ public:
 
     void addConnectionPath(const AstConnectionPath & path) { m_connected_path.push_back(path); }
 
+    void addRestoredConnectionPath(const AstConnectionPath & path) {
+        if (std::find(m_restored_connected_path.begin(), m_restored_connected_path.end(), path)
+            == m_restored_connected_path.end())
+            m_restored_connected_path.push_back(path);
+    }
+
     void setInProxyExport(const std::string & p) { m_proxy_in_name = p; }
 
     void setOutProxyExport(const std::string & p) { m_proxy_out_name = p; }
@@ -194,6 +200,7 @@ public:
     const std::string & getOutMultiplexExport() const { return m_multiplex_out; }
 
     const std::vector<AstConnectionPath> & getConnectionPaths() const { return m_connected_path; }
+    const std::vector<AstConnectionPath> & getRestoredConnectionPaths() const { return m_restored_connected_path; }
 
     bool hasConnection() const { return !m_connected_path.empty(); }
 
@@ -307,6 +314,7 @@ public:
         res->m_has_value = m_has_value;
         res->m_value = m_value;
         res->m_connected_path = m_connected_path;
+        res->m_restored_connected_path = m_restored_connected_path;
         res->m_proxy_in_name = m_proxy_in_name;
         res->m_proxy_out_name = m_proxy_out_name;
         res->m_multiplex_in = m_multiplex_in;
@@ -334,6 +342,7 @@ private:
     bool m_has_value;
     std::string m_value;
     std::vector<AstConnectionPath> m_connected_path;
+    std::vector<AstConnectionPath> m_restored_connected_path;
     std::string m_proxy_in_name;
     std::string m_proxy_out_name;
     std::string m_multiplex_in;

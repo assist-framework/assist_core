@@ -226,8 +226,16 @@ private:
 
             auto& current_attr = it->second;
             if(current_attr->equal(loaded_attr.get())) {
-                if (current_attr->same_value(current_attr.get())) current_attr->setStatus(AstElement::AST_MERGED);
+                if (current_attr->same_value(loaded_attr.get())) current_attr->setStatus(AstElement::AST_MERGED);
                 else current_attr->setStatus(AstElement::AST_MODIFIED);
+
+                // Keep connections that existed in the source but were removed at
+                // runtime. Writers render these separately as inactive source.
+                for (const auto& path : loaded_attr->getConnectionPaths()) {
+                    const auto& active = current_attr->getConnectionPaths();
+                    if (std::find(active.begin(), active.end(), path) == active.end())
+                        current_attr->addRestoredConnectionPath(path);
+                }
             } else {
                 current_attr->setStatus(AstElement::AST_MODIFIED);
             }

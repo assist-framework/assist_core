@@ -1234,7 +1234,16 @@
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
-            "file_hash": "383404e050416619",
+            "classes": {
+                "ExternalConnection": {
+                    "members": {
+                        "connection": "Connection",
+                        "firstMoving": "bool"
+                    },
+                    "namespace": "assist::core"
+                }
+            },
+            "file_hash": "187caff2b236d9ce",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {

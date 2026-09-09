@@ -271,8 +271,12 @@ void write_proxy_connection(core::BaseNodeContext * group, AstParamContainer * c
 
     auto attr = AstAttribute::create(p->getName());
     auto add = false;
+    // Proxy connections are attributes of the group node and are loaded from
+    // its parent context (see load_proxy_connections). Save them in the same
+    // coordinate system so external sibling nodes remain addressable.
+    auto * connection_context = group->getParent();
     for (auto c : p->getConnectable()->connectedTo()) {
-        add |= save_link(attr,group,c);
+        add |= save_link(attr,connection_context,c);
     }
     if (add) child->addAttribute(attr);
 }
@@ -283,16 +287,17 @@ void write_mplex_connection(core::BaseNodeContext * group, AstParamContainer * c
 
     auto attr = AstAttribute::create(m->getName());
     auto add = false;
+    auto * connection_context = group->getParent();
     for (auto p : group->inputProxies()) {
         if (p->getMultiplex() != m) continue;
         for (auto c : p->getConnectable()->connectedTo()) {
-            add |= save_link(attr,group,c);
+            add |= save_link(attr,connection_context,c);
         }
     }
     for (auto p : group->outputProxies()) {
         if (p->getMultiplex() != m) continue;
         for (auto c : p->getConnectable()->connectedTo()) {
-            add |= save_link(attr,group,c);
+            add |= save_link(attr,connection_context,c);
         }
     }
     if (add) child->addAttribute(attr);

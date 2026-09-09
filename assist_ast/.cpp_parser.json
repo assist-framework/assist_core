@@ -30,6 +30,7 @@
                         "m_name": "std::string",
                         "m_proxy_in_name": "std::string",
                         "m_proxy_out_name": "std::string",
+                        "m_restored_connected_path": "std::vector<AstConnectionPath>",
                         "m_value": "std::string"
                     },
                     "methods": [
@@ -44,6 +45,7 @@
                         "void setValue(const T & v)",
                         "void readValue(T & v)",
                         "void addConnectionPath(const AstConnectionPath & path)",
+                        "void addRestoredConnectionPath(const AstConnectionPath & path)",
                         "void setInProxyExport(const std::string & p)",
                         "void setOutProxyExport(const std::string & p)",
                         "std::string & getInProxyExport() const",
@@ -53,6 +55,7 @@
                         "std::string & getInMultiplexExport() const",
                         "std::string & getOutMultiplexExport() const",
                         "std::vector<AstConnectionPath> & getConnectionPaths() const",
+                        "std::vector<AstConnectionPath> & getRestoredConnectionPaths() const",
                         "bool hasConnection() const",
                         "bool isInProxyExport() const",
                         "bool isOutProxyExport() const",
@@ -316,7 +319,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "f219675662ec8433",
+            "file_hash": "a57cb0c170ae3ef6",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -372,7 +375,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "6fb89bbeda86e9d4",
+            "file_hash": "d15606871ec57b7d",
             "include_path": "assist/ast/AstParser.cpp"
         },
         "src/assist/ast/AstParser.h": {
@@ -550,7 +553,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "da60ca09c837a34d",
+            "file_hash": "8d66a008de65540c",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {
