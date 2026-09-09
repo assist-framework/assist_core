@@ -3,7 +3,7 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 
 #include <vector>
-#include <cstring>
+#include <string>
 
 namespace assist::core {
 
@@ -12,7 +12,7 @@ class SignalSequencerImpl : public SimpleTaskNode
 {
 protected:
     std::vector<std::unique_ptr<SignalOut<Signal_t>>> m_signals;
-    std::vector<const char*> m_names;
+    std::vector<std::unique_ptr<std::string>> m_names;
 
 public:
     Params<uint> p_output_count;
@@ -24,11 +24,7 @@ public:
         update_output();
     }
 
-    ~SignalSequencerImpl() {
-        for(const char* name : m_names) {
-            free((void*)name);
-        }
-    }
+    ~SignalSequencerImpl() = default;
 
     SignalOut<Signal_t>* getSignal(int i){
         if (i >= m_signals.size())
@@ -43,23 +39,16 @@ public:
 
 private:
     void update_output() {
-        int to_add = (int)p_output_count.getValue() - m_signals.size();
-        
-        if(to_add <= 0) { // will do nothing if nothing to add
-            std::for_each(m_signals.end() + to_add, m_signals.end(), [&](std::unique_ptr<SignalOut<Signal_t>> & sig){
-                unregisterSignalOut(sig.get());
-            });
-            m_signals.erase(m_signals.end() + to_add, m_signals.end());
-            m_names.erase(m_names.end() + to_add, m_names.end());
-        } else {
-            for(int i = 0; i < to_add; ++i) {
-                std::string name = "output_" + std::to_string(m_signals.size());
-                m_names.emplace_back((const char*)malloc(10 * sizeof(char)));
-                strcpy(const_cast<char*>(m_names.back()), name.c_str()); 
-
-                m_signals.emplace_back(std::make_unique<SignalOut<Signal_t>>(_init(m_names.back(), "Ordered event output emitted by the sequencer.")));
-                registerSignalOut(m_signals.back().get());
-            }
+        const size_t requested=p_output_count.getValue();
+        while(m_signals.size()>requested) {
+            unregisterSignalOut(m_signals.back().get());
+            m_signals.pop_back();
+            m_names.pop_back();
+        }
+        while(m_signals.size()<requested) {
+            m_names.emplace_back(std::make_unique<std::string>("output_" + std::to_string(m_signals.size())));
+            m_signals.emplace_back(std::make_unique<SignalOut<Signal_t>>(_init(m_names.back()->c_str(), "Ordered event output emitted by the sequencer.")));
+            registerSignalOut(m_signals.back().get());
         }
     }
 };
