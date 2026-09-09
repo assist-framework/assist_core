@@ -266,7 +266,7 @@
                         }
                     ],
                     "members": {
-                        "m_names": "std::vector<const char*>",
+                        "m_names": "std::vector<std::unique_ptr<std::string>>",
                         "m_signals": "std::vector<std::unique_ptr<SignalOut<Signal_t>>>",
                         "p_output_count": "Params<uint>"
                     },
@@ -280,7 +280,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "169de9b85d5c0396",
+            "file_hash": "bbd04366a547e3bf",
             "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
