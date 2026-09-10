@@ -323,7 +323,7 @@
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
-            "file_hash": "6e26dff609043e85",
+            "file_hash": "57233373898389c8",
             "include_path": "assist/ast/AstFactory.cpp"
         },
         "src/assist/ast/AstFactory.h": {
@@ -492,7 +492,7 @@
             "include_path": "assist/ast/binding/AST_Container.h"
         },
         "src/assist/ast/binding/AST_Context.h": {
-            "file_hash": "70c2ab0456048993",
+            "file_hash": "ff05188c49ead4af",
             "include_path": "assist/ast/binding/AST_Context.h"
         },
         "src/assist/ast/binding/AST_GroupNode.h": {

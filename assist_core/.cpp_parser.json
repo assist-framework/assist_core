@@ -974,7 +974,7 @@
             "include_path": "assist/core/helper/Scheduler.h"
         },
         "src/assist/core/model/Allocator.cpp": {
-            "file_hash": "a0d295cc7283c3ab",
+            "file_hash": "e06feb5492aaf144",
             "include_path": "assist/core/model/Allocator.cpp"
         },
         "src/assist/core/model/Allocator.h": {
@@ -1243,7 +1243,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "187caff2b236d9ce",
+            "file_hash": "5ab17b12d887310a",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -2040,12 +2040,20 @@
             "include_path": "assist/core/model/BaseLinks.h"
         },
         "src/assist/core/model/Context.cpp": {
-            "file_hash": "7f34a524dff790f7",
+            "file_hash": "a34cb2098a6c462e",
             "include_path": "assist/core/model/Context.cpp"
         },
         "src/assist/core/model/Context.h": {
             "classes": {
-                "Context": {
+                "ContextModificationCallback": {
+                    "internal-class": "RootContext",
+                    "methods": [
+                        "ContextModificationCallback()",
+                        "~ContextModificationCallback()"
+                    ],
+                    "namespace": "assist::core"
+                },
+                "RootContext": {
                     "bases": [
                         "InternalDataOwner",
                         "ContainerContext"
@@ -2081,24 +2089,17 @@
                         "std::shared_ptr<BaseNode> findNodeSptr(const BaseNode * node) const override",
                         "Iterable<BaseNode> getNodes() const override",
                         "ContainerContext * getParent() const override",
-                        "Context()",
-                        "~Context()",
+                        "Iterable<Connection> getAllConnections() const",
+                        "RootContext()",
+                        "~RootContext()",
                         "void addContextModificationCallback(ContextModificationCallback * l)",
                         "void delContextModificationCallback(ContextModificationCallback * l)",
                         "void concat_child_nodes(MultiIterableBuilder<BaseNode> & builder,core::ContainerContext * c)"
                     ],
                     "namespace": "assist::core"
-                },
-                "ContextModificationCallback": {
-                    "internal-class": "Context",
-                    "methods": [
-                        "ContextModificationCallback()",
-                        "~ContextModificationCallback()"
-                    ],
-                    "namespace": "assist::core"
                 }
             },
-            "file_hash": "ad4323a2132c741b",
+            "file_hash": "9c01e6d3e274837",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
@@ -3851,11 +3852,11 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "a1d78ee0ad53e27c",
+            "file_hash": "5ea895c7f4bf9bfa",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BaseNodeContext.cpp": {
-            "file_hash": "e576a49544e21af2",
+            "file_hash": "f6ba37ac77f3696f",
             "include_path": "assist/core/model/nodes/BaseNodeContext.cpp"
         },
         "src/assist/core/model/nodes/BaseNodeContext.h": {
@@ -3989,7 +3990,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5ce964f775063e27",
+            "file_hash": "2fbc1854f2d47eef",
             "include_path": "assist/core/model/nodes/BlockNode.h"
         },
         "src/assist/core/model/nodes/DataNode.h": {
@@ -4085,7 +4086,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6da42cee80c1316d",
+            "file_hash": "ff63831cb714f44a",
             "include_path": "assist/core/model/nodes/GroupNode.h"
         },
         "src/assist/core/model/nodes/SimpleTaskNode.h": {

@@ -77,7 +77,7 @@ void BaseNodeContext::unExportInput(BaseConnectable * in) {
     if (! isDynamicExport()) return;
 
     // 1) Prevent to unexport proxy if we are connected outside
-    for (auto* n : core::Context::getRootContext()->getNodes()) {
+    for (auto* n : core::RootContext::getRootContext()->getNodes()) {
         for (auto conn : n->getConnections()) {
             auto* a = conn->first;
             auto* b = conn->second;
@@ -93,7 +93,7 @@ void BaseNodeContext::unExportOutput(BaseConnectable * out) {
     if (! isDynamicExport()) return;
 
     // 1) Prevent to unexport proxy if we are connected outside
-    for (auto* n : core::Context::getRootContext()->getNodes()) {
+    for (auto* n : core::RootContext::getRootContext()->getNodes()) {
         for (auto conn : n->getConnections()) {
             auto* a = conn->first;
             auto* b = conn->second;

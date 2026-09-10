@@ -3,7 +3,7 @@
 
 namespace assist::ast {
 
-AstConnectionPath compute_path_from_context(core::Context * ) {
+AstConnectionPath compute_path_from_context(core::RootContext * ) {
     return {};
 }
 
@@ -74,7 +74,7 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
     return nullptr;
 }
 
-static core::BaseConnectable * getConnectableInContext(core::Context * context, const AstConnectionPath & path) {
+static core::BaseConnectable * getConnectableInContext(core::RootContext * context, const AstConnectionPath & path) {
     if (!context) return nullptr;
 
     if (! path.path_node.empty()) {
@@ -89,7 +89,7 @@ static core::BaseConnectable * getConnectableInContext(core::Context * context, 
 
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
-    AstGetConnectableFactory::add<core::Context>(&getConnectableInContext);
+    AstGetConnectableFactory::add<core::RootContext>(&getConnectableInContext);
     // ASTGetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
     // ASTGetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
     AstGetConnectableFactory::add<core::BaseNodeContext>(&getConnectableInBaseNodeContext);
@@ -97,7 +97,7 @@ static void initPlugin(void) {
 
 
 
-    AstGetConnectablePathFactory::add<core::Context>(&compute_path_from_context);
+    AstGetConnectablePathFactory::add<core::RootContext>(&compute_path_from_context);
     AstGetConnectablePathFactory::add<core::BaseNode>(&compute_path_from_node);
     AstGetConnectablePathFactory::add<core::BaseConnectable>(&compute_path_from_connectable);
 

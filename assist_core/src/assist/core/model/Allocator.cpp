@@ -14,7 +14,7 @@ Iterable<BaseConnectable> ParamsContainer::getConnectableParams() const {
 
 
 void Allocator::notify_delete_to_listeners() const {
-    auto & map = core::Context::getRootContext()->m_allocator_map;
+    auto & map = core::RootContext::getRootContext()->m_allocator_map;
 
     auto it = map.find(this);
     if (it != map.cend()) {
@@ -27,12 +27,12 @@ void Allocator::notify_delete_to_listeners() const {
 }
 
 void Allocator::add_delete_callback(Base *key, std::function<void()> f) {
-    auto & map = core::Context::getRootContext()->m_allocator_map;
+    auto & map = core::RootContext::getRootContext()->m_allocator_map;
     map[this][key] = f;
 }
 
 void Allocator::del_delete_callback(Base * key) {
-    auto & map = core::Context::getRootContext()->m_allocator_map;
+    auto & map = core::RootContext::getRootContext()->m_allocator_map;
     auto it = map.find(this);
     if (it != map.cend()) {
         it->second.erase(key);

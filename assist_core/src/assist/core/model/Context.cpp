@@ -4,10 +4,10 @@
 
 namespace assist::core {
 
-assist::core::Context * s_root = NULL;
+assist::core::RootContext * s_root = NULL;
 
-assist::core::Context * Context::getRootContext() {
-    if (s_root == NULL) s_root = new Context();
+assist::core::RootContext * RootContext::getRootContext() {
+    if (s_root == NULL) s_root = new RootContext();
     return s_root;
 }
 

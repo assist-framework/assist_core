@@ -12,7 +12,7 @@
 namespace assist::core {
 class ContextNode;
 
-class Context : public InternalDataOwner, public ContainerContext {
+class RootContext : public InternalDataOwner, public ContainerContext {
     friend class Allocator;
 public:
 
@@ -27,7 +27,7 @@ public:
         virtual void node_delete(BaseNode * obj) = 0;
     };
 
-	static Context * getRootContext();
+    static RootContext * getRootContext();
 
     bool empty() { return m_nodes.empty(); }
 
@@ -131,14 +131,22 @@ public:
 
     ContainerContext * getParent() const override { return NULL; }
 
+    Iterable<Connection> getAllConnections() const {
+        auto res = core::makeMultiIterable<Connection>();
+        for (auto* n : getNodes()) {
+            res.add(n->getConnections()); // should search recursively in child of groups and blocs
+        }
+        return res;
+    }
+
 private:
-    Context() {
+    RootContext() {
         m_data = getFastAccess<BaseDataNode>();
         m_tasks = getFastAccess<TaskNode>();
         m_groups = getFastAccess<GroupNode>();
     }
 
-    virtual ~Context(){}
+    virtual ~RootContext(){}
 
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     TFastAccessor<BaseDataNode>::SPtr m_data;

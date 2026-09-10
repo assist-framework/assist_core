@@ -17,7 +17,7 @@ class BaseNode : public virtual Allocator, public virtual InternalDataOwner, pub
     friend class ObjectFactory;
     friend class BaseNodeContext;
     friend class ContainerContext;
-    friend class Context;
+    friend class RootContext;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
 

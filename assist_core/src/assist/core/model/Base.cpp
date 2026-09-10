@@ -38,29 +38,27 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     struct ExternalConnection { Connection connection; bool firstMoving; };
     std::vector<ExternalConnection> external_connections;
 
-    auto root = core::Context::getRootContext();
+    for (auto conn : core::RootContext::getRootContext()->getAllConnections()) {
+        auto* a = conn->first->getConnectableOwner();
+        auto* b = conn->second->getConnectableOwner();
 
-    for (auto* n : root->getNodes()) {
-        for (auto conn : n->getConnections()) {
-            auto* a = conn->first->getConnectableOwner();
-            auto* b = conn->second->getConnectableOwner();
-            
-            bool aMoving = isMoving(a);
-            bool bMoving = isMoving(b);
+        // std::cout << a->getName() << "(" << a->getContainerContext() << ") <-> " << b->getName() << "(" << b->getContainerContext() << ")" << std::endl;
 
-            // if(doo) {
-            //     std::cout << a->getName() << "." << conn->first->getName() << " " << (aMoving ? "move" : "fix") 
-            //     << " -> " << b->getName() << "." << conn->second->getName() << " " << (bMoving ? "move" : "fix") << "\n";
-            // }
+        bool aMoving = isMoving(a);
+        bool bMoving = isMoving(b);
 
-            // internal batch connection → ignore completely
-            if (aMoving && bMoving)
-                continue;
+        // if(doo) {
+            // std::cout << a->getName() << "." << conn->first->getName() << " " << (aMoving ? "move" : "fix")
+                  // << " -> " << b->getName() << "." << conn->second->getName() << " " << (bMoving ? "move" : "fix") << std::endl;
+        // }
 
-            // only connections touching the batch
-            if (aMoving || bMoving)
-                external_connections.push_back({*conn, aMoving});
-        }
+        // internal batch connection → ignore completely
+        if (aMoving && bMoving)
+            continue;
+
+        // only connections touching the batch
+        if (aMoving || bMoving)
+            external_connections.push_back({*conn, aMoving});
     }
 
     //----------------------------------

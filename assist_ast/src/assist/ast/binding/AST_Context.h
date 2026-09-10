@@ -11,7 +11,7 @@ namespace assist::ast {
 
 namespace AST_Context {
 
-    static bool save(core::Context * ctx, AstElement * elmt) {
+    static bool save(core::RootContext * ctx, AstElement * elmt) {
         auto root = elmt->as<AstRootElement>();
         if (!root) return false;
 
@@ -34,7 +34,7 @@ namespace AST_Context {
         return true;
     }
 
-    static bool load(core::Context * ctx, AstElement * elmt) {
+    static bool load(core::RootContext * ctx, AstElement * elmt) {
         AstRootElement * root = elmt->as<AstRootElement>();
         if (!root) return false;
 
@@ -57,8 +57,8 @@ namespace AST_Context {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        AstLoadFactory::add<core::Context>(&load);
-        AstSaveFactory::add<core::Context>(&save);
+        AstLoadFactory::add<core::RootContext>(&load);
+        AstSaveFactory::add<core::RootContext>(&save);
     }
 }
 

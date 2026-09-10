@@ -101,15 +101,7 @@ public:
     Iterable<Connection> getConnections() const override {
         auto res = makeMultiIterable<Connection>();
 
-        std::vector<Connection> connections;
-        for (auto c : getConnectableParams()) {
-            for (auto c_to : c->connectedTo()) {
-                connections.push_back({c,c_to});
-            }
-        }
-
-        if (!connections.empty())
-            res.addContainer(std::move(connections));
+        res.addContainer(BaseNode::getConnections());
 
         for (auto n : getNodes()) {
             auto it_child = n->getConnections();
