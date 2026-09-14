@@ -17,7 +17,7 @@ namespace assist::core {
 class FrequencySignal : public core::SimpleTaskNode, public core::TaskInput_OnAnySignal {
 public:
     static const char* getDescription() {
-        return R"(**FrequencySignal** measures the interval between incoming events.
+        return R"(**FrequencySignal** 22 measures the interval between incoming events.
 
 Connect an event source to `signal`. After the first event, each measured interval is appended to the `frequency` graph data for monitoring and visualization.)";
     }

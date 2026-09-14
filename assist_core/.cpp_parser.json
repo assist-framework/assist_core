@@ -114,7 +114,7 @@
                             ]
                         }
                     ],
-                    "description": "**FrequencySignal** measures the interval between incoming events.\n\nConnect an event source to `signal`. After the first event, each measured interval is appended to the `frequency` graph data for monitoring and visualization.",
+                    "description": "**FrequencySignal** 22 measures the interval between incoming events.\n\nConnect an event source to `signal`. After the first event, each measured interval is appended to the `frequency` graph data for monitoring and visualization.",
                     "members": {
                         "d_frequency": "DataOut<VectorGraph>",
                         "m_initialized": "bool",
@@ -128,7 +128,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "32716574c5245f45",
+            "file_hash": "73881d079aae6140",
             "include_path": "assist/core/components/FrequencySignal.h"
         },
         "src/assist/core/components/RTScheduler.cpp": {
