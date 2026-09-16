@@ -38,7 +38,7 @@ namespace AST_Context {
         AstRootElement * root = elmt->as<AstRootElement>();
         if (!root) return false;
 
-        ctx->clear();
+        // ctx->clear();
 
         for (auto s : root->getSections()) {
             load_section(ctx,s.get());
