@@ -127,11 +127,15 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     for (const auto& external : external_connections) {
         const auto& conn = external.connection;
         if (external.firstMoving) {
+            // std::cout << "CONNECTION MOVING" << conn.first->getName() << " <=> " << conn.second->getName() << std::endl;
+
             if (conn.first->can_validate_input_path(conn.second))
                 conn.first->validate_input_path(conn.second);
             else if(conn.second->can_validate_input_path(conn.first)) // important for link out
                 conn.second->validate_input_path(conn.first);
         } else {
+            // std::cout << "CONNECTION MOVING" << conn.first->getName() << " <=> " << conn.second->getName() << std::endl;
+
             if (conn.second->can_validate_output_path(conn.first))
                 conn.second->validate_output_path(conn.first);
             else if(conn.first->can_validate_output_path(conn.second)) // important for link out

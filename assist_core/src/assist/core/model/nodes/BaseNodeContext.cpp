@@ -73,38 +73,92 @@ void BaseNodeContext::local_unExportOutput(BaseConnectable * out) {
 }
 
 
-void BaseNodeContext::unExportInput(BaseConnectable * in) {
-    if (! isDynamicExport()) return;
+// void BaseNodeContext::unExportInput(BaseConnectable * in) {
+//     if (! isDynamicExport()) return;
 
-    // 1) Prevent to unexport proxy if we are connected outside
+//     // 1) Prevent to unexport proxy if we are connected outside
+//     for (auto* n : core::RootContext::getRootContext()->getNodes()) {
+//         for (auto conn : n->getConnections()) {
+//             auto* a = conn->first;
+//             auto* b = conn->second;
+
+//             if (a == in && b->getConnectableOwner()->getContainerContext() != this) return;
+//             if (b == in && a->getConnectableOwner()->getContainerContext() != this) return;
+//         }
+//     }
+//     local_unExportInput(in);
+// }
+
+// void BaseNodeContext::unExportOutput(BaseConnectable * out) {
+//     if (! isDynamicExport()) return;
+
+//     // 1) Prevent to unexport proxy if we are connected outside
+//     for (auto* n : core::RootContext::getRootContext()->getNodes()) {
+//         for (auto conn : n->getConnections()) {
+//             auto* a = conn->first;
+//             auto* b = conn->second;
+
+//             if (a == out && b->getConnectableOwner()->getContainerContext() != this) return;
+//             if (b == out && a->getConnectableOwner()->getContainerContext() != this) return;
+//         }
+//     }
+//     local_unExportOutput(out);
+// }
+
+void BaseNodeContext::unExportInput(BaseConnectable* in)
+{
+    if (!isDynamicExport())
+        return;
+
+    auto isInside = [this](BaseConnectable* c) {
+        auto* owner = c->getConnectableOwner();
+        return owner && this->isChild(owner);
+    };
+
+    // Prevent unexport only if the connectable is actually
+    // connected across THIS context boundary.
     for (auto* n : core::RootContext::getRootContext()->getNodes()) {
         for (auto conn : n->getConnections()) {
             auto* a = conn->first;
             auto* b = conn->second;
 
-            if (a == in && b->getConnectableOwner()->getContainerContext() != this) return;
-            if (b == in && a->getConnectableOwner()->getContainerContext() != this) return;
+            if (a == in && !isInside(b))
+                return;
+
+            if (b == in && !isInside(a))
+                return;
         }
     }
+
     local_unExportInput(in);
 }
 
-void BaseNodeContext::unExportOutput(BaseConnectable * out) {
-    if (! isDynamicExport()) return;
 
-    // 1) Prevent to unexport proxy if we are connected outside
+void BaseNodeContext::unExportOutput(BaseConnectable* out)
+{
+    if (!isDynamicExport())
+        return;
+
+    auto isInside = [this](BaseConnectable* c) {
+        auto* owner = c->getConnectableOwner();
+        return owner && this->isChild(owner);
+    };
+
     for (auto* n : core::RootContext::getRootContext()->getNodes()) {
         for (auto conn : n->getConnections()) {
             auto* a = conn->first;
             auto* b = conn->second;
 
-            if (a == out && b->getConnectableOwner()->getContainerContext() != this) return;
-            if (b == out && a->getConnectableOwner()->getContainerContext() != this) return;
+            if (a == out && !isInside(b))
+                return;
+
+            if (b == out && !isInside(a))
+                return;
         }
     }
+
     local_unExportOutput(out);
 }
-
 
 void BaseNodeContext::storeNodeSPtr(std::shared_ptr<BaseNode> node) {
     if (!node) return;
@@ -339,36 +393,88 @@ void BaseNodeContext::setProxyMultiplex(BaseProxy * p,BaseMultiplexProxy * m) {
     p->setMultiplex(m);
 }
 
-bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
-    if (!isDynamicExport()) return false;
+// bool BaseNodeContext::exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name) {
+//     if (!isDynamicExport()) return false;
 
-    core::ContainerContext * ctx = this;
-    while (ctx != NULL) {
-        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return false;
+//     core::ContainerContext * ctx = this;
+//     while (ctx != NULL) {
+//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+//         if (! node_ctx) return false;
 
-        if (node_ctx == target) return BaseNodeContext::local_exportInput(node_ctx, c,name);
-        else BaseNodeContext::local_exportInput(node_ctx, c,name);
+//         if (node_ctx == target) return BaseNodeContext::local_exportInput(node_ctx, c,name);
+//         else BaseNodeContext::local_exportInput(node_ctx, c,name);
 
-        ctx = ctx->getParent();
+//         ctx = ctx->getParent();
+//     }
+//     return true;
+// }
+
+// bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
+//     if (!isDynamicExport()) return false;
+
+//     core::ContainerContext * ctx = this;
+//     while (ctx != NULL) {
+//         auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
+//         if (! node_ctx) return false;
+
+//         if (node_ctx == target) return BaseNodeContext::local_exportOutput(node_ctx,c,name);
+//         else BaseNodeContext::local_exportOutput(node_ctx,c,name);
+
+//         ctx = ctx->getParent();
+//     }
+//     return true;
+// }
+
+
+bool BaseNodeContext::exportInputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name) {
+    BaseNodeContext* ctx = this;
+
+    while (ctx) {
+
+        // Existing proxy => boundary already crossed.
+        if (!ctx->findExportedAsInput(c)) {
+
+            // No proxy: we may only create one dynamically.
+            if (!ctx->isDynamicExport())
+                return false;
+
+            if (!ctx->local_exportInput(c, name))
+                return false;
+        }
+
+        if (ctx == target)
+            return true;
+
+        ctx = dynamic_cast<BaseNodeContext*>(ctx->getParent());
     }
-    return true;
+
+    return false;
 }
 
-bool BaseNodeContext::exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name) {
-    if (!isDynamicExport()) return false;
 
-    core::ContainerContext * ctx = this;
-    while (ctx != NULL) {
-        auto node_ctx = dynamic_cast<BaseNodeContext*>(ctx);
-        if (! node_ctx) return false;
+bool BaseNodeContext::exportOutputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name) {
+    BaseNodeContext* ctx = this;
 
-        if (node_ctx == target) return BaseNodeContext::local_exportOutput(node_ctx,c,name);
-        else BaseNodeContext::local_exportOutput(node_ctx,c,name);
+    while (ctx) {
 
-        ctx = ctx->getParent();
+        // Existing proxy => boundary already crossed.
+        if (!ctx->findExportedAsOutput(c)) {
+
+            // No proxy: we may only create one dynamically.
+            if (!ctx->isDynamicExport())
+                return false;
+
+            if (!ctx->local_exportOutput(c, name))
+                return false;
+        }
+
+        if (ctx == target)
+            return true;
+
+        ctx = dynamic_cast<BaseNodeContext*>(ctx->getParent());
     }
-    return true;
+
+    return false;
 }
 
 }

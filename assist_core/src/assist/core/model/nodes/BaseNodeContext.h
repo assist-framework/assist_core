@@ -113,6 +113,9 @@ public:
     BaseMultiplexorSignalOutputAccessor * createSignalOutputMultiplex(const std::string & name);
 
     bool isChild(core::BaseConnectableOwner * o) override {
+        if (BaseNode::isChild(o))
+            return true;
+
         for (auto n : getNodes()) {
             if (n->isChild(o)) return true;
         }
