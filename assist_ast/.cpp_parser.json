@@ -375,7 +375,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "d15606871ec57b7d",
+            "file_hash": "4878f279975cfb7d",
             "include_path": "assist/ast/AstParser.cpp"
         },
         "src/assist/ast/AstParser.h": {
