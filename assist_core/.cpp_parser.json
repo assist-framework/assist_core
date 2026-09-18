@@ -913,7 +913,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_hash": "3ae4792f78aa864f",
+            "file_hash": "d2d7e2a3b20a4711",
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
         "src/assist/core/helper/PluginRepository.h": {

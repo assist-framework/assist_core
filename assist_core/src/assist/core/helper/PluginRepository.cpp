@@ -99,9 +99,11 @@ static void remove_lib_from_autoload(const std::string& loaded_name) {
     }
 }
 
-static bool load_plugin_internal(const std::string & filename) {
-    if (! dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL))
-        return false;
+static bool load_plugin_internal(const std::string &filename) {
+    void* h = dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL);
+
+    if (!h) return false;
+    s_dirty = true;
 
     PluginRepository::update_libraries();
     return true;
@@ -232,7 +234,7 @@ void PluginRepository::load_plugin(const std::string &fileName) {
             return;
         }
     }
-
+    
     std::string plugin = os_independent_plugin_name(fileName);
     std::string absolute = os_real_lib_name(plugin);
 

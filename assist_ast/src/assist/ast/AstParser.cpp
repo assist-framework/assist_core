@@ -45,19 +45,16 @@ std::vector<std::string> AstParserRegistry::getRegisteredParsers() {
     return res;
 }
 
-void AstParserRegistry::internal_register(const char * name,const char * ext,std::function<AstParserSPtr()>f) {
-    // Enregistrement par nom
+void AstParserRegistry::internal_register(const char* name,const char* ext,std::function<AstParserSPtr()> f) {
     s_parsersByName[name] = f;
 
-    // Découpage des extensions
     std::string extensions(ext);
     std::stringstream ss(extensions);
     std::string token;
 
     while (std::getline(ss, token, ';')) {
-        if (!token.empty()) {
+        if (!token.empty())
             s_parsersByExt[token] = f;
-        }
     }
 }
 
