@@ -1,95 +1,288 @@
 # Runtime services and built-in components
 
-Beyond the graph model, Assist Core contains a small set of services and ready-to-use components. They solve the recurring problems of driving a workflow, discovering plugins, adapting types, locating files, and observing performance.
+Assist Core contains a deliberately small set of general runtime services and utility components. They provide the infrastructure needed by many plugins without turning the core into a domain-specific application.
+
+The most important services concern scheduling, component discovery, plugin loading, type adaptation, file resolution, profiling, and diagnostics.
 
 ## Scheduling a workflow
 
-### The central scheduler
+### `helper::Scheduler`
 
-`helper::Scheduler` is the cooperative execution loop used by the core. Components register a function with a name and an optional desired interval. On every scheduler step, functions with no interval run immediately; periodic functions run once their requested delay has elapsed.
+`helper::Scheduler` is the cooperative execution loop used by the core. Clients register named functions with an optional requested interval.
 
-The scheduler also records useful operational information for each registered function:
+On each scheduler step:
 
-- the elapsed time since its previous execution;
-- the requested interval;
-- whether it is paused;
-- its recent execution count and measured frequency.
+- functions without a positive interval can run immediately;
+- periodic functions are considered when their requested delay has elapsed;
+- timing statistics are updated;
+- queued deferred work can be executed by the scheduler loop.
 
-The loop can be advanced one step at a time or started continuously. Work can also be queued for a later scheduler cycle, optionally with a completion callback. Despite the internal name “async,” this deferred work is executed by the scheduler loop; it is not automatically moved to a worker thread.
+For each registered function, the scheduler maintains useful operational state such as the requested interval, elapsed time, pause state, execution count, and measured recent frequency.
 
-Pausing is cooperative as well. A running process can yield to a nested scheduler loop and later be resumed. Cleanup callbacks provide a final hook when the main loop stops.
+The scheduler can be advanced one step at a time or run continuously. This makes it suitable for integration into an interactive application whose main loop also processes windows, devices, or other framework events.
 
-This design favors understandable ordering and integration with an interactive application. It should not be confused with an operating-system real-time scheduler or a general-purpose thread pool.
+### Cooperative, not hard real time
 
-### `RTScheduler`
+The scheduler provides deterministic application structure, but it is not an operating-system hard real-time scheduler. Timing depends on:
 
-`RTScheduler` turns the central scheduling service into a graph component. Its configurable interval is expressed in milliseconds, and each execution emits an `RTEvent` containing the measured elapsed time. Other nodes can connect their task inputs to this signal to form a periodic workflow.
+- the host operating system;
+- the duration of other registered functions;
+- work performed in the same thread;
+- external library behavior;
+- device and driver latency.
 
-The name expresses the intended use in responsive simulation and control graphs, but timing remains subject to the host operating system and the amount of work performed during each scheduler cycle. It does not by itself provide hard real-time guarantees.
+A component named `RTScheduler` should therefore be interpreted as a convenient periodic graph source for responsive simulation/control pipelines, not as a hard-real-time guarantee.
 
-### `FrequencySignal`
+### Deferred work
 
-`FrequencySignal` listens to any incoming signal and measures the time between consecutive events. It publishes those measurements into `VectorGraph` data, making it useful for dashboards, profiling views, and detecting an unexpectedly slow or irregular pipeline.
+The scheduler can queue work for a later scheduler cycle, optionally with a completion callback. The internal API uses asynchronous terminology in places, but deferred work is not automatically dispatched to a worker thread.
 
-### Signal sequencers
+Plugins that need true parallel execution should introduce a deliberate threading model and synchronize it with Assist rather than assuming the central scheduler is a thread pool.
 
-`SignalSequencer` and `AnySignalSequencer` distribute one incoming event through a configurable number of outputs. Their outputs are notified in order. This is useful when several stages must be triggered from the same source while keeping the execution sequence visible in the graph.
+### Cooperative pause/resume
+
+The scheduler also supports cooperative pausing through a nested loop. This is useful for interactive tools that need to suspend normal processing while still servicing selected runtime actions.
+
+## `RTScheduler`: periodic events in the graph
+
+`RTScheduler` exposes the central scheduling service as an Assist component. Its interval parameter is expressed in milliseconds. Each execution emits an `RTEvent` containing the measured elapsed time.
+
+A typical graph pattern is:
+
+```text
+[RTScheduler] -- RTEvent --> [Acquire]
+                           --> [Simulation]
+                           --> [Monitor]
+```
+
+Whether those consumers should all listen directly or be sequenced explicitly depends on the desired execution semantics.
+
+## Signal sequencing
+
+### `SignalSequencer`
+
+`SignalSequencer<T>` receives a typed event and forwards it through a configurable sequence of outputs.
+
+It is useful when several stages are triggered by one source but their ordering should be visible:
+
+```text
+                  +--> stage 1
+[tick] -> sequencer --> stage 2
+                  +--> stage 3
+```
+
+### `AnySignalSequencer`
+
+`AnySignalSequencer` provides the same idea when the incoming signal type itself is not relevant to the sequencing logic.
+
+Use sequencers when order is part of the workflow contract. If tasks are independent, separate subscriptions may be simpler and less coupled.
+
+## `FrequencySignal`: observing event cadence
+
+`FrequencySignal` listens to incoming events and measures the elapsed time between consecutive notifications. Measurements are published in `VectorGraph` data for monitoring and plotting.
+
+Typical uses include:
+
+- verifying the actual cadence of a device stream;
+- checking whether a processing stage is keeping up;
+- displaying measured loop frequency in a dashboard;
+- detecting irregular triggering.
+
+The component measures observed events; it does not control their rate.
 
 ## Type adaptation
 
-### `TypeConv` and `TypeConvFactory`
+### Why Assist does not silently convert everything
 
-Assist normally accepts a data connection only when its types are compatible. `TypeConv` makes supported exceptions explicit: it connects a source and destination through a conversion registered in `TypeConvFactory`, then performs the conversion when its task is triggered or its input changes.
+Typed graph connections are useful because they fail early when two components disagree about a representation. Automatically coercing values would make graphs easier to connect but harder to reason about and restore reliably.
 
-Conversions are contributed through registration, so plugins can teach Assist how their own types interoperate. The core includes conversions between one rigid transform and a vector containing a rigid transform. If no suitable registration exists, the connection is rejected rather than attempting a lossy or surprising conversion.
+Assist therefore keeps direct type compatibility strict and provides explicit conversion infrastructure for intentional adaptations.
 
-This makes `TypeConv` preferable to hidden coercion: users can see where data changes representation, and a restored graph can validate that the required conversion plugin is present.
+### `TypeConvFactory`
 
-### ABI-aware casts
+`TypeConvFactory` is a registry of supported conversions. Plugins can add conversions for their own data models.
 
-`helper::AbiCast` supports the factory and conversion systems when the runtime type is known only through `std::type_info`. It can test inheritance-compatible casts and recover the correct pointer across registered polymorphic types.
+A registered conversion becomes part of the runtime vocabulary rather than a private cast hidden inside a consumer.
 
-This is infrastructure rather than a graph component. Application authors should use normal C++ casts when static types are available and rely on `TypeConv` for user-visible data conversion. The current implementation uses the GNU C++ ABI (`cxxabi`), so it is also a portability boundary to consider when bringing Assist Core to another compiler family.
+### `TypeConv`
+
+`TypeConv` is the graph component that applies a registered conversion. It reacts to source data changes and propagates the converted representation when its requirements are valid.
+
+The graph documents the transformation:
+
+```text
+Rigid transform --> [TypeConv] --> vector of rigid transforms
+```
+
+The core includes selected baseline conversions; additional domain conversions should normally live with the plugin that defines the relevant types.
+
+### ABI-aware runtime casts
+
+`helper::AbiCast` supports parts of the generic factory and data system where only `std::type_info` is known at runtime. It can resolve inheritance-compatible pointer adjustments for registered polymorphic types.
+
+This is infrastructure for generic runtime behavior. Component code should still use ordinary C++ typing whenever static types are available.
+
+The current implementation relies on GNU C++ ABI facilities (`cxxabi`), making this area a portability boundary for non-GNU-compatible compiler ecosystems.
+
+## Component discovery
+
+### `ObjectFactory`
+
+`ObjectFactory` is the runtime catalogue used to discover and instantiate graph components. Registered entries describe constructible types and can create nodes or data from their runtime identity.
+
+A graphical editor can therefore build a component browser from registrations rather than a hard-coded list.
+
+A well-registered component should provide a useful human-readable description. The factory entry is often the first documentation an end user sees when choosing a component.
+
+### `TreeFactory`
+
+`TreeFactory` generalizes dispatch over a runtime type hierarchy. Instead of selecting behavior only by one exact C++ type, it can find an appropriate handler registered for a compatible class in the inheritance tree.
+
+Assist AST uses this pattern for operations including:
+
+- saving runtime objects into AST elements;
+- loading AST elements back into runtime objects;
+- resolving connectable paths;
+- reconstructing saved connections.
+
+This is an important extensibility mechanism: adding a new derived runtime type does not necessarily require modifying every generic subsystem.
 
 ## Plugin discovery and loading
 
-`helper::PluginRepository` connects the generated CMake layout to the running application. It tracks loaded internal and system libraries, identifies Assist plugins, loads a requested plugin, and processes the generated `_autoload` metadata after prerequisite libraries become available.
+### `helper::PluginRepository`
 
-Loading a plugin makes its static registrations available—for example component types, conversions, AST bindings, or parsers. This is why copying a plugin library is not enough: it must also be discoverable in the expected runtime layout and loaded before its registered capabilities are requested.
+`PluginRepository` bridges the generated Assist build layout and the running application.
 
-The current runtime discovery uses GNU/Linux facilities such as `dlopen` and loaded-program-header inspection. Cross-platform applications should treat the plugin repository as a platform integration point.
+It can:
 
-## Files and workflow-relative paths
+- inspect loaded libraries;
+- distinguish Assist/internal and system libraries;
+- discover plugin markers from the generated layout;
+- load requested shared libraries;
+- process generated autoload metadata after prerequisites are available.
 
-`helper::FileRepository` centralizes common path operations and remembers the current scene path. It can resolve an existing absolute path, look beside the current scene, and—on Linux—look beside the executable. It can also convert resources back to paths relative to the scene.
+Loading a plugin is significant because many Assist capabilities are installed through static registration performed when the shared library is loaded.
 
-Scene-relative paths are important for portable projects. When a workflow and its assets move together, saved documents do not need to retain machine-specific absolute directories. Applications should set the scene path when opening a workflow and prefer relative references for assets that belong to that workflow.
+A plugin may register:
 
-## Timing and diagnostics
+- components;
+- data types;
+- type conversions;
+- AST bindings;
+- parsers;
+- other plugin-specific factories.
 
-### `AdvancedTimer`
+A library present on disk but never loaded has not necessarily contributed those registrations to the running process.
 
-`helper::AdvancedTimer` is an opt-in profiling recorder. It captures named, nested time spans and numeric values per thread. Double-buffered records allow a monitoring tool to inspect one period while another is being collected.
+### Platform boundary
 
-The central scheduler uses it around periodic callbacks, and other modules can add their own measurements. Because recording is globally and individually activatable, normal runs need not collect profiling data continuously.
+The current plugin repository uses GNU/Linux mechanisms such as `dlopen` and loaded-program-header inspection. Applications targeting another platform should consider plugin loading a platform adaptation layer rather than assuming the existing implementation is portable unchanged.
 
-### Names and stack traces
+## Workflow-relative files
 
-`helper::NameDecoder` converts C++ runtime type information into class, template, and namespace names. Factories use these identities to describe and recreate registered components without requiring every type to repeat that metadata manually.
+### `helper::FileRepository`
 
-`helper::BackTrace` provides stack collection and signal descriptions for diagnostics. It helps framework and plugin developers explain invalid casts or unexpected states; it is not a substitute for presenting friendly validation errors to workflow users.
+`FileRepository` centralizes common resource lookup rules and stores the current scene path.
 
-## Factories and the component catalogue
+It can resolve paths from several useful locations, including:
 
-`ObjectFactory` is the catalogue behind component discovery. Plugins register task nodes, data nodes, and blocks with descriptions. Tools can enumerate those entries and create a selected type from its class, template, and namespace identity.
+- an already valid absolute path;
+- the directory of the current scene;
+- on Linux, locations relative to the executable.
 
-`TreeFactory` generalizes the same idea for operations over type hierarchies. Assist AST uses it to register save, load, path lookup, and connection handlers. A handler registered for a relevant base type can be selected and cached for a derived runtime type.
+It can also convert a resolved path back to a scene-relative form.
 
-Together these factories keep the core open-ended: new domain components and new persistence behavior can arrive with a plugin instead of requiring a central list in the application.
+### Why relative resources matter
+
+Portable Assist projects should avoid embedding workstation-specific absolute directories when an asset belongs to the workflow.
+
+For example:
+
+```text
+project/
+├── scene.assist
+├── meshes/
+│   └── liver.obj
+└── data/
+    └── calibration.txt
+```
+
+If the scene stores `meshes/liver.obj`, the project can move as a unit between development machines, CI, demonstrations, and packaged applications.
+
+Hosts should set the current scene path consistently when opening or saving a workflow.
+
+## Profiling and timing
+
+### `helper::AdvancedTimer`
+
+`AdvancedTimer` is an opt-in profiling recorder. It supports named nested time regions and numeric values, grouped per thread.
+
+Its double-buffered record model lets one set of timing data be inspected while a new period is being recorded.
+
+The central scheduler already uses this infrastructure for selected measurements, and plugins can contribute their own sections.
+
+Use `AdvancedTimer` for performance introspection, not for application semantics. A workflow should remain correct when profiling is disabled.
+
+## Logs and diagnostics
+
+### Node-local logs
+
+Every `BaseNode` provides local informational and error streams. Messages are retained by the node and can optionally also be printed to the terminal through the `printLog` parameter.
+
+This gives generic UIs a common place to show component diagnostics without intercepting arbitrary `stdout` from every plugin.
+
+Use node logs for recoverable runtime information meaningful to the workflow author. Use exceptions, assertions, or lower-level diagnostics for programmer errors according to the needs of the plugin.
+
+### `helper::NameDecoder`
+
+`NameDecoder` turns C++ runtime type information into class, template, and namespace names. These identities support factory registration and generic component descriptions.
+
+This reduces repetitive manual metadata while still allowing the runtime to recreate or display a component by its type identity.
+
+### `helper::BackTrace`
+
+`BackTrace` collects stack information and signal descriptions for debugging framework-level failures.
+
+It is primarily a developer diagnostic facility. End-user errors such as a rejected connection or missing parser should still be reported through precise validation messages instead of requiring a stack trace to understand the problem.
 
 ## Built-in data vocabulary
 
-Assist Core registers a practical baseline of data types, including scalars, strings, vectors, matrices, quaternions, rigid transforms, arrays, filenames, text files, and graphable numeric series. These types give plugins a shared vocabulary for common mathematical, geometric, and file-oriented data.
+Assist Core registers a baseline set of commonly useful data types, including scalar values, strings, vectors, matrices, quaternions, rigid transforms, arrays, file-oriented types, and numeric graph/history containers.
 
-They are not intended to cover every domain. A plugin can register richer data types while still participating in the same parameter, connection, factory, and persistence systems.
+This vocabulary exists to make independent plugins interoperable for common concepts. It is not intended to replace domain-specific models.
 
+When introducing a new type, consider whether it is:
+
+- generic enough to belong in the shared core vocabulary; or
+- specific to one integration and therefore better registered by that plugin.
+
+Keeping the core vocabulary focused reduces unnecessary coupling between otherwise independent domains.
+
+## How the runtime services fit together
+
+A typical Assist startup and execution sequence looks like this:
+
+```text
+CMake-generated runtime layout
+            |
+            v
+    PluginRepository
+            |
+            +--> load plugin libraries
+                    |
+                    +--> ObjectFactory registrations
+                    +--> TypeConv registrations
+                    +--> AST/parser registrations
+
+workflow creation/loading
+            |
+            v
+      live Assist graph
+            |
+            +--> Scheduler / signals drive tasks
+            +--> FileRepository resolves assets
+            +--> node logs expose diagnostics
+            +--> AdvancedTimer records performance
+```
+
+These services are intentionally orthogonal. A plugin can use only the pieces it needs while still participating in the same runtime model.

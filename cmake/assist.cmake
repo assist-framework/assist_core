@@ -348,7 +348,17 @@ macro(find_package)
     if (NOT TARGET ${ARGV0})
         set(args "${ARGN}")
         list(TRANSFORM args REPLACE "REQUIRED" "QUIET")
+
+        if(POLICY CMP0167)
+            cmake_policy(PUSH)
+            cmake_policy(SET CMP0167 OLD)
+        endif()
+
         _find_package(${args})
+
+        if(POLICY CMP0167)
+            cmake_policy(POP)
+        endif()
     endif()
 
     # if(NOT ${ARGV0}_FOUND)
