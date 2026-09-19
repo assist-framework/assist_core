@@ -70,7 +70,7 @@ Timing depends on the host system and the work performed by connected components
     }
 
     //! Destructor: Removes this scheduler from the global scheduler system.
-    virtual ~RTScheduler() {
+    ~RTScheduler() override {
         helper::Scheduler::removeScheduler(this);
     }
 

@@ -186,13 +186,13 @@
                     "methods": [
                         "char * getDescription()",
                         "RTScheduler()",
-                        "~RTScheduler()",
+                        "~RTScheduler() override",
                         "void execute()"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b74d58303b39275f",
+            "file_hash": "8049ba439658b9bb",
             "include_path": "assist/core/components/RTScheduler.h"
         },
         "src/assist/core/components/SignalSequencer.cpp": {
@@ -272,7 +272,7 @@
                     },
                     "methods": [
                         "SignalSequencerImpl()",
-                        "~SignalSequencerImpl()",
+                        "~SignalSequencerImpl() override",
                         "SignalOut<Signal_t> * getSignal(int i)",
                         "size_t getNbSignals()",
                         "void update_output()"
@@ -280,7 +280,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "bbd04366a547e3bf",
+            "file_hash": "5b12f01970b7a5ba",
             "include_path": "assist/core/components/SignalSequencer.h"
         },
         "src/assist/core/components/TypeConv.cpp": {
@@ -365,7 +365,7 @@
                         "char * getDescription()",
                         "TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)",
                         "Sentinelle destroySentinelle() const override",
-                        "~TypeConvLinkIn()",
+                        "~TypeConvLinkIn() override",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isConnected() const override",
@@ -375,7 +375,7 @@
                         "void disconnect(BaseDataSignal* l) override",
                         "bool isValid() const override",
                         "TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)",
-                        "~TypeConvLinkOut()",
+                        "~TypeConvLinkOut() override",
                         "void endEdit()",
                         "TypeConv()",
                         "void on_modification(core::TaskEvent_Modification * ) override",
@@ -403,7 +403,7 @@
                     "methods": [
                         "TypeConvLinkIn(const BaseInitLink & init,TypeConv * o)",
                         "Sentinelle destroySentinelle() const override",
-                        "~TypeConvLinkIn()",
+                        "~TypeConvLinkIn() override",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isConnected() const override",
@@ -438,7 +438,7 @@
                     "methods": [
                         "TypeConvLinkOut(const BaseInitLink & init,TypeConv * o)",
                         "Sentinelle destroySentinelle() const override",
-                        "~TypeConvLinkOut()",
+                        "~TypeConvLinkOut() override",
                         "long getNbModification() const",
                         "BaseDataSignal * getLinked() const override",
                         "bool isValid() const override",
@@ -452,7 +452,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "9a5eb49c6d1b7a32",
+            "file_hash": "da015160103e4813",
             "include_path": "assist/core/components/TypeConv.h"
         },
         "src/assist/core/factory/ClassEntry.h": {
@@ -496,7 +496,7 @@
                     ],
                     "methods": [
                         "DataClassEntry(const char * d)",
-                        "~DataClassEntry()",
+                        "~DataClassEntry() override",
                         "std::string getClassName() const override",
                         "std::string getTemplateName() const override",
                         "std::string getNamespaceName() const override",
@@ -520,7 +520,7 @@
                     ],
                     "methods": [
                         "NodeClassEntry(const char * d)",
-                        "~NodeClassEntry()",
+                        "~NodeClassEntry() override",
                         "std::shared_ptr<BaseNode> create() override",
                         "std::string getClassName() const override",
                         "std::string getTemplateName() const override",
@@ -532,7 +532,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "88dfe34e415fbb94",
+            "file_hash": "6e495440f79cd65b",
             "include_path": "assist/core/factory/ClassEntry.h"
         },
         "src/assist/core/factory/TreeFactory.cpp": {
@@ -1215,7 +1215,7 @@
                         "ParamsContainer & operator=(const ParamsContainer&)",
                         "ParamsContainer(ParamsContainer&&)",
                         "ParamsContainer & operator=(ParamsContainer&&)",
-                        "~ParamsContainer()",
+                        "~ParamsContainer() override",
                         "void registerParam(BaseParams* d)",
                         "void unregisterParam(BaseParams* d)",
                         "std::vector<BaseParams*> & getVecParams() const"
@@ -1230,7 +1230,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "f21b0d3b27be6e7c",
+            "file_hash": "e667cb54a5289435",
             "include_path": "assist/core/model/Allocator.h"
         },
         "src/assist/core/model/Base.cpp": {
@@ -1458,7 +1458,7 @@
                         "InternalSignal(InternalSignal&&)",
                         "InternalSignal & operator=(InternalSignal&&)",
                         "Sentinelle destroySentinelle() const override",
-                        "~InternalSignal()",
+                        "~InternalSignal() override",
                         "void notify_event(ARGS... args) const",
                         "void notify(EV* ev) const",
                         "std::type_info & getSignalTypeInfo() const override",
@@ -1601,7 +1601,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "decf38cab48d06c5",
+            "file_hash": "6e4fe4f2f21fde6e",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -1633,7 +1633,7 @@
                     },
                     "methods": [
                         "BaseConnectableData(T&)",
-                        "~BaseConnectableData()",
+                        "~BaseConnectableData() override",
                         "Iterable<BaseInternalSignal> getSignals() const override",
                         "void endEdit() override",
                         "bool canConnect(BaseDataSignal* c, std::stringstream* err = nullptr) const override",
@@ -1875,7 +1875,7 @@
                     "namespace": "detail"
                 }
             },
-            "file_hash": "a90ddd1ae516a43d",
+            "file_hash": "8afb6ae9ebaa3507",
             "include_path": "assist/core/model/BaseData.h"
         },
         "src/assist/core/model/BaseLinks.cpp": {
@@ -1898,7 +1898,7 @@
                     ],
                     "methods": [
                         "BaseDataLinkIn(const BaseInitLink & init)",
-                        "~BaseDataLinkIn()",
+                        "~BaseDataLinkIn() override",
                         "bool isConnected(const BaseDataSignal * s) const",
                         "bool isConnected() const override",
                         "bool isValid() const override",
@@ -1928,7 +1928,7 @@
                     },
                     "methods": [
                         "BaseDataLinkInOut(const BaseInitLink & init)",
-                        "~BaseDataLinkInOut()",
+                        "~BaseDataLinkInOut() override",
                         "char * getHelp() const override",
                         "char * getName() const override",
                         "bool isConnected() const override",
@@ -1950,7 +1950,7 @@
                     ],
                     "methods": [
                         "BaseDataLinkOut(const BaseInitLink & init)",
-                        "~BaseDataLinkOut()",
+                        "~BaseDataLinkOut() override",
                         "char * getHelp() const override",
                         "char * getName() const override",
                         "bool isConnected(const BaseDataSignal * s) const",
@@ -1976,7 +1976,7 @@
                     ],
                     "methods": [
                         "BaseDataListInput(const BaseInitLink & init)",
-                        "~BaseDataListInput()",
+                        "~BaseDataListInput() override",
                         "bool isConnected() const override",
                         "bool isValid() const override",
                         "Iterable<BaseConnectable> connectedTo() const override",
@@ -1999,7 +1999,7 @@
                     ],
                     "methods": [
                         "BaseDataListOutput(const BaseInitLink & init)",
-                        "~BaseDataListOutput()",
+                        "~BaseDataListOutput() override",
                         "bool isConnected() const override",
                         "bool isValid() const override",
                         "Iterable<BaseConnectable> connectedTo() const override",
@@ -2036,7 +2036,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "acf15eb054b7c30",
+            "file_hash": "e0a07fbbbd609c9b",
             "include_path": "assist/core/model/BaseLinks.h"
         },
         "src/assist/core/model/Context.cpp": {
@@ -2091,7 +2091,7 @@
                         "ContainerContext * getParent() const override",
                         "Iterable<Connection> getAllConnections() const",
                         "RootContext()",
-                        "~RootContext()",
+                        "~RootContext() override",
                         "void addContextModificationCallback(ContextModificationCallback * l)",
                         "void delContextModificationCallback(ContextModificationCallback * l)",
                         "void concat_child_nodes(MultiIterableBuilder<BaseNode> & builder,core::ContainerContext * c)"
@@ -2099,7 +2099,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "9c01e6d3e274837",
+            "file_hash": "170a0265134d22a6",
             "include_path": "assist/core/model/Context.h"
         },
         "src/assist/core/model/InternalData.cpp": {
@@ -2129,7 +2129,7 @@
                         "core::Base"
                     ],
                     "methods": [
-                        "~InternalData()",
+                        "~InternalData() override",
                         "std::string getClassName() const"
                     ],
                     "namespace": "assist::core"
@@ -2158,7 +2158,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "2bab3e79b9d28f17",
+            "file_hash": "4287fa1bc2363658",
             "include_path": "assist/core/model/InternalData.h"
         },
         "src/assist/core/model/Iterable.h": {
@@ -2664,7 +2664,7 @@
                     "methods": [
                         "DataLinkIn(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataLinkIn()",
+                        "~DataLinkIn() override",
                         "bool isValid() const override",
                         "long getNbModification() const",
                         "std::type_info & getDataTypeInfo() const override",
@@ -2709,7 +2709,7 @@
                         "DataLinkInOut(const InitLinkDefault<T> & init)",
                         "DataLinkInOut(InitLinkValue<T> && init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataLinkInOut()",
+                        "~DataLinkInOut() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "bool isConnected(const BaseDataSignal * l) const override",
@@ -2738,7 +2738,7 @@
                     "methods": [
                         "DataLinkOut(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataLinkOut()",
+                        "~DataLinkOut() override",
                         "std::type_info & getDataTypeInfo() const override",
                         "bool isValid() const override",
                         "bool canConnect(BaseDataSignal *l, std::stringstream *err = nullptr) const override",
@@ -2780,7 +2780,7 @@
                     "methods": [
                         "DataListInput(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataListInput()",
+                        "~DataListInput() override",
                         "bool isConnected(const BaseDataSignal * l) const override",
                         "std::vector<BaseDataSignal*> & getLinked() const override",
                         "std::type_info & getDataTypeInfo() const override",
@@ -2826,7 +2826,7 @@
                     "methods": [
                         "DataListOutput(const BaseInitLink & init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataListOutput()",
+                        "~DataListOutput() override",
                         "bool isConnected(const BaseDataSignal * l) const override",
                         "std::vector<BaseDataSignal*> & getLinked() const override",
                         "std::type_info & getDataTypeInfo() const override",
@@ -2896,7 +2896,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "665efa792999b942",
+            "file_hash": "11a5915c4e3440ba",
             "include_path": "assist/core/model/links/DataLinks.h"
         },
         "src/assist/core/model/links/DataOut.h": {
@@ -2920,7 +2920,7 @@
                     },
                     "methods": [
                         "BaseDataIn(const BaseInitLink & init)",
-                        "~BaseDataIn()",
+                        "~BaseDataIn() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "BaseLinkContainer * getOwner() const",
@@ -2947,7 +2947,7 @@
                     },
                     "methods": [
                         "BaseDataOut(const BaseInitLink & init)",
-                        "~BaseDataOut()",
+                        "~BaseDataOut() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "BaseLinkContainer * getOwner() const",
@@ -2985,7 +2985,7 @@
                         "DataIn(const InitLinkDefault<T> & init)",
                         "DataIn(InitLinkValue<T> && init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataIn()",
+                        "~DataIn() override",
                         "char * getName() const override",
                         "std::type_info & getDataTypeInfo() const override",
                         "T & beginEdit()",
@@ -3040,7 +3040,7 @@
                         "DataOut(const InitLinkDefault<T> & init)",
                         "DataOut(InitLinkValue<T> && init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataOut()",
+                        "~DataOut() override",
                         "char * getName() const override",
                         "std::type_info & getDataTypeInfo() const override",
                         "T & beginEdit()",
@@ -3066,7 +3066,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "88044b711c76a814",
+            "file_hash": "f0010e178c12578d",
             "include_path": "assist/core/model/links/DataOut.h"
         },
         "src/assist/core/model/links/Interface.h": {
@@ -3088,7 +3088,7 @@
                     "methods": [
                         "DataInterface(INTERFACE * o,const char * name,const char * help)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataInterface()",
+                        "~DataInterface() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "bool canConnect(BaseDataSignal* , std::stringstream* err = nullptr) const override",
@@ -3139,7 +3139,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3e9b02695d01b8a2",
+            "file_hash": "19d0dd9750bf5313",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {
@@ -3154,7 +3154,7 @@
                         "InternalData"
                     ],
                     "methods": [
-                        "~BaseConnectableParam()"
+                        "~BaseConnectableParam() override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3164,7 +3164,7 @@
                         "Allocator"
                     ],
                     "methods": [
-                        "~BaseParams()"
+                        "~BaseParams() override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3264,7 +3264,7 @@
                         "Params(const InitParamsDefault<T> & init)",
                         "Params(InitParamsValue<T> && init)",
                         "Allocator::Sentinelle destroySentinelle() const override",
-                        "~Params()",
+                        "~Params() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "size_t add_callback(std::function<void()> f)",
@@ -3303,7 +3303,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6fddc9e78c0bd2b8",
+            "file_hash": "f4ac89bfc0f41b0e",
             "include_path": "assist/core/model/links/Params.h"
         },
         "src/assist/core/model/links/ProxyLink.h": {
@@ -3327,7 +3327,7 @@
                     "methods": [
                         "BaseMultiplexProxy(BaseNodeContext * owner, const std::string & name)",
                         "Sentinelle destroySentinelle() const override",
-                        "~BaseMultiplexProxy()",
+                        "~BaseMultiplexProxy() override",
                         "char * getName() const",
                         "char * getHelp() const",
                         "void setName(const std::string & name)",
@@ -3425,7 +3425,7 @@
                     "methods": [
                         "BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)",
                         "Sentinelle destroySentinelle() const override",
-                        "~BaseProxy()",
+                        "~BaseProxy() override",
                         "char * getName() const",
                         "char * getHelp() const",
                         "void setName(const std::string & name)",
@@ -3593,7 +3593,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "aedcc306a025dd11",
+            "file_hash": "cc0b1f36d6e1d9ab",
             "include_path": "assist/core/model/links/ProxyLink.h"
         },
         "src/assist/core/model/links/Signals.cpp": {
@@ -3622,7 +3622,7 @@
                     },
                     "methods": [
                         "BaseSignalOut(const BaseInitSignalOut & init)",
-                        "~BaseSignalOut()",
+                        "~BaseSignalOut() override",
                         "bool acceptEventType(const std::type_info & event_type)",
                         "char * getName() const override",
                         "BaseLocalTask * getOwner()",
@@ -3654,7 +3654,7 @@
                     "methods": [
                         "SignalOut(const BaseInitSignalOut & init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~SignalOut()",
+                        "~SignalOut() override",
                         "std::type_info & getSignalTypeInfo() const override",
                         "BaseInternalSignal * getSignal() override",
                         "void notify_event(ARGS... args) const",
@@ -3667,7 +3667,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "f8d971bea4508423",
+            "file_hash": "2ad298606337c0fd",
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
@@ -3747,7 +3747,7 @@
                         "std::string & getName() const",
                         "BaseNode()",
                         "Sentinelle destroySentinelle() const override",
-                        "~BaseNode()",
+                        "~BaseNode() override",
                         "void setName(const std::string & name)",
                         "char * getName() const override",
                         "std::string getClassName() const",
@@ -3852,7 +3852,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "5ea895c7f4bf9bfa",
+            "file_hash": "28a68dfb886d510c",
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BaseNodeContext.cpp": {
@@ -3903,7 +3903,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "66cac4aa88af35e5",
+            "file_hash": "13301096744b61f9",
             "include_path": "assist/core/model/nodes/BaseNodeContext.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {
@@ -4001,7 +4001,7 @@
                         "BaseDataSignal"
                     ],
                     "methods": [
-                        "~BaseDataNode()",
+                        "~BaseDataNode() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "BaseConnectableOwner * getConnectableOwner() const override"
@@ -4027,7 +4027,7 @@
                         "DataNode()",
                         "DataNode(const T & val)",
                         "Sentinelle destroySentinelle() const override",
-                        "~DataNode()",
+                        "~DataNode() override",
                         "char * getHelp() const override",
                         "Iterable<BaseParams> getParams() const override",
                         "std::string getClassName() const override",
@@ -4039,7 +4039,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "913418405a7e0724",
+            "file_hash": "91bfdc32c1c8352a",
             "include_path": "assist/core/model/nodes/DataNode.h"
         },
         "src/assist/core/model/nodes/GroupNode.cpp": {
@@ -4107,7 +4107,7 @@
                     "methods": [
                         "SimpleTaskNode()",
                         "Sentinelle destroySentinelle() const override",
-                        "~SimpleTaskNode()",
+                        "~SimpleTaskNode() override",
                         "char * getName() const override",
                         "char * getHelp() const override",
                         "core::BaseLocalTask * getTask()",
@@ -4117,7 +4117,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "c01de720e471e8ee",
+            "file_hash": "fa6d5a45312303b",
             "include_path": "assist/core/model/nodes/SimpleTaskNode.h"
         },
         "src/assist/core/model/nodes/TaskNode.h": {
@@ -4163,7 +4163,7 @@
                     "methods": [
                         "LocalTask(BaseInitTask const& init)",
                         "Sentinelle destroySentinelle() const override",
-                        "~LocalTask()",
+                        "~LocalTask() override",
                         "BaseLocalTask * getTask()",
                         "TaskContainer * owner()",
                         "TaskContainer * owner() const",
@@ -4177,7 +4177,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "d9d4c68f1ab13c9",
+            "file_hash": "de38a6cbee605ea5",
             "include_path": "assist/core/model/tasks/LocalTask.h"
         },
         "src/assist/core/model/tasks/TaskEvent.h": {
@@ -4372,7 +4372,7 @@
                         "Policy(Trampoline<core::TaskEvent_Modification> func,const std::list<LinkVariant> & links)",
                         "Policy(Trampoline<core::TaskEvent_Modification> func,LinkVariantList const&... links)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void addInputModification(const std::list<LinkVariant> & links)",
                         "void addInput(BaseDataLinkIn * link)",
                         "void addInput(BaseDataSignal * link)",
@@ -4446,7 +4446,7 @@
                     "methods": [
                         "Policy(const char * name, const char * desc,const TrampolineAny & func)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "bool canConnect(const BaseInternalSignal * , std::stringstream*  = nullptr)  override",
                         "void connect(BaseInternalSignal * signal) override",
                         "void disconnect(BaseInternalSignal * signal) override",
@@ -4491,7 +4491,7 @@
                         "Policy(const Trampoline<T> & func)",
                         "Policy(const Trampoline<T> & func,LinkVariantList const&... links)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void install() override",
                         "void uninstall() override",
                         "void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
@@ -4537,7 +4537,7 @@
                         "Policy(Trampoline<core::TaskEvent_Modification> func,const std::list<LinkVariant> & links)",
                         "Policy(Trampoline<core::TaskEvent_Modification> func,LinkVariantList const&... links)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void addInputModification(const std::list<LinkVariant> & links)",
                         "void addInput(BaseDataLinkIn * link)",
                         "void addInput(BaseDataSignal * link)",
@@ -4582,7 +4582,7 @@
                     "methods": [
                         "Policy(const char * name, const char * desc,const Trampoline<T> & func)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "bool canConnect(const BaseInternalSignal* sig, std::stringstream* err = nullptr) override",
                         "void connect(BaseInternalSignal * signal) override",
                         "void disconnect(BaseInternalSignal * signal) override",
@@ -4617,7 +4617,7 @@
                     "methods": [
                         "Policy(Trampoline<core::TaskEvent_TaskInvalidation> func)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void install() override",
                         "void uninstall() override",
                         "std::string toString() const override",
@@ -4648,7 +4648,7 @@
                     "methods": [
                         "Policy(Trampoline<core::TaskEvent_TaskValidation> func)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void install() override",
                         "void uninstall() override",
                         "std::string toString() const override",
@@ -4660,7 +4660,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3fdbcfd7fa72ffe4",
+            "file_hash": "3a7b867eeabe573c",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
@@ -4706,7 +4706,7 @@
                         "void install() override",
                         "void addRequirementsConnected(const std::list<LinkVariant> & links)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void delLink(BaseDataLinkIn* link)",
                         "void delLink(BaseDataLinkOut* link)",
                         "void delLink(BaseDataListInput* link)",
@@ -4764,7 +4764,7 @@
                         "Policy(TaskRequirement_Conditional * c)",
                         "void install() override",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "bool canExecute() override",
                         "std::string toString() const override",
                         "TaskRequirement_Conditional()"
@@ -4800,7 +4800,7 @@
                         "void install() override",
                         "void addRequirementsConnected(const std::list<LinkVariant> & links)",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void delLink(BaseDataLinkIn* link)",
                         "void delLink(BaseDataLinkOut* link)",
                         "void delLink(BaseDataListInput* link)",
@@ -4856,7 +4856,7 @@
                     "methods": [
                         "Policy()",
                         "Sentinelle destroySentinelle() const override",
-                        "~Policy()",
+                        "~Policy() override",
                         "void addRequirementsDataValid(const std::list<LinkVariant> & links)",
                         "void addLink(BaseDataLinkIn* link)",
                         "void addLink(BaseDataLinkOut* link)",
@@ -4887,7 +4887,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "229345d831f99d7c",
+            "file_hash": "d399f532b5b182ff",
             "include_path": "assist/core/model/tasks/TaskRequirements.h"
         },
         "src/assist/core/type/DataListOption.h": {

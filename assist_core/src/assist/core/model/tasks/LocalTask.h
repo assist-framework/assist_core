@@ -29,7 +29,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~LocalTask() {
+    ~LocalTask() override {
         LocalTask::destroySentinelle();
         owner()->unregister_task(this);
     }

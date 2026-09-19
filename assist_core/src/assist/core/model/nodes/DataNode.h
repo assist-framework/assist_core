@@ -12,7 +12,7 @@ public:
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;
 
-    virtual ~BaseDataNode() {}
+    ~BaseDataNode() override {}
 
     const char * getName() const override { return BaseNode::getName(); }
 
@@ -45,7 +45,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataNode() {
+    ~DataNode() override {
         destroySentinelle();
     }
 

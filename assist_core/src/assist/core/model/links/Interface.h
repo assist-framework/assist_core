@@ -17,7 +17,7 @@ public:
     , m_interface(o) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataInterface() {
+    ~DataInterface() override {
         DataInterface::destroySentinelle();
     }
 

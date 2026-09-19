@@ -272,9 +272,9 @@ public:
         signal_invalidation(this)
     {}
 
-    virtual const char * getName() const override = 0;
+    const char * getName() const override = 0;
 
-    virtual const char * getHelp() const override = 0;
+    const char * getHelp() const override = 0;
 
     void update_validity() override {
         bool last_valid = m_valid;
@@ -328,7 +328,7 @@ public:
 
     BaseConnectableData(T&) = delete;  // pas de copy
 
-    virtual ~BaseConnectableData() { disconnect(m_link); }
+    ~BaseConnectableData() override { disconnect(m_link); }
 
     Iterable<BaseInternalSignal> getSignals() const override {
         auto res = makeMultiIterable<BaseInternalSignal>();

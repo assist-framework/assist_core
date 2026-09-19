@@ -54,7 +54,7 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
 
             uninstall_requirements_t(m_links_in);
@@ -216,7 +216,7 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
             // désinscription propre
             uninstall_requirements_t(m_inputs_data_link_in);
@@ -530,7 +530,7 @@ public:
         }
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~Policy() { destroySentinelle(); }
+        ~Policy() override { destroySentinelle(); }
 
         bool canExecute() override { return m_conditional->on_condition(); }
 

@@ -53,7 +53,7 @@ public:
         m_owner->registerInputLink(this);
     }
 
-    virtual ~BaseDataLinkIn() {
+    ~BaseDataLinkIn() override {
         m_owner->unregisterInputLink(this);
     }
 
@@ -90,7 +90,7 @@ public:
         m_owner->registerOutputLink(this);
     }
 
-    virtual ~BaseDataLinkOut() {
+    ~BaseDataLinkOut() override {
         m_owner->unregisterOutputLink(this);
     }
 
@@ -133,7 +133,7 @@ public:
         m_owner->registerInOutputLink(this);
     }
 
-    virtual ~BaseDataLinkInOut() {
+    ~BaseDataLinkInOut() override {
         m_owner->unregisterInOutputLink(this);
     }
 
@@ -145,7 +145,7 @@ public:
 
     bool isValid() const override { return getLinked() ? getLinked()->isValid() : BaseData::isValid(); }
 
-    virtual bool isConnected(const BaseDataSignal * l) const override = 0;
+    bool isConnected(const BaseDataSignal * l) const override = 0;
 
 protected:
 
@@ -159,7 +159,7 @@ public:
         m_owner->registerListInput(this);
     }
 
-    virtual ~BaseDataListInput() {
+    ~BaseDataListInput() override {
         m_owner->unregisterListInput(this);
     }
 
@@ -204,7 +204,7 @@ public:
         m_owner->registerListOutput(this);
     }
 
-    virtual ~BaseDataListOutput() {
+    ~BaseDataListOutput() override {
         m_owner->registerListOutput(this);
     }
 

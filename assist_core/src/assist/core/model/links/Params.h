@@ -12,7 +12,7 @@ class BaseParams : public virtual BaseData, public virtual Allocator {
     friend class BaseNode;
 public:
 
-    virtual ~BaseParams() {}
+    ~BaseParams() override {}
 
     virtual BaseConnectableParam * toConnectable() = 0;
 
@@ -24,7 +24,7 @@ private:
 class BaseConnectableParam : public core::BaseDataSignal, public InternalData {
 public:
 
-    virtual ~BaseConnectableParam() {}
+    ~BaseConnectableParam() override {}
 };
 
 template<class T>
@@ -57,7 +57,7 @@ public:
 
     Allocator::Sentinelle destroySentinelle() const override { return Allocator::Sentinelle(this); }
 
-    virtual ~Params() {
+    ~Params() override {
         destroySentinelle();
         m_owner->unregisterParam(this);
     }

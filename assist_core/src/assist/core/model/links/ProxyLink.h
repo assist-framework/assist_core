@@ -24,7 +24,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseProxy() { BaseProxy::destroySentinelle(); }
+    ~BaseProxy() override { BaseProxy::destroySentinelle(); }
 
     const char * getName() const { return m_name.c_str(); }
 
@@ -92,7 +92,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseMultiplexProxy() { BaseMultiplexProxy::destroySentinelle(); }
+    ~BaseMultiplexProxy() override { BaseMultiplexProxy::destroySentinelle(); }
 
     const char * getName() const { return m_name.c_str(); }
 

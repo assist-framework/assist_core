@@ -24,7 +24,7 @@ public:
         update_output();
     }
 
-    ~SignalSequencerImpl() = default;
+    ~SignalSequencerImpl() override = default;
 
     SignalOut<Signal_t>* getSignal(int i){
         if (i >= m_signals.size())

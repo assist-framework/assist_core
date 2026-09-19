@@ -146,7 +146,7 @@ private:
         m_groups = getFastAccess<GroupNode>();
     }
 
-    virtual ~RootContext(){}
+    ~RootContext() override{}
 
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
     TFastAccessor<BaseDataNode>::SPtr m_data;

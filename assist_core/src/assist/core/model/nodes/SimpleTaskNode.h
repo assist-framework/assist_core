@@ -19,7 +19,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~SimpleTaskNode() { SimpleTaskNode::destroySentinelle(); }
+    ~SimpleTaskNode() override { SimpleTaskNode::destroySentinelle(); }
 
     const char * getName() const override { return BaseNode::getName();}
 

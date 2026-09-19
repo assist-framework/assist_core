@@ -16,7 +16,7 @@ class BaseNodeContext : public virtual BaseNode, public ContainerContext, public
 
 public:
 
-    virtual const char * getName() const override = 0;
+    const char * getName() const override = 0;
 
     BaseNode * getNode(std::string name) {
         for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {

@@ -22,7 +22,7 @@ public:
         m_owner->registerSignalOut(this);
     }
 
-    virtual ~BaseSignalOut() {
+    ~BaseSignalOut() override {
         m_owner->unregisterSignalOut(this);
     }
 
@@ -79,7 +79,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~SignalOut() {
+    ~SignalOut() override {
         destroySentinelle();
     }
 

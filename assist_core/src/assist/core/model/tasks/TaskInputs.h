@@ -50,7 +50,7 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
 
             auto in = m_inputs_data_link_in;
@@ -278,7 +278,7 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
         }
 
@@ -323,7 +323,7 @@ public:
         {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
         }
 
@@ -376,7 +376,7 @@ public:
         }
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~Policy() {
+        ~Policy() override {
             destroySentinelle();
         }
 
@@ -475,7 +475,7 @@ public:
 class TaskInput_BaseConnectable : public virtual BaseTaskInput, public virtual BaseConnectable {
 public:
 
-    virtual const char* getName() const override = 0;
+    const char* getName() const override = 0;
 
     virtual const std::type_info& getSignalTypeInfo() const = 0;
 
@@ -523,7 +523,7 @@ public:
         {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~Policy() {
+        ~Policy() override {
             auto connected = m_connected;
             for (auto s : connected) disconnect(s);
             destroySentinelle();
@@ -626,7 +626,7 @@ public:
         {}
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-        virtual ~Policy() {
+        ~Policy() override {
             auto connected = m_connected;
             for (auto s : connected) disconnect(s);
             destroySentinelle();

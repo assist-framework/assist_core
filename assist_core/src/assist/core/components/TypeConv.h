@@ -33,7 +33,7 @@ Connect the source to `in` and the destination to `out`. The component validates
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~TypeConvLinkIn() {
+        ~TypeConvLinkIn() override {
             TypeConvLinkIn::destroySentinelle();
             disconnect(m_link_in);
         }
@@ -113,7 +113,7 @@ Connect the source to `in` and the destination to `out`. The component validates
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-        virtual ~TypeConvLinkOut() {
+        ~TypeConvLinkOut() override {
             TypeConvLinkOut::destroySentinelle();
             disconnect(m_link_out);
         }

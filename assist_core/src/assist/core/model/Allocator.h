@@ -345,7 +345,7 @@ public:
     ParamsContainer(ParamsContainer&&) = delete;
     ParamsContainer& operator=(ParamsContainer&&) = delete;
 
-    virtual ~ParamsContainer() {}
+    ~ParamsContainer() override {}
 
     virtual Iterable<BaseParams> getParams() const;
 

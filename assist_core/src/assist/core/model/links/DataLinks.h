@@ -26,7 +26,7 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-    virtual ~DataLinkIn() {
+    ~DataLinkIn() override {
         destroySentinelle();
         disconnect(m_link);
     }
@@ -142,7 +142,7 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
 
-    virtual ~DataLinkOut() {
+    ~DataLinkOut() override {
         destroySentinelle();
         disconnect(m_link);
     }
@@ -255,7 +255,7 @@ public:
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataLinkInOut() { destroySentinelle(); }
+    ~DataLinkInOut() override { destroySentinelle(); }
 
     const char * getName() const override { return this->m_name; }
 
@@ -277,7 +277,7 @@ public:
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataListInput() {
+    ~DataListInput() override {
         destroySentinelle();
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             m_connectedLinks[i]->del_delete_callback(this);
@@ -393,7 +393,7 @@ public:
     {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataListOutput() {
+    ~DataListOutput() override {
         destroySentinelle();
         for (unsigned i=0;i<m_connectedLinks.size();i++) {
             m_connectedLinks[i]->del_delete_callback(this);

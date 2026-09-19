@@ -226,7 +226,7 @@ public:
 
     inline unsigned long getNbExec() const { return m_numberOfExecution; }
 
-    virtual const char * getName() const override = 0;
+    const char * getName() const override = 0;
 
     virtual unsigned execID() = 0;
 
@@ -484,7 +484,7 @@ public:
 
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~InternalSignal() { InternalSignal::destroySentinelle(); }
+    ~InternalSignal() override { InternalSignal::destroySentinelle(); }
 
     template<class... ARGS>
     inline void notify_event(ARGS... args) const {

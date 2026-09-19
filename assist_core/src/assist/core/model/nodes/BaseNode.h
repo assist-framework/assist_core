@@ -152,7 +152,7 @@ protected:
 public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~BaseNode() {
+    ~BaseNode() override {
         BaseNode::destroySentinelle();
         //this sentinelle can be called lower in the class if needed
         //The function can be cann several time
@@ -163,7 +163,7 @@ public:
         d_name.endEdit();
     }
 
-    virtual const char * getName() const override { return d_name.getValue().getName().c_str(); }
+    const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
     virtual std::string getClassName() const { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 

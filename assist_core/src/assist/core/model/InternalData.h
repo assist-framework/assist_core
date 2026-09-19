@@ -65,7 +65,7 @@ class InternalData : public virtual ParamsContainer, public virtual core::Base {
 public:
     typedef std::shared_ptr<InternalData> SPtr;
 
-    virtual ~InternalData(){}
+    ~InternalData() override{}
 
     virtual std::string getClassName() const { return helper::NameDecoder::decodeClassName(typeid(*this)); }
 

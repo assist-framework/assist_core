@@ -22,7 +22,7 @@ public:
         m_owner->registerDataOut(this);
     }
 
-    virtual ~BaseDataOut() {
+    ~BaseDataOut() override {
         m_owner->unregisterDataOut(this);
     }
 
@@ -60,7 +60,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataOut() { DataOut::destroySentinelle(); }
+    ~DataOut() override { DataOut::destroySentinelle(); }
 
     const char * getName() const override { return BaseDataOut::getName(); }
 
@@ -164,7 +164,7 @@ public:
         m_owner->registerDataIn(this);
     }
 
-    virtual ~BaseDataIn() {
+    ~BaseDataIn() override {
         m_owner->unregisterDataIn(this);
     }
 
@@ -203,7 +203,7 @@ public:
     }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
-    virtual ~DataIn() { DataIn::destroySentinelle(); }
+    ~DataIn() override { DataIn::destroySentinelle(); }
 
     const char * getName() const override { return BaseDataIn::getName(); }
 
