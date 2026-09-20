@@ -1,23 +1,54 @@
 #pragma once
 
-#include <string>
-#include <vector>
-#include <time.h>
+#include <algorithm>
+#include <atomic>
 #include <chrono>
-#include <thread>
+#include <cmath>
+#include <cstdint>
+#include <ctime>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <limits>
+#include <memory>
+#include <mutex>
 #include <sstream>
-
-#include <assist/core/helper/Scheduler.h>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace assist::core::helper {
 
+/**
+ * AdvancedTimer
+ * -------------
+ * Thread-aware profiler designed around reproducible captures rather than GUI
+ * refreshes. The hot-path API remains compatible with the historical
+ * stepBegin()/stepEnd()/valSet() interface.
+ *
+ * Important design points:
+ *  - capture boundaries are decided by the profiler, never by the GUI;
+ *  - captures only close when no measured timer remains open;
+ *  - a capture can measure the whole thread or only one timer subtree;
+ *  - a capture can end after a duration or after N calls to a trigger timer;
+ *  - statistics (inclusive/self time, min/max/mean/stddev, rates, values) are
+ *    computed in the core and exposed as immutable Snapshots;
+ *  - the GUI, Python bindings, exporters, tests, ... can consume the exact
+ *    same Snapshot API;
+ *  - legacy double-buffer access is kept for source compatibility, but new
+ *    code should use snapshots.
+ */
 class AdvancedTimer {
-public :
-
-    typedef std::chrono::high_resolution_clock::time_point Time_t;
+public:
+    using Clock = std::chrono::steady_clock;
+    using Time_t = Clock::time_point;
+    using WallClock = std::chrono::system_clock;
 
     static inline Time_t getTime() {
-        return std::chrono::high_resolution_clock::now();
+        return Clock::now();
     }
 
     enum RecordType {
@@ -25,173 +56,1630 @@ public :
         VALSET
     };
 
+    /** Legacy/raw record. Extra fields are intentionally additive. */
     struct Record {
-        AdvancedTimer::Time_t start_time;
-        AdvancedTimer::Time_t end_time;
-        double data;
-        const char * label;
-        unsigned level;
-        RecordType type;
-        bool valid;
+        Time_t start_time{};
+        Time_t end_time{};
+        double data = 0.0;
+        const char * label = nullptr;
+        unsigned level = 0;
+        RecordType type = TIMER;
+        bool valid = false;
+
+        // New metadata. Existing users can ignore these fields.
+        std::string path;
+        std::string parent_path;
+        double self_ms = 0.0;
     };
 
+    /**
+     * Reference returned by stepBegin().
+     * buffer_id fixes the historical bug where a swap between begin/end made
+     * stepEnd() address the new buffer instead of the buffer owning the begin.
+     */
     struct RecordRef {
-        unsigned id;
-        RecordRef() : id(std::numeric_limits<unsigned>::max()) {}
-        RecordRef(unsigned i) : id(i) {}
+        unsigned id = std::numeric_limits<unsigned>::max();
+        unsigned buffer_id = std::numeric_limits<unsigned>::max();
+        std::uint64_t sequence = 0;
+        std::thread::id owner{};
+
+        RecordRef() = default;
+        explicit RecordRef(unsigned i) : id(i) {}
+
+        bool valid() const {
+            return id != std::numeric_limits<unsigned>::max() && sequence != 0;
+        }
+
+        void invalidate() {
+            id = std::numeric_limits<unsigned>::max();
+            buffer_id = std::numeric_limits<unsigned>::max();
+            sequence = 0;
+            owner = std::thread::id{};
+        }
     };
 
+    enum class CaptureScope {
+        WholeThread,
+        TimerSubtree
+    };
+
+    enum class WindowMode {
+        Duration,
+        TriggerCalls
+    };
+
+    struct CaptureConfig {
+        bool enabled = true;
+
+        // What contributes to statistics.
+        CaptureScope scope = CaptureScope::WholeThread;
+        std::string scope_timer;
+
+        // What closes one reproducible capture.
+        WindowMode window = WindowMode::Duration;
+        double duration_ms = 1000.0;
+        std::string trigger_timer;
+        std::uint64_t trigger_calls = 100;
+
+        // Number of immutable completed captures retained per thread.
+        unsigned history_capacity = 120;
+
+        // Raw event retention for Timeline. Statistics are never truncated.
+        bool keep_timeline = true;
+        std::size_t max_timeline_records = 200000;
+
+        // Optional human-readable description exported with the run.
+        std::string run_label;
+    };
+
+    struct RunningMoments {
+        std::uint64_t count = 0;
+        double min = 0.0;
+        double max = 0.0;
+        double mean = 0.0;
+        double m2 = 0.0;
+
+        void add(double x) {
+            if (count == 0) {
+                min = max = mean = x;
+                m2 = 0.0;
+                count = 1;
+                return;
+            }
+
+            min = std::min(min, x);
+            max = std::max(max, x);
+            ++count;
+            const double delta = x - mean;
+            mean += delta / static_cast<double>(count);
+            const double delta2 = x - mean;
+            m2 += delta * delta2;
+        }
+
+        double variance() const {
+            return count > 1 ? m2 / static_cast<double>(count - 1) : 0.0;
+        }
+
+        double stddev() const {
+            return std::sqrt(std::max(0.0, variance()));
+        }
+    };
+
+    struct TimerStats {
+        std::string label;
+        std::string path;
+        std::string parent_path; // parent inside the captured hierarchy
+        unsigned level = 0;      // relative level inside the capture
+
+        std::uint64_t calls = 0;
+
+        double total_ms = 0.0;      // inclusive
+        double self_total_ms = 0.0; // inclusive - measured children
+
+        double mean_ms = 0.0;
+        double min_ms = 0.0;
+        double max_ms = 0.0;
+        double stddev_ms = 0.0;
+
+        double self_mean_ms = 0.0;
+        double self_min_ms = 0.0;
+        double self_max_ms = 0.0;
+        double self_stddev_ms = 0.0;
+
+        double calls_per_second = 0.0;
+        double percent_parent = 0.0;
+        double percent_scope = 0.0;
+    };
+
+    struct ValueStats {
+        std::string label;
+        std::string path;
+        std::string parent_timer_path;
+        unsigned level = 0;
+
+        std::uint64_t samples = 0;
+        double last = 0.0;
+        double mean = 0.0;
+        double min = 0.0;
+        double max = 0.0;
+        double stddev = 0.0;
+        double samples_per_second = 0.0;
+    };
+
+    struct TimelineRecord {
+        // One concrete invocation of a timer inside a completed capture.
+        // event_id/parent_event_id describe the instance hierarchy, whereas
+        // path/parent_path describe the aggregate timer hierarchy.
+        std::uint64_t event_id = 0;
+        std::uint64_t parent_event_id = 0;
+        std::string label;
+        std::string path;
+        std::string parent_path;
+        unsigned level = 0;
+        double start_ms = 0.0;
+        double end_ms = 0.0;
+        double self_ms = 0.0;
+    };
+
+    struct CaptureInfo {
+        std::uint64_t index = 0;
+        std::string thread_name;
+        std::thread::id thread_id{};
+        CaptureConfig config;
+
+        WallClock::time_point created_at{};
+
+        // Time from the first capture boundary to the final one. With a
+        // TimerSubtree scope this can contain gaps between measured calls.
+        double wall_ms = 0.0;
+
+        // Sum of non-overlapping captured root timers. This is the scientifically
+        // meaningful "measured work" for the chosen scope.
+        double scope_ms = 0.0;
+        double outside_scope_ms = 0.0;
+        double coverage_percent = 0.0;
+
+        std::uint64_t trigger_calls = 0;
+        double trigger_hz = 0.0;
+
+        bool timeline_truncated = false;
+    };
+
+    struct Snapshot {
+        CaptureInfo capture;
+        std::vector<TimerStats> timers;
+        std::vector<ValueStats> values;
+        std::vector<TimelineRecord> timeline;
+    };
+
+    using SnapshotPtr = std::shared_ptr<const Snapshot>;
+
+    struct ThreadStatus {
+        bool recording_enabled = true;
+        bool capture_started = false;
+        bool waiting_for_boundary = true;
+        std::uint64_t trigger_calls = 0;
+        double elapsed_ms = 0.0;
+        std::uint64_t completed_captures = 0;
+    };
+
+    struct ThreadInfo {
+        std::thread::id id{};
+        std::string name;
+        CaptureConfig config;
+        ThreadStatus status;
+        bool has_snapshot = false;
+    };
+
+private:
+    struct TimerAccumulator {
+        std::string label;
+        std::string path;
+        std::string parent_path;
+        unsigned level = 0;
+        double total_ms = 0.0;
+        double self_total_ms = 0.0;
+        RunningMoments inclusive;
+        RunningMoments self;
+    };
+
+    struct ValueAccumulator {
+        std::string label;
+        std::string path;
+        std::string parent_timer_path;
+        unsigned level = 0;
+        double last = 0.0;
+        RunningMoments values;
+    };
+
+    struct ValueSample {
+        std::string label;
+        double value = 0.0;
+        double time_ms = 0.0;
+    };
+
+    struct ActiveFrame {
+        std::uint64_t sequence = 0;
+        RecordRef legacy_ref;
+        const char * label_ptr = nullptr;
+        std::string label;
+        std::string full_path;
+        Time_t start{};
+        double captured_child_ms = 0.0;
+        bool included = false;
+        bool capture_root = false;
+        bool trigger_match = false;
+        unsigned capture_level = 0;
+        std::string capture_parent_path;
+    };
+
+public:
     class TimerRecord {
         friend class AdvancedTimer;
+
     public:
         TimerRecord() {
-            activated = false;
-            idwork = 0;
-            clear();
+            m_activated.store(true, std::memory_order_relaxed);
+            m_idwork = 0;
+            m_start_period[0] = getTime();
+            m_start_period[1] = m_start_period[0];
+            m_level[0] = 0;
+            m_level[1] = 0;
+
             std::stringstream ss;
             ss << std::this_thread::get_id();
-            name = ss.str();
-            m_compress = [](){};
+            m_name = ss.str();
+            m_compress = []() {};
+
+            storeConfig(std::make_shared<const CaptureConfig>());
         }
 
+        TimerRecord(const TimerRecord &) = delete;
+        TimerRecord & operator=(const TimerRecord &) = delete;
+
+        /**
+         * Legacy double-buffer rotation. If a timed scope is open, the rotation
+         * is deferred until the stack becomes empty. New GUI code should never
+         * need this function.
+         */
         inline void swap() const {
-            unsigned id_nw = getNotIdWork();
-
-            //Warning modification of data
-            records[id_nw].clear();
-            start_period[id_nw] = getTime();
-            level[id_nw] = 0;
-
-            //Swapping indexes
-            idwork = id_nw;
+            if (!m_stack.empty()) {
+                m_pending_legacy_swap = true;
+                return;
+            }
+            performLegacySwap();
         }
 
-        inline bool isActivated() const { return activated;}
+        inline bool isActivated() const {
+            return m_activated.load(std::memory_order_relaxed);
+        }
 
-        inline void activate() const { activated = true;}
+        inline void activate() const {
+            m_activated.store(true, std::memory_order_relaxed);
+        }
 
-        inline void desactivate() const { activated = false;}
+        inline void desactivate() const {
+            m_activated.store(false, std::memory_order_relaxed);
+        }
 
-        inline unsigned getIdWork() const { return idwork; }
+        inline unsigned getIdWork() const { return m_idwork; }
+        inline unsigned getNotIdWork() const { return m_idwork ? 0u : 1u; }
 
-        inline unsigned getNotIdWork() const { return (idwork) ? 0 : 1; }
+        inline const std::vector<Record> & getRecords(unsigned id) const {
+            return m_records[id < 2 ? id : 0];
+        }
 
-        inline const std::vector<Record> & getRecords(unsigned id) const { return records[id]; }
+        inline std::vector<Record> & getRecords(unsigned id) {
+            return m_records[id < 2 ? id : 0];
+        }
 
-        inline std::vector<Record> & getRecords(unsigned id) { return records[id]; }
+        inline const Time_t & getStartPeriod(unsigned id) const {
+            return m_start_period[id < 2 ? id : 0];
+        }
 
-        inline const AdvancedTimer::Time_t & getStartPeriod(unsigned id) const { return start_period[id]; }
+        // Legacy API. Prefer AdvancedTimer::getThreadInfos() for cross-thread UI.
+        const std::string & getName() const { return m_name; }
 
-        const std::string & getName() const { return name; }
-
-        void setName(const char * n) const { name = n; }
+        void setName(const char * n) const {
+            std::lock_guard<std::mutex> lock(m_publish_mutex);
+            m_name = n ? n : "";
+        }
 
         inline void compress() { m_compress(); }
 
-        inline void setCompressCallback(std::function<void()> f) { m_compress = f; }
-
-    private:
-        inline RecordRef add_time(const char * name) {
-            unsigned res = records[idwork].size();
-
-            records[idwork].resize(records[idwork].size()+1);
-            records[idwork][res].label = name;
-            records[idwork][res].level = level[idwork];
-            records[idwork][res].type = TIMER;
-            records[idwork][res].valid = false;
-            records[idwork][res].start_time = getTime();
-            records[idwork][res].end_time = records[idwork][res].start_time;
-            level[idwork]++;
-
-            return RecordRef(res);
+        inline void setCompressCallback(std::function<void()> f) {
+            m_compress = f ? std::move(f) : std::function<void()>([]() {});
         }
 
-        inline void end_time(const RecordRef & ref) {
-            if (ref.id>records[idwork].size()) return;
+        CaptureConfig getConfig() const {
+            const auto cfg = loadConfig();
+            return cfg ? *cfg : CaptureConfig{};
+        }
 
-            Record & r = records[idwork][ref.id];
-            if (! r.valid) {
-                level[idwork]--;
-                r.valid = true;
-                r.end_time = getTime();
+        void configure(const CaptureConfig & config, bool restart_capture = true) {
+            storeConfig(std::make_shared<const CaptureConfig>(sanitizeConfig(config)));
+            if (restart_capture)
+                m_reset_requested.store(true, std::memory_order_release);
+        }
+
+        void requestCaptureRestart() {
+            m_reset_requested.store(true, std::memory_order_release);
+        }
+
+        ThreadStatus getStatus() const {
+            ThreadStatus status;
+            status.recording_enabled = isActivated();
+            status.capture_started = m_status_capture_started.load(std::memory_order_relaxed);
+            status.waiting_for_boundary = !status.capture_started;
+            status.trigger_calls = m_status_trigger_calls.load(std::memory_order_relaxed);
+            status.elapsed_ms = m_status_elapsed_ms.load(std::memory_order_relaxed);
+            status.completed_captures = m_status_completed.load(std::memory_order_relaxed);
+            return status;
+        }
+
+        SnapshotPtr latestSnapshot() const {
+            std::lock_guard<std::mutex> lock(m_publish_mutex);
+            return m_latest_snapshot;
+        }
+
+        std::vector<SnapshotPtr> history() const {
+            std::lock_guard<std::mutex> lock(m_publish_mutex);
+            return std::vector<SnapshotPtr>(m_history.begin(), m_history.end());
+        }
+
+        void clearHistory() {
+            std::lock_guard<std::mutex> lock(m_publish_mutex);
+            m_history.clear();
+            m_latest_snapshot.reset();
+        }
+
+    private:
+        using ConfigPtr = std::shared_ptr<const CaptureConfig>;
+
+        ConfigPtr loadConfig() const {
+#if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L
+            return m_config.load(std::memory_order_acquire);
+#else
+            return std::atomic_load_explicit(&m_config, std::memory_order_acquire);
+#endif
+        }
+
+        void storeConfig(ConfigPtr config) {
+#if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L
+            m_config.store(std::move(config), std::memory_order_release);
+#else
+            std::atomic_store_explicit(&m_config, std::move(config), std::memory_order_release);
+#endif
+        }
+
+        static CaptureConfig sanitizeConfig(CaptureConfig config) {
+            if (!std::isfinite(config.duration_ms) || config.duration_ms <= 0.0)
+                config.duration_ms = 1.0;
+            if (config.trigger_calls == 0)
+                config.trigger_calls = 1;
+            if (config.history_capacity == 0)
+                config.history_capacity = 1;
+            if (config.max_timeline_records == 0)
+                config.max_timeline_records = 1;
+            return config;
+        }
+
+        void applyPendingReset() {
+            if (!m_reset_requested.exchange(false, std::memory_order_acq_rel))
+                return;
+
+            resetCaptureState();
+
+            // Any scope already open belongs to the previous configuration.
+            // It may still end safely, but it must never leak into the new run.
+            for (auto & frame : m_stack) {
+                frame.included = false;
+                frame.capture_root = false;
+                frame.trigger_match = false;
+                frame.captured_child_ms = 0.0;
+                frame.capture_parent_path.clear();
+                frame.capture_level = 0;
             }
         }
 
-        inline void add_val(const char * name,double v) {
-            unsigned res = records[idwork].size();
-            records[idwork].resize(records[idwork].size()+1);
-            records[idwork][res].label = name;
-            records[idwork][res].level = level[idwork];
-            records[idwork][res].type = VALSET;
-            records[idwork][res].valid = true;
-            records[idwork][res].start_time = getTime();
-            records[idwork][res].end_time = records[idwork][res].start_time;
-            records[idwork][res].data = v;
+        RecordRef beginTime(const char * name) {
+            return beginTimeAt(name, getTime());
         }
+
+        RecordRef beginTimeAt(const char * name, const Time_t & now) {
+            applyPendingReset();
+
+            RecordRef ref;
+            ref.owner = std::this_thread::get_id();
+            ref.sequence = ++m_sequence;
+            ref.buffer_id = m_idwork;
+
+            const char * safe_name = name ? name : "<unnamed>";
+
+            // Keep the historical raw record API working.
+            ref.id = static_cast<unsigned>(m_records[m_idwork].size());
+            m_records[m_idwork].emplace_back();
+            Record & legacy = m_records[m_idwork].back();
+            legacy.label = safe_name;
+            legacy.level = static_cast<unsigned>(m_stack.size());
+            legacy.type = TIMER;
+            legacy.valid = false;
+            legacy.start_time = now;
+            legacy.end_time = now;
+            legacy.path = makeFullPath(safe_name);
+            legacy.parent_path = m_stack.empty() ? std::string() : m_stack.back().full_path;
+            m_level[m_idwork] = static_cast<int>(m_stack.size() + 1);
+
+            ActiveFrame frame;
+            frame.sequence = ref.sequence;
+            frame.legacy_ref = ref;
+            frame.label_ptr = safe_name;
+            frame.label = safe_name;
+            frame.full_path = legacy.path;
+            frame.start = now;
+
+            const auto cfg_ptr = loadConfig();
+            const CaptureConfig cfg = cfg_ptr ? *cfg_ptr : CaptureConfig{};
+
+            const bool scope_match = matchesSelector(cfg.scope_timer, frame.label, frame.full_path);
+            const bool trigger_match = matchesTrigger(cfg, frame.label, frame.full_path, m_stack.empty());
+            frame.trigger_match = trigger_match;
+
+            if (cfg.enabled && isActivated()) {
+                maybeStartCapture(cfg, frame, scope_match, trigger_match, now);
+
+                if (m_capture_started) {
+                    const bool parent_included = !m_stack.empty() && m_stack.back().included;
+
+                    if (m_active_config.scope == CaptureScope::WholeThread) {
+                        frame.included = true;
+                    }
+                    else {
+                        frame.included = parent_included ||
+                                         matchesSelector(m_active_config.scope_timer,
+                                                         frame.label,
+                                                         frame.full_path);
+                    }
+
+                    if (frame.included) {
+                        frame.capture_root = !parent_included;
+                        frame.capture_level = parent_included
+                                                  ? m_stack.back().capture_level + 1u
+                                                  : 0u;
+                        frame.capture_parent_path = parent_included
+                                                        ? m_stack.back().full_path
+                                                        : std::string();
+                    }
+                }
+            }
+
+            m_stack.push_back(std::move(frame));
+            updateLiveStatus(now);
+            return ref;
+        }
+
+        void endTime(RecordRef & ref) {
+            endTimeAt(ref, getTime());
+        }
+
+        void endTimeAt(RecordRef & ref, const Time_t & now) {
+            if (!ref.valid())
+                return;
+
+            applyPendingReset();
+
+            if (ref.buffer_id < 2 && ref.id < m_records[ref.buffer_id].size()) {
+                Record & legacy = m_records[ref.buffer_id][ref.id];
+                if (!legacy.valid) {
+                    legacy.valid = true;
+                    legacy.end_time = now;
+                }
+            }
+
+            if (m_stack.empty()) {
+                ref.invalidate();
+                return;
+            }
+
+            // Timers are expected to be LIFO. If a client ends an older timer,
+            // close only the matching frame and leave a detectable partial raw
+            // trace rather than indexing an unrelated record.
+            std::size_t frame_index = m_stack.size();
+            for (std::size_t i = m_stack.size(); i > 0; --i) {
+                if (m_stack[i - 1].sequence == ref.sequence) {
+                    frame_index = i - 1;
+                    break;
+                }
+            }
+
+            if (frame_index == m_stack.size()) {
+                ref.invalidate();
+                return;
+            }
+
+            // Normal instrumentation is strictly nested. In the abnormal case,
+            // frames above the requested one are kept open but do not contribute
+            // child time to the frame being closed.
+            ActiveFrame frame = m_stack[frame_index];
+            m_stack.erase(m_stack.begin() + static_cast<std::ptrdiff_t>(frame_index));
+
+            const double inclusive_ms = std::max(0.0, toMilliseconds(now - frame.start));
+            const double self_ms = std::max(0.0, inclusive_ms - frame.captured_child_ms);
+
+            if (ref.buffer_id < 2 && ref.id < m_records[ref.buffer_id].size())
+                m_records[ref.buffer_id][ref.id].self_ms = self_ms;
+
+            if (frame.included && m_capture_started) {
+                accumulateTimer(frame, inclusive_ms, self_ms, now);
+
+                // Parent may have shifted in the abnormal non-LIFO case; only
+                // account child time when the actual captured parent is present.
+                for (auto it = m_stack.rbegin(); it != m_stack.rend(); ++it) {
+                    if (it->included && it->full_path == frame.capture_parent_path) {
+                        it->captured_child_ms += inclusive_ms;
+                        break;
+                    }
+                }
+
+                if (frame.capture_root)
+                    m_capture_scope_ms += inclusive_ms;
+            }
+
+            if (m_capture_started && frame.trigger_match) {
+                ++m_capture_trigger_calls;
+                m_status_trigger_calls.store(m_capture_trigger_calls, std::memory_order_relaxed);
+
+                if (m_active_config.window == WindowMode::TriggerCalls &&
+                    m_capture_trigger_calls >= m_active_config.trigger_calls) {
+                    m_finalize_requested = true;
+                }
+            }
+
+            if (m_capture_started &&
+                m_active_config.window == WindowMode::Duration &&
+                toMilliseconds(now - m_capture_start) >= m_active_config.duration_ms) {
+                m_finalize_requested = true;
+            }
+
+            if (m_finalize_requested && !hasIncludedFrames())
+                finalizeCapture(now);
+
+            if (m_stack.empty()) {
+                m_level[ref.buffer_id < 2 ? ref.buffer_id : m_idwork] = 0;
+                if (m_pending_legacy_swap)
+                    performLegacySwap();
+            }
+
+            updateLiveStatus(now);
+            ref.invalidate();
+        }
+
+        void addValue(const char * name, double value) {
+            addValueAt(name, value, getTime());
+        }
+
+        void addValueAt(const char * name, double value, const Time_t & now) {
+            applyPendingReset();
+
+            if (!m_capture_started || !isActivated())
+                return;
+
+            const ActiveFrame * parent = nullptr;
+            for (auto it = m_stack.rbegin(); it != m_stack.rend(); ++it) {
+                if (it->included) {
+                    parent = &(*it);
+                    break;
+                }
+            }
+
+            // For a subtree capture, values outside the measured subtree are not
+            // part of the capture. Whole-thread captures accept root values.
+            if (!parent && m_active_config.scope == CaptureScope::TimerSubtree)
+                return;
+
+            const char * safe_name = name ? name : "<unnamed>";
+            const std::string parent_path = parent ? parent->full_path : std::string();
+            const std::string path = parent_path.empty()
+                                         ? std::string(safe_name)
+                                         : parent_path + "/@" + safe_name;
+
+            ValueAccumulator & acc = m_value_accumulators[path];
+            if (acc.values.count == 0) {
+                acc.label = safe_name;
+                acc.path = path;
+                acc.parent_timer_path = parent_path;
+                acc.level = parent ? parent->capture_level + 1u : 0u;
+            }
+            acc.last = value;
+            acc.values.add(value);
+
+            ValueSample sample;
+            sample.label = safe_name;
+            sample.value = value;
+            sample.time_ms = toMilliseconds(now - m_capture_start);
+            m_value_samples.push_back(std::move(sample));
+
+            // Keep VALSET visible through the historical raw-record API too.
+            Record legacy;
+            legacy.label = safe_name;
+            legacy.level = static_cast<unsigned>(m_stack.size());
+            legacy.type = VALSET;
+            legacy.valid = true;
+            legacy.start_time = now;
+            legacy.end_time = now;
+            legacy.data = value;
+            legacy.path = path;
+            legacy.parent_path = parent_path;
+            m_records[m_idwork].push_back(std::move(legacy));
+        }
+
+        std::string makeFullPath(const char * name) const {
+            if (m_stack.empty())
+                return std::string(name ? name : "<unnamed>");
+            return m_stack.back().full_path + "/" + (name ? name : "<unnamed>");
+        }
+
+        static bool matchesSelector(const std::string & selector,
+                                    const std::string & label,
+                                    const std::string & path) {
+            if (selector.empty())
+                return false;
+            return selector == label || selector == path;
+        }
+
+        static bool matchesTrigger(const CaptureConfig & cfg,
+                                   const std::string & label,
+                                   const std::string & path,
+                                   bool is_top_level) {
+            if (cfg.window != WindowMode::TriggerCalls)
+                return false;
+
+            std::string selector = cfg.trigger_timer;
+            if (selector.empty() && cfg.scope == CaptureScope::TimerSubtree)
+                selector = cfg.scope_timer;
+
+            // Empty selector in whole-thread mode means "count top-level calls".
+            if (selector.empty())
+                return is_top_level;
+
+            return matchesSelector(selector, label, path);
+        }
+
+        void maybeStartCapture(const CaptureConfig & cfg,
+                               const ActiveFrame & /*frame*/,
+                               bool scope_match,
+                               bool trigger_match,
+                               const Time_t & now) {
+            if (m_capture_started)
+                return;
+
+            bool start = false;
+
+            if (cfg.window == WindowMode::TriggerCalls) {
+                start = trigger_match;
+            }
+            else if (cfg.scope == CaptureScope::TimerSubtree) {
+                start = scope_match;
+            }
+            else {
+                // Whole-thread duration captures always start on a clean
+                // top-level boundary, never half-way through an existing call.
+                start = m_stack.empty();
+            }
+
+            if (start)
+                startCapture(cfg, now);
+        }
+
+        void startCapture(const CaptureConfig & config, const Time_t & start) {
+            m_active_config = sanitizeConfig(config);
+            m_capture_started = true;
+            m_finalize_requested = false;
+            m_capture_start = start;
+            m_capture_last_event = start;
+            m_capture_trigger_calls = 0;
+            m_capture_scope_ms = 0.0;
+            m_timer_accumulators.clear();
+            m_value_accumulators.clear();
+            m_value_samples.clear();
+            m_timeline.clear();
+            m_timeline_event_sequence = 0;
+
+            m_status_capture_started.store(true, std::memory_order_relaxed);
+            m_status_trigger_calls.store(0, std::memory_order_relaxed);
+            m_status_elapsed_ms.store(0.0, std::memory_order_relaxed);
+        }
+
+        void resetCaptureState() {
+            m_capture_started = false;
+            m_finalize_requested = false;
+            m_capture_trigger_calls = 0;
+            m_capture_scope_ms = 0.0;
+            m_timer_accumulators.clear();
+            m_value_accumulators.clear();
+            m_value_samples.clear();
+            m_timeline.clear();
+            m_timeline_event_sequence = 0;
+
+            m_status_capture_started.store(false, std::memory_order_relaxed);
+            m_status_trigger_calls.store(0, std::memory_order_relaxed);
+            m_status_elapsed_ms.store(0.0, std::memory_order_relaxed);
+        }
+
+        bool hasIncludedFrames() const {
+            for (const auto & frame : m_stack) {
+                if (frame.included)
+                    return true;
+            }
+            return false;
+        }
+
+        void accumulateTimer(const ActiveFrame & frame,
+                             double inclusive_ms,
+                             double self_ms,
+                             const Time_t & end) {
+            TimerAccumulator & acc = m_timer_accumulators[frame.full_path];
+            if (acc.inclusive.count == 0) {
+                acc.label = frame.label;
+                acc.path = frame.full_path;
+                acc.parent_path = frame.capture_parent_path;
+                acc.level = frame.capture_level;
+            }
+
+            acc.total_ms += inclusive_ms;
+            acc.self_total_ms += self_ms;
+            acc.inclusive.add(inclusive_ms);
+            acc.self.add(self_ms);
+            m_capture_last_event = end;
+
+            // Keep one concrete invocation for hierarchy reconciliation.  This
+            // is intentionally independent from GUI timeline retention: external
+            // profilers such as SOFA can report parent timers after native ASSIST
+            // child timers have already completed, so aggregate parentage cannot
+            // be made scientifically correct from the live stack alone.
+            TimelineRecord event;
+            event.event_id = ++m_timeline_event_sequence;
+            event.label = frame.label;
+            event.path = frame.full_path;
+            event.parent_path = frame.capture_parent_path;
+            event.level = frame.capture_level;
+            event.start_ms = toMilliseconds(frame.start - m_capture_start);
+            event.end_ms = toMilliseconds(end - m_capture_start);
+            event.self_ms = self_ms;
+            m_timeline.push_back(std::move(event));
+        }
+
+        static bool intervalContains(const TimelineRecord & parent,
+                                     const TimelineRecord & child,
+                                     unsigned parent_original_level,
+                                     unsigned child_original_level) {
+            constexpr double eps = 1e-6;
+            if (parent.start_ms > child.start_ms + eps ||
+                parent.end_ms + eps < child.end_ms)
+                return false;
+
+            const bool same_interval =
+                std::abs(parent.start_ms - child.start_ms) <= eps &&
+                std::abs(parent.end_ms - child.end_ms) <= eps;
+
+            // Equal intervals are common for wrapper timers. Preserve the live
+            // nesting order in that ambiguous case instead of arbitrarily making
+            // one sibling the parent of another.
+            if (same_interval && parent_original_level >= child_original_level)
+                return false;
+            return true;
+        }
+
+        static double unionDuration(std::vector<std::pair<double, double>> intervals) {
+            if (intervals.empty())
+                return 0.0;
+            std::sort(intervals.begin(), intervals.end(),
+                      [](const auto & a, const auto & b) {
+                          if (a.first != b.first) return a.first < b.first;
+                          return a.second < b.second;
+                      });
+            double total = 0.0;
+            double begin = intervals.front().first;
+            double end = intervals.front().second;
+            for (std::size_t i = 1; i < intervals.size(); ++i) {
+                if (intervals[i].first <= end) {
+                    end = std::max(end, intervals[i].second);
+                }
+                else {
+                    total += std::max(0.0, end - begin);
+                    begin = intervals[i].first;
+                    end = intervals[i].second;
+                }
+            }
+            total += std::max(0.0, end - begin);
+            return total;
+        }
+
+        /**
+         * Rebuild the concrete call hierarchy from timestamps before publishing
+         * a capture.  This is essential for adapters that replay an external
+         * profiler after the measured operation (SOFA): a native ASSIST timer can
+         * have executed inside a SOFA timer that is only reported afterwards.
+         * Timestamp containment restores that logical parent/child relationship.
+         */
+        void reconcileTimelineHierarchy() {
+            if (m_timeline.empty())
+                return;
+
+            const std::size_t n = m_timeline.size();
+            std::vector<unsigned> original_level(n);
+            std::vector<std::size_t> order(n);
+            for (std::size_t i = 0; i < n; ++i) {
+                original_level[i] = m_timeline[i].level;
+                order[i] = i;
+                if (m_timeline[i].end_ms < m_timeline[i].start_ms)
+                    std::swap(m_timeline[i].start_ms, m_timeline[i].end_ms);
+            }
+
+            std::stable_sort(order.begin(), order.end(), [&](std::size_t ia, std::size_t ib) {
+                const auto & a = m_timeline[ia];
+                const auto & b = m_timeline[ib];
+                if (a.start_ms != b.start_ms) return a.start_ms < b.start_ms;
+                if (a.end_ms != b.end_ms) return a.end_ms > b.end_ms; // outer first
+                if (original_level[ia] != original_level[ib])
+                    return original_level[ia] < original_level[ib];
+                return a.event_id < b.event_id;
+            });
+
+            std::vector<std::size_t> stack;
+            stack.reserve(64);
+            for (const std::size_t idx : order) {
+                while (!stack.empty() &&
+                       !intervalContains(m_timeline[stack.back()], m_timeline[idx],
+                                         original_level[stack.back()], original_level[idx])) {
+                    stack.pop_back();
+                }
+
+                auto & event = m_timeline[idx];
+                if (stack.empty()) {
+                    event.parent_event_id = 0;
+                    event.parent_path.clear();
+                    event.level = 0;
+                    event.path = event.label;
+                }
+                else {
+                    const auto & parent = m_timeline[stack.back()];
+                    event.parent_event_id = parent.event_id;
+                    event.parent_path = parent.path;
+                    event.level = parent.level + 1u;
+                    event.path = parent.path + "/" + event.label;
+                }
+                stack.push_back(idx);
+            }
+
+            // Recompute self time from the union of direct-child intervals. This
+            // avoids negative self time even if two instrumentation sources partly
+            // overlap or report the same operation at different abstraction levels.
+            std::unordered_map<std::uint64_t, std::vector<std::pair<double, double>>> child_intervals;
+            child_intervals.reserve(n);
+            for (const auto & event : m_timeline) {
+                if (event.parent_event_id != 0)
+                    child_intervals[event.parent_event_id].push_back({event.start_ms, event.end_ms});
+            }
+            for (auto & event : m_timeline) {
+                const double duration = std::max(0.0, event.end_ms - event.start_ms);
+                double child_union = 0.0;
+                auto found = child_intervals.find(event.event_id);
+                if (found != child_intervals.end()) {
+                    std::vector<std::pair<double, double>> clipped;
+                    clipped.reserve(found->second.size());
+                    for (const auto & iv : found->second) {
+                        clipped.push_back({std::max(event.start_ms, iv.first),
+                                           std::min(event.end_ms, iv.second)});
+                    }
+                    child_union = unionDuration(std::move(clipped));
+                }
+                event.self_ms = std::max(0.0, duration - child_union);
+            }
+
+            // Rebuild aggregate timer statistics from the reconciled concrete
+            // events, so Timers/Distribution/History and the timeline all use the
+            // same hierarchy.
+            m_timer_accumulators.clear();
+            for (const auto & event : m_timeline) {
+                const double duration = std::max(0.0, event.end_ms - event.start_ms);
+                TimerAccumulator & acc = m_timer_accumulators[event.path];
+                if (acc.inclusive.count == 0) {
+                    acc.label = event.label;
+                    acc.path = event.path;
+                    acc.parent_path = event.parent_path;
+                    acc.level = event.level;
+                }
+                acc.total_ms += duration;
+                acc.self_total_ms += event.self_ms;
+                acc.inclusive.add(duration);
+                acc.self.add(event.self_ms);
+            }
+
+            // Reparent instantaneous values using the same reconciled timeline.
+            // This matters for native ASSIST values emitted inside a SOFA timer
+            // that is reported only after animate() returns.
+            m_value_accumulators.clear();
+            for (const auto & sample : m_value_samples) {
+                const TimelineRecord * best = nullptr;
+                for (const auto & event : m_timeline) {
+                    constexpr double eps = 1e-6;
+                    if (sample.time_ms + eps < event.start_ms ||
+                        sample.time_ms > event.end_ms + eps)
+                        continue;
+                    if (!best || event.level > best->level ||
+                        (event.level == best->level && std::max(0.0, event.end_ms - event.start_ms) < std::max(0.0, best->end_ms - best->start_ms)))
+                        best = &event;
+                }
+
+                const std::string parent_path = best ? best->path : std::string();
+                const std::string path = parent_path.empty()
+                                             ? std::string("@") + sample.label
+                                             : parent_path + "/@" + sample.label;
+                ValueAccumulator & acc = m_value_accumulators[path];
+                if (acc.values.count == 0) {
+                    acc.label = sample.label;
+                    acc.path = path;
+                    acc.parent_timer_path = parent_path;
+                    acc.level = best ? best->level + 1u : 0u;
+                }
+                acc.last = sample.value;
+                acc.values.add(sample.value);
+            }
+
+            // Scope time is the union of all concrete roots, not the sum of
+            // possibly overlapping roots.
+            std::vector<std::pair<double, double>> roots;
+            for (const auto & event : m_timeline) {
+                if (event.parent_event_id == 0)
+                    roots.push_back({event.start_ms, event.end_ms});
+            }
+            m_capture_scope_ms = unionDuration(std::move(roots));
+        }
+
+        void finalizeCapture(const Time_t & end) {
+            if (!m_capture_started)
+                return;
+
+            reconcileTimelineHierarchy();
+
+            auto snapshot = std::make_shared<Snapshot>();
+            snapshot->capture.index = ++m_capture_index;
+            snapshot->capture.thread_id = std::this_thread::get_id();
+            {
+                std::lock_guard<std::mutex> lock(m_publish_mutex);
+                snapshot->capture.thread_name = m_name;
+            }
+            snapshot->capture.config = m_active_config;
+            snapshot->capture.created_at = WallClock::now();
+            snapshot->capture.wall_ms = std::max(0.0, toMilliseconds(end - m_capture_start));
+            snapshot->capture.scope_ms = std::max(0.0, m_capture_scope_ms);
+            snapshot->capture.outside_scope_ms =
+                std::max(0.0, snapshot->capture.wall_ms - snapshot->capture.scope_ms);
+            snapshot->capture.coverage_percent = snapshot->capture.wall_ms > 0.0
+                                                     ? 100.0 * snapshot->capture.scope_ms / snapshot->capture.wall_ms
+                                                     : 0.0;
+            snapshot->capture.trigger_calls = m_capture_trigger_calls;
+            snapshot->capture.trigger_hz = snapshot->capture.wall_ms > 0.0
+                                               ? 1000.0 * static_cast<double>(m_capture_trigger_calls) /
+                                                     snapshot->capture.wall_ms
+                                               : 0.0;
+            snapshot->capture.timeline_truncated =
+                m_active_config.keep_timeline &&
+                m_timeline.size() > m_active_config.max_timeline_records;
+
+            snapshot->timers.reserve(m_timer_accumulators.size());
+            for (const auto & item : m_timer_accumulators) {
+                const TimerAccumulator & acc = item.second;
+                TimerStats stat;
+                stat.label = acc.label;
+                stat.path = acc.path;
+                stat.parent_path = acc.parent_path;
+                stat.level = acc.level;
+                stat.calls = acc.inclusive.count;
+                stat.total_ms = acc.total_ms;
+                stat.self_total_ms = acc.self_total_ms;
+                stat.mean_ms = acc.inclusive.mean;
+                stat.min_ms = acc.inclusive.count ? acc.inclusive.min : 0.0;
+                stat.max_ms = acc.inclusive.count ? acc.inclusive.max : 0.0;
+                stat.stddev_ms = acc.inclusive.stddev();
+                stat.self_mean_ms = acc.self.mean;
+                stat.self_min_ms = acc.self.count ? acc.self.min : 0.0;
+                stat.self_max_ms = acc.self.count ? acc.self.max : 0.0;
+                stat.self_stddev_ms = acc.self.stddev();
+                stat.calls_per_second = snapshot->capture.wall_ms > 0.0
+                                            ? 1000.0 * static_cast<double>(stat.calls) /
+                                                  snapshot->capture.wall_ms
+                                            : 0.0;
+                stat.percent_scope = snapshot->capture.scope_ms > 0.0
+                                         ? 100.0 * stat.total_ms / snapshot->capture.scope_ms
+                                         : 0.0;
+                snapshot->timers.push_back(std::move(stat));
+            }
+
+            // Parent percentages are computed from the immutable aggregate.
+            std::unordered_map<std::string, double> totals;
+            totals.reserve(snapshot->timers.size());
+            for (const auto & stat : snapshot->timers)
+                totals[stat.path] = stat.total_ms;
+
+            for (auto & stat : snapshot->timers) {
+                double parent_total = snapshot->capture.scope_ms;
+                auto parent = totals.find(stat.parent_path);
+                if (parent != totals.end())
+                    parent_total = parent->second;
+                stat.percent_parent = parent_total > 0.0
+                                          ? 100.0 * stat.total_ms / parent_total
+                                          : 0.0;
+            }
+
+            snapshot->values.reserve(m_value_accumulators.size());
+            for (const auto & item : m_value_accumulators) {
+                const ValueAccumulator & acc = item.second;
+                ValueStats stat;
+                stat.label = acc.label;
+                stat.path = acc.path;
+                stat.parent_timer_path = acc.parent_timer_path;
+                stat.level = acc.level;
+                stat.samples = acc.values.count;
+                stat.last = acc.last;
+                stat.mean = acc.values.mean;
+                stat.min = acc.values.count ? acc.values.min : 0.0;
+                stat.max = acc.values.count ? acc.values.max : 0.0;
+                stat.stddev = acc.values.stddev();
+                stat.samples_per_second = snapshot->capture.wall_ms > 0.0
+                                              ? 1000.0 * static_cast<double>(stat.samples) /
+                                                    snapshot->capture.wall_ms
+                                              : 0.0;
+                snapshot->values.push_back(std::move(stat));
+            }
+
+            std::sort(snapshot->timers.begin(), snapshot->timers.end(),
+                      [](const TimerStats & a, const TimerStats & b) {
+                          if (a.level != b.level) return a.level < b.level;
+                          return a.path < b.path;
+                      });
+            std::sort(snapshot->values.begin(), snapshot->values.end(),
+                      [](const ValueStats & a, const ValueStats & b) {
+                          return a.path < b.path;
+                      });
+            if (m_active_config.keep_timeline) {
+                const std::size_t retained = std::min(m_timeline.size(),
+                                                      m_active_config.max_timeline_records);
+                snapshot->timeline.assign(m_timeline.begin(),
+                                          m_timeline.begin() + static_cast<std::ptrdiff_t>(retained));
+            }
+
+            publish(snapshot);
+            resetCaptureState();
+        }
+
+        void publish(const std::shared_ptr<Snapshot> & snapshot) {
+            std::lock_guard<std::mutex> lock(m_publish_mutex);
+            SnapshotPtr immutable = snapshot;
+            m_latest_snapshot = immutable;
+            m_history.push_back(immutable);
+
+            const unsigned capacity =
+                std::max(1u, snapshot->capture.config.history_capacity);
+            while (m_history.size() > capacity)
+                m_history.pop_front();
+
+            m_status_completed.store(snapshot->capture.index,
+                                     std::memory_order_relaxed);
+        }
+
+        void updateLiveStatus(const Time_t & now) {
+            if (m_capture_started) {
+                m_status_capture_started.store(true, std::memory_order_relaxed);
+                m_status_elapsed_ms.store(
+                    std::max(0.0, toMilliseconds(now - m_capture_start)),
+                    std::memory_order_relaxed);
+            }
+            else {
+                m_status_capture_started.store(false, std::memory_order_relaxed);
+                m_status_elapsed_ms.store(0.0, std::memory_order_relaxed);
+            }
+        }
+
+        void performLegacySwap() const {
+            const unsigned id_new = m_idwork ? 0u : 1u;
+            m_records[id_new].clear();
+            m_start_period[id_new] = getTime();
+            m_level[id_new] = 0;
+            m_idwork = id_new;
+            m_pending_legacy_swap = false;
+        }
+
+        static double toMilliseconds(const Clock::duration & duration) {
+            return std::chrono::duration<double, std::milli>(duration).count();
+        }
+
+        // Historical names retained for compatibility with old helper code.
+        inline RecordRef add_time(const char * name) { return beginTime(name); }
+        inline void end_time(RecordRef & ref) { endTime(ref); }
+        inline void add_val(const char * name, double v) { addValue(name, v); }
 
         inline void clear() const {
-            records[0].clear();
-            records[1].clear();
-            start_period[0] = getTime();
-            start_period[1] = getTime();
-            level[0] = 0;
-            level[1] = 0;
+            m_records[0].clear();
+            m_records[1].clear();
+            m_start_period[0] = getTime();
+            m_start_period[1] = m_start_period[0];
+            m_level[0] = 0;
+            m_level[1] = 0;
         }
 
-        mutable AdvancedTimer::Time_t start_period[2];
-        mutable std::vector<Record> records[2];
-        mutable int level[2];
-        mutable unsigned idwork;
-        mutable bool activated;
-        mutable std::string name;
+        // Legacy/raw buffers.
+        mutable Time_t m_start_period[2]{};
+        mutable std::vector<Record> m_records[2];
+        mutable int m_level[2]{0, 0};
+        mutable unsigned m_idwork = 0;
+        mutable bool m_pending_legacy_swap = false;
+
+        mutable std::atomic<bool> m_activated{true};
+        mutable std::string m_name;
         std::function<void()> m_compress;
+
+        // Configuration is atomically replaced by the control/UI thread and
+        // consumed by the worker thread.
+#if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L
+        std::atomic<ConfigPtr> m_config;
+#else
+        ConfigPtr m_config;
+#endif
+        std::atomic<bool> m_reset_requested{false};
+
+        // Worker-thread-only capture state.
+        std::uint64_t m_sequence = 0;
+        std::vector<ActiveFrame> m_stack;
+        CaptureConfig m_active_config;
+        bool m_capture_started = false;
+        bool m_finalize_requested = false;
+        Time_t m_capture_start{};
+        Time_t m_capture_last_event{};
+        std::uint64_t m_capture_trigger_calls = 0;
+        double m_capture_scope_ms = 0.0;
+        std::uint64_t m_capture_index = 0;
+        std::uint64_t m_timeline_event_sequence = 0;
+
+        std::unordered_map<std::string, TimerAccumulator> m_timer_accumulators;
+        std::unordered_map<std::string, ValueAccumulator> m_value_accumulators;
+        std::vector<ValueSample> m_value_samples;
+        std::vector<TimelineRecord> m_timeline;
+
+        // Cross-thread published state. This mutex is touched only on completed
+        // captures / UI queries, never on every timed operation.
+        mutable std::mutex m_publish_mutex;
+        SnapshotPtr m_latest_snapshot;
+        std::deque<SnapshotPtr> m_history;
+
+        std::atomic<bool> m_status_capture_started{false};
+        std::atomic<std::uint64_t> m_status_trigger_calls{0};
+        std::atomic<double> m_status_elapsed_ms{0.0};
+        std::atomic<std::uint64_t> m_status_completed{0};
     };
 
-    static inline bool isActivatedTimer() { return *activated(); }
+public:
+    static inline bool isActivatedTimer() {
+        return globalActivated().load(std::memory_order_relaxed);
+    }
 
-    static inline void activateTimer() { *activated() = true;  }
+    static inline void activateTimer() {
+        globalActivated().store(true, std::memory_order_release);
+    }
 
-    static inline void desactivateTimer() { *activated() = false; }
+    static inline void desactivateTimer() {
+        globalActivated().store(false, std::memory_order_release);
+    }
 
     static inline RecordRef stepBegin(const char * name) {
-        if (! activated()) return RecordRef();
-        TimerRecord & records = getRecords(std::this_thread::get_id());
-        if (records.isActivated()) return records.add_time(name);
-        else return RecordRef();
+        if (!isActivatedTimer())
+            return RecordRef();
+
+        TimerRecord & record = currentThreadRecord();
+        if (!record.isActivated())
+            return RecordRef();
+
+        return record.beginTime(name);
     }
 
     static inline void stepEnd(RecordRef & ref) {
-        if (! activated()) return;
-        TimerRecord & records = getRecords(std::this_thread::get_id());
-        if (records.isActivated()) records.end_time(ref);
+        // Important: do not test global activation here. A scope that began
+        // while profiling was enabled must still close if the user disables the
+        // profiler before stepEnd().
+        if (!ref.valid())
+            return;
+
+        TimerRecord & record = getRecords(ref.owner);
+        record.endTime(ref);
     }
 
     static inline void valSet(const char * name, double val) {
-        if (! activated()) return;
-        TimerRecord & records = getRecords(std::this_thread::get_id());
-        if (records.isActivated()) records.add_val(name,val);
+        if (!isActivatedTimer())
+            return;
+
+        TimerRecord & record = currentThreadRecord();
+        if (record.isActivated())
+            record.addValue(name, val);
     }
 
-    static inline const std::unordered_map<std::thread::id,TimerRecord> & getRecordsMap() {
-        return *getInternalRecordsMap();
+    /**
+     * Timestamped variants intended for profiler adapters (SOFA, CUDA traces,
+     * external instrumentation...). They feed the exact same capture/statistics
+     * engine as the normal hot-path API, but let an adapter replay events with
+     * their original timestamps after the instrumented operation has completed.
+     */
+    static inline RecordRef stepBeginAt(const char * name, const Time_t & time) {
+        if (!isActivatedTimer())
+            return RecordRef();
+
+        TimerRecord & record = currentThreadRecord();
+        if (!record.isActivated())
+            return RecordRef();
+
+        return record.beginTimeAt(name, time);
+    }
+
+    static inline void stepEndAt(RecordRef & ref, const Time_t & time) {
+        if (!ref.valid())
+            return;
+
+        TimerRecord & record = getRecords(ref.owner);
+        record.endTimeAt(ref, time);
+    }
+
+    static inline void valSetAt(const char * name, double val, const Time_t & time) {
+        if (!isActivatedTimer())
+            return;
+
+        TimerRecord & record = currentThreadRecord();
+        if (record.isActivated())
+            record.addValueAt(name, val, time);
+    }
+
+    /** Legacy registry API. Prefer getThreadInfos() in new code. */
+    static inline const std::unordered_map<std::thread::id, TimerRecord> & getRecordsMap() {
+        return recordsMap();
     }
 
     static inline TimerRecord & getRecords(const std::thread::id & id) {
-        return (*getInternalRecordsMap())[id];
+        std::lock_guard<std::mutex> lock(registryMutex());
+        auto result = recordsMap().try_emplace(id);
+        return result.first->second;
+    }
+
+    static inline void setCurrentThreadName(const char * name) {
+        currentThreadRecord().setName(name);
+    }
+
+    static std::vector<ThreadInfo> getThreadInfos() {
+        std::vector<ThreadInfo> result;
+        std::lock_guard<std::mutex> lock(registryMutex());
+        result.reserve(recordsMap().size());
+
+        for (auto & item : recordsMap()) {
+            ThreadInfo info;
+            info.id = item.first;
+            {
+                std::lock_guard<std::mutex> record_lock(item.second.m_publish_mutex);
+                info.name = item.second.m_name;
+                info.has_snapshot = static_cast<bool>(item.second.m_latest_snapshot);
+            }
+            info.config = item.second.getConfig();
+            info.status = item.second.getStatus();
+            result.push_back(std::move(info));
+        }
+
+        std::sort(result.begin(), result.end(),
+                  [](const ThreadInfo & a, const ThreadInfo & b) {
+                      return a.name < b.name;
+                  });
+        return result;
+    }
+
+    static CaptureConfig getCaptureConfig(const std::thread::id & id) {
+        return getRecords(id).getConfig();
+    }
+
+    static void configureCapture(const std::thread::id & id,
+                                 const CaptureConfig & config,
+                                 bool restart_capture = true) {
+        getRecords(id).configure(config, restart_capture);
+    }
+
+    static void restartCapture(const std::thread::id & id) {
+        getRecords(id).requestCaptureRestart();
+    }
+
+    static void setThreadCaptureEnabled(const std::thread::id & id, bool enabled) {
+        TimerRecord & record = getRecords(id);
+        if (enabled) record.activate();
+        else record.desactivate();
+        record.requestCaptureRestart();
+    }
+
+    static ThreadStatus getThreadStatus(const std::thread::id & id) {
+        return getRecords(id).getStatus();
+    }
+
+    static SnapshotPtr getLatestSnapshot(const std::thread::id & id) {
+        return getRecords(id).latestSnapshot();
+    }
+
+    static std::vector<SnapshotPtr> getSnapshotHistory(const std::thread::id & id) {
+        return getRecords(id).history();
+    }
+
+    static void clearSnapshotHistory(const std::thread::id & id) {
+        getRecords(id).clearHistory();
+    }
+
+    static const TimerStats * findTimer(const Snapshot & snapshot,
+                                       const std::string & path) {
+        for (const auto & timer : snapshot.timers) {
+            if (timer.path == path)
+                return &timer;
+        }
+        return nullptr;
+    }
+
+    static const ValueStats * findValue(const Snapshot & snapshot,
+                                       const std::string & path) {
+        for (const auto & value : snapshot.values) {
+            if (value.path == path)
+                return &value;
+        }
+        return nullptr;
+    }
+
+    /** Markdown suited both to humans and to copy/paste into a coding agent. */
+    static std::string snapshotToMarkdown(const Snapshot & snapshot,
+                                          const std::string & root_path = std::string()) {
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(4);
+
+        out << "### ASSIST profiler capture " << snapshot.capture.index << "\n\n";
+        out << "- Date: " << formatWallTime(snapshot.capture.created_at) << "\n";
+        out << "- Thread: `" << escapeMarkdown(snapshot.capture.thread_name) << "`\n";
+        if (!snapshot.capture.config.run_label.empty())
+            out << "- Label: " << escapeMarkdown(snapshot.capture.config.run_label) << "\n";
+        out << "- Scope: " << scopeDescription(snapshot.capture.config) << "\n";
+        out << "- Window: " << windowDescription(snapshot.capture.config) << "\n";
+        out << "- Wall time: " << snapshot.capture.wall_ms << " ms\n";
+        out << "- Measured scope: " << snapshot.capture.scope_ms << " ms\n";
+        out << "- Outside measured scope: " << snapshot.capture.outside_scope_ms << " ms\n";
+        out << "- Coverage: " << snapshot.capture.coverage_percent << " %\n";
+        if (snapshot.capture.config.window == WindowMode::TriggerCalls) {
+            out << "- Trigger calls: " << snapshot.capture.trigger_calls << "\n";
+            out << "- Trigger rate: " << snapshot.capture.trigger_hz << " Hz\n";
+        }
+        if (snapshot.capture.timeline_truncated)
+            out << "- Timeline: truncated (statistics are complete)\n";
+        out << "\n";
+
+        out << "| Timer | Calls | Total ms | Self ms | Mean ms | StdDev ms | Min ms | Max ms | Self mean ms | Hz | % parent | % scope |\n";
+        out << "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n";
+
+        std::vector<const TimerStats *> timers;
+        for (const auto & timer : snapshot.timers) {
+            if (root_path.empty() || isPathInside(timer.path, root_path))
+                timers.push_back(&timer);
+        }
+        std::sort(timers.begin(), timers.end(),
+                  [](const TimerStats * a, const TimerStats * b) {
+                      return a->self_total_ms > b->self_total_ms;
+                  });
+
+        for (const TimerStats * timer : timers) {
+            out << "| `" << escapeMarkdown(timer->path) << "`"
+                << " | " << timer->calls
+                << " | " << timer->total_ms
+                << " | " << timer->self_total_ms
+                << " | " << timer->mean_ms
+                << " | " << timer->stddev_ms
+                << " | " << timer->min_ms
+                << " | " << timer->max_ms
+                << " | " << timer->self_mean_ms
+                << " | " << timer->calls_per_second
+                << " | " << timer->percent_parent
+                << " | " << timer->percent_scope
+                << " |\n";
+        }
+
+        std::vector<const ValueStats *> values;
+        for (const auto & value : snapshot.values) {
+            if (root_path.empty() || isPathInside(value.parent_timer_path, root_path))
+                values.push_back(&value);
+        }
+
+        if (!values.empty()) {
+            out << "\n#### Recorded values\n\n";
+            out << "| Value | Samples | Last | Mean | StdDev | Min | Max | Hz |\n";
+            out << "|---|---:|---:|---:|---:|---:|---:|---:|\n";
+            for (const ValueStats * value : values) {
+                out << "| `" << escapeMarkdown(value->path) << "`"
+                    << " | " << value->samples
+                    << " | " << value->last
+                    << " | " << value->mean
+                    << " | " << value->stddev
+                    << " | " << value->min
+                    << " | " << value->max
+                    << " | " << value->samples_per_second
+                    << " |\n";
+            }
+        }
+
+        return out.str();
+    }
+
+    /**
+     * Append a run to a durable Markdown lab notebook. The summary table stays
+     * at the top while detailed runs accumulate below it.
+     */
+    static bool appendMarkdownReport(const std::string & filename,
+                                     const Snapshot & snapshot,
+                                     std::string * error = nullptr) {
+        static const std::string summary_begin = "<!-- ASSIST_SUMMARY_BEGIN -->";
+        static const std::string summary_end   = "<!-- ASSIST_SUMMARY_END -->";
+        static const std::string runs_begin    = "<!-- ASSIST_RUNS_BEGIN -->";
+        static const std::string runs_end      = "<!-- ASSIST_RUNS_END -->";
+
+        std::string previous;
+        {
+            std::ifstream input(filename);
+            if (input) {
+                std::ostringstream buffer;
+                buffer << input.rdbuf();
+                previous = buffer.str();
+            }
+        }
+
+        const std::string summary_row = makeSummaryRow(snapshot);
+        const std::string run = "\n## Run " + std::to_string(snapshot.capture.index) +
+                                " — " + formatWallTime(snapshot.capture.created_at) + "\n\n" +
+                                snapshotToMarkdown(snapshot) + "\n";
+
+        std::string document;
+        const auto sb = previous.find(summary_begin);
+        const auto se = previous.find(summary_end);
+        const auto rb = previous.find(runs_begin);
+        const auto re = previous.rfind(runs_end);
+
+        if (sb != std::string::npos && se != std::string::npos &&
+            rb != std::string::npos && re != std::string::npos &&
+            sb < se && rb < re) {
+            document = previous;
+            document.insert(se, summary_row);
+            const auto new_re = document.rfind(runs_end);
+            document.insert(new_re, run);
+        }
+        else {
+            document = "# ASSIST profiler runs\n\n";
+            document += "Reproducible timing captures generated by `AdvancedTimer`.\n\n";
+            document += summary_begin + "\n";
+            document += "| Run | Date | Thread | Label | Scope | Window | Wall ms | Scope ms | Coverage % | Trigger calls | Trigger Hz |\n";
+            document += "|---:|---|---|---|---|---|---:|---:|---:|---:|---:|\n";
+            document += summary_row;
+            document += summary_end + "\n\n";
+            document += runs_begin + "\n";
+            if (!previous.empty()) {
+                document += "## Previous file content\n\n";
+                document += previous;
+                if (document.back() != '\n') document += '\n';
+            }
+            document += run;
+            document += runs_end + "\n";
+        }
+
+        std::ofstream output(filename, std::ios::trunc);
+        if (!output) {
+            if (error) *error = "Cannot open file for writing: " + filename;
+            return false;
+        }
+        output << document;
+        if (!output.good()) {
+            if (error) *error = "Write failed: " + filename;
+            return false;
+        }
+        return true;
+    }
+
+    static std::string formatWallTime(const WallClock::time_point & tp) {
+        const std::time_t t = WallClock::to_time_t(tp);
+        std::tm tm{};
+#if defined(_WIN32)
+        localtime_s(&tm, &t);
+#else
+        localtime_r(&t, &tm);
+#endif
+        std::ostringstream out;
+        out << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+        return out.str();
     }
 
 private:
-    static bool * activated() {
-        static bool * activated = NULL;
-        if (activated==NULL) activated = new bool(false);
+    static std::atomic<bool> & globalActivated() {
+        static std::atomic<bool> activated{false};
         return activated;
     }
 
-    static std::unordered_map<std::thread::id,TimerRecord> * getInternalRecordsMap() {
-        static std::unordered_map<std::thread::id,TimerRecord> * s_records = NULL;
-        if (s_records == NULL) s_records = new std::unordered_map<std::thread::id,TimerRecord>();
-        return s_records;
+    static std::unordered_map<std::thread::id, TimerRecord> & recordsMap() {
+        static std::unordered_map<std::thread::id, TimerRecord> records;
+        return records;
+    }
+
+    static std::mutex & registryMutex() {
+        static std::mutex mutex;
+        return mutex;
+    }
+
+    static TimerRecord & currentThreadRecord() {
+        thread_local TimerRecord * record = []() -> TimerRecord * {
+            const std::thread::id id = std::this_thread::get_id();
+            return &getRecords(id);
+        }();
+        return *record;
+    }
+
+    static bool isPathInside(const std::string & path, const std::string & root) {
+        if (root.empty()) return true;
+        if (path == root) return true;
+        if (path.size() <= root.size()) return false;
+        return path.compare(0, root.size(), root) == 0 && path[root.size()] == '/';
+    }
+
+    static std::string escapeMarkdown(std::string value) {
+        std::string result;
+        result.reserve(value.size());
+        for (char c : value) {
+            if (c == '|') result += "\\|";
+            else if (c == '\n' || c == '\r') result += ' ';
+            else result += c;
+        }
+        return result;
+    }
+
+    static std::string scopeDescription(const CaptureConfig & cfg) {
+        if (cfg.scope == CaptureScope::WholeThread)
+            return "whole thread";
+        return std::string("timer subtree `") + escapeMarkdown(cfg.scope_timer) + "`";
+    }
+
+    static std::string windowDescription(const CaptureConfig & cfg) {
+        std::ostringstream out;
+        if (cfg.window == WindowMode::Duration) {
+            out << cfg.duration_ms << " ms";
+        }
+        else {
+            out << cfg.trigger_calls << " calls";
+            const std::string trigger = !cfg.trigger_timer.empty()
+                                            ? cfg.trigger_timer
+                                            : cfg.scope_timer;
+            if (!trigger.empty())
+                out << " to `" << escapeMarkdown(trigger) << "`";
+            else
+                out << " to top-level timers";
+        }
+        return out.str();
+    }
+
+    static std::string makeSummaryRow(const Snapshot & snapshot) {
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(3);
+        out << "| " << snapshot.capture.index
+            << " | " << formatWallTime(snapshot.capture.created_at)
+            << " | " << escapeMarkdown(snapshot.capture.thread_name)
+            << " | " << escapeMarkdown(snapshot.capture.config.run_label)
+            << " | " << escapeMarkdown(scopeDescription(snapshot.capture.config))
+            << " | " << escapeMarkdown(windowDescription(snapshot.capture.config))
+            << " | " << snapshot.capture.wall_ms
+            << " | " << snapshot.capture.scope_ms
+            << " | " << snapshot.capture.coverage_percent
+            << " | " << snapshot.capture.trigger_calls
+            << " | " << snapshot.capture.trigger_hz
+            << " |\n";
+        return out.str();
     }
 };
 
-}
+} // namespace assist::core::helper
