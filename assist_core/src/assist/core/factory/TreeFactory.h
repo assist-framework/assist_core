@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <cstddef>
 #include <iostream>
 #include <unordered_set>
 #include <vector>
@@ -61,7 +62,7 @@ public:
 
     struct CachedHandler {
         Handler handler;
-        unsigned offset;
+        std::ptrdiff_t offset;
     };
 
     struct Candidate {
@@ -110,6 +111,10 @@ public:
             }
         };
 
+        // A plugin can register a more specific handler after a runtime type
+        // has already been resolved. Invalidate dispatch offsets whenever the
+        // factory hierarchy changes.
+        getCache().clear();
         getRoot()->add_root(typeid(T), h);
         return 0;
     }
@@ -122,8 +127,11 @@ public:
         if (it != getCache().cend()) {
             const auto & cached = it->second;
 
-            //fast cast with offset
-            void* cast_ptr = (char*) data + cached.offset;
+            // Fast path. `data` is always the complete-object address here.
+            // The adjustment is signed because multiple/virtual inheritance
+            // does not guarantee a positive base-subobject offset.
+            void* cast_ptr =
+                static_cast<void*>(static_cast<char*>(data) + cached.offset);
             if constexpr (std::is_void_v<RETURN>) {
                 cached.handler(cast_ptr, std::forward<ARGS>(args)...);
                 return;
@@ -195,11 +203,31 @@ public:
             }
         }
 
-        //cast data for the handler
-        void* cast_ptr = core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, best->node->m_type);
+        // `data` is the complete most-derived object address. Perform the
+        // only object-pointer ABI cast here, once the selected handler type is
+        // known.
+        void* cast_ptr =
+            core::helper::AbiCast::abi_dynamic_cast(
+                data,
+                runtime_type,
+                best->node->m_type);
 
-        // Save handler in cache with cast offset
-        unsigned offset = (char *) cast_ptr - (char *) data;
+        if (!cast_ptr) {
+            std::cerr << "[" << typeid(TagFactory)
+            << "] Failed to cast runtime type "
+            << runtime_type
+            << " to selected handler type "
+            << best->node->m_type
+            << std::endl;
+            return TagFactory::defaultHandler(
+                data,
+                runtime_type,
+                std::forward<ARGS>(args)...);
+        }
+
+        // Cache the pointer adjustment relative to the complete object.
+        const std::ptrdiff_t offset =
+            static_cast<char*>(cast_ptr) - static_cast<char*>(data);
         getCache()[&runtime_type] = { best->node->m_handler, offset};
 
         //Appel du handler choisi
@@ -210,13 +238,37 @@ public:
         }
     }
 
-    // Call with typed pointer (will compute runtime type and do abi_dynamic_cast)
+    // Call with a typed pointer.
+    //
+    // The incoming pointer may address a virtual/multiple-inheritance base
+    // subobject (InternalDataOwner is a common example). For a polymorphic
+    // object, dynamic_cast<void*> is the standard C++ operation that returns
+    // the address of the complete most-derived object.
     template <class T>
     static inline RETURN invoke(T* typed_ptr, ARGS... args) {
+        if (!typed_ptr) {
+            return TagFactory::defaultHandler(
+                nullptr,
+                typeid(T),
+                std::forward<ARGS>(args)...);
+        }
+
         const std::type_info& runtime_type = typeid(*typed_ptr);
-        void* real_ptr = core::helper::AbiCast::abi_dynamic_cast(static_cast<void*>(typed_ptr), typeid(T), runtime_type);
-        // real_ptr should be pointer to the actual most-derived object, but we keep original pointer too when doing casts
-        return invoke(real_ptr ? real_ptr : static_cast<void*>(typed_ptr), runtime_type, std::forward<ARGS>(args)...);
+
+        void* complete_ptr = nullptr;
+        if constexpr (std::is_polymorphic_v<std::remove_cv_t<T>>) {
+            const void* complete_const = dynamic_cast<const void*>(typed_ptr);
+            complete_ptr = const_cast<void*>(complete_const);
+        } else {
+            complete_ptr =
+                const_cast<void*>(
+                    static_cast<const void*>(typed_ptr));
+        }
+
+        return invoke(
+            complete_ptr,
+            runtime_type,
+            std::forward<ARGS>(args)...);
     }
 
     template <class T>
@@ -248,17 +300,17 @@ public:
 
         const std::type_info& runtime_type = typeid(*typed_ptr);
 
-        void* real_ptr =
-            core::helper::AbiCast::abi_dynamic_cast(
-                static_cast<void*>(typed_ptr),
-                typeid(T),
-                runtime_type
-            );
+        void* complete_ptr = nullptr;
+        if constexpr (std::is_polymorphic_v<std::remove_cv_t<T>>) {
+            const void* complete_const = dynamic_cast<const void*>(typed_ptr);
+            complete_ptr = const_cast<void*>(complete_const);
+        } else {
+            complete_ptr =
+                const_cast<void*>(
+                    static_cast<const void*>(typed_ptr));
+        }
 
-        return has_handler(
-            real_ptr ? real_ptr : static_cast<void*>(typed_ptr),
-            runtime_type
-        );
+        return has_handler(complete_ptr, runtime_type);
     }
 
     template <class T>
@@ -272,8 +324,8 @@ private:
     std::vector<SPtr> m_childs;
 
     TreeFactory()
-    : m_type(typeid(TreeFactory))
-    , m_handler(nullptr)
+        : m_type(typeid(TreeFactory))
+        , m_handler(nullptr)
     {}
 
     static std::unordered_map<const std::type_info *, CachedHandler> & getCache() {
@@ -356,15 +408,21 @@ private:
     }
 
     bool findBest(void* data,const std::type_info& runtime_type,int depth,std::vector<Candidate>& results,std::vector<const std::type_info*>& path) {
-        if (core::helper::AbiCast::abi_dynamic_cast(data, runtime_type, m_type) == NULL)
+        (void)data;
+
+        // Handler discovery only needs the type relationship. Do not perform an
+        // object-pointer ABI cast while walking the tree: at this stage the
+        // caller may originally have supplied a virtual/multiple-inheritance
+        // base subobject, and repeatedly recasting that pointer is unnecessary.
+        if (!core::helper::AbiCast::can_UpCast(runtime_type, m_type))
             return false;
 
         path.push_back(&m_type);
 
-//        results.push_back({this, depth, path});
-//        for (auto& child : m_childs) {
-//            child->findBest(data, runtime_type, depth + 1, results, path);
-//        }
+        //        results.push_back({this, depth, path});
+        //        for (auto& child : m_childs) {
+        //            child->findBest(data, runtime_type, depth + 1, results, path);
+        //        }
 
         bool found_deeper = false;
         for (auto& child : m_childs) {
