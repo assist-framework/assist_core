@@ -2,6 +2,7 @@
 
 #include <typeinfo>
 #include <cmath>
+#include <unordered_set>
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/tasks/TaskEvent.h>
@@ -115,15 +116,26 @@ public:
 
         validate_output_path(c);
         c->connect(&signal_event);
+        m_connected.insert(c);
+        c->add_delete_callback(this, [this, c] { m_connected.erase(c); });
     }
 
     void disconnect(TaskInput_BaseConnectable * c) override {
+        if (!c) return;
+        c->del_delete_callback(this);
         c->disconnect(&signal_event);
+        m_connected.erase(c);
     }
 
     Iterable<BaseConnectable> connectedTo() const override {
-        return makeEmptyIterable<BaseConnectable>();
+        std::unordered_set<BaseConnectable *> connected;
+        for (auto * input : m_connected)
+            connected.insert(input);
+        return makeContainerIterable<BaseConnectable>(std::move(connected));
     }
+
+private:
+    std::unordered_set<TaskInput_BaseConnectable *> m_connected;
 
 };
 

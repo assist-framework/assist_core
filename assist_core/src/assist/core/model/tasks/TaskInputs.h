@@ -377,6 +377,7 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         ~Policy() override {
+            uninstall();
             destroySentinelle();
         }
 
