@@ -576,9 +576,69 @@ macro(assist_generate_plugin TARGET_NAME)
     add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
 endmacro()
 
+function(assist_apply_compile_options TARGET_NAME)
+    if(NOT TARGET ${TARGET_NAME})
+        return()
+    endif()
+
+    get_target_property(_imported ${TARGET_NAME} IMPORTED)
+    if(_imported)
+        return()
+    endif()
+
+    get_target_property(_target_type ${TARGET_NAME} TYPE)
+    if(_target_type STREQUAL "INTERFACE_LIBRARY")
+        return()
+    endif()
+
+    # Common Assist C++ warnings
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${TARGET_NAME} PRIVATE
+            $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>
+        )
+    endif()
+
+    # Common Linux linker policy
+    if(UNIX AND NOT APPLE)
+        target_link_options(${TARGET_NAME} PRIVATE
+            -Wl,--no-as-needed
+        )
+    endif()
+
+endfunction()
+
+function(assist_register_target_options_callback CALLBACK)
+    get_property(_callbacks GLOBAL PROPERTY ASSIST_TARGET_OPTIONS_CALLBACKS)
+
+    if(NOT _callbacks)
+        set(_callbacks "")
+    endif()
+
+    list(APPEND _callbacks ${CALLBACK})
+    list(REMOVE_DUPLICATES _callbacks)
+
+    set_property(GLOBAL PROPERTY ASSIST_TARGET_OPTIONS_CALLBACKS "${_callbacks}")
+endfunction()
+
+
+function(assist_apply_registered_target_options TARGET_NAME)
+    get_property(_callbacks GLOBAL PROPERTY ASSIST_TARGET_OPTIONS_CALLBACKS)
+
+    #call registered callback for config (gpu/sofa/ros)
+    foreach(_callback IN LISTS _callbacks)
+        cmake_language(CALL ${_callback} ${TARGET_NAME})
+    endforeach()
+endfunction()
+
+function(assist_configure_target TARGET_NAME)
+    assist_apply_compile_options(${TARGET_NAME})
+    assist_apply_registered_target_options(${TARGET_NAME})
+endfunction()
+
 macro(assist_target_callback TARGET_NAME)
     set_property(TARGET ${TARGET_NAME} PROPERTY EXCLUDE_FROM_ALL FALSE)
 
+    assist_configure_target(${TARGET_NAME})
     assist_target_link_library(${TARGET_NAME})
 
     assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)

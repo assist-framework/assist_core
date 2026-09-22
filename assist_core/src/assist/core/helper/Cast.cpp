@@ -2,6 +2,7 @@
 
 #include <cxxabi.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <typeindex>
 #include <typeinfo>
@@ -12,6 +13,25 @@ namespace assist::core::helper {
 namespace {
 
 using AbiClassInfo = __cxxabiv1::__class_type_info;
+
+using AbiDynamicCastFn = void* (*)(
+    const void*,
+    const AbiClassInfo*,
+    const AbiClassInfo*,
+    std::ptrdiff_t
+);
+
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((noinline))
+#endif
+const void* callAbiDynamicCast(
+    const void* ptr,
+    const AbiClassInfo* from,
+    const AbiClassInfo* to)
+{
+    const AbiDynamicCastFn fn = &__cxxabiv1::__dynamic_cast;
+    return fn(ptr, from, to, -1);
+}
 
 enum class CastRelation : std::uint8_t {
     Same,
@@ -36,7 +56,11 @@ struct TypePairHash {
         const std::size_t h2 = pair.to.hash_code();
 
         // Standard hash-combine style mixing.
-        return h1 ^ (h2 + 0x9e3779b97f4a7c15ULL + (h1 << 6) + (h1 >> 2));
+        return h1 ^
+               (h2 +
+                static_cast<std::size_t>(0x9e3779b97f4a7c15ULL) +
+                (h1 << 6) +
+                (h1 >> 2));
     }
 };
 
@@ -44,9 +68,10 @@ struct CastPlan {
     CastRelation relation = CastRelation::Invalid;
 
     // Keep the original std::type_info objects because libstdc++ exposes
-    // __do_upcast through std::type_info in the API used by the existing
-    // ASSIST implementation. Calling __class_type_info::__do_upcast directly
-    // is not allowed with GCC 15 because that member is protected.
+    // __do_upcast through std::type_info in the API used by ASSIST.
+    //
+    // Calling __class_type_info::__do_upcast directly is not portable across
+    // the libstdc++ versions used by the supported GCC versions.
     const std::type_info* from_type = nullptr;
     const std::type_info* to_type = nullptr;
 
@@ -70,11 +95,18 @@ struct ThreadCastCache {
 
 thread_local ThreadCastCache g_cast_cache;
 
-CastPlan buildCastPlan(const std::type_info& from,
-                       const std::type_info& to)
+CastPlan buildCastPlan(
+    const std::type_info& from,
+    const std::type_info& to)
 {
     if (from == to) {
-        return {CastRelation::Same, &from, &to, nullptr, nullptr};
+        return {
+            CastRelation::Same,
+            &from,
+            &to,
+            nullptr,
+            nullptr
+        };
     }
 
     const auto* abi_from =
@@ -84,16 +116,29 @@ CastPlan buildCastPlan(const std::type_info& from,
         dynamic_cast<const AbiClassInfo*>(&to);
 
     if (!abi_from || !abi_to) {
-        return {CastRelation::Invalid, &from, &to, abi_from, abi_to};
+        return {
+            CastRelation::Invalid,
+            &from,
+            &to,
+            abi_from,
+            abi_to
+        };
     }
 
     // Test whether `from` derives publicly/unambiguously from `to`.
+    //
     // A null pointer is enough here because we only need the type relation,
     // not the final adjusted object address.
     void* probe = nullptr;
 
     if (from.__do_upcast(abi_to, &probe)) {
-        return {CastRelation::UpCast, &from, &to, abi_from, abi_to};
+        return {
+            CastRelation::UpCast,
+            &from,
+            &to,
+            abi_from,
+            abi_to
+        };
     }
 
     // Preserve the previous implementation's behaviour:
@@ -105,14 +150,27 @@ CastPlan buildCastPlan(const std::type_info& from,
     probe = nullptr;
 
     if (to.__do_upcast(abi_from, &probe)) {
-        return {CastRelation::DownCast, &from, &to, abi_from, abi_to};
+        return {
+            CastRelation::DownCast,
+            &from,
+            &to,
+            abi_from,
+            abi_to
+        };
     }
 
-    return {CastRelation::None, &from, &to, abi_from, abi_to};
+    return {
+        CastRelation::None,
+        &from,
+        &to,
+        abi_from,
+        abi_to
+    };
 }
 
-const CastPlan& castPlan(const std::type_info& from,
-                         const std::type_info& to)
+const CastPlan& castPlan(
+    const std::type_info& from,
+    const std::type_info& to)
 {
     // Pointer identity is the overwhelmingly common fast path inside one
     // process / loaded DSO set.
@@ -121,15 +179,18 @@ const CastPlan& castPlan(const std::type_info& from,
         return g_cast_cache.last_plan;
     }
 
-    const TypePair key{std::type_index(from), std::type_index(to)};
+    const TypePair key{
+        std::type_index(from),
+        std::type_index(to)
+    };
 
     auto it = g_cast_cache.plans.find(key);
 
     if (it == g_cast_cache.plans.end()) {
         it = g_cast_cache.plans.emplace(
-                                   key,
-                                   buildCastPlan(from, to)
-                                   ).first;
+            key,
+            buildCastPlan(from, to)
+        ).first;
     }
 
     g_cast_cache.last_from = &from;
@@ -164,12 +225,15 @@ const void* AbiCast::abi_dynamic_cast(
 
     case CastRelation::UpCast: {
         // The relationship is cached, but the pointer adjustment itself is
-        // intentionally recomputed. For virtual bases the final address can
-        // depend on the actual object/vtable and must not be represented by a
-        // globally cached byte offset.
+        // intentionally recomputed.
+        //
+        // For virtual bases the final address can depend on the actual
+        // object/vtable and must not be represented by a globally cached
+        // byte offset.
         void* adjusted = const_cast<void*>(basePtr);
 
         if (plan.from_type &&
+            plan.abi_to &&
             plan.from_type->__do_upcast(plan.abi_to, &adjusted)) {
             return adjusted;
         }
@@ -178,14 +242,21 @@ const void* AbiCast::abi_dynamic_cast(
     }
 
     case CastRelation::DownCast:
-        // Relationship checking has already been done once when the plan was
-        // built, so repeated calls go directly to the ABI dynamic cast.
-        return __cxxabiv1::__dynamic_cast(
+        // Do not call __cxxabiv1::__dynamic_cast directly here.
+        //
+        // Some GCC 13/14/15 versions can ICE when they encounter an explicit
+        // user call to __dynamic_cast. Going through a non-inlined function
+        // pointer prevents the frontend from treating this as its own
+        // compiler-generated dynamic_cast helper call.
+        if (!plan.abi_from || !plan.abi_to) {
+            return nullptr;
+        }
+
+        return callAbiDynamicCast(
             basePtr,
             plan.abi_from,
-            plan.abi_to,
-            -1
-            );
+            plan.abi_to
+        );
 
     case CastRelation::None:
     case CastRelation::Invalid:
