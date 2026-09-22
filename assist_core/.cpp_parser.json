@@ -545,7 +545,7 @@
                     "internal-class": "TreeFactory",
                     "members": {
                         "handler": "Handler",
-                        "offset": "unsigned"
+                        "offset": "std::ptrdiff_t"
                     },
                     "namespace": "assist::core"
                 },
@@ -582,7 +582,7 @@
                         "handler": "Handler",
                         "m_childs": "std::vector<SPtr>",
                         "m_handler": "Handler",
-                        "offset": "unsigned",
+                        "offset": "std::ptrdiff_t",
                         "path": "std::vector<const std::type_info*>"
                     },
                     "methods": [
@@ -627,7 +627,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "b11c495f2a30292e",
+            "file_hash": "f80902925c5f33d4",
             "include_path": "assist/core/factory/TreeFactory.h"
         },
         "src/assist/core/factory/TypeConvFactory.cpp": {
@@ -1276,7 +1276,41 @@
             "include_path": "assist/core/helper/BackTrace.h"
         },
         "src/assist/core/helper/Cast.cpp": {
-            "file_hash": "14884a84626f54ed",
+            "classes": {
+                "CastPlan": {
+                    "members": {
+                        "relation": "CastRelation"
+                    },
+                    "namespace": "assist::core::helper"
+                },
+                "ThreadCastCache": {
+                    "members": {
+                        "last_plan": "CastPlan",
+                        "plans": "std::unordered_map<TypePair, CastPlan, TypePairHash>"
+                    },
+                    "methods": [
+                        "ThreadCastCache()"
+                    ],
+                    "namespace": "assist::core::helper"
+                },
+                "TypePair": {
+                    "members": {
+                        "from": "std::type_index",
+                        "to": "std::type_index"
+                    },
+                    "methods": [
+                        "bool operator==(const TypePair& other) const noexcept"
+                    ],
+                    "namespace": "assist::core::helper"
+                },
+                "TypePairHash": {
+                    "methods": [
+                        "std::size_t operator()(const TypePair& pair) const noexcept"
+                    ],
+                    "namespace": "assist::core::helper"
+                }
+            },
+            "file_hash": "3da26b83cd287289",
             "include_path": "assist/core/helper/Cast.cpp"
         },
         "src/assist/core/helper/Cast.h": {
@@ -4075,6 +4109,7 @@
                         }
                     ],
                     "members": {
+                        "m_connected": "std::unordered_set<TaskInput_BaseConnectable *>",
                         "signal_event": "InternalSignal<EV>"
                     },
                     "methods": [
@@ -4093,7 +4128,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "2ad298606337c0fd",
+            "file_hash": "75f3a6f010efdd18",
             "include_path": "assist/core/model/links/Signals.h"
         },
         "src/assist/core/model/nodes/BaseNode.cpp": {
@@ -5086,7 +5121,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "3a7b867eeabe573c",
+            "file_hash": "9f7ac5fcaa69f584",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
