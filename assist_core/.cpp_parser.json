@@ -1386,7 +1386,7 @@
             "include_path": "assist/core/helper/PluginRepository.h"
         },
         "src/assist/core/helper/Scheduler.cpp": {
-            "file_hash": "e8a233689c9c347c",
+            "file_hash": "3f00065588da0268",
             "include_path": "assist/core/helper/Scheduler.cpp"
         },
         "src/assist/core/helper/Scheduler.h": {
@@ -1703,7 +1703,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "81e39e9187c016ed",
+            "file_hash": "34ed7f6ae5c63ff9",
             "include_path": "assist/core/model/Base.cpp"
         },
         "src/assist/core/model/Base.h": {
@@ -2061,7 +2061,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "6e4fe4f2f21fde6e",
+            "file_hash": "139fbf0d2c1a5af2",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -2631,12 +2631,6 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_range(other.m_range->clone())"
-                            ]
-                        },
-                        {
-                            "base_calls": [],
-                            "initializers": [
                                 "m_range(std::make_unique<RangeModelT>(std::move(model)))"
                             ]
                         }
@@ -2648,7 +2642,7 @@
                     },
                     "methods": [
                         "~IteratorConcept()",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const IteratorConcept& other) const override",
                         "std::unique_ptr<IteratorConcept> clone() const override",
@@ -2664,8 +2658,8 @@
                         "bool operator!=(const iterator& other) const",
                         "~RangeConcept()",
                         "AnyIterable()",
-                        "AnyIterable(const AnyIterable& other)",
-                        "AnyIterable & operator=(const AnyIterable& other)",
+                        "AnyIterable(const AnyIterable&)",
+                        "AnyIterable & operator=(const AnyIterable&)",
                         "AnyIterable(AnyIterable&&) noexcept",
                         "AnyIterable & operator=(AnyIterable&&) noexcept",
                         "AnyIterable(RangeModelT model)",
@@ -2685,7 +2679,7 @@
                     },
                     "methods": [
                         "~IteratorConcept()",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const IteratorConcept& other) const override",
                         "std::unique_ptr<IteratorConcept> clone() const override",
@@ -2701,8 +2695,8 @@
                         "bool operator!=(const iterator& other) const",
                         "~RangeConcept()",
                         "AnyIterable()",
-                        "AnyIterable(const AnyIterable& other)",
-                        "AnyIterable & operator=(const AnyIterable& other)",
+                        "AnyIterable(const AnyIterable&)",
+                        "AnyIterable & operator=(const AnyIterable&)",
                         "AnyIterable(AnyIterable&&) noexcept",
                         "AnyIterable & operator=(AnyIterable&&) noexcept",
                         "AnyIterable(RangeModelT model)",
@@ -2722,7 +2716,6 @@
                         "BaseIterable<ReturnT>::AnyIterable::iterator begin() const override",
                         "BaseIterable<ReturnT>::AnyIterable::iterator end() const override",
                         "bool empty() const override",
-                        "std::unique_ptr<BaseIterable<ReturnT>::AnyIterable::RangeConcept> clone() const override",
                         "BaseIterable<ReturnT>::AnyIterable getIterable() override"
                     ],
                     "namespace": "assist::core"
@@ -2754,14 +2747,13 @@
                         "RangeModel(Storage<Container> c, Func f)",
                         "Iterator(iterator_type i, iterator_type e, const Func* f)",
                         "void advance()",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
                         "AnyIterable::iterator begin() const override",
                         "AnyIterable::iterator end() const override",
-                        "bool empty() const override",
-                        "std::unique_ptr<AnyIterable::RangeConcept> clone() const override"
+                        "bool empty() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2812,7 +2804,7 @@
                     },
                     "methods": [
                         "Iterator(iterator_type i, iterator_type e, const Func* f)",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
@@ -2871,14 +2863,13 @@
                         "RangeModel(std::vector<AnyIterable> r)",
                         "Iterator(size_t i, std::vector<AnyIterable>* r)",
                         "void advance()",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
                         "AnyIterable::iterator begin() const override",
                         "AnyIterable::iterator end() const override",
-                        "bool empty() const override",
-                        "std::unique_ptr<AnyIterable::RangeConcept> clone() const override"
+                        "bool empty() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2888,7 +2879,7 @@
                     ],
                     "internal-class": "AnyIterable",
                     "methods": [
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const IteratorConcept& other) const override",
                         "std::unique_ptr<IteratorConcept> clone() const override"
@@ -2942,22 +2933,20 @@
                     "methods": [
                         "RangeModel(Storage<Container> c, Func f)",
                         "Iterator(iterator_type i, iterator_type e, const Func* f)",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
                         "AnyIterable::iterator begin() const override",
                         "AnyIterable::iterator end() const override",
                         "bool empty() const override",
-                        "std::unique_ptr<AnyIterable::RangeConcept> clone() const override",
                         "void advance()",
                         "RangeModel(const ReturnT* p)",
                         "Iterator(const ReturnT* p, bool e)",
                         "RangeModel(std::vector<AnyIterable> r)",
                         "Iterator(size_t i, std::vector<AnyIterable>* r)",
                         "BaseIterable<ReturnT>::AnyIterable::iterator begin() const override",
-                        "BaseIterable<ReturnT>::AnyIterable::iterator end() const override",
-                        "std::unique_ptr<BaseIterable<ReturnT>::AnyIterable::RangeConcept> clone() const override"
+                        "BaseIterable<ReturnT>::AnyIterable::iterator end() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -2983,14 +2972,13 @@
                         "BaseIterable<ReturnT>::AnyIterable getIterable() override",
                         "RangeModel(const ReturnT* p)",
                         "Iterator(const ReturnT* p, bool e)",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
                         "AnyIterable::iterator begin() const override",
                         "AnyIterable::iterator end() const override",
-                        "bool empty() const override",
-                        "std::unique_ptr<AnyIterable::RangeConcept> clone() const override"
+                        "bool empty() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3048,14 +3036,13 @@
                         "BaseIterable<ReturnT>::AnyIterable getIterable() override",
                         "RangeModel(Storage<Container> c, Func f)",
                         "Iterator(iterator_type i, iterator_type e, const Func* f)",
-                        "void increment() override",
+                        "ReturnT * increment() override",
                         "ReturnT * deref() const override",
                         "bool equals(const AnyIterable::IteratorConcept& other) const override",
                         "std::unique_ptr<AnyIterable::IteratorConcept> clone() const override",
                         "AnyIterable::iterator begin() const override",
                         "AnyIterable::iterator end() const override",
-                        "bool empty() const override",
-                        "std::unique_ptr<AnyIterable::RangeConcept> clone() const override"
+                        "bool empty() const override"
                     ],
                     "namespace": "assist::core"
                 },
@@ -3064,13 +3051,15 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_impl(std::move(impl))"
+                                "m_impl(std::move(impl))",
+                                "m_current(m_impl->deref())"
                             ]
                         },
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_impl(other.m_impl->clone())"
+                                "m_impl(other.m_impl->clone())",
+                                "m_current(other.m_current)"
                             ]
                         }
                     ],
@@ -3093,7 +3082,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "ba678c2f3bc38107",
+            "file_hash": "24f50898fcee652d",
             "include_path": "assist/core/model/Iterable.h"
         },
         "src/assist/core/model/links/DataLinks.cpp": {
@@ -4317,7 +4306,7 @@
             "include_path": "assist/core/model/nodes/BaseNode.h"
         },
         "src/assist/core/model/nodes/BaseNodeContext.cpp": {
-            "file_hash": "b3d73c790f369c67",
+            "file_hash": "84de0ac89483965a",
             "include_path": "assist/core/model/nodes/BaseNodeContext.cpp"
         },
         "src/assist/core/model/nodes/BaseNodeContext.h": {
@@ -4364,7 +4353,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "13301096744b61f9",
+            "file_hash": "4a8bff13d0e5ff87",
             "include_path": "assist/core/model/nodes/BaseNodeContext.h"
         },
         "src/assist/core/model/nodes/BlockNode.h": {

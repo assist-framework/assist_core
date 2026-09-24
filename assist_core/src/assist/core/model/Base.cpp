@@ -133,6 +133,10 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
                 conn.first->validate_input_path(conn.second);
             else if(conn.second->can_validate_input_path(conn.first)) // important for link out
                 conn.second->validate_input_path(conn.first);
+            else if (conn.first->isInputConnectable() && conn.second->isOutputConnectable())
+                conn.first->validate_input_path(conn.second, true);
+            else if (conn.second->isInputConnectable() && conn.first->isOutputConnectable())
+                conn.second->validate_input_path(conn.first, true);
         } else {
             // std::cout << "CONNECTION MOVING" << conn.first->getName() << " <=> " << conn.second->getName() << std::endl;
 
@@ -140,6 +144,10 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
                 conn.second->validate_output_path(conn.first);
             else if(conn.first->can_validate_output_path(conn.second)) // important for link out
                 conn.first->validate_output_path(conn.second);
+            else if (conn.second->isOutputConnectable() && conn.first->isInputConnectable())
+                conn.second->validate_output_path(conn.first, true);
+            else if (conn.first->isOutputConnectable() && conn.second->isInputConnectable())
+                conn.first->validate_output_path(conn.second, true);
         }
     }
 
@@ -305,24 +313,24 @@ bool BaseConnectable::canExportOutputToContext(BaseNodeContext * target, std::st
     return ctx->canExportOutputFrom(this, target,err);
 }
 
-InputProxy * BaseConnectable::exportInputToContext(BaseNodeContext * target, std::string name) {
+InputProxy * BaseConnectable::exportInputToContext(BaseNodeContext * target, std::string name, bool existingConnection) {
     if (!isInputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
 
-    if (! ctx->exportInputFrom(this, target, name)) return NULL;
+    if (! ctx->exportInputFrom(this, target, name, existingConnection)) return NULL;
 
     return target->findExportedAsInput(this);
 }
 
-OutputProxy * BaseConnectable::exportOutputToContext(BaseNodeContext * target, std::string name) {
+OutputProxy * BaseConnectable::exportOutputToContext(BaseNodeContext * target, std::string name, bool existingConnection) {
     if (!isOutputConnectable()) return NULL;
 
     auto ctx = dynamic_cast<BaseNodeContext*>(getConnectableOwner()->getContainerContext());
     if (!ctx) return NULL;
 
-    if (! ctx->exportOutputFrom(this, target, name)) return NULL;
+    if (! ctx->exportOutputFrom(this, target, name, existingConnection)) return NULL;
 
     return target->findExportedAsOutput(this);
 }
@@ -359,7 +367,7 @@ void BaseConnectable::unExportOutput(BaseNodeContext * ctx) {
     ctx->unExportOutput(this);
 }
 
-void BaseConnectable::validate_input_path(BaseConnectable* src) {
+void BaseConnectable::validate_input_path(BaseConnectable* src, bool existingConnection) {
     auto dstCtx = getConnectableOwner()->getContainerContext();
     auto srcCtx = src->getConnectableOwner()->getContainerContext();
 
@@ -372,13 +380,13 @@ void BaseConnectable::validate_input_path(BaseConnectable* src) {
     srcCtx = childUnderLCA(srcCtx, lca);
 
     if (!isRoot(dstCtx) && dstCtx != lca)
-        this->exportInputToContext(dynamic_cast<BaseNodeContext*>(dstCtx));
+        this->exportInputToContext(dynamic_cast<BaseNodeContext*>(dstCtx), "", existingConnection);
 
     if (!isRoot(srcCtx)  && srcCtx != lca)
-        src->exportOutputToContext(dynamic_cast<BaseNodeContext*>(srcCtx));
+        src->exportOutputToContext(dynamic_cast<BaseNodeContext*>(srcCtx), "", existingConnection);
 }
 
-void BaseConnectable::validate_output_path(BaseConnectable* dst) {
+void BaseConnectable::validate_output_path(BaseConnectable* dst, bool existingConnection) {
     auto dstCtx = dst->getConnectableOwner()->getContainerContext();
     auto srcCtx = getConnectableOwner()->getContainerContext();
 
@@ -391,10 +399,10 @@ void BaseConnectable::validate_output_path(BaseConnectable* dst) {
     srcCtx = childUnderLCA(srcCtx, lca);
 
     if (!isRoot(dstCtx) && dstCtx != lca)
-        dst->exportInputToContext(dynamic_cast<BaseNodeContext*>(dstCtx));
+        dst->exportInputToContext(dynamic_cast<BaseNodeContext*>(dstCtx), "", existingConnection);
 
     if (!isRoot(srcCtx) && srcCtx != lca)
-        this->exportOutputToContext(dynamic_cast<BaseNodeContext*>(srcCtx));
+        this->exportOutputToContext(dynamic_cast<BaseNodeContext*>(srcCtx), "", existingConnection);
 }
 
 bool BaseConnectable::can_validate_input_path(BaseConnectable *src, std::stringstream *err) const {

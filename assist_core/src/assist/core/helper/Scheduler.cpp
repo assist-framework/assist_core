@@ -1,6 +1,7 @@
 #include <assist/core/helper/Scheduler.h>
 #include <set>
 #include <iostream>
+#include <vector>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/Context.h>
@@ -153,26 +154,33 @@ void Scheduler::step() {
 
 //        AdvancedTimer::updateStep();
 
-    for (auto it=s_callbacks.begin(); it!=s_callbacks.end();++it ) {
-        s_running_key = it->first;
-        if (it->second.m_pause) continue;
+    std::vector<const void*> scheduled;
+    scheduled.reserve(s_callbacks.size());
+    for (const auto& [key, data] : s_callbacks) scheduled.push_back(key);
+
+    for (const void* key : scheduled) {
+        auto it = s_callbacks.find(key);
+        if (it == s_callbacks.end()) continue;
+        s_running_key = key;
+        if (it->second.m_pause) {
+            s_running_key = NULL;
+            continue;
+        }
 
         auto now = std::chrono::high_resolution_clock::now();
         auto diff = std::chrono::duration_cast<std::chrono::microseconds>(now - it->second.m_update_timer).count() / 1000.0;
         it->second.m_ellapsed = diff;
 
-        if (it->second.m_desiredEllapsedTime <= 0) { //fast execution
-//            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
-            it->second.m_function();
-            it->second.m_nexec++;
-//            helper::AdvancedTimer::stepEnd(r);
-            it->second.m_update_timer = now;
-        } else if (diff > it->second.m_desiredEllapsedTime) {
-            auto r = helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
-            it->second.m_function();
-            it->second.m_nexec++;
-            helper::AdvancedTimer::stepEnd(r);
-            it->second.m_update_timer = now;
+        const bool fast = it->second.m_desiredEllapsedTime <= 0;
+        if (fast || diff > it->second.m_desiredEllapsedTime) {
+            auto function = it->second.m_function;
+            auto timer = fast ? AdvancedTimer::RecordRef{} : helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+            function();
+            if (auto updated = s_callbacks.find(key); updated != s_callbacks.end()) {
+                updated->second.m_nexec++;
+                updated->second.m_update_timer = now;
+            }
+            if (!fast) helper::AdvancedTimer::stepEnd(timer);
         }
 
         s_running_key = NULL;

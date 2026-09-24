@@ -51,7 +51,7 @@ public:
         struct IteratorConcept {
 
             virtual ~IteratorConcept() = default;
-            virtual void increment() = 0;
+            virtual ReturnT* increment() = 0;
             virtual ReturnT* deref() const = 0;
             virtual bool equals(const IteratorConcept&) const = 0;
             virtual std::unique_ptr<IteratorConcept> clone() const = 0;
@@ -59,7 +59,7 @@ public:
 
         struct NullIterator : IteratorConcept {
 
-            void increment() override {}
+            ReturnT* increment() override { return nullptr; }
 
             ReturnT* deref() const override {
                 return nullptr;
@@ -85,14 +85,17 @@ public:
             iterator() = delete;
 
             iterator(std::unique_ptr<IteratorConcept> impl)
-            : m_impl(std::move(impl)) {}
+            : m_impl(std::move(impl)), m_current(m_impl->deref()) {}
 
             iterator(const iterator& other)
-            : m_impl(other.m_impl->clone())
+            : m_impl(other.m_impl->clone()), m_current(other.m_current)
             {}
 
             iterator& operator=(const iterator& other) {
-                if (this != &other) m_impl = other.m_impl->clone();
+                if (this != &other) {
+                    m_impl = other.m_impl->clone();
+                    m_current = other.m_current;
+                }
                 return *this;
             }
 
@@ -100,12 +103,12 @@ public:
             iterator& operator=(iterator&&) noexcept = default;
 
             iterator& operator++() {
-                m_impl->increment();
+                m_current = m_impl->increment();
                 return *this;
             }
 
             ReturnT* operator*() const {
-                return m_impl->deref();
+                return m_current;
             }
 
             bool operator==(const iterator& other) const {
@@ -119,6 +122,7 @@ public:
 
         private:
             std::unique_ptr<IteratorConcept> m_impl;
+            ReturnT* m_current = nullptr;
         };
 
         struct RangeConcept {
@@ -130,18 +134,12 @@ public:
 
             virtual bool empty() const = 0;
 
-            virtual std::unique_ptr<RangeConcept> clone() const = 0;
         };
 
         AnyIterable() = delete;
 
-        AnyIterable(const AnyIterable& other)
-            : m_range(other.m_range->clone()) {}
-
-        AnyIterable& operator=(const AnyIterable& other) {
-            m_range = other.m_range->clone();
-            return *this;
-        }
+        AnyIterable(const AnyIterable&) = delete;
+        AnyIterable& operator=(const AnyIterable&) = delete;
 
         AnyIterable(AnyIterable&&) noexcept = default;
         AnyIterable& operator=(AnyIterable&&) noexcept = default;
@@ -216,10 +214,10 @@ public:
                 Iterator(iterator_type i, iterator_type e, const Func* f)
                     : it(i), end(e), func(f) {}
 
-                void increment() override { ++it; }
+                ReturnT* increment() override { ++it; return deref(); }
 
                 ReturnT* deref() const override {
-                    return (*func)(*it);
+                    return it == end ? nullptr : (*func)(*it);
                 }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
@@ -247,9 +245,6 @@ public:
                 return container.get().empty();
             }
 
-            std::unique_ptr<typename AnyIterable::RangeConcept> clone() const override {
-                return std::make_unique<RangeModel>(*this);
-            }
         };
 
         return AnyIterable(
@@ -312,9 +307,10 @@ public:
                     current = nullptr;
                 }
 
-                void increment() override {
+                ReturnT* increment() override {
                     ++it;
                     advance();
+                    return current;
                 }
 
                 ReturnT* deref() const override {
@@ -360,9 +356,6 @@ public:
                 return begin() == end();
             }
 
-            std::unique_ptr<typename AnyIterable::RangeConcept> clone() const override {
-                return std::make_unique<RangeModel>(*this);
-            }
         };
 
         return AnyIterable(
@@ -398,12 +391,13 @@ public:
                 Iterator(const ReturnT* p, bool e)
                     : ptr(p), end(e) {}
 
-                void increment() override {
+                ReturnT* increment() override {
                     end = true;
+                    return nullptr;
                 }
 
                 ReturnT* deref() const override {
-                    return const_cast<ReturnT*>(ptr);
+                    return end ? nullptr : const_cast<ReturnT*>(ptr);
                 }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
@@ -435,9 +429,6 @@ public:
                 return ptr == nullptr;
             }
 
-            std::unique_ptr<typename AnyIterable::RangeConcept> clone() const override {
-                return std::make_unique<RangeModel>(*this);
-            }
         };
 
         return AnyIterable(RangeModel(m_ptr));
@@ -497,17 +488,19 @@ public:
                     }
                 }
 
-                void increment() override {
+                ReturnT* increment() override {
+                    if (index >= ranges->size()) return nullptr;
                     ++current;
 
                     if (current == end) {
                         ++index;
                         advance();
                     }
+                    return deref();
                 }
 
                 ReturnT* deref() const override {
-                    return *current;
+                    return index < ranges->size() ? *current : nullptr;
                 }
 
                 bool equals(const typename AnyIterable::IteratorConcept& other) const override {
@@ -543,9 +536,6 @@ public:
                 return true;
             }
 
-            std::unique_ptr<typename AnyIterable::RangeConcept> clone() const override {
-                return std::make_unique<RangeModel>(*this);
-            }
         };
 
         return AnyIterable(RangeModel(std::move(m_ranges)));
@@ -567,9 +557,6 @@ struct EmptyIterable : BaseIterable<ReturnT> {
             return typename BaseIterable<ReturnT>::AnyIterable::iterator(std::make_unique<typename BaseIterable<ReturnT>::AnyIterable::NullIterator>());
         }
         bool empty() const override { return true; }
-        std::unique_ptr<typename BaseIterable<ReturnT>::AnyIterable::RangeConcept> clone() const override {
-            return std::make_unique<RangeModel>(*this);
-        }
     };
 
     typename BaseIterable<ReturnT>::AnyIterable getIterable() override {

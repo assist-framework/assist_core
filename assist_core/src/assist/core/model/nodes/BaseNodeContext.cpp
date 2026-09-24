@@ -426,7 +426,7 @@ void BaseNodeContext::setProxyMultiplex(BaseProxy * p,BaseMultiplexProxy * m) {
 // }
 
 
-bool BaseNodeContext::exportInputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name) {
+bool BaseNodeContext::exportInputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name,bool existingConnection) {
     BaseNodeContext* ctx = this;
 
     while (ctx) {
@@ -435,7 +435,7 @@ bool BaseNodeContext::exportInputFrom(BaseConnectable* c,BaseNodeContext* target
         if (!ctx->findExportedAsInput(c)) {
 
             // No proxy: we may only create one dynamically.
-            if (!ctx->isDynamicExport())
+            if (!ctx->isDynamicExport() && !existingConnection)
                 return false;
 
             if (!ctx->local_exportInput(c, name))
@@ -452,7 +452,7 @@ bool BaseNodeContext::exportInputFrom(BaseConnectable* c,BaseNodeContext* target
 }
 
 
-bool BaseNodeContext::exportOutputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name) {
+bool BaseNodeContext::exportOutputFrom(BaseConnectable* c,BaseNodeContext* target,const std::string& name,bool existingConnection) {
     BaseNodeContext* ctx = this;
 
     while (ctx) {
@@ -461,7 +461,7 @@ bool BaseNodeContext::exportOutputFrom(BaseConnectable* c,BaseNodeContext* targe
         if (!ctx->findExportedAsOutput(c)) {
 
             // No proxy: we may only create one dynamically.
-            if (!ctx->isDynamicExport())
+            if (!ctx->isDynamicExport() && !existingConnection)
                 return false;
 
             if (!ctx->local_exportOutput(c, name))

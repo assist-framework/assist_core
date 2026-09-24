@@ -175,8 +175,8 @@ private:
     bool addMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
     bool delMultiplexOutput(core::BaseConnectable* s,BaseMultiplexProxy * m);
 
-    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name);
-    bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name);
+    bool exportInputFrom(BaseConnectable * c, BaseNodeContext * target, const std::string & name, bool existingConnection = false);
+    bool exportOutputFrom(BaseConnectable * c,BaseNodeContext * target,const std::string & name, bool existingConnection = false);
 
     void unExportInput(BaseConnectable * in);
     void unExportOutput(BaseConnectable * out);

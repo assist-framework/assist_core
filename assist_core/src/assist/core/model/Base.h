@@ -500,20 +500,39 @@ public:
         }
 
         // INPUTS (these can remove themselves → need iterator-safe loop)
-        for(size_t i = 0; i < m_tasks_inputs.size(); i++) {
+        for(size_t i = 0; i < m_tasks_inputs.size();) {
             auto& e = m_tasks_inputs[i];
             if (e.executing) {
                 std::cerr << "[Task] Recursive execution detected in '" << e.name
                           << "' on thread " << std::this_thread::get_id() << "; execution was stopped." << std::endl;
+                ++i;
                 continue;
             }
 
             auto r = helper::AdvancedTimer::stepBegin(e.name);
             (*e.n_execution)++;
             e.executing = true;
-            e.trampoline.fct(e.trampoline.call,ev);
-            e.executing = false;
+            const auto trampoline = e.trampoline;
+            trampoline.fct(trampoline.call,ev);
             helper::AdvancedTimer::stepEnd(r);
+
+            if (i < m_tasks_inputs.size() &&
+                m_tasks_inputs[i].trampoline.call == trampoline.call &&
+                m_tasks_inputs[i].trampoline.fct == trampoline.fct) {
+                m_tasks_inputs[i].executing = false;
+                ++i;
+                continue;
+            }
+
+            auto next = std::find_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
+                [&](const TaskInputEntry& entry) {
+                    return entry.trampoline.call == trampoline.call &&
+                           entry.trampoline.fct == trampoline.fct;
+                });
+            if (next != m_tasks_inputs.end()) {
+                next->executing = false;
+                i = static_cast<size_t>(next - m_tasks_inputs.begin()) + 1;
+            }
         }
 
         // Last step : callback
@@ -581,7 +600,11 @@ public:
     }
 
     inline void del_input_on_event(const SignalTrampoline & f) {
-        del_input_by_function((void*)f.fct);
+        m_tasks_inputs.erase(
+            std::remove_if(m_tasks_inputs.begin(), m_tasks_inputs.end(),
+                [&](const TaskInputEntry& e) {
+                    return e.trampoline.call == f.call && e.trampoline.fct == f.fct;
+                }), m_tasks_inputs.end());
     }
 
     inline void del_requirement_on_event(const SignalTrampoline & f) {
@@ -673,8 +696,8 @@ public:
     void unExportInput(BaseNodeContext * c);
     void unExportOutput(BaseNodeContext * c);
 
-    InputProxy* exportInputToContext(BaseNodeContext * c, std::string name = "");
-    OutputProxy* exportOutputToContext(BaseNodeContext * c, std::string name = "");
+    InputProxy* exportInputToContext(BaseNodeContext * c, std::string name = "", bool existingConnection = false);
+    OutputProxy* exportOutputToContext(BaseNodeContext * c, std::string name = "", bool existingConnection = false);
 
     bool canExportInputToContext(BaseNodeContext * c, std::stringstream* err = nullptr) const;
     bool canExportOutputToContext(BaseNodeContext * c, std::stringstream *err = nullptr) const;
@@ -702,8 +725,8 @@ public:
     }
 
 protected:
-    void validate_input_path(BaseConnectable * c);
-    void validate_output_path(BaseConnectable * c);
+    void validate_input_path(BaseConnectable * c, bool existingConnection = false);
+    void validate_output_path(BaseConnectable * c, bool existingConnection = false);
 };
 
 class ContainerContext {
