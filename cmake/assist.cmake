@@ -379,8 +379,15 @@ endmacro()
 # Redéfinition générique de add_subdirectory
 # ============================================================
 macro(add_subdirectory)
+    assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
+    set(_assist_parent_callback "${ASSIST_ACTIVATION_CALLBACK}")
+    if(_assist_parent_callback STREQUAL "assist_target_callback" OR
+       _assist_parent_callback STREQUAL "sofa_plugin_callback")
+        assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "")
+    endif()
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
-    _add_subdirectory(${ARGN})            
+    _add_subdirectory(${ARGN})
+    assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${_assist_parent_callback}")
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
 endmacro()
 
@@ -406,19 +413,22 @@ macro(assist_add_subdirectory)
 
         if(KEEP)
             get_build_path(${PLUGIN_PATH} BUILD_PATH)            
-            add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})            
+            # An explicitly requested plugin inherits its callback. Plain
+            # add_subdirectory calls inside it do not (see the wrapper above).
+            assist_set_global_property(ASSIST_FIND_PACKAGE "")
+            _add_subdirectory(${PLUGIN_PATH} ${BUILD_PATH})
         endif()
     endif()
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
 endmacro()
 
-macro(add_assist_plugin)
+function(add_assist_plugin)
     assist_get_global_property(ASSIST_ACTIVATION_CALLBACK)
     set(OLD_CALLBACK "${ASSIST_ACTIVATION_CALLBACK}")
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "assist_target_callback")
     assist_add_subdirectory(${ARGN})
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
-endmacro()
+endfunction()
 
 macro(assist_create_plugin TARGET_NAME)
     assist_append_global_property(ASSIST_PLUGINS "${TARGET_NAME}")
@@ -658,6 +668,12 @@ macro(assist_target_callback TARGET_NAME)
     )
 endmacro()
 
+# Libraries introduced by an ordinary add_subdirectory are build dependencies,
+# not plugins. They still need normal linking and output-directory setup.
+macro(assist_activate_default TARGET_NAME)
+    assist_target_callback(${TARGET_NAME})
+endmacro()
+
 # ------------------------------------------------------------
 # Fonction : assist_write_internal_dependencies
 # ------------------------------------------------------------
@@ -803,7 +819,11 @@ function(assist_build_tree)
         if(TARGET ${TARGET_NAME})
             list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.so")
             list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/lib${TARGET_NAME}.a")
-            list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${TARGET_NAME}")
+            assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
+            assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
+            if(ACTIVATION_CALLBACK STREQUAL "sofa_plugin_callback" OR NOT IDX_PLUGIN EQUAL -1)
+                list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${TARGET_NAME}")
+            endif()
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Config.cmake")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
         endif()
