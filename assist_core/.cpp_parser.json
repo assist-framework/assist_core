@@ -711,7 +711,7 @@
             "include_path": "assist/core/factory/TypeConvFactory.h"
         },
         "src/assist/core/helper/AdvancedTimer.cpp": {
-            "file_hash": "57374bb4b17302a0",
+            "file_hash": "ebd66b1f75f12a9c",
             "include_path": "assist/core/helper/AdvancedTimer.cpp"
         },
         "src/assist/core/helper/AdvancedTimer.h": {
@@ -942,10 +942,6 @@
                         "std::string snapshotToMarkdown(const Snapshot & snapshot,\n                                          const std::string & root_path = std::string())",
                         "bool appendMarkdownReport(const std::string & filename,\n                                     const Snapshot & snapshot,\n                                     std::string * error = nullptr)",
                         "std::string formatWallTime(const WallClock::time_point & tp)",
-                        "std::atomic<bool> & globalActivated()",
-                        "std::unordered_map<std::thread::id, TimerRecord> & recordsMap()",
-                        "std::mutex & registryMutex()",
-                        "TimerRecord & currentThreadRecord()",
                         "bool isPathInside(const std::string & path, const std::string & root)",
                         "std::string escapeMarkdown(std::string value)",
                         "std::string scopeDescription(const CaptureConfig & cfg)",
@@ -1259,7 +1255,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_hash": "400a3e9e1bfd15db",
+            "file_hash": "6e532d7c9fe485e6",
             "include_path": "assist/core/helper/AdvancedTimer.h"
         },
         "src/assist/core/helper/BackTrace.cpp": {
