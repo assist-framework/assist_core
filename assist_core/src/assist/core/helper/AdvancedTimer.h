@@ -1598,28 +1598,10 @@ public:
     }
 
 private:
-    static std::atomic<bool> & globalActivated() {
-        static std::atomic<bool> activated{false};
-        return activated;
-    }
-
-    static std::unordered_map<std::thread::id, TimerRecord> & recordsMap() {
-        static std::unordered_map<std::thread::id, TimerRecord> records;
-        return records;
-    }
-
-    static std::mutex & registryMutex() {
-        static std::mutex mutex;
-        return mutex;
-    }
-
-    static TimerRecord & currentThreadRecord() {
-        thread_local TimerRecord * record = []() -> TimerRecord * {
-            const std::thread::id id = std::this_thread::get_id();
-            return &getRecords(id);
-        }();
-        return *record;
-    }
+    static std::atomic<bool> & globalActivated();
+    static std::unordered_map<std::thread::id, TimerRecord> & recordsMap();
+    static std::mutex & registryMutex();
+    static TimerRecord & currentThreadRecord();
 
     static bool isPathInside(const std::string & path, const std::string & root) {
         if (root.empty()) return true;
