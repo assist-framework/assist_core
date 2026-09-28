@@ -484,7 +484,7 @@
             "include_path": "assist/ast/binding/AST_BaseParams.h"
         },
         "src/assist/ast/binding/AST_BlockNode.h": {
-            "file_hash": "344e42659bf6b90",
+            "file_hash": "94fc7768bec9e4fb",
             "include_path": "assist/ast/binding/AST_BlockNode.h"
         },
         "src/assist/ast/binding/AST_Container.h": {
