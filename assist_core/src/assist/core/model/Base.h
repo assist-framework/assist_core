@@ -390,6 +390,8 @@ class BaseInternalSignal : public Allocator {
     friend class BaseTaskIntaller;
 public:
 
+    virtual void onInputConnected() {}
+
     virtual const std::type_info & getSignalTypeInfo() const = 0;
 
     virtual Iterable<BaseTaskInput> getInstalledInputs() const = 0;

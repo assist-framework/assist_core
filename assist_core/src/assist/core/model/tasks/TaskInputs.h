@@ -558,6 +558,7 @@ public:
             m_connected.insert(sig);
 
             signal->add_delete_callback(this,[this, signal]{ disconnect(signal); });
+            signal->onInputConnected();
             if(getTask() && getTask()->isTaskValid()) {
                 sig->add_input_on_event(this,m_trampoline_function);
             }
@@ -644,6 +645,7 @@ public:
             m_connected.insert(signal);
 
             signal->add_delete_callback(this,[this, signal]{ disconnect(signal); });
+            signal->onInputConnected();
 
             if(getTask() && getTask()->isTaskValid())
                 signal->add_input_on_any_event(this,m_trampoline_function);

@@ -1741,6 +1741,7 @@
                         "Allocator"
                     ],
                     "methods": [
+                        "void onInputConnected()",
                         "void del_requirement_function()",
                         "void del_input_function()",
                         "void del_callback_function()",
@@ -2057,7 +2058,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "139fbf0d2c1a5af2",
+            "file_hash": "dbe71476f5257d32",
             "include_path": "assist/core/model/Base.h"
         },
         "src/assist/core/model/BaseData.cpp": {
@@ -5106,7 +5107,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "9f7ac5fcaa69f584",
+            "file_hash": "8a27e20679a726a5",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
