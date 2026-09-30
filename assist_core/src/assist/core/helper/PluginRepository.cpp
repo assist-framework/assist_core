@@ -223,30 +223,67 @@ std::string PluginRepository::getPluginDirPath() {
     return s_plugin_dir + "/plugins";
 }
 
-void PluginRepository::load_plugin(const std::string &fileName) {
-    if (FileRepository::exists(fileName)) {
-        if (core::helper::FileRepository::getParentDirectory(fileName) != getPluginDirPath()) {
-            if (! load_plugin_internal(fileName)){
-                std::cerr << "[PLUGIN ERROR] Cannot load file " << fileName << " : " << dlerror() << std::endl;
-            } else {
-                update_libraries();
-            }
+void PluginRepository::load_plugin(const std::string& fileName)
+{
+    const std::filesystem::path requested(fileName);
+    const std::string plugin = os_independent_plugin_name(fileName);
+
+    // Already loaded.
+    update_libraries();
+    if (getHandle(plugin))
+        return;
+
+    // A path is explicit only if the caller actually supplied a path.
+    const bool explicitPath =
+        requested.is_absolute() ||
+        requested.has_parent_path();
+
+    if (explicitPath)
+    {
+        if (!std::filesystem::exists(requested))
+        {
+            std::cerr
+                << "[PLUGIN ERROR] File "
+                << fileName
+                << " does not exist"
+                << std::endl;
             return;
         }
-    }
-    
-    std::string plugin = os_independent_plugin_name(fileName);
-    std::string absolute = os_real_lib_name(plugin);
 
-    if (!FileRepository::exists(absolute)) {
-        std::cerr << "[PLUGIN ERROR] " << absolute << " does not exist" << std::endl;
+        if (!load_plugin_internal(requested.string()))
+        {
+            std::cerr
+                << "[PLUGIN ERROR] Cannot load file "
+                << fileName
+                << " : "
+                << dlerror()
+                << std::endl;
+        }
+
         return;
     }
 
-    if (! load_plugin_internal(absolute)){
-        std::cerr << "[PLUGIN ERROR] Cannot load plugin " << fileName << " : " << dlerror() << std::endl;
-    } else {
-        update_libraries();
+    // Logical plugin name.
+    const std::string absolute = os_real_lib_name(plugin);
+
+    if (!std::filesystem::exists(absolute))
+    {
+        std::cerr
+            << "[PLUGIN ERROR] "
+            << absolute
+            << " does not exist"
+            << std::endl;
+        return;
+    }
+
+    if (!load_plugin_internal(absolute))
+    {
+        std::cerr
+            << "[PLUGIN ERROR] Cannot load plugin "
+            << fileName
+            << " : "
+            << dlerror()
+            << std::endl;
     }
 }
 
