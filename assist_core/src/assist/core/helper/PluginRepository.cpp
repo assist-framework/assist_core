@@ -226,35 +226,82 @@ std::string PluginRepository::getPluginDirPath() {
 void PluginRepository::load_plugin(const std::string& fileName)
 {
     const std::filesystem::path requested(fileName);
-    const std::string plugin = os_independent_plugin_name(fileName);
 
-    // Already loaded.
-    update_libraries();
-    if (getHandle(plugin))
-        return;
-
-    // A path is explicit only if the caller actually supplied a path.
-    const bool explicitPath =
-        requested.is_absolute() ||
-        requested.has_parent_path();
-
-    if (explicitPath)
+    // Case 1:
+    // File selected from <lib>/plugins/<plugin_name>.
+    //
+    // Those files are only plugin markers. They are not shared libraries.
+    if (requested.has_parent_path())
     {
-        if (!std::filesystem::exists(requested))
+        const std::filesystem::path parent = requested.parent_path();
+
+        if (parent.filename() == "plugins")
+        {
+            const std::string plugin = requested.filename().string();
+
+            update_libraries();
+
+            if (getHandle(plugin))
+                return;
+
+            const std::filesystem::path libDir = parent.parent_path();
+            const std::filesystem::path library =
+                libDir / ("lib" + plugin + ".so");
+
+            if (!std::filesystem::exists(library))
+            {
+                std::cerr
+                    << "[PLUGIN ERROR] "
+                    << library
+                    << " does not exist"
+                    << std::endl;
+                return;
+            }
+
+            if (!load_plugin_internal(library.string()))
+            {
+                std::cerr
+                    << "[PLUGIN ERROR] Cannot load plugin "
+                    << plugin
+                    << " : "
+                    << dlerror()
+                    << std::endl;
+            }
+
+            return;
+        }
+    }
+
+    // Case 2:
+    // Logical plugin name, e.g. "assist_sofa".
+    if (!requested.is_absolute() && !requested.has_parent_path())
+    {
+        const std::string plugin =
+            os_independent_plugin_name(fileName);
+
+        update_libraries();
+
+        if (getHandle(plugin))
+            return;
+
+        const std::string library =
+            os_real_lib_name(plugin);
+
+        if (!std::filesystem::exists(library))
         {
             std::cerr
-                << "[PLUGIN ERROR] File "
-                << fileName
+                << "[PLUGIN ERROR] "
+                << library
                 << " does not exist"
                 << std::endl;
             return;
         }
 
-        if (!load_plugin_internal(requested.string()))
+        if (!load_plugin_internal(library))
         {
             std::cerr
-                << "[PLUGIN ERROR] Cannot load file "
-                << fileName
+                << "[PLUGIN ERROR] Cannot load plugin "
+                << plugin
                 << " : "
                 << dlerror()
                 << std::endl;
@@ -263,23 +310,30 @@ void PluginRepository::load_plugin(const std::string& fileName)
         return;
     }
 
-    // Logical plugin name.
-    const std::string absolute = os_real_lib_name(plugin);
-
-    if (!std::filesystem::exists(absolute))
+    // Case 3:
+    // Explicit shared-library path.
+    if (!std::filesystem::exists(requested))
     {
         std::cerr
-            << "[PLUGIN ERROR] "
-            << absolute
+            << "[PLUGIN ERROR] File "
+            << fileName
             << " does not exist"
             << std::endl;
         return;
     }
 
-    if (!load_plugin_internal(absolute))
+    const std::string plugin =
+        os_independent_plugin_name(fileName);
+
+    update_libraries();
+
+    if (getHandle(plugin))
+        return;
+
+    if (!load_plugin_internal(requested.string()))
     {
         std::cerr
-            << "[PLUGIN ERROR] Cannot load plugin "
+            << "[PLUGIN ERROR] Cannot load file "
             << fileName
             << " : "
             << dlerror()
