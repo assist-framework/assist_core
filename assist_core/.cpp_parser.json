@@ -3580,12 +3580,12 @@
                         "ExposeInterface(const char * name = \"accessor\",\n                    const char * help = \"Accessor to the interface\")",
                         "BaseDataInterface * getDataInterface() override",
                         "BaseDataInterface * getDataInterface() const override",
-                        "bool isValid()"
+                        "bool isValid() const"
                     ],
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "19d0dd9750bf5313",
+            "file_hash": "60b67c3564893c3c",
             "include_path": "assist/core/model/links/Interface.h"
         },
         "src/assist/core/model/links/Params.cpp": {

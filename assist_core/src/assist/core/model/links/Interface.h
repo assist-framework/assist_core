@@ -87,7 +87,7 @@ public:
 
     const BaseDataInterface * getDataInterface() const override { return &d_data_interface; }
 
-    virtual bool isValid() { return true; }
+    virtual bool isValid() const { return true; }
 
 private:
     DataInterface<ExposeInterface<Interfaces...>> d_data_interface;
