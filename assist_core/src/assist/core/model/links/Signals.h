@@ -81,6 +81,8 @@ public:
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     ~SignalOut() override {
+        auto connected = m_connected;
+        for (auto * input : connected) disconnect(input);
         destroySentinelle();
     }
 

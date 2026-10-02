@@ -17,13 +17,15 @@ void Allocator::notify_delete_to_listeners() const {
     auto & map = core::RootContext::getRootContext()->m_allocator_map;
 
     auto it = map.find(this);
-    if (it != map.cend()) {
-        auto copy = it->second;
-        for (auto it_cb = copy.cbegin();it_cb != copy.cend();it_cb++) {
-            it_cb->second();
-        }
-        map.erase(this);
-    }
+    if (it == map.end()) return;
+
+    // A callback may disconnect itself or destroy another connectable. Remove
+    // this allocator first so nested notifications cannot invalidate `it` or
+    // dispatch the same callbacks twice.
+    auto callbacks = std::move(it->second);
+    map.erase(it);
+    for (const auto & callback : callbacks)
+        callback.second();
 }
 
 void Allocator::add_delete_callback(Base *key, std::function<void()> f) {

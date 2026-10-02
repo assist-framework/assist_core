@@ -582,6 +582,7 @@ public:
     }
 
     void add_input_on_event(BaseTaskInput* task, const SignalTrampoline & f) {
+        if (hasTrampolineInput(f)) return;
         TaskInputEntry e{f,
                          task,
                          task->getTask()->getName(),
