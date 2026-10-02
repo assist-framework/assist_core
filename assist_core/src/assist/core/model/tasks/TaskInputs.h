@@ -377,7 +377,8 @@ public:
 
         Sentinelle destroySentinelle() const override { return Sentinelle(this); }
         ~Policy() override {
-            uninstall();
+            const auto signals = m_signals;
+            delInternalInput(std::list<InternalSignal<T>*>(signals.begin(), signals.end()));
             destroySentinelle();
         }
 
@@ -394,8 +395,24 @@ public:
         }
 
         inline void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals) {
-            for (auto it=internal_signals.cbegin();it!=internal_signals.cend();it++) {
-                m_signals.insert(*it);
+            for (auto * signal : internal_signals) {
+                if (!signal || m_signals.contains(signal))
+                    continue;
+                m_signals.insert(signal);
+                signal->add_delete_callback(this, [this, signal]() { delInternalInput({signal}); });
+                signal->onInputConnected();
+                if (getTask() && getTask()->isTaskValid())
+                    signal->add_input_on_event(this, m_trampoline_function);
+            }
+        }
+
+        inline void delInternalInput(const std::list<InternalSignal<T>*> & internal_signals) {
+            for (auto * signal : internal_signals) {
+                if (!signal || !m_signals.contains(signal))
+                    continue;
+                signal->del_delete_callback(this);
+                signal->del_input_on_event(m_trampoline_function);
+                m_signals.erase(signal);
             }
         }
 
@@ -440,14 +457,30 @@ public:
      * @param signals Other optional signals, if this task should trigger on multiple signals.
      */
     template<typename ...Signals_t>
-    TaskInput_OnInternalSignal(Signals_t const&... signals) 
+    TaskInput_OnInternalSignal(Signals_t *... signals)
         : TaskInput_OnInternalSignal()
     {
-        addInternalInput({signals...});
+        addInternalInput(signals...);
+    }
+
+    template<typename ...Signals_t>
+    inline void addInternalInput(Signals_t *... signals) {
+        static_assert((std::is_same_v<Signals_t, InternalSignal<T>> && ...));
+        m_policy.addInternalInput({signals...});
     }
 
     inline void addInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals) {
         m_policy.addInternalInput(internal_signals);
+    }
+
+    template<typename ...Signals_t>
+    inline void delInternalInput(Signals_t *... signals) {
+        static_assert((std::is_same_v<Signals_t, InternalSignal<T>> && ...));
+        m_policy.delInternalInput({signals...});
+    }
+
+    inline void delInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals) {
+        m_policy.delInternalInput(internal_signals);
     }
 
     virtual void on_internal_signal(T * ev) = 0;

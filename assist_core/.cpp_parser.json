@@ -4765,8 +4765,7 @@
                     ],
                     "methods": [
                         "~BaseTaskInput_OnSignal()"
-                    ],
-                    "namespace": "assist::core"
+                    ]
                 },
                 "Policy": {
                     "bases": [
@@ -4843,6 +4842,7 @@
                         "Policy(const Trampoline<T> & func)",
                         "Policy(const Trampoline<T> & func,LinkVariantList const&... links)",
                         "void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
+                        "void delInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
                         "Policy(const char * name, const char * desc,const Trampoline<T> & func)",
                         "bool canConnect(const BaseInternalSignal* sig, std::stringstream* err = nullptr) override",
                         "void connect(BaseInternalSignal * signal) override",
@@ -4870,8 +4870,7 @@
                         "bool isInputConnectable() const override",
                         "bool isOutputConnectable() const override",
                         "std::unordered_set<BaseInternalSignal*> & getConnectectedSignals() const"
-                    ],
-                    "namespace": "assist::core"
+                    ]
                 },
                 "TaskInput_OnAnySignal": {
                     "bases": [
@@ -4907,8 +4906,7 @@
                         "TaskInput_OnAnySignal(const char * name,const char * desc)",
                         "Policy * get_any_signal()",
                         "void on_any_event(void * )"
-                    ],
-                    "namespace": "assist::core"
+                    ]
                 },
                 "TaskInput_OnInternalSignal": {
                     "bases": [
@@ -4930,7 +4928,6 @@
                         }
                     ],
                     "members": {
-                        "m_policy": "Policy",
                         "m_signals": "std::set<InternalSignal<T>*>",
                         "m_trampoline_function": "Trampoline<T>"
                     },
@@ -4942,12 +4939,11 @@
                         "void install() override",
                         "void uninstall() override",
                         "void addInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
+                        "void delInternalInput(const std::list<InternalSignal<T>*> & internal_signals)",
                         "std::string toString() const override",
                         "char * getName() const override",
                         "TaskInput_OnInternalSignal()",
-                        "TaskInput_OnInternalSignal(Signals_t const&... signals)",
-                        "void addInternalInput(std::initializer_list<InternalSignal<T>*> internal_signals)",
-                        "Policy & get_internal_signal_policy()"
+                        "TaskInput_OnInternalSignal(Signals_t *... signals)"
                     ],
                     "namespace": "assist::core"
                 },
@@ -5041,8 +5037,7 @@
                         "std::type_info & getSignalTypeInfo() const override",
                         "BaseConnectableOwner * getConnectableOwner() const override",
                         "TaskInput_OnSignal(const char * name, const char * desc)"
-                    ],
-                    "namespace": "assist::core"
+                    ]
                 },
                 "TaskInput_OnTaskInvalidation": {
                     "bases": [
@@ -5107,7 +5102,7 @@
                     "namespace": "assist::core"
                 }
             },
-            "file_hash": "8a27e20679a726a5",
+            "file_hash": "b0a8fbe384c7a508",
             "include_path": "assist/core/model/tasks/TaskInputs.h"
         },
         "src/assist/core/model/tasks/TaskRequirements.h": {
