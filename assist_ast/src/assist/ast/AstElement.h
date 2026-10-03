@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <unordered_set>
 #include <iostream>
 #include <ostream>
 #include <assist/core/model/InternalData.h>
@@ -141,13 +142,15 @@ public:
 
     AstAttribute(const std::string & n)
     : m_name(n)
-    , m_has_value(false) {}
+    , m_has_value(false),m_excluded(false) {}
 
     static SPtr create(const std::string & n) { return SPtr(new AstAttribute(n)); }
 
     const std::string & getName() { return m_name; }
 
     bool hasValue() const { return m_has_value; }
+    bool isExcluded() const { return m_excluded; }
+    void setExcluded(bool excluded) { m_excluded=excluded; }
 
     bool isConnected() const { return ! m_connected_path.empty(); }
 
@@ -312,6 +315,7 @@ public:
         auto res = create(m_name);
 
         res->m_has_value = m_has_value;
+        res->m_excluded = m_excluded;
         res->m_value = m_value;
         res->m_connected_path = m_connected_path;
         res->m_restored_connected_path = m_restored_connected_path;
@@ -340,6 +344,7 @@ public:
 private:
     std::string m_name;
     bool m_has_value;
+    bool m_excluded;
     std::string m_value;
     std::vector<AstConnectionPath> m_connected_path;
     std::vector<AstConnectionPath> m_restored_connected_path;
@@ -358,6 +363,12 @@ public:
 
     void addAttribute(AstAttribute::SPtr attr) {
         if (attr) {
+            if (attr->isExcluded()) {
+                m_excluded_attributes.insert(attr->getName());
+                m_attributes.erase(attr->getName());
+                return;
+            }
+            if (m_excluded_attributes.count(attr->getName())) return;
             auto it = m_attributes.find(attr->getName());
             if (it == m_attributes.cend()) m_attributes[attr->getName()] = attr;
             else it->second->merge(attr.get());
@@ -369,6 +380,7 @@ public:
         if (it == m_attributes.cend()) return NULL;
         return it->second;
     }
+    bool isExcluded(const std::string & name) const { return m_excluded_attributes.count(name)!=0; }
 
     virtual const std::string & getClassName() const = 0;
 
@@ -380,6 +392,7 @@ public:
 
 protected:
     std::unordered_map<std::string,AstAttribute::SPtr> m_attributes;
+    std::unordered_set<std::string> m_excluded_attributes;
 
 };
 
@@ -492,6 +505,7 @@ public:
         res->m_status = m_status;
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
+        res->m_excluded_attributes = m_excluded_attributes;
 
         for (auto attr : m_attributes) {
             auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());
@@ -654,6 +668,7 @@ public:
         res->m_status = m_status;
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
+        res->m_excluded_attributes = m_excluded_attributes;
 
         for (auto attr : m_attributes) {
             auto attr_clone = std::dynamic_pointer_cast<AstAttribute>(attr.second->clone());

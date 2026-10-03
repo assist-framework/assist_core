@@ -211,6 +211,7 @@ private:
         auto& current_attrs = current->getAttributes();
 
         for(auto& [name, loaded_attr] : loaded->getAttributes()) {
+            if(current->isExcluded(name)) continue;
 
             auto it = current_attrs.find(name);
 

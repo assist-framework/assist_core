@@ -179,23 +179,18 @@ bool load_proxies(core::BaseConnectable * c,AstAttribute::SPtr attr) {
 }
 
 bool save_value(core::BaseData * c, AstAttribute::SPtr attr) {
-    if (AstSaveStatus * s = c->internalData().get<AstSaveStatus>()) {
-        return s->setAstValue(c,attr);
+    if (AstSaveStatus::effectiveDecision(c)==AstSaveStatus::Decision::EXCLUDE) {
+        attr->setExcluded(true);
+        return true;
     }
-
-    if (c->getNbModification() == 0) return false;
-
-    std::string value = c->getValueString();
-    if (value == c->getDefaultValueString()) return false;
-    attr->setValue(value);
-    return true;
+    return AstSaveStatus::writeAstValue(c,attr);
 }
 
 bool load_value(core::BaseData * c, AstAttribute::SPtr attr) {
     if (! attr) return false;
     if (attr->hasValue()) {
         c->setValueString(attr->getValue());
-        c->internalData().get_or_create<AstSaveStatus>(attr->getValue(), AstSaveStatus::MODE_NORMAL);
+        c->internalData().get_or_create<AstSaveStatus>(attr->getValue(), AstSaveStatus::MODE_LOADED);
         return true;
     }
     return false;

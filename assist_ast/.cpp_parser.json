@@ -17,13 +17,15 @@
                             "base_calls": [],
                             "initializers": [
                                 "m_name(n)",
-                                "m_has_value(false)"
+                                "m_has_value(false)",
+                                "m_excluded(false)"
                             ]
                         }
                     ],
                     "members": {
                         "m_connected_path": "std::vector<AstConnectionPath>",
                         "m_connections_loading": "std::vector<AstConnectionPtr>",
+                        "m_excluded": "bool",
                         "m_has_value": "bool",
                         "m_multiplex_in": "std::string",
                         "m_multiplex_out": "std::string",
@@ -38,6 +40,8 @@
                         "SPtr create(const std::string & n)",
                         "std::string & getName()",
                         "bool hasValue() const",
+                        "bool isExcluded() const",
+                        "void setExcluded(bool excluded)",
                         "bool isConnected() const",
                         "bool isInProxyExported() const",
                         "bool isOutProxyExported() const",
@@ -248,11 +252,13 @@
                         "AstElement"
                     ],
                     "members": {
-                        "m_attributes": "std::unordered_map<std::string,AstAttribute::SPtr>"
+                        "m_attributes": "std::unordered_map<std::string,AstAttribute::SPtr>",
+                        "m_excluded_attributes": "std::unordered_set<std::string>"
                     },
                     "methods": [
                         "void addAttribute(AstAttribute::SPtr attr)",
                         "AstAttribute::SPtr getAttribute(const std::string & name) const",
+                        "bool isExcluded(const std::string & name) const",
                         "std::unordered_map<std::string,AstAttribute::SPtr> & getAttributes() const",
                         "void collect_connections(std::vector<AstConnectionPtr> & res) override"
                     ],
@@ -319,7 +325,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "a57cb0c170ae3ef6",
+            "file_hash": "a6f16a09653c924c",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -375,7 +381,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "5434ee1d90b9178b",
+            "file_hash": "2bdadc982fbea0dc",
             "include_path": "assist/ast/AstParser.cpp"
         },
         "src/assist/ast/AstParser.h": {
@@ -425,9 +431,11 @@
                         "m_mode": "Save_Mode"
                     },
                     "methods": [
-                        "AstSaveStatus(Save_Mode m = MODE_FORCE_NOSAVE)",
+                        "AstSaveStatus(Save_Mode m = MODE_NORMAL)",
                         "AstSaveStatus(const std::string & l,Save_Mode m = MODE_LOADED)",
                         "void change_mode()",
+                        "Decision effectiveDecision(core::BaseData * c)",
+                        "bool writeAstValue(core::BaseData * c,AstAttribute::SPtr attr)",
                         "bool setAstValue(core::BaseData * c, AstAttribute::SPtr attr)",
                         "Save_Mode getMode()",
                         "void setMode(Save_Mode m)",
@@ -460,7 +468,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "c5ac3c1faa8e16da",
+            "file_hash": "fa53f35a4d339f54",
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
@@ -553,7 +561,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "8d66a008de65540c",
+            "file_hash": "bc9db80242ffcdab",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {

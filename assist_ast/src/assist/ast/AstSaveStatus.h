@@ -31,7 +31,7 @@ public:
         MODE_LOADED,
     } Save_Mode;
 
-    AstSaveStatus(Save_Mode m = MODE_FORCE_NOSAVE)
+    AstSaveStatus(Save_Mode m = MODE_NORMAL)
     : m_loaded_raw(false)
     , m_mode(m)
     {}
@@ -55,30 +55,33 @@ public:
         }
     }
 
-    bool setAstValue(core::BaseData * c, AstAttribute::SPtr attr) {
-        if (m_mode == MODE_FORCE_NOSAVE) return false;
+    enum class Decision { OMIT, CURRENT, LOADED, EXCLUDE };
 
-        if (m_mode == MODE_FORCE_SAVE) {
-            std::stringstream os;
-            os << c->getValueString();
-            attr->setValue(os.str());
-            return true;
-        } else if (m_mode == MODE_NORMAL) {
-            if (c->getNbModification() == 0) return false;
-            std::string value = c->getValueString();
-            if (value == c->getDefaultValueString()) return false;
-
-            std::stringstream os;
-            os << c->getValueString();
-            attr->setValue(os.str());
-            return true;
-        } else if (m_mode == MODE_LOADED) {
-            attr->setValue(m_loaded);
-            return true;
+    static Decision effectiveDecision(core::BaseData * c) {
+        auto * status=c->internalData().get<AstSaveStatus>();
+        switch(status?status->m_mode:MODE_NORMAL) {
+        case MODE_FORCE_NOSAVE: return Decision::EXCLUDE;
+        case MODE_FORCE_SAVE: return Decision::CURRENT;
+        case MODE_LOADED: return Decision::LOADED;
+        case MODE_NORMAL:
+            return c->getValueString()!=c->getDefaultValueString() ? Decision::CURRENT : Decision::OMIT;
         }
+        return Decision::OMIT;
+    }
 
+    static bool writeAstValue(core::BaseData * c,AstAttribute::SPtr attr) {
+        switch(effectiveDecision(c)) {
+        case Decision::CURRENT: attr->setValue(c->getValueString());return true;
+        case Decision::LOADED:
+            attr->setValue(c->internalData().get<AstSaveStatus>()->m_loaded);
+            return true;
+        case Decision::OMIT:
+        case Decision::EXCLUDE: return false;
+        }
         return false;
     }
+
+    bool setAstValue(core::BaseData * c, AstAttribute::SPtr attr) { return writeAstValue(c,attr); }
 
     Save_Mode getMode() { return m_mode; }
 
