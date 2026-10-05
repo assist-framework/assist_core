@@ -273,24 +273,43 @@ endfunction()
 
 
 # --- wrapper target_sources ---
+# Keep Assist's historical normalization for ordinary source lists, but pass
+# through modern CMake source declarations unchanged.  Imported packages such
+# as VTK 9.5 use target_sources(... FILE_SET ... TYPE HEADERS ...), and those
+# keywords are syntax, not file paths.
 macro(target_sources)
     set(PARAMS ${ARGN})
-    list(REMOVE_ITEM PARAMS "${ARGV0}")
+    list(REMOVE_AT PARAMS 0)
 
-    list(APPEND ABSOLUTE_SOURCES "")
+    set(_assist_target_sources_imported FALSE)
+    if(TARGET "${ARGV0}")
+        get_property(_assist_target_sources_imported TARGET "${ARGV0}" PROPERTY IMPORTED)
+    endif()
 
-    foreach(SOURCE_PARAM IN LISTS PARAMS)
-        if(${SOURCE_PARAM} STREQUAL "PRIVATE" OR ${SOURCE_PARAM} STREQUAL "PUBLIC" OR ${SOURCE_PARAM} STREQUAL "INTERFACE")
-            list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
-        elseif(EXISTS ${SOURCE_PARAM})
-            list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
-        elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM})
-            list(APPEND ABSOLUTE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM}")
-        else()
-            message(WARNING "Error : Cannot find source file ${SOURCE_PARAM} in ${ARGV0}")
-        endif()
-    endforeach()
-    _target_sources(${ARGV0} ${ABSOLUTE_SOURCES})
+    list(FIND PARAMS "FILE_SET" _assist_file_set_index)
+    if(_assist_target_sources_imported OR NOT _assist_file_set_index EQUAL -1)
+        _target_sources(${ARGN})
+    else()
+        set(ABSOLUTE_SOURCES "")
+
+        foreach(SOURCE_PARAM IN LISTS PARAMS)
+            if("${SOURCE_PARAM}" STREQUAL "PRIVATE" OR
+               "${SOURCE_PARAM}" STREQUAL "PUBLIC" OR
+               "${SOURCE_PARAM}" STREQUAL "INTERFACE")
+                list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
+            elseif("${SOURCE_PARAM}" MATCHES "^\\$<")
+                # Generator expressions are valid target_sources() arguments.
+                list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
+            elseif(EXISTS "${SOURCE_PARAM}")
+                list(APPEND ABSOLUTE_SOURCES "${SOURCE_PARAM}")
+            elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM}")
+                list(APPEND ABSOLUTE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE_PARAM}")
+            else()
+                message(WARNING "Error : Cannot find source file ${SOURCE_PARAM} in ${ARGV0}")
+            endif()
+        endforeach()
+        _target_sources(${ARGV0} ${ABSOLUTE_SOURCES})
+    endif()
 endmacro()
 
 macro(add_library)
