@@ -657,7 +657,9 @@ public:
 
     bool equal(AstElement * e) const override {
         if (auto a = e->is<AstInternalDataElement>()){
-            return a->m_binded == m_binded;
+            if (a->m_class_name != m_class_name) return false;
+            if (a->m_binded || m_binded) return a->m_binded == m_binded;
+            return true;
         }
         return false;
     }
@@ -686,6 +688,8 @@ public:
     const std::string & getClassName() const override { return m_class_name; }
 
     const std::vector<AstInternalDataElement::SPtr> & getChilds() const { return m_childs; }
+
+    void setChilds(const std::vector<AstInternalDataElement::SPtr>& childs) { m_childs = childs; }
 
     void addChild(AstInternalDataElement::SPtr node) { m_childs.push_back(node); }
 

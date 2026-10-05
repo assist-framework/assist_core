@@ -49,6 +49,10 @@ public:
 
     static AstRootElement::SPtr increment(const AstRootElement::SPtr loaded, AstRootElement::SPtr new_root);
 
+    // Incremental merge for viewer/internal-data ASTs.
+    static AstInternalDataContainer::SPtr increment(const AstInternalDataContainer::SPtr loaded,
+                                                     AstInternalDataContainer::SPtr new_root);
+
 private:
     static void internal_register(const char * name,const char * ext,std::function<AstParserSPtr()>f);
 

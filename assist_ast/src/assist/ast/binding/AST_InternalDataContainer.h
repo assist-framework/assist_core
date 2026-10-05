@@ -3,6 +3,7 @@
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/Context.h>
 #include <assist/ast/AstFactory.h>
+#include <assist/ast/AstPluginState.h>
 
 namespace assist::ast {
 
@@ -10,12 +11,12 @@ namespace AST_InternalDataContainer {
 
     class AstInternalDataCallback : public assist::core::CreationCallback {
     public:
-
         typedef std::shared_ptr<AstInternalDataCallback> SPtr;
 
         AstInternalDataCallback(core::InternalDataContainer * c,const std::vector<AstInternalDataElement::SPtr> & elmts) {
             for (auto e : elmts) {
-                m_loadedElements.insert(e);
+                if (e && !AstPluginState::isViewPluginElement(e.get()))
+                    m_loadedElements.insert(e);
             }
 
             for (auto it=c->cbegin();it!=c->cend();it++) {
@@ -31,23 +32,18 @@ namespace AST_InternalDataContainer {
 
         bool has(const std::string & type) override {
             for (auto c : m_loadedElements) {
-                if (c->getClassName() == type) {
-                    return true;
-                }
+                if (c->getClassName() == type) return true;
             }
-
             return false;
         }
 
         void componentCreated(void * po,const std::type_info & t) override {
             if (m_loadedElements.empty()) return;
-
-            //Find if internal data has already been loaded from view file
             for (auto it = m_loadedElements.begin(); it != m_loadedElements.end(); ++it) {
                 auto& c = *it;
-
                 if (c->getClassName() == assist::core::helper::NameDecoder::decodeClassName(t)) {
-                    AstLoadFactory::invoke(po, t, c.get());
+                    if (AstLoadFactory::invoke(po, t, c.get()))
+                        c->bind(po);
                     m_loadedElements.erase(it);
                     return;
                 }
@@ -69,9 +65,11 @@ namespace AST_InternalDataContainer {
         for (auto it=c->cbegin();it!=c->cend();it++) {
             auto id_elmt = AstInternalDataElement::create(it->second->getClassName());
             if (AstSaveFactory::invoke(it->second,id_elmt.get())) {
+                id_elmt->bind(it->second.get());
                 parent->addChild(id_elmt);
             }
         }
+        AstPluginState::saveViewPlugins(parent);
         parent->bind(c);
         return true;
     }
@@ -80,10 +78,13 @@ namespace AST_InternalDataContainer {
         auto parent = elmt->as<AstInternalDataElement>();
         if (!parent) return false;
 
+        // View plugins must be loaded before callbacks inspect the serialized
+        // InternalData types, otherwise a GUI type provided by a view-only
+        // plugin can never be created/restored.
+        AstPluginState::preloadViewPlugins(parent);
         c->addNotifyer(AstInternalDataCallback::create(c,parent));
         return true;
     }
-
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
@@ -94,4 +95,3 @@ namespace AST_InternalDataContainer {
 }
 
 }
-

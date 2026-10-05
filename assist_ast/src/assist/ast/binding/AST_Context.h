@@ -2,6 +2,7 @@
 
 #include <assist/core/model/Context.h>
 #include <assist/ast/AstFactory.h>
+#include <assist/ast/AstPluginState.h>
 #include <assist/core/helper/FileRepository.h>
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/model/nodes/BlockNode.h>
@@ -18,11 +19,8 @@ namespace AST_Context {
         auto section = AstSectionElement::create();
         section->bind(ctx);
 
-        //other
         for (auto n : ctx->getNodes()) {
             auto node = AstNodeElement::create(n->getClassName());
-
-
             if (AstSaveFactory::invoke(n,node.get())) {
                 section->addChild(node);
                 node->bind(n);
@@ -30,6 +28,7 @@ namespace AST_Context {
         }
 
         root->addSection(section);
+        AstPluginState::saveModelPlugins(root);
         root->bind(ctx);
         return true;
     }
@@ -38,20 +37,20 @@ namespace AST_Context {
         AstRootElement * root = elmt->as<AstRootElement>();
         if (!root) return false;
 
-        // ctx->clear();
+        // Plugin declarations are deliberately interpreted before any regular
+        // model node. This guarantees factories from persisted plugins exist
+        // before load_section tries to instantiate their components.
+        AstPluginState::preloadModelPlugins(root);
 
         for (auto s : root->getSections()) {
+            if (!s || AstPluginState::isModelPluginSection(s->getSectionName()))
+                continue;
             load_section(ctx,s.get());
         }
 
         root->load_connections();
-
-        //Last pass to initialize the datas
-        // initializeDataFromXML(rootElement);
         ctx->initContext();
-
         elmt->bind(ctx);
-
         return true;
     }
 
@@ -63,4 +62,3 @@ namespace AST_Context {
 }
 
 }
-

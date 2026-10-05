@@ -1,5 +1,7 @@
 #include <assist/core/helper/FileRepository.h>
 #include <assist/core/helper/PluginRepository.h>
+#include <algorithm>
+#include <cctype>
 #include <set>
 #include <map>
 #include <vector>
@@ -21,6 +23,52 @@
 #define PATH_MAX 4096
 
 namespace assist::core::helper {
+
+namespace {
+
+PluginMetadataMap s_pluginMetadata;
+bool s_metadataInitialized = false;
+
+std::string trimMetadataLine(std::string value)
+{
+    const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
+    value.erase(value.begin(), std::find_if(value.begin(), value.end(), notSpace));
+    value.erase(std::find_if(value.rbegin(), value.rend(), notSpace).base(), value.end());
+    return value;
+}
+
+PluginMetadata parsePluginManifest(const std::filesystem::path & path)
+{
+    PluginMetadata metadata;
+    std::ifstream input(path);
+    if (!input.is_open())
+        return metadata;
+
+    std::string currentSection;
+    std::string line;
+    while (std::getline(input, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+
+        const std::string stripped = trimMetadataLine(line);
+        if (stripped.empty() || stripped.front() == '#' || stripped.front() == ';')
+            continue;
+
+        if (stripped.size() >= 2 && stripped.front() == '[' && stripped.back() == ']')
+        {
+            currentSection = trimMetadataLine(stripped.substr(1, stripped.size() - 2));
+            continue;
+        }
+
+        if (!currentSection.empty())
+            metadata[currentSection].push_back(stripped);
+    }
+
+    return metadata;
+}
+
+} // namespace
 
 struct LibraryInfo {
     std::string path;
@@ -171,8 +219,12 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
     }
 
     lib_info.name = os_independent_plugin_name(lib_info.path);    
-    lib_info.isPlugin = isPlugin(lib_info.name);
     lib_info.isAutoload = isAutoload(lib_info.name);
+    // Autoload targets also carry manifests in <lib>/plugins so they can be
+    // described before they are loaded.  The manifest file is therefore not
+    // sufficient to classify them as ordinary user plugins: the historical
+    // _autoload registry has precedence for runtime categories and persistence.
+    lib_info.isPlugin = isPlugin(lib_info.name) && !lib_info.isAutoload;
     lib_info.isAutoloaded = s_autoloading;
 
     if (lib_info.name=="assist_core") {
@@ -183,9 +235,7 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
     auto mismatch = std::mismatch(s_plugin_dir.begin(), s_plugin_dir.end(), lib_info.path.begin());
     lib_info.isInternal = mismatch.first == s_plugin_dir.end();
 
-    if (lib_info.isPlugin) {
-        std::cout << "[PLUGIN]   Loaded: " << lib_info.path << std::endl;
-    } else if (lib_info.isAutoload) {
+    if (lib_info.isAutoload) {
         std::cout << "[AUTOLOAD] Loaded: " << lib_info.path << std::endl;
     }
 
@@ -339,6 +389,65 @@ void PluginRepository::load_plugin(const std::string& fileName)
             << dlerror()
             << std::endl;
     }
+}
+
+void PluginRepository::refreshMetadata()
+{
+    PluginMetadataMap refreshed;
+    const std::filesystem::path pluginDir(getPluginDirPath());
+
+    if (!std::filesystem::exists(pluginDir) ||
+        !std::filesystem::is_directory(pluginDir))
+    {
+        s_pluginMetadata.clear();
+        s_metadataInitialized = true;
+        return;
+    }
+
+    std::error_code ec;
+    for (const auto & entry : std::filesystem::directory_iterator(pluginDir, ec))
+    {
+        if (ec)
+            break;
+        if (!entry.is_regular_file())
+            continue;
+
+        const std::string pluginName = entry.path().filename().string();
+        refreshed.emplace(pluginName, parsePluginManifest(entry.path()));
+    }
+
+    if (ec)
+        std::cerr << "[PLUGIN METADATA] Cannot scan " << pluginDir
+                  << ": " << ec.message() << std::endl;
+
+    s_pluginMetadata.swap(refreshed);
+    s_metadataInitialized = true;
+}
+
+const PluginMetadataMap & PluginRepository::getPluginMetadata()
+{
+    if (!s_metadataInitialized)
+        refreshMetadata();
+    return s_pluginMetadata;
+}
+
+const PluginMetadata * PluginRepository::getPluginMetadata(const std::string & pluginName)
+{
+    const auto & all = getPluginMetadata();
+    const auto it = all.find(pluginName);
+    return it == all.end() ? nullptr : &it->second;
+}
+
+PluginMetadataSection PluginRepository::getPluginMetadataSection(
+    const std::string & pluginName,
+    const std::string & section)
+{
+    const PluginMetadata * metadata = getPluginMetadata(pluginName);
+    if (!metadata)
+        return {};
+
+    const auto it = metadata->find(section);
+    return it == metadata->end() ? PluginMetadataSection{} : it->second;
 }
 
 void PluginRepository::getLoadedPlugins(std::set<std::string>& plugins) {

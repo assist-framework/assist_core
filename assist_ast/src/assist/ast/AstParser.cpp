@@ -1,8 +1,8 @@
 #include <assist/core/model/Context.h>
 #include <assist/ast/AstParser.h>
+#include <assist/ast/AstPluginMetadata.h>
 #include <filesystem>
 #include <assist/core/helper/FileRepository.h>
-#include <assist/core/helper/PluginRepository.h>
 
 namespace assist::ast {
 
@@ -20,11 +20,10 @@ AstParserSPtr AstParserRegistry::getParserByName(const std::string & name) {
 }
 
 AstParserSPtr AstParserRegistry::getParserByExt(const std::string & ext) {
-    if (ext == ".flow") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == ".view") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == ".xml") core::helper::PluginRepository::load_plugin("assist_xml");
-    else if (ext == ".ts") core::helper::PluginRepository::load_plugin("assist_ts");
-    else if (ext == ".scn") core::helper::PluginRepository::load_plugin("assist_sofa_ast");
+    // Parser plugins are discovered from [ast-loader] metadata and loaded only
+    // when their advertised extension is requested. No extension/plugin pair is
+    // hard-coded in assist_ast anymore.
+    AstPluginMetadata::loadForExtension(ext);
 
     auto it = s_parsersByExt.find(ext);
     if (it == s_parsersByExt.end()) return nullptr;
@@ -90,6 +89,24 @@ public:
         return result;
     }
 
+    static AstInternalDataContainer::SPtr merge(const AstInternalDataContainer::SPtr& loaded,
+                                                 const AstInternalDataContainer::SPtr& saved) {
+        if(!loaded || !saved) return nullptr;
+        auto result = std::dynamic_pointer_cast<AstInternalDataContainer>(saved->clone());
+        if(!result) return nullptr;
+        std::vector<AstElementPtr> current;
+        for(auto& child : result->getChilds()) current.push_back(child);
+        std::vector<AstElementPtr> source;
+        for(auto& child : loaded->getChilds()) source.push_back(child);
+        merge_children(current, source);
+        std::vector<AstInternalDataElement::SPtr> children;
+        for(auto& element : current)
+            if(auto child = std::dynamic_pointer_cast<AstInternalDataElement>(element))
+                children.push_back(child);
+        result->setChilds(children);
+        return result;
+    }
+
 
 private:
 
@@ -104,6 +121,11 @@ private:
 
             for (auto& s : node->getSections())
                 restoreTree(s);
+        } else if (auto data = std::dynamic_pointer_cast<AstInternalDataElement>(e)) {
+            for (auto& [_, attr] : data->getAttributes())
+                attr->setStatus(AstElement::AST_RESTORED);
+            for (auto& child : data->getChilds())
+                restoreTree(child);
         } else if (auto section = std::dynamic_pointer_cast<AstSectionElement>(e)) {
             for (auto& c : section->getChilds())
                 restoreTree(c);
@@ -191,6 +213,23 @@ private:
             return;
         }
 
+        if(auto c = std::dynamic_pointer_cast<AstInternalDataElement>(current)) {
+            auto l = std::dynamic_pointer_cast<AstInternalDataElement>(loaded);
+            if(!l) return;
+            merge_attributes(c.get(), l.get());
+            std::vector<AstElementPtr> children;
+            for(auto& child : c->getChilds()) children.push_back(child);
+            std::vector<AstElementPtr> loaded_children;
+            for(auto& child : l->getChilds()) loaded_children.push_back(child);
+            merge_children(children, loaded_children);
+            std::vector<AstInternalDataElement::SPtr> typed_children;
+            for(auto& child : children)
+                if(auto data = std::dynamic_pointer_cast<AstInternalDataElement>(child))
+                    typed_children.push_back(data);
+            c->setChilds(typed_children);
+            return;
+        }
+
         if(auto c = std::dynamic_pointer_cast<AstSectionElement>(current)) {
             auto l = std::dynamic_pointer_cast<AstSectionElement>(loaded);
             if(!l) return;
@@ -207,7 +246,7 @@ private:
         }
     }
 
-    static void merge_attributes(AstNodeElement* current,AstNodeElement* loaded) {
+    static void merge_attributes(AstParamContainer* current,AstParamContainer* loaded) {
         auto& current_attrs = current->getAttributes();
 
         for(auto& [name, loaded_attr] : loaded->getAttributes()) {
@@ -243,6 +282,12 @@ private:
 };
 
 AstRootElement::SPtr AstParserRegistry::increment(const AstRootElement::SPtr loaded,const AstRootElement::SPtr saved) {
+    return AstIncremental::merge(loaded,saved);
+}
+
+AstInternalDataContainer::SPtr AstParserRegistry::increment(
+    const AstInternalDataContainer::SPtr loaded,
+    const AstInternalDataContainer::SPtr saved) {
     return AstIncremental::merge(loaded,saved);
 }
 
