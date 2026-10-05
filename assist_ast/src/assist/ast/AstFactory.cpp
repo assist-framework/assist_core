@@ -50,6 +50,11 @@ static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,co
     return NULL;
 }
 
+static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * node,const AstConnectionPath & path) {
+    if (path.node_attribute == "value" || path.node_attribute == node->getName()) return node;
+    return getConnectableInBaseNode(node,path);
+}
+
 static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeContext * context, const AstConnectionPath & path) {
     if (!context) return nullptr;
 
@@ -90,7 +95,7 @@ static core::BaseConnectable * getConnectableInContext(core::RootContext * conte
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
     AstGetConnectableFactory::add<core::RootContext>(&getConnectableInContext);
-    // ASTGetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
+    AstGetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
     // ASTGetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
     AstGetConnectableFactory::add<core::BaseNodeContext>(&getConnectableInBaseNodeContext);
     AstGetConnectableFactory::add<core::BaseNode>(&getConnectableInBaseNode);
