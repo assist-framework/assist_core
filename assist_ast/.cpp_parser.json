@@ -203,6 +203,7 @@
                         "AstElementPtr clone() const override",
                         "std::string & getClassName() const override",
                         "std::vector<AstInternalDataElement::SPtr> & getChilds() const",
+                        "void setChilds(const std::vector<AstInternalDataElement::SPtr>& childs)",
                         "void addChild(AstInternalDataElement::SPtr node)"
                     ],
                     "namespace": "assist::ast"
@@ -325,7 +326,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "a6f16a09653c924c",
+            "file_hash": "135a2a9bac529a9e",
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
@@ -373,15 +374,16 @@
                 "AstIncremental": {
                     "methods": [
                         "AstRootElement::SPtr merge(const AstRootElement::SPtr& loaded,const AstRootElement::SPtr& saved)",
+                        "AstInternalDataContainer::SPtr merge(const AstInternalDataContainer::SPtr& loaded,\n                                                 const AstInternalDataContainer::SPtr& saved)",
                         "void restoreTree(const AstElementPtr& e)",
                         "void merge_children(std::vector<AstElementPtr>& current,const std::vector<AstElementPtr>& loaded)",
                         "void merge_element(const AstElementPtr& current,const AstElementPtr& loaded)",
-                        "void merge_attributes(AstNodeElement* current,AstNodeElement* loaded)"
+                        "void merge_attributes(AstParamContainer* current,AstParamContainer* loaded)"
                     ],
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "2bdadc982fbea0dc",
+            "file_hash": "ea5ca0bca460d7d6",
             "include_path": "assist/ast/AstParser.cpp"
         },
         "src/assist/ast/AstParser.h": {
@@ -399,8 +401,43 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "cedb8cc61f01e1d4",
+            "file_hash": "6f44aecf3bd1c20a",
             "include_path": "assist/ast/AstParser.h"
+        },
+        "src/assist/ast/AstPluginMetadata.cpp": {
+            "classes": {
+                "LoaderRoute": {
+                    "members": {
+                        "ast": "std::string",
+                        "plugin": "std::string"
+                    },
+                    "namespace": "assist::ast"
+                }
+            },
+            "file_hash": "525b38b53ddc3bec",
+            "include_path": "assist/ast/AstPluginMetadata.cpp"
+        },
+        "src/assist/ast/AstPluginMetadata.h": {
+            "classes": {
+                "AstPluginMetadata": {
+                    "namespace": "assist::ast"
+                }
+            },
+            "file_hash": "1895ad0412683f40",
+            "include_path": "assist/ast/AstPluginMetadata.h"
+        },
+        "src/assist/ast/AstPluginState.cpp": {
+            "file_hash": "134ab698c3e4aa45",
+            "include_path": "assist/ast/AstPluginState.cpp"
+        },
+        "src/assist/ast/AstPluginState.h": {
+            "classes": {
+                "AstPluginState": {
+                    "namespace": "assist::ast"
+                }
+            },
+            "file_hash": "d323f8da7018dc0a",
+            "include_path": "assist/ast/AstPluginState.h"
         },
         "src/assist/ast/AstSaveStatus.h": {
             "classes": {
@@ -413,7 +450,8 @@
                             "base_calls": [],
                             "initializers": [
                                 "m_loaded_raw(false)",
-                                "m_mode(m)"
+                                "m_mode(m)",
+                                "m_loaded_modifications(-1)"
                             ]
                         },
                         {
@@ -421,18 +459,26 @@
                             "initializers": [
                                 "m_loaded_raw(true)",
                                 "m_mode(m)",
-                                "m_loaded(l)"
+                                "m_loaded(l)",
+                                "m_loaded_modifications(loaded_modifications)"
                             ]
                         }
                     ],
                     "members": {
                         "m_loaded": "std::string",
+                        "m_loaded_modifications": "long",
                         "m_loaded_raw": "bool",
-                        "m_mode": "Save_Mode"
+                        "m_mode": "Save_Mode",
+                        "m_previous": "bool",
+                        "s_loaded_values_as_current": "bool"
                     },
                     "methods": [
+                        "ScopedLoadedValuesAsCurrent()",
+                        "~ScopedLoadedValuesAsCurrent()",
+                        "ScopedLoadedValuesAsCurrent(const ScopedLoadedValuesAsCurrent&)",
+                        "ScopedLoadedValuesAsCurrent & operator=(const ScopedLoadedValuesAsCurrent&)",
                         "AstSaveStatus(Save_Mode m = MODE_NORMAL)",
-                        "AstSaveStatus(const std::string & l,Save_Mode m = MODE_LOADED)",
+                        "AstSaveStatus(const std::string & l, Save_Mode m = MODE_LOADED,\n                  long loaded_modifications = -1)",
                         "void change_mode()",
                         "Decision effectiveDecision(core::BaseData * c)",
                         "bool writeAstValue(core::BaseData * c,AstAttribute::SPtr attr)",
@@ -453,22 +499,45 @@
                             "initializers": [
                                 "m_loaded_model(NULL)",
                                 "m_loaded_view(NULL)",
-                                "m_write_incremental_model(true)"
+                                "m_write_incremental_model(true)",
+                                "m_write_incremental_view(true)"
                             ]
                         }
                     ],
                     "members": {
                         "m_loaded_model": "AstRootElement::SPtr",
                         "m_loaded_view": "AstInternalDataContainer::SPtr",
-                        "m_write_incremental_model": "bool"
+                        "m_write_incremental_model": "bool",
+                        "m_write_incremental_view": "bool"
                     },
                     "methods": [
                         "AstWriteOptions()"
                     ],
                     "namespace": "assist::ast"
+                },
+                "ScopedLoadedValuesAsCurrent": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_previous(s_loaded_values_as_current)"
+                            ]
+                        }
+                    ],
+                    "internal-class": "AstSaveStatus",
+                    "members": {
+                        "m_previous": "bool"
+                    },
+                    "methods": [
+                        "ScopedLoadedValuesAsCurrent()",
+                        "~ScopedLoadedValuesAsCurrent()",
+                        "ScopedLoadedValuesAsCurrent(const ScopedLoadedValuesAsCurrent&)",
+                        "ScopedLoadedValuesAsCurrent & operator=(const ScopedLoadedValuesAsCurrent&)"
+                    ],
+                    "namespace": "assist::ast"
                 }
             },
-            "file_hash": "fa53f35a4d339f54",
+            "file_hash": "6b22cb6b87c1612a",
             "include_path": "assist/ast/AstSaveStatus.h"
         },
         "src/assist/ast/binding/AST_BaseConnectable.h": {
@@ -500,7 +569,7 @@
             "include_path": "assist/ast/binding/AST_Container.h"
         },
         "src/assist/ast/binding/AST_Context.h": {
-            "file_hash": "13eb970b5cf6392a",
+            "file_hash": "4463326b103d04c4",
             "include_path": "assist/ast/binding/AST_Context.h"
         },
         "src/assist/ast/binding/AST_GroupNode.h": {
@@ -531,7 +600,7 @@
                     "namespace": "AST_InternalDataContainer"
                 }
             },
-            "file_hash": "736d963e3831fe46",
+            "file_hash": "972453129fec8f83",
             "include_path": "assist/ast/binding/AST_InternalDataContainer.h"
         },
         "src/assist/ast/binding/AST_Utils.h": {
@@ -561,7 +630,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "bc9db80242ffcdab",
+            "file_hash": "6cb331b3b11a4da4",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {
