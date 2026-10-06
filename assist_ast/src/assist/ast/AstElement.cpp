@@ -11,12 +11,13 @@ bool AstRootElement::load_connections() {
     std::vector<AstConnectionPtr> connections;
     collect_connections(connections);
 
-    // //load connection untile at least a new one is loaded
-    bool new_connection = true;
-    while (new_connection) {
-        new_connection = false;
-        for(auto connection : connections) {
-            if (connection->isLoaded()) continue;
+    // Load connections until a complete pass makes no further progress.
+    bool new_connection=true;
+    while(new_connection) {
+        new_connection=false;
+        for(auto connection:connections) {
+            if(connection->isLoaded())
+                continue;
             new_connection |= connection->load_connection();
         }
     }

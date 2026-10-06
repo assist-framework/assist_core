@@ -6,6 +6,8 @@
 #include <assist/core/model/BaseLinks.h>
 #include <assist/ast/AstSaveStatus.h>
 #include <assist/core/model/Context.h>
+#include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/helper/Cast.h>
 
 namespace assist::ast {
 
@@ -61,6 +63,22 @@ static bool addToMultiplex(core::OutputProxy * proxy,const std::string & name) {
     return false;
 }
 
+inline core::BaseDataSignal * ast_data_signal(core::BaseConnectable * c) {
+    if (!c)
+        return nullptr;
+
+    if (auto * signal=dynamic_cast<core::BaseDataSignal*>(c))
+        return signal;
+
+    void * complete=dynamic_cast<void*>(c);
+    if (!complete)
+        return nullptr;
+
+    return core::helper::AbiCast::abi_dynamic_cast<core::BaseDataSignal>(
+        complete,
+        typeid(*c));
+}
+
 template<class T>
 static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream  & error) {
     if (auto * data = dynamic_cast<core::DataForceCast*>(c)) {
@@ -68,9 +86,20 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
         link->connect(data);
         data->clearForceCast();
         if (link->isConnected(data)) return true;
-    } else if (auto * data = dynamic_cast<core::BaseDataSignal*>(c)) {
+    } else if (auto * data = ast_data_signal(c)) {
         link->connect(data);
         if (link->isConnected(data)) return true;
+
+        std::stringstream reason;
+        link->canConnect(data,&reason);
+        error << "Endpoint '" << link->getName() << "' ("
+              << core::helper::NameDecoder::decodeFullName(typeid(T))
+              << ") resolved data signal '" << c->getName()
+              << "' but the link rejected it";
+        if (!reason.str().empty())
+            error << ": " << reason.str();
+        error << ".";
+        return false;
     }
 
     error << "Endpoint '" << link->getName() << "' ("
@@ -209,14 +238,19 @@ public:
     virtual ~TAstConnection() {}
 
     bool do_load() override {
-        auto c = AstGetConnectableFactory::invoke(m_context,m_path);
-
-        if (c == NULL) {
-            error() << "No connectable found with path " << m_path << " from context " << m_context->getName();
+        auto * c=AstGetConnectableFactory::invoke(m_context,m_path);
+        if(!c) {
+            error() << "No connectable found with path " << m_path << " from context "
+                    << (m_context ? m_context->getName() : "<null>");
             return false;
         }
 
-        return AstConnectFactory::invoke(m_link,c,error());
+        std::stringstream localError;
+        const bool connected=AstConnectFactory::invoke(m_link,c,localError);
+        if(!connected)
+            error() << localError.str();
+        return connected;
+
     }
 
 private:

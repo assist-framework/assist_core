@@ -64,7 +64,7 @@ public:
 
     bool isConnected(const BaseDataSignal * ) const override { return false; }
 
-    bool updateDataValid() override { return true; }
+    bool updateDataValid() override { return isLocalValid(); }
 
     const INTERFACE & getValue() const { return *m_interface; }
 
