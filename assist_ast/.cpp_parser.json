@@ -3,7 +3,7 @@
     "module": "assist_ast",
     "sources": {
         "src/assist/ast/AstElement.cpp": {
-            "file_hash": "cd85f2d1cb53a125",
+            "file_hash": "5cbad8c864ce35a9",
             "include_path": "assist/ast/AstElement.cpp"
         },
         "src/assist/ast/AstElement.h": {
@@ -330,7 +330,7 @@
             "include_path": "assist/ast/AstElement.h"
         },
         "src/assist/ast/AstFactory.cpp": {
-            "file_hash": "509d540112d7270",
+            "file_hash": "bd2eb9136faf8dca",
             "include_path": "assist/ast/AstFactory.cpp"
         },
         "src/assist/ast/AstFactory.h": {
@@ -630,7 +630,7 @@
                     "namespace": "assist::ast"
                 }
             },
-            "file_hash": "6cb331b3b11a4da4",
+            "file_hash": "4cd04f4297540b7",
             "include_path": "assist/ast/binding/AST_Utils.h"
         },
         "src/assist/ast/binding/binding.cpp": {
