@@ -14,7 +14,22 @@ namespace AST_BaseDataNode {
         if (!pc) return false;
 
         auto attr = AstAttribute::create("value");
-        if (save_value(c,attr) || save_proxies(c,attr) || save_connections(c,attr)) {
+
+        // A connected DataNode is an intermediate/cache: its live value comes
+        // from the upstream node and must not be persisted as a literal. Apart
+        // from bloating scenes, saving that value can make a stale computed
+        // state look like user configuration on the next round-trip.
+        //
+        // Do not use a short-circuit expression here. Even when a literal value
+        // is saved for an unconnected source node, proxies/connections still
+        // need to be inspected and serialized.
+        bool add = false;
+        if (!c->getLinked())
+            add |= save_value(c,attr);
+        add |= save_proxies(c,attr);
+        add |= save_connections(c,attr);
+
+        if (add) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
