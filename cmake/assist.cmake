@@ -453,11 +453,8 @@ macro(assist_create_plugin TARGET_NAME)
     assist_append_global_property(ASSIST_PLUGINS "${TARGET_NAME}")
 endmacro()
 
-macro(assist_create_autoload TARGET_NAME)
-    # assist_append_global_property(ASSIST_AUTOLOAD "${TARGET_NAME}")
-    # file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${ARGN}\n")
-    assist_set_target_property(${TARGET_NAME} AUTOLOAD "${ARGN}")
-endmacro()
+# Autoload behavior is plugin manifest metadata. The compatibility command,
+# when needed by an older out-of-tree plugin, is provided by plugin_metadata.cmake.
 
 macro(write_config_in_file)
     get_target_property(_PROJECT_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
@@ -700,7 +697,9 @@ function(assist_build_tree)
     message("==============================")
     # cmake_policy(SET CMP0076 NEW)
         
-    file(WRITE "${ASSIST_INSTALL_LIBS}/_autoload" "")
+    # _autoload was the pre-manifest registry. Remove stale copies from
+    # incremental build trees; current autoload state lives in plugin manifests.
+    file(REMOVE "${ASSIST_INSTALL_LIBS}/_autoload")
 
     assist_get_global_property(ASSIST_BUILD_TARGET)
     assist_get_global_property(ASSIST_IGNORE_TARGET)
@@ -750,7 +749,6 @@ function(assist_build_tree)
         # 2) Activer les targets trouvées
         foreach(TARGET_NAME IN LISTS ACTIVATE_TARGET)            
             assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
-            assist_get_target_property(${TARGET_NAME} AUTOLOAD)
             
             if (ACTIVATION_CALLBACK)
                 print_info("ACTIVATE" ${TARGET_NAME} "${ACTIVATION_CALLBACK}")
@@ -760,10 +758,6 @@ function(assist_build_tree)
                 assist_activate_default(${TARGET_NAME})
             endif()
             
-            if (AUTOLOAD) 
-                file(APPEND "${ASSIST_INSTALL_LIBS}/_autoload" "${TARGET_NAME}:${AUTOLOAD}\n")                
-            endif()
-
             # 3) Retirer cette target des deps restantes
             foreach(OTHER_TARGET IN LISTS ACTIVABLE_TARGETS)
                 if(NOT OTHER_TARGET STREQUAL TARGET_NAME)
@@ -831,7 +825,6 @@ function(assist_build_tree)
             "${CMAKE_BINARY_DIR}/lib/disable_targets/*.cpp"
             )
 
-    list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/_autoload")
 
     # Récupérer les fichiers activés avec chemin complet
     foreach(TARGET_NAME IN LISTS ACTIVATED_TARGETS)

@@ -139,29 +139,26 @@ macro(assist_create_plugin TARGET_NAME)
     endif()
 endmacro()
 
-# Existing users of assist_create_autoload keep working. Autoload libraries are
-# plugins too, so they receive a manifest even when the old CMake only called
-# assist_create_autoload(). The legacy AUTOLOAD property remains during the
-# transition because existing builds still emit <install>/lib/_autoload.
+# assist_create_plugin() is the canonical declaration API. Autoload behavior
+# is represented by an [auto-load] manifest section whose lines are dependency
+# names. Keep the historical helper only as a compatibility shim for older
+# out-of-tree plugins; it delegates to the same manifest representation.
 macro(assist_create_autoload TARGET_NAME)
+    message(DEPRECATION
+        "assist_create_autoload() is deprecated; use assist_create_plugin(... auto-load [[dependencies]])")
+    string(REPLACE ";" "\n" _assist_autoload_dependencies "${ARGN}")
     assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" _assist_plugin_index)
     if(_assist_plugin_index EQUAL -1)
-        # An autoload bridge can be recreated from its prerequisites and should
-        # therefore not pollute model/view persistence unless explicitly
-        # registered earlier with another policy.
-        assist_create_plugin(${TARGET_NAME} persistence [[silent]])
+        assist_create_plugin(${TARGET_NAME}
+            persistence [[silent]]
+            auto-load "${_assist_autoload_dependencies}")
+    else()
+        assist_plugin_metadata("${TARGET_NAME}"
+            auto-load "${_assist_autoload_dependencies}")
     endif()
-
-    assist_set_target_property(${TARGET_NAME} AUTOLOAD "${ARGN}")
-    foreach(_assist_dependency ${ARGN})
-        if(NOT "${_assist_dependency}" STREQUAL "")
-            _assist_plugin_metadata_append(
-                "${TARGET_NAME}" "auto-load" "${_assist_dependency}")
-        endif()
-    endforeach()
 endmacro()
 
-macro(assist_generate_plugin TARGET_NAME)
+function(assist_write_plugin_manifest TARGET_NAME)
     set(_assist_manifest_file "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
     get_property(_assist_sections TARGET "${TARGET_NAME}"
         PROPERTY ASSIST_PLUGIN_METADATA_SECTIONS)
@@ -192,6 +189,11 @@ macro(assist_generate_plugin TARGET_NAME)
     endif()
 
     file(WRITE "${_assist_manifest_file}" "${_assist_manifest}")
+endfunction()
+
+macro(assist_generate_plugin TARGET_NAME)
+    assist_write_plugin_manifest(${TARGET_NAME})
+    set(_assist_manifest_file "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
 
     # Preserve the historical helper target: downstream tooling may still use
     # it as a build dependency. Touching does not alter the manifest contents.

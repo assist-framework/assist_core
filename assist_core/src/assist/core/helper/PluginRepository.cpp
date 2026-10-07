@@ -58,6 +58,8 @@ PluginMetadata parsePluginManifest(const std::filesystem::path & path)
         if (stripped.size() >= 2 && stripped.front() == '[' && stripped.back() == ']')
         {
             currentSection = trimMetadataLine(stripped.substr(1, stripped.size() - 2));
+            if (!currentSection.empty())
+                metadata.try_emplace(currentSection);
             continue;
         }
 
@@ -80,10 +82,10 @@ struct LibraryInfo {
 };
 
 static std::string s_plugin_dir = "";
-static std::map<std::string, std::set<std::string>> s_autoload_pending_dependencies; // plugin dependencies from _autoload file
+static std::map<std::string, std::set<std::string>> s_autoload_pending_dependencies; // plugin dependencies from [auto-load] manifests
 
 static std::set<std::string> s_plugins_set; // list of plugins from _plugins file
-static std::set<std::string> s_autoload_set; // list of autoloads from _autoload file
+static std::set<std::string> s_autoload_set; // plugins declaring an [auto-load] manifest section
 
 static std::map<void *, LibraryInfo> s_loaded_libs;
 static bool s_dirty = true;
@@ -220,10 +222,9 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
 
     lib_info.name = os_independent_plugin_name(lib_info.path);    
     lib_info.isAutoload = isAutoload(lib_info.name);
-    // Autoload targets also carry manifests in <lib>/plugins so they can be
-    // described before they are loaded.  The manifest file is therefore not
-    // sufficient to classify them as ordinary user plugins: the historical
-    // _autoload registry has precedence for runtime categories and persistence.
+    // Autoload targets are ordinary plugin manifests carrying an [auto-load]
+    // section. That section is the source of truth for runtime categories and
+    // persistence; no sidecar _autoload registry is required.
     lib_info.isPlugin = isPlugin(lib_info.name) && !lib_info.isAutoload;
     lib_info.isAutoloaded = s_autoloading;
 
@@ -496,23 +497,13 @@ void PluginRepository::getSystemLibs(std::set<std::string>& plugins) {
 
 
 
-// ======================= Parse plugin list =======================
+// ======================= Parse plugin manifests =======================
 static void parse_plugin_set() {
-//    std::string file = s_plugin_dir + "/_plugins";
+    s_plugins_set.clear();
+    s_autoload_set.clear();
+    s_autoload_pending_dependencies.clear();
 
-//    std::ifstream ifs(file);
-//    if (!ifs.is_open()) {
-//        std::cerr << "[PLUGIN ERROR] Unable to open plugin set file: " << file << std::endl;
-//        return;
-//    }
-
-//    std::string line;
-//    while (std::getline(ifs, line)) {
-//        // Ignore empty lines or comments
-//        if (line.empty() || line[0] == '#') continue;
-//        s_plugins_set.insert(line);
-//    }
-    std::string plugin_dir = s_plugin_dir + "/plugins";
+    const std::string plugin_dir = s_plugin_dir + "/plugins";
 
     if (!std::filesystem::exists(plugin_dir) || !std::filesystem::is_directory(plugin_dir)) {
         std::cerr << "[PLUGIN ERROR] Plugin directory does not exist: " << plugin_dir << std::endl;
@@ -520,44 +511,31 @@ static void parse_plugin_set() {
     }
 
     for (const auto& entry : std::filesystem::directory_iterator(plugin_dir)) {
-        if (entry.is_regular_file()) {
-            std::string filename = entry.path().filename().string();
-            s_plugins_set.insert(filename);
-            // std::cout << "ADD PLUGIN : " << filename << std::endl;
-        }
-    }
-}
+        if (!entry.is_regular_file())
+            continue;
 
-// ======================= Parse autoload map =======================
-static void parse_autoload_map_file(const std::string& file) {
-    std::ifstream ifs(file);
-    if (!ifs.is_open()) {
-        std::cerr << "[AUTOLOAD ERROR] Unable to open autoload map file: " << file << std::endl;
-        return;
-    }
+        const std::string filename = entry.path().filename().string();
+        s_plugins_set.insert(filename);
 
-    std::string line;
-    while (std::getline(ifs, line)) {
-        if (line.empty() || line[0] == '#') continue;
+        const PluginMetadata metadata = parsePluginManifest(entry.path());
+        const auto autoloadIt = metadata.find("auto-load");
+        if (autoloadIt == metadata.end())
+            continue;
 
-        size_t colon_pos = line.find(':');
-        if (colon_pos == std::string::npos) continue;
-
-        std::string plugin = line.substr(0, colon_pos);
-        std::string deps_str = line.substr(colon_pos + 1);
-
-        std::set<std::string> dep_set;
-        std::stringstream ss(deps_str);
-        std::string dep;
-        while (std::getline(ss, dep, ';')) {
-            if (!dep.empty()) dep_set.insert(dep);
+        std::set<std::string> dependencies;
+        for (const std::string& dependencyLine : autoloadIt->second) {
+            std::stringstream stream(dependencyLine);
+            std::string dependency;
+            while (std::getline(stream, dependency, ';')) {
+                dependency = trimMetadataLine(dependency);
+                if (!dependency.empty())
+                    dependencies.insert(dependency);
+            }
         }
 
-        s_autoload_pending_dependencies[plugin] = dep_set;
-        s_autoload_set.insert(plugin); // mark as autoload plugin
+        s_autoload_set.insert(filename);
+        s_autoload_pending_dependencies[filename] = std::move(dependencies);
     }
-
-//    std::cout << "[AUTOLOAD] Parsed autoload map file: " << file << std::endl;
 }
 
 std::string PluginRepository::getBinaryDir() {
@@ -595,12 +573,8 @@ static int initModule() {
 
     dl_iterate_phdr(callback_init, NULL); // associate library name to creator functions;
 
-    // Step 2: Parse _plugins file
+    // Plugin manifests are the single registry for plugin and autoload state.
     parse_plugin_set();
-
-    // Step 3: Parse _autoload file
-    std::string autoload_file = s_plugin_dir + "/_autoload";
-    parse_autoload_map_file(autoload_file);
 
 //    std::cout << "[PLUGIN] Initialization done. Plugin dir: " << s_plugin_dir << std::endl;
 //    PluginRepository::update_libraries();
