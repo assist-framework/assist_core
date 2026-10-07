@@ -1369,7 +1369,7 @@
                     "namespace": "assist::core::helper"
                 }
             },
-            "file_hash": "2ca07039ed7d8de4",
+            "file_hash": "725533dcf652bf0b",
             "include_path": "assist/core/helper/PluginRepository.cpp"
         },
         "src/assist/core/helper/PluginRepository.h": {
