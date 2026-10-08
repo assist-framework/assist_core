@@ -132,9 +132,9 @@ namespace AST_BlockNode {
         // unknown component attributes.
         load_parent_proxy_exports(block,root);
 
-        AST_BaseNode::load(block,elmt);
-
         load_proxy_connections(block,root);
+
+        AST_BaseNode::load(block,elmt);
 
         root->bind(block);
 
