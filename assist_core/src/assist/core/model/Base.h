@@ -286,6 +286,8 @@ public:
 
     virtual const BaseDataInterface * getDataInterface() const = 0;
 
+    virtual bool isValid() const = 0;
+
 };
 
 class BaseLinkContainer : public virtual BaseConnectableOwner {
