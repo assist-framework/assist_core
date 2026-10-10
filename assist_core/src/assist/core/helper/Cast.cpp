@@ -278,4 +278,6 @@ bool AbiCast::can_UpCast(
     return castPlan(from, to).relation == CastRelation::UpCast;
 }
 
+void AbiCast::prewarmHierarchy(const std::type_info&) {}
+
 } // namespace assist::core::helper

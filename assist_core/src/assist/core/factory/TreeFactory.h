@@ -26,6 +26,14 @@ public:
 
     virtual Iterable<TreeFactoryBase> getChilds() const = 0;
     virtual Iterable<const std::type_info> getCached() const = 0;
+
+    // Read-only snapshot of *successful* runtime resolutions.
+    struct ResolvedDispatch {
+        const std::type_info* runtimeType;
+        const std::type_info* handlerType;
+        std::ptrdiff_t offset;
+    };
+    virtual std::vector<ResolvedDispatch> getResolvedDispatches() const = 0;
 };
 
 class TreeFactoryRegistry {
@@ -63,6 +71,7 @@ public:
     struct CachedHandler {
         Handler handler;
         std::ptrdiff_t offset;
+        const std::type_info* handlerType = nullptr;
     };
 
     struct Candidate {
@@ -96,6 +105,15 @@ public:
         return core::makeTransformIterable<const std::type_info>(getCache(),[](const auto & v){ return v.first; });
     }
 
+    std::vector<ResolvedDispatch> getResolvedDispatches() const override {
+        std::vector<ResolvedDispatch> entries;
+        entries.reserve(getCache().size());
+        for (const auto& [runtimeType, cached] : getCache())
+            if (runtimeType && cached.handlerType)
+                entries.push_back({runtimeType, cached.handlerType, cached.offset});
+        return entries;
+    }
+
     // --- Register a handler for type T ---
     // Accepts function pointer or any callable that is invocable as RETURN(T*, ARGS...)
     template <class T, class F>
@@ -115,6 +133,7 @@ public:
         // has already been resolved. Invalidate dispatch offsets whenever the
         // factory hierarchy changes.
         getCache().clear();
+        core::helper::AbiCast::prewarmHierarchy(typeid(T));
         getRoot()->add_root(typeid(T), h);
         return 0;
     }
@@ -228,7 +247,7 @@ public:
         // Cache the pointer adjustment relative to the complete object.
         const std::ptrdiff_t offset =
             static_cast<char*>(cast_ptr) - static_cast<char*>(data);
-        getCache()[&runtime_type] = { best->node->m_handler, offset};
+        getCache()[&runtime_type] = { best->node->m_handler, offset, &best->node->m_type };
 
         //Appel du handler choisi
         if constexpr (std::is_void_v<RETURN>) {
