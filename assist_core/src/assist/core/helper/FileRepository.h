@@ -14,6 +14,12 @@ public:
 
     static void listDirectory(const std::string & fn,std::vector<std::string> & list);
 
+    // Register a directory of reusable files. When mountPoint is provided,
+    // both "mountPoint/path" and "path" resolve below directory.
+    // A virtual mount remains independent from the current scene's location.
+    static void addSearchPath(const std::string & directory,
+                              const std::string & mountPoint = "");
+
     static std::string getFullPath(const std::string & fn);
 
     static std::string getRelativePathFromScene(const std::string & fn);
