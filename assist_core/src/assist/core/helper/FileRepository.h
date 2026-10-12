@@ -20,6 +20,10 @@ public:
     static void addSearchPath(const std::string & directory,
                               const std::string & mountPoint = "");
 
+    // Snapshot of all physical registered asset/data directories. Allows
+    // adapters such as SOFA's DataRepository to reuse autoloaded search roots.
+    static std::vector<std::string> getSearchPaths();
+
     static std::string getFullPath(const std::string & fn);
 
     static std::string getRelativePathFromScene(const std::string & fn);

@@ -77,6 +77,19 @@ bool isMountedPath(const std::filesystem::path & requested) {
 }
 } // namespace
 
+std::vector<std::string> FileRepository::getSearchPaths() {
+    // Ensure auto-loaded asset plugins have registered their roots even when
+    // a downstream library (e.g. SOFA) asks before the first Assist lookup.
+    PluginRepository::update_libraries();
+    std::vector<std::string> paths;
+    for (const auto & root : registeredRoots()) {
+        const auto candidate = root.directory.string();
+        if (std::find(paths.begin(), paths.end(), candidate) == paths.end())
+            paths.push_back(candidate);
+    }
+    return paths;
+}
+
 void FileRepository::addSearchPath(const std::string & directory,
                                    const std::string & mountPoint) {
     if (directory.empty()) return;
