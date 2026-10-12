@@ -86,11 +86,12 @@ namespace AST_InternalDataContainer {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::InternalDataContainer>(&load);
         AstSaveFactory::add<core::InternalDataContainer>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 

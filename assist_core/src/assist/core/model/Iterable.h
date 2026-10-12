@@ -144,7 +144,12 @@ public:
         AnyIterable(AnyIterable&&) noexcept = default;
         AnyIterable& operator=(AnyIterable&&) noexcept = default;
 
-        template<typename RangeModelT>
+        // Only RTTI range models, not builder objects convertible to AnyIterable.
+        // Otherwise MSVC chooses this constructor over the builder's conversion
+        // operator and attempts to store an unrelated type as RangeConcept.
+        template<typename RangeModelT,
+                 std::enable_if_t<std::is_base_of_v<RangeConcept,
+                                                  std::decay_t<RangeModelT>>, int> = 0>
         AnyIterable(RangeModelT model)
             : m_range(std::make_unique<RangeModelT>(std::move(model))) {}
 

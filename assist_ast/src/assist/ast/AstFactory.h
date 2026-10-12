@@ -4,7 +4,6 @@
 #include <assist/ast/AstElement.h>
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/nodes/BaseNode.h>
-#include <cxxabi.h>
 #include <assist/core/factory/TreeFactory.h>
 
 namespace assist::ast {

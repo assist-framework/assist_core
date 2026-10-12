@@ -2,6 +2,7 @@
 
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 
+#include <cstdint>
 #include <vector>
 #include <string>
 
@@ -15,7 +16,7 @@ protected:
     std::vector<std::unique_ptr<std::string>> m_names;
 
 public:
-    Params<uint> p_output_count;
+    Params<std::uint32_t> p_output_count;
 
     SignalSequencerImpl() 
         : p_output_count(_init(1u, "output_count", "Number of output signals to create. Outputs are triggered in ascending order."))
@@ -77,7 +78,7 @@ Use `output_count` to choose how many outputs are exposed. When `signal` receive
 };
 
 
-class AnySignalSequencer : public SignalSequencerImpl<uint>, public TaskInput_OnAnySignal
+class AnySignalSequencer : public SignalSequencerImpl<std::uint32_t>, public TaskInput_OnAnySignal
 {
 public:
     static const char* getDescription() {
@@ -92,7 +93,7 @@ Use `output_count` to choose how many outputs are exposed. When `signal` is trig
 
     void on_any_signal() override
     {
-        uint i = 0;
+        std::uint32_t i = 0;
         for(auto & signal : m_signals) {
             signal->notify(&i);
             ++i;

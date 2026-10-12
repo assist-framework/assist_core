@@ -15,6 +15,13 @@ set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
 set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
+# Windows DLLs need an import archive for dependent Assist targets. Most
+# bundled vendors do not annotate exports with __declspec(dllexport).
+# Set this before any add_library call, including ordinary vendor targets.
+if(WIN32)
+    set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
+endif()
+
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/disable_targets)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/lib/assist)
@@ -23,8 +30,26 @@ file(MAKE_DIRECTORY ${ASSIST_INSTALL_PLUGINS})
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 
-set(CMAKE_INSTALL_RPATH "\$ORIGIN;\$ORIGIN/../lib")
-set(CMAKE_BUILD_RPATH "\$ORIGIN;\$ORIGIN/../lib")
+# Runtime library paths are global to the Assist installation layout:
+# shared libraries in install/lib; applications in install/bin.
+# Never send Unix RPATH flags to a Windows linker.
+if(APPLE)
+    set(_ASSIST_LIBRARY_ORIGIN "@loader_path")
+elseif(UNIX)
+    set(_ASSIST_LIBRARY_ORIGIN "\$ORIGIN")
+else()
+    set(_ASSIST_LIBRARY_ORIGIN "")
+endif()
+if(_ASSIST_LIBRARY_ORIGIN)
+    set(CMAKE_INSTALL_RPATH
+        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/../lib")
+    set(CMAKE_BUILD_RPATH
+        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/../lib")
+else()
+    set(CMAKE_INSTALL_RPATH "")
+    set(CMAKE_BUILD_RPATH "")
+endif()
+unset(_ASSIST_LIBRARY_ORIGIN)
 
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 
@@ -615,6 +640,21 @@ function(assist_apply_compile_options TARGET_NAME)
     get_target_property(_target_type ${TARGET_NAME} TYPE)
     if(_target_type STREQUAL "INTERFACE_LIBRARY")
         return()
+    endif()
+
+    # Apply platform-specific options to every *activated* Assist target.
+    # Disabled targets still retain their actual missing-dependency reasons.
+    if(WIN32)
+        target_compile_definitions(${TARGET_NAME} PRIVATE
+            NOMINMAX WIN32_LEAN_AND_MEAN)
+    endif()
+    if(MSVC)
+        # Legacy math constants such as M_PI are guarded by the MSVC CRT.
+        # Use the same definition for every Assist-managed target.
+        target_compile_definitions(${TARGET_NAME} PRIVATE _USE_MATH_DEFINES)
+        # Avoid MSVC C1128 on heavily-instantiated C++ translation units.
+        target_compile_options(${TARGET_NAME} PRIVATE
+            $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
     endif()
 
     # Common Assist C++ warnings

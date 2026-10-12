@@ -88,12 +88,13 @@ namespace AST_BaseDataNode {
         return false;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataNode>(&load);
         AstSaveFactory::add<core::BaseDataNode>(&save);
         AstConnectFactory::add<core::BaseDataNode>(&connect);
-    }
+    
+        return true;
+    }();
 }
 
 }

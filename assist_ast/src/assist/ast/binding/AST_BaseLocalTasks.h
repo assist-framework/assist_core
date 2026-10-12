@@ -18,11 +18,12 @@ namespace AST_BaseTaskRequirement {
     static bool save(core::BaseTaskRequirement * /*c*/, AstElement * ) { return true; }
     static bool load(core::BaseTaskRequirement * /*c*/, AstElement * ) { return true; }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseTaskRequirement>(&load);
         AstSaveFactory::add<core::BaseTaskRequirement>(&save);
-    }
+    
+        return true;
+    }();
 }
 
 
@@ -33,11 +34,12 @@ namespace AST_BaseTaskInput {
     static bool save(core::BaseTaskInput* /*c*/, AstElement * ) { return true; }
     static bool load(core::BaseTaskInput * , AstElement * ) { return true; }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseTaskInput>(&load);
         AstSaveFactory::add<core::BaseTaskInput>(&save);
-    }
+    
+        return true;
+    }();
 }
 
 namespace AST_BaseLocalTask {
@@ -172,12 +174,13 @@ namespace AST_TaskInput_BaseConnectable {
         return false;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::TaskInput_BaseConnectable>(&load);
         AstSaveFactory::add<core::TaskInput_BaseConnectable>(&save);
         AstConnectFactory::add<core::TaskInput_BaseConnectable>(&connect_signal);
-    }
+    
+        return true;
+    }();
 }
 
 }

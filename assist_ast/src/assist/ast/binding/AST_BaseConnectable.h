@@ -43,12 +43,13 @@ namespace AST_BaseDataLinkIn {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataLinkIn>(&load);
         AstSaveFactory::add<core::BaseDataLinkIn>(&save);
         AstConnectFactory::add<core::BaseDataLinkIn>(&connect_link<core::BaseDataLinkIn>);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -84,12 +85,13 @@ namespace AST_BaseDataLinkOut {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataLinkOut>(&load);
         AstSaveFactory::add<core::BaseDataLinkOut>(&save);
         AstConnectFactory::add<core::BaseDataLinkOut>(&connect_link<core::BaseDataLinkOut>);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -121,12 +123,13 @@ namespace AST_BaseDataLinkInOut {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataLinkInOut>(&load);
         AstSaveFactory::add<core::BaseDataLinkInOut>(&save);
         AstConnectFactory::add<core::BaseDataLinkInOut>(&connect_link<core::BaseDataLinkInOut>);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -166,11 +169,12 @@ namespace AST_BaseSignalOut {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseSignalOut>(&load);
         AstSaveFactory::add<core::BaseSignalOut>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -207,12 +211,13 @@ namespace AST_BaseDataListInput {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataListInput>(&load);
         AstSaveFactory::add<core::BaseDataListInput>(&save);
         AstConnectFactory::add<core::BaseDataListInput>(&connect_link<core::BaseDataListInput>);
-    }
+    
+        return true;
+    }();
 }
 
 namespace AST_BaseDataListOutput {
@@ -248,12 +253,13 @@ namespace AST_BaseDataListOutput {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataListOutput>(&load);
         AstSaveFactory::add<core::BaseDataListOutput>(&save);
         AstConnectFactory::add<core::BaseDataListOutput>(&connect_link<core::BaseDataListOutput>);
-    }
+    
+        return true;
+    }();
 }
 
 namespace AST_BaseDataOut {
@@ -293,11 +299,12 @@ namespace AST_BaseDataOut {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataOut>(&load);
         AstSaveFactory::add<core::BaseDataOut>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -340,11 +347,12 @@ namespace AST_BaseDataInterface {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataInterface>(&load);
         AstSaveFactory::add<core::BaseDataInterface>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 

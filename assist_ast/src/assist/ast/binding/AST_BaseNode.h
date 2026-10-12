@@ -158,11 +158,12 @@ namespace AST_BaseNode {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseNode>(&load);
         AstSaveFactory::add<core::BaseNode>(&save);
-    }
+    
+        return true;
+    }();
 }
 
 
@@ -205,11 +206,12 @@ namespace AST_SimpleTaskNode {
         return AST_BaseNode::load(c,component);
     }
 
-   static void initPlugin(void) __attribute__((constructor));
-   static void initPlugin(void) {
+   inline const bool initPlugin = []() {
        AstLoadFactory::add<core::SimpleTaskNode>(&load);
        AstSaveFactory::add<core::SimpleTaskNode>(&save);
-   }
+   
+       return true;
+   }();
 
 }
 

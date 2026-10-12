@@ -64,11 +64,12 @@ static bool load(core::GroupNode * group, AstElement * elmt) {
     return true;
 }
 
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
+inline const bool initPlugin = []() {
     AstLoadFactory::add<core::GroupNode>(&load);
     AstSaveFactory::add<core::GroupNode>(&save);
-}
+
+    return true;
+}();
 
 }
 

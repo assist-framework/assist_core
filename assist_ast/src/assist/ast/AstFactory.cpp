@@ -128,8 +128,7 @@ static core::BaseConnectable * getConnectableInContext(core::RootContext * conte
     return nullptr;
 }
 
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
+static const bool initPlugin = []() {
     AstGetConnectableFactory::add<core::RootContext>(&getConnectableInContext);
     AstGetConnectableFactory::add<core::BaseDataNode>(&getConnectableInDataNode);
     // ASTGetConnectableFactory::add<core::TaskNode>(&getConnectableInTaskNode);
@@ -146,6 +145,7 @@ static void initPlugin(void) {
 
     AstGetConnectablePathFactory::add<core::InputProxy>(&compute_path_from_proxy_input);
     AstGetConnectablePathFactory::add<core::OutputProxy>(&compute_path_from_proxy_output);
-}
+    return true;
+}();
 
 }

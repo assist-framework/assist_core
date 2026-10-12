@@ -54,11 +54,12 @@ namespace AST_Context {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::RootContext>(&load);
         AstSaveFactory::add<core::RootContext>(&save);
-    }
+    
+        return true;
+    }();
 }
 
 }

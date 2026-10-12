@@ -37,11 +37,12 @@ namespace AST_BaseData {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseData>(&load);
         AstSaveFactory::add<core::BaseData>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 
@@ -55,11 +56,12 @@ namespace AST_BaseParams {
         return AST_BaseData::load(c,parent);
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    inline const bool initPlugin = []() {
         AstLoadFactory::add<core::BaseDataSignal>(&load);
         AstSaveFactory::add<core::BaseDataSignal>(&save);
-    }
+    
+        return true;
+    }();
 
 }
 

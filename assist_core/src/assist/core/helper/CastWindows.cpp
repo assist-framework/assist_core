@@ -52,11 +52,16 @@ struct Image {
     }
 };
 
+// Compiler-emitted complete-object -> base-subobject adjustment.
+struct Pmd {
+    std::int32_t mdisp, pdisp, vdisp;
+    bool operator==(const Pmd&) const = default;
+};
 struct Index {
     std::mutex mutex;
     std::unordered_set<std::uintptr_t> scanned;
-    std::unordered_map<std::string, std::unordered_set<std::string>> bases;
-    std::unordered_set<std::string> polymorphic;
+    std::unordered_map<std::string, std::unordered_map<std::string, Pmd>> upcasts;
+    std::unordered_map<std::string, std::unordered_set<std::string>> rejected;
 };
 Index& index() { static auto* data = new Index; return *data; }
 
@@ -105,18 +110,34 @@ void scan(Image image) {
             if (!first || image.decoratedName(first->typeRva) != derived)
                 continue;
 
-            dst.polymorphic.insert(derived);
-            auto& bases = dst.bases[derived];
+            auto& upcasts = dst.upcasts[derived];
+            auto& rejected = dst.rejected[derived];
             for (std::uint32_t n = 1; n < hd->count; ++n) {
                 const auto* descriptor = image.at<Base>(entries[n]);
                 if (!descriptor) continue;
                 const auto baseName = image.decoratedName(descriptor->typeRva);
-                // not visible, ambiguous, private/protected, non-polymorphic.
-                if (baseName.empty() ||
-                    (descriptor->attributes & (1u|2u|4u|8u|32u)))
+                if (baseName.empty() || rejected.contains(baseName)) continue;
+                // Exclude hidden, ambiguous, inaccessible or nonpolymorphic
+                // bases. BCD_VBOFCONTOBJ (0x10) is VALID: vbtable required.
+                if (descriptor->attributes & (1u|2u|4u|8u|32u)) {
+                    rejected.insert(baseName);
+                    upcasts.erase(baseName);
                     continue;
-                bases.insert(baseName);
-                dst.polymorphic.insert(baseName);
+                }
+                const Pmd pmd{descriptor->mdisp, descriptor->pdisp,
+                              descriptor->vdisp};
+                if (pmd.pdisp < -1) {
+                    rejected.insert(baseName);
+                    upcasts.erase(baseName);
+                    continue;
+                }
+                const auto [it, inserted] = upcasts.emplace(baseName, pmd);
+                if (!inserted && !(it->second == pmd)) {
+                    // Same-named types compiled with incompatible layouts
+                    // must never produce arbitrary cross-DLL casts.
+                    upcasts.erase(it);
+                    rejected.insert(baseName);
+                }
             }
         }
     }
@@ -160,8 +181,9 @@ bool AbiCast::can_UpCast(const std::type_info& from, const std::type_info& to) {
     auto& dst = index();
     std::lock_guard guard(dst.mutex);
     refresh();
-    const auto it = dst.bases.find(from.raw_name());
-    return it != dst.bases.end() && it->second.contains(to.raw_name());
+    const auto source = dst.upcasts.find(from.raw_name());
+    return source != dst.upcasts.end() &&
+           source->second.contains(to.raw_name());
 }
 
 const void* AbiCast::abi_dynamic_cast(const void* ptr,
@@ -169,23 +191,38 @@ const void* AbiCast::abi_dynamic_cast(const void* ptr,
                                       const std::type_info& to) {
     if (!ptr) return nullptr;
     if (from == to) return ptr;
-    auto& dst = index();
+
+    // TreeFactory passes the COMPLETE most-derived object and its dynamic
+    // type, not an arbitrary vfptr-bearing base subobject. __RTDynamicCast
+    // expects the latter and can throw/abort in multiple/virtual inheritance.
+    // Use the compiler's own base-class PMD descriptors for unambiguous
+    // public upcasts. Unrelated, inaccessible and ambiguous types fail closed.
+    Pmd pmd{};
     {
+        auto& dst = index();
         std::lock_guard guard(dst.mutex);
         refresh();
-        // A type not known to be polymorphic cannot be passed to the MSVC
-        // runtime without potentially dereferencing a non-vfptr object.
-        if (!dst.polymorphic.contains(from.raw_name()) ||
-            !dst.polymorphic.contains(to.raw_name()))
-            return nullptr;
+        const auto source = dst.upcasts.find(from.raw_name());
+        if (source == dst.upcasts.end()) return nullptr;
+        const auto target = source->second.find(to.raw_name());
+        if (target == source->second.end()) return nullptr;
+        pmd = target->second;
     }
 
-    // TreeFactory supplies a complete-object pointer + its dynamic type.
-    // The raw ABI overload requires that ptr points at a polymorphic from
-    // subobject with its primary vfptr at offset zero.
-    return __RTDynamicCast(const_cast<void*>(ptr), 0,
-        const_cast<std::type_info*>(&from),
-        const_cast<std::type_info*>(&to), 0);
+    const auto* complete = static_cast<const char*>(ptr);
+    std::ptrdiff_t displacement = pmd.mdisp;
+    if (pmd.pdisp != -1) {
+        // MSVC PMDtoOffset: vbptr is at complete + pdisp. The signed 32-bit
+        // vbtable slot at vdisp gives a runtime virtual-base displacement,
+        // relative to that vbptr, rather than a fixed class-layout offset.
+        const char* vbtable = nullptr;
+        std::memcpy(&vbtable, complete + pmd.pdisp, sizeof(vbtable));
+        if (!vbtable) return nullptr;
+        std::int32_t virtualOffset = 0;
+        std::memcpy(&virtualOffset, vbtable + pmd.vdisp, sizeof(virtualOffset));
+        displacement += pmd.pdisp + virtualOffset;
+    }
+    return complete + displacement;
 }
 
 } // namespace assist::core::helper

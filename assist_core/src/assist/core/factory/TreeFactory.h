@@ -41,10 +41,10 @@ class TreeFactoryRegistry {
     friend class TreeFactory;
 
 public:
-    static TreeFactoryRegistry& get() {
-        static TreeFactoryRegistry instance;
-        return instance;
-    }
+    // One registry for every Assist DLL/EXE. An inline function-local
+    // singleton would create separate registries across MSVC module
+    // boundaries; registrations in plugins would then be invisible to clients.
+    static TreeFactoryRegistry& get();
 
     const std::unordered_map<std::type_index, std::shared_ptr<TreeFactoryBase> > & getFactories() const { return m_factories; }
 
