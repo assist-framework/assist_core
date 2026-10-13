@@ -823,7 +823,9 @@ function(assist_build_tree)
         endforeach()
     endwhile()
 
-    assist_set_global_property(${OTHER_TARGET} ACTIVATED_TARGETS "${ACTIVATED_TARGETS}")
+    # Publish the resolved target list for deferred consumers such as
+    # assist_cpp_parser. The property name must be the first argument.
+    assist_set_global_property(ACTIVATED_TARGETS "${ACTIVATED_TARGETS}")
 
     ##All the target that were not activated are ignored
     list(APPEND IGNORE_TARGETS "${ACTIVABLE_TARGETS}")
