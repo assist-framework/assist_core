@@ -8,6 +8,7 @@
 namespace assist::core::helper {
 
 static std::string s_scenePath;
+static std::string s_sceneDescription;
 
 namespace {
 struct SearchRoot {
@@ -197,6 +198,14 @@ void FileRepository::setScenePath(const std::string fn) {
 
 std::string FileRepository::getScenePath() {
     return s_scenePath;
+}
+
+void FileRepository::setSceneDescription(const std::string& description) {
+    s_sceneDescription = description;
+}
+
+std::string FileRepository::getSceneDescription() {
+    return s_sceneDescription;
 }
 
 bool FileRepository::exists(std::string fn) {

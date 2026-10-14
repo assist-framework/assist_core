@@ -34,6 +34,10 @@ public:
 
     static std::string getScenePath();
 
+    // Original optional TS scene preamble, stored with the active scene path.
+    static void setSceneDescription(const std::string& description);
+    static std::string getSceneDescription();
+
     static bool exists(std::string fn);
 
     static std::string fileName_NoExt(const std::string & fn);

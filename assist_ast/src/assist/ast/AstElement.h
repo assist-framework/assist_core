@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 #include <vector>
 #include <memory>
 #include <unordered_set>
@@ -554,12 +555,18 @@ public:
 
     bool load_connections();
 
+    // Free-form preamble before the first @section: in a TS scene.
+    // Empty for scenes without a preamble and for other file formats.
+    void setDescription(std::string description) { m_description = std::move(description); }
+    const std::string& getDescription() const { return m_description; }
+
     AstElementPtr clone() const override {
         auto res = create();
 
         res->m_status = m_status;
         res->m_binded = m_binded;
         res->m_bind_type = m_bind_type;
+        res->m_description = m_description;
         for (auto section : m_sections) {
             auto section_clone = std::dynamic_pointer_cast<AstSectionElement>(section->clone());
             res->m_sections.push_back(section_clone);
@@ -581,6 +588,7 @@ public:
     }
 
 private:
+    std::string m_description;
     std::vector<AstSectionElement::SPtr> m_sections;
 };
 
