@@ -234,6 +234,10 @@ private:
             auto l = std::dynamic_pointer_cast<AstSectionElement>(loaded);
             if(!l) return;
 
+            // Retain the original section text for an exact no-change write.
+            // The XML writer compares it with the merged AST before using it.
+            if (l->hasSourceText()) c->setSourceText(l->getSourceText());
+
             std::vector<AstElementPtr> childs;
 
             for(auto& e : c->getChilds())
