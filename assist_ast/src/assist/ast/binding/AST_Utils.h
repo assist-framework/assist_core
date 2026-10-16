@@ -219,8 +219,8 @@ bool load_value(core::BaseData * c, AstAttribute::SPtr attr) {
     if (! attr) return false;
     if (attr->hasValue()) {
         c->setValueString(attr->getValue());
-        c->internalData().get_or_create<AstSaveStatus>(
-            attr->getValue(), AstSaveStatus::MODE_LOADED, c->getNbModification());
+        if (auto* status = AstSaveStatus::forData(c))
+            status->setLoadedValue(attr->getValue(), c->getNbModification());
         return true;
     }
     return false;

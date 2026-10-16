@@ -3,8 +3,19 @@
 #include <assist/core/model/InternalData.h>
 #include <assist/ast/AstElement.h>
 #include <assist/core/model/BaseData.h>
+#include <assist/core/factory/TreeFactory.h>
+#include <assist/core/helper/Cast.h>
 
 namespace assist::ast {
+
+// Plugin-registered factory creates the persistence InternalData itself.
+// No save flags, modes or state are stored in Assist Core Data.
+class AstSaveStatus;
+struct AstSaveStatusFactoryTag {
+    static AstSaveStatus* defaultHandler(void* completeObject, const std::type_info& runtimeType);
+    using Factory = core::TreeFactory<AstSaveStatusFactoryTag, AstSaveStatus*>;
+};
+using AstSaveStatusFactory = AstSaveStatusFactoryTag::Factory;
 
 class AstWriteOptions : public core::InternalData {
 public:
@@ -56,10 +67,11 @@ public:
         MODE_LOADED,
     } Save_Mode;
 
-    AstSaveStatus(Save_Mode m = MODE_NORMAL)
+    AstSaveStatus(Save_Mode m = MODE_NORMAL, bool preserveLoadedValue = false)
     : m_loaded_raw(false)
     , m_mode(m)
     , m_loaded_modifications(-1)
+    , m_preserveLoadedValue(preserveLoadedValue)
     {}
 
     AstSaveStatus(const std::string & l, Save_Mode m = MODE_LOADED,
@@ -68,9 +80,37 @@ public:
     , m_mode(m)
     , m_loaded(l)
     , m_loaded_modifications(loaded_modifications)
+    , m_preserveLoadedValue(false)
     {}
 
+    static AstSaveStatus* forData(core::BaseData* data) {
+        if (!data) return nullptr;
+        if (auto* existing = data->internalData().get<AstSaveStatus>())
+            return existing;
+        return AstSaveStatusFactory::invoke(data);
+    }
+
+    void setLoadedValue(const std::string& raw, long modifications) {
+        m_loaded_raw = true;
+        m_loaded = raw;
+        m_mode = MODE_LOADED;
+        m_loaded_modifications = modifications;
+        clearUserEditMark();
+    }
+
+    static void markUserEdited(core::BaseData* data) {
+        if (auto* status = forData(data)) {
+            status->m_userEdited = true;
+            status->m_userValue = data->getValueString();
+        }
+    }
+
+    bool wasUserEdited() const { return m_userEdited; }
+    const std::string& userEditedValue() const { return m_userValue; }
+    void clearUserEditMark() { m_userEdited = false; m_userValue.clear(); }
+
     void change_mode() {
+        clearUserEditMark();
         if (m_loaded_raw) {
             if (getMode() == AstSaveStatus::MODE_NORMAL) m_mode = MODE_FORCE_SAVE;
             else if (getMode() == AstSaveStatus::MODE_FORCE_SAVE) m_mode = MODE_FORCE_NOSAVE;
@@ -86,16 +126,18 @@ public:
     enum class Decision { OMIT, CURRENT, LOADED, EXCLUDE };
 
     static Decision effectiveDecision(core::BaseData * c) {
-        auto * status=c->internalData().get<AstSaveStatus>();
+        if (!c) return Decision::OMIT;
+        auto* status = forData(c);
+        if (status && status->m_userEdited) return Decision::CURRENT;
         switch(status?status->m_mode:MODE_NORMAL) {
         case MODE_FORCE_NOSAVE: return Decision::EXCLUDE;
         case MODE_FORCE_SAVE: return Decision::CURRENT;
         case MODE_LOADED:
-            // Keep the exact loaded representation while the value is untouched,
-            // but serialize the live value after an edit. This preserves source
-            // formatting on a no-op round trip without discarding user changes.
+            // SOFA keeps XML while running; native Assist retains its previous
+            // automatic-modification behavior unless the user explicitly edits.
             if (s_loaded_values_as_current ||
-                (status->m_loaded_modifications >= 0 &&
+                (!status->m_preserveLoadedValue &&
+                 status->m_loaded_modifications >= 0 &&
                  c->getNbModification() != status->m_loaded_modifications))
                 return Decision::CURRENT;
             return Decision::LOADED;
@@ -107,7 +149,12 @@ public:
 
     static bool writeAstValue(core::BaseData * c,AstAttribute::SPtr attr) {
         switch(effectiveDecision(c)) {
-        case Decision::CURRENT: attr->setValue(c->getValueString());return true;
+        case Decision::CURRENT: {
+            auto* status = forData(c);
+            attr->setValue(status && status->m_userEdited
+                ? status->m_userValue : c->getValueString());
+            return true;
+        }
         case Decision::LOADED:
             attr->setValue(c->internalData().get<AstSaveStatus>()->m_loaded);
             return true;
@@ -132,6 +179,18 @@ private:
     Save_Mode m_mode;
     std::string m_loaded;
     long m_loaded_modifications;
+    bool m_preserveLoadedValue;
+    bool m_userEdited = false;
+    std::string m_userValue;
 };
+
+// Core's ABI-aware cast handles the complete object pointer from TreeFactory.
+// This is the generic native-Assist fallback; plugins can register a subtype.
+inline AstSaveStatus* AstSaveStatusFactoryTag::defaultHandler(
+    void* completeObject, const std::type_info& runtimeType) {
+    auto* data = core::helper::AbiCast::abi_dynamic_cast<core::BaseData>(
+        completeObject, runtimeType);
+    return data ? data->internalData().get_or_create<AstSaveStatus>() : nullptr;
+}
 
 }
