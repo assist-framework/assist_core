@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -1430,6 +1431,134 @@ public:
                 return &value;
         }
         return nullptr;
+    }
+
+    /** Store an immutable AdvancedTimer capture for cross-process analysis.
+     *  This only serializes a Snapshot: it never replays timers or simulation.
+     *  The format is versioned and shared by Assist Test and ShowStats.
+     */
+    static bool writeSnapshotFile(const std::string& filename, const Snapshot& s) {
+        std::ofstream out(filename, std::ios::trunc);
+        if (!out) return false;
+        out << std::setprecision(17) << "ASSIST_ADVANCED_TIMER_SNAPSHOT 1\n";
+        const auto created=std::chrono::duration_cast<std::chrono::microseconds>(
+            s.capture.created_at.time_since_epoch()).count();
+        const auto& c=s.capture;
+        out << "C " << c.index << ' ' << std::quoted(c.thread_name)
+            << ' ' << created << ' ' << c.wall_ms << ' ' << c.scope_ms
+            << ' ' << c.outside_scope_ms << ' ' << c.coverage_percent
+            << ' ' << c.trigger_calls << ' ' << c.trigger_hz
+            << ' ' << c.timeline_truncated << '\n';
+        const auto& cfg=c.config;
+        out << "G " << cfg.enabled << ' ' << static_cast<int>(cfg.scope)
+            << ' ' << std::quoted(cfg.scope_timer) << ' '
+            << static_cast<int>(cfg.window) << ' ' << cfg.duration_ms
+            << ' ' << std::quoted(cfg.trigger_timer) << ' ' << cfg.trigger_calls
+            << ' ' << cfg.history_capacity << ' ' << cfg.keep_timeline
+            << ' ' << cfg.max_timeline_records << ' ' << std::quoted(cfg.run_label) << '\n';
+        for (const auto& t:s.timers) {
+            out << "T " << std::quoted(t.label) << ' ' << std::quoted(t.path)
+                << ' ' << std::quoted(t.parent_path) << ' ' << t.level << ' ' << t.calls
+                << ' ' << t.total_ms << ' ' << t.self_total_ms << ' ' << t.mean_ms
+                << ' ' << t.min_ms << ' ' << t.max_ms << ' ' << t.stddev_ms
+                << ' ' << t.self_mean_ms << ' ' << t.self_min_ms << ' ' << t.self_max_ms
+                << ' ' << t.self_stddev_ms << ' ' << t.calls_per_second
+                << ' ' << t.percent_parent << ' ' << t.percent_scope << '\n';
+        }
+        for (const auto& v:s.values) {
+            out << "V " << std::quoted(v.label) << ' ' << std::quoted(v.path)
+                << ' ' << std::quoted(v.parent_timer_path) << ' ' << v.level
+                << ' ' << v.samples << ' ' << v.last << ' ' << v.mean
+                << ' ' << v.min << ' ' << v.max << ' ' << v.stddev
+                << ' ' << v.samples_per_second << '\n';
+        }
+        for (const auto& t:s.timeline) {
+            out << "E " << t.event_id << ' ' << t.parent_event_id
+                << ' ' << std::quoted(t.label) << ' ' << std::quoted(t.path)
+                << ' ' << std::quoted(t.parent_path) << ' ' << t.level
+                << ' ' << t.start_ms << ' ' << t.end_ms << ' ' << t.self_ms << '\n';
+        }
+        out << "END\n";
+        out.flush();
+        return out.good();
+    }
+
+    static SnapshotPtr readSnapshotFile(const std::string& filename) {
+        std::ifstream in(filename);
+        if (!in) throw std::runtime_error("Cannot open AdvancedTimer capture: "+filename);
+        std::string line;
+        if (!std::getline(in,line) || line!="ASSIST_ADVANCED_TIMER_SNAPSHOT 1")
+            throw std::runtime_error("Unsupported AdvancedTimer capture format");
+        auto snapshot=std::make_shared<Snapshot>();
+        bool has_capture=false,has_config=false,has_end=false;
+        std::size_t records=0;
+        while (std::getline(in,line)) {
+            if (++records>500000 || line.size()>65536)
+                throw std::runtime_error("AdvancedTimer capture exceeds safety limits");
+            if (line=="END") { has_end=true; break; }
+            if (line.empty()) continue;
+            std::istringstream row(line);
+            char kind=0;
+            row >> kind;
+            if (kind=='C') {
+                if (has_capture) throw std::runtime_error("Duplicate capture metadata");
+                std::int64_t created=0;
+                auto& c=snapshot->capture;
+                if (!(row >> c.index >> std::quoted(c.thread_name) >> created
+                       >> c.wall_ms >> c.scope_ms >> c.outside_scope_ms
+                       >> c.coverage_percent >> c.trigger_calls >> c.trigger_hz
+                       >> c.timeline_truncated))
+                    throw std::runtime_error("Malformed capture metadata");
+                c.created_at=WallClock::time_point(std::chrono::microseconds(created));
+                has_capture=true;
+            } else if (kind=='G') {
+                if (has_config) throw std::runtime_error("Duplicate capture configuration");
+                int scope=0, window=0;
+                auto& c=snapshot->capture.config;
+                if (!(row >> c.enabled >> scope >> std::quoted(c.scope_timer)
+                       >> window >> c.duration_ms >> std::quoted(c.trigger_timer)
+                       >> c.trigger_calls >> c.history_capacity >> c.keep_timeline
+                       >> c.max_timeline_records >> std::quoted(c.run_label)))
+                    throw std::runtime_error("Malformed capture configuration");
+                if (scope<0 || scope>1 || window<0 || window>1)
+                    throw std::runtime_error("Invalid capture configuration");
+                c.scope=static_cast<CaptureScope>(scope);
+                c.window=static_cast<WindowMode>(window);
+                has_config=true;
+            } else if (kind=='T') {
+                TimerStats t;
+                if (!(row >> std::quoted(t.label) >> std::quoted(t.path)
+                       >> std::quoted(t.parent_path) >> t.level >> t.calls
+                       >> t.total_ms >> t.self_total_ms >> t.mean_ms >> t.min_ms
+                       >> t.max_ms >> t.stddev_ms >> t.self_mean_ms
+                       >> t.self_min_ms >> t.self_max_ms >> t.self_stddev_ms
+                       >> t.calls_per_second >> t.percent_parent >> t.percent_scope))
+                    throw std::runtime_error("Malformed timer record");
+                snapshot->timers.push_back(std::move(t));
+            } else if (kind=='V') {
+                ValueStats v;
+                if (!(row >> std::quoted(v.label) >> std::quoted(v.path)
+                       >> std::quoted(v.parent_timer_path) >> v.level >> v.samples
+                       >> v.last >> v.mean >> v.min >> v.max >> v.stddev
+                       >> v.samples_per_second))
+                    throw std::runtime_error("Malformed value record");
+                snapshot->values.push_back(std::move(v));
+            } else if (kind=='E') {
+                TimelineRecord t;
+                if (!(row >> t.event_id >> t.parent_event_id >> std::quoted(t.label)
+                       >> std::quoted(t.path) >> std::quoted(t.parent_path)
+                       >> t.level >> t.start_ms >> t.end_ms >> t.self_ms))
+                    throw std::runtime_error("Malformed timeline record");
+                snapshot->timeline.push_back(std::move(t));
+            } else {
+                throw std::runtime_error("Unknown AdvancedTimer capture record");
+            }
+            row >> std::ws;
+            if (!row.eof()) throw std::runtime_error("Unexpected trailing capture data");
+        }
+        if (!has_capture || !has_config || !has_end)
+            throw std::runtime_error("Truncated AdvancedTimer capture");
+        return snapshot;
     }
 
     /** Markdown suited both to humans and to copy/paste into a coding agent. */
