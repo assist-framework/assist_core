@@ -208,7 +208,13 @@ public:
     };
 
     struct TimelineRecord {
-        // One concrete invocation of a timer inside a completed capture.
+        // The canonical chronological event list: timers and instantaneous samples.
+        // Existing aggregate statistics are derived compatibility views.
+        enum class Kind { Timer = 0, Value = 1 };
+        Kind kind = Kind::Timer;
+        double value = 0.0;
+
+        // One concrete event inside a completed capture.
         // event_id/parent_event_id describe the instance hierarchy, whereas
         // path/parent_path describe the aggregate timer hierarchy.
         std::uint64_t event_id = 0;
@@ -291,12 +297,6 @@ private:
         unsigned level = 0;
         double last = 0.0;
         RunningMoments values;
-    };
-
-    struct ValueSample {
-        std::string label;
-        double value = 0.0;
-        double time_ms = 0.0;
     };
 
     struct ActiveFrame {
@@ -684,21 +684,18 @@ public:
                                          ? std::string(safe_name)
                                          : parent_path + "/@" + safe_name;
 
-            ValueAccumulator & acc = m_value_accumulators[path];
-            if (acc.values.count == 0) {
-                acc.label = safe_name;
-                acc.path = path;
-                acc.parent_timer_path = parent_path;
-                acc.level = parent ? parent->capture_level + 1u : 0u;
-            }
-            acc.last = value;
-            acc.values.add(value);
-
-            ValueSample sample;
-            sample.label = safe_name;
-            sample.value = value;
-            sample.time_ms = toMilliseconds(now - m_capture_start);
-            m_value_samples.push_back(std::move(sample));
+            // valSet and valSetAt are instant events in the same timeline as timers.
+            // Replayed SOFA values retain their original (converted) timestamps.
+            TimelineRecord event;
+            event.event_id = ++m_timeline_event_sequence;
+            event.kind = TimelineRecord::Kind::Value;
+            event.value = value;
+            event.label = safe_name;
+            event.path = path;
+            event.parent_path = parent_path;
+            event.level = parent ? parent->capture_level + 1u : 0u;
+            event.start_ms = event.end_ms = toMilliseconds(now - m_capture_start);
+            m_timeline.push_back(std::move(event));
 
             // Keep VALSET visible through the historical raw-record API too.
             Record legacy;
@@ -782,7 +779,6 @@ public:
             m_capture_scope_ms = 0.0;
             m_timer_accumulators.clear();
             m_value_accumulators.clear();
-            m_value_samples.clear();
             m_timeline.clear();
             m_timeline_event_sequence = 0;
 
@@ -798,7 +794,6 @@ public:
             m_capture_scope_ms = 0.0;
             m_timer_accumulators.clear();
             m_value_accumulators.clear();
-            m_value_samples.clear();
             m_timeline.clear();
             m_timeline_event_sequence = 0;
 
@@ -950,7 +945,9 @@ public:
                     event.level = parent.level + 1u;
                     event.path = parent.path + "/" + event.label;
                 }
-                stack.push_back(idx);
+                // A value cannot be the parent of a timer or another sample.
+                if (event.kind == TimelineRecord::Kind::Timer)
+                    stack.push_back(idx);
             }
 
             // Recompute self time from the union of direct-child intervals. This
@@ -983,6 +980,8 @@ public:
             // same hierarchy.
             m_timer_accumulators.clear();
             for (const auto & event : m_timeline) {
+                if (event.kind != TimelineRecord::Kind::Timer)
+                    continue;
                 const double duration = std::max(0.0, event.end_ms - event.start_ms);
                 TimerAccumulator & acc = m_timer_accumulators[event.path];
                 if (acc.inclusive.count == 0) {
@@ -997,42 +996,48 @@ public:
                 acc.self.add(event.self_ms);
             }
 
-            // Reparent instantaneous values using the same reconciled timeline.
-            // This matters for native ASSIST values emitted inside a SOFA timer
-            // that is reported only after animate() returns.
+            // Derived value statistics use the canonical event list. SOFA's
+            // delayed replay may insert samples older than native values.
             m_value_accumulators.clear();
-            for (const auto & sample : m_value_samples) {
-                const TimelineRecord * best = nullptr;
-                for (const auto & event : m_timeline) {
-                    constexpr double eps = 1e-6;
-                    if (sample.time_ms + eps < event.start_ms ||
-                        sample.time_ms > event.end_ms + eps)
-                        continue;
-                    if (!best || event.level > best->level ||
-                        (event.level == best->level && std::max(0.0, event.end_ms - event.start_ms) < std::max(0.0, best->end_ms - best->start_ms)))
-                        best = &event;
-                }
-
-                const std::string parent_path = best ? best->path : std::string();
-                const std::string path = parent_path.empty()
-                                             ? std::string("@") + sample.label
-                                             : parent_path + "/@" + sample.label;
-                ValueAccumulator & acc = m_value_accumulators[path];
+            std::vector<const TimelineRecord *> samples;
+            samples.reserve(m_timeline.size());
+            for (const auto & event : m_timeline)
+                if (event.kind == TimelineRecord::Kind::Value)
+                    samples.push_back(&event);
+            std::stable_sort(samples.begin(), samples.end(),
+                             [](const TimelineRecord * a, const TimelineRecord * b) {
+                                 if (a->start_ms != b->start_ms)
+                                     return a->start_ms < b->start_ms;
+                                 return a->event_id < b->event_id;
+                             });
+            for (const TimelineRecord * sample : samples) {
+                ValueAccumulator & acc = m_value_accumulators[sample->path];
                 if (acc.values.count == 0) {
-                    acc.label = sample.label;
-                    acc.path = path;
-                    acc.parent_timer_path = parent_path;
-                    acc.level = best ? best->level + 1u : 0u;
+                    acc.label = sample->label;
+                    acc.path = sample->path;
+                    acc.parent_timer_path = sample->parent_path;
+                    acc.level = sample->level;
                 }
-                acc.last = sample.value;
-                acc.values.add(sample.value);
+                acc.last = sample->value;
+                acc.values.add(sample->value);
             }
+
+            // Public timeline is in timestamp order, not replay/finish order.
+            std::stable_sort(m_timeline.begin(), m_timeline.end(),
+                             [](const TimelineRecord & a, const TimelineRecord & b) {
+                                 if (a.start_ms != b.start_ms)
+                                     return a.start_ms < b.start_ms;
+                                 if (a.end_ms != b.end_ms)
+                                     return a.end_ms > b.end_ms;
+                                 return a.event_id < b.event_id;
+                             });
 
             // Scope time is the union of all concrete roots, not the sum of
             // possibly overlapping roots.
             std::vector<std::pair<double, double>> roots;
             for (const auto & event : m_timeline) {
-                if (event.parent_event_id == 0)
+                if (event.kind == TimelineRecord::Kind::Timer &&
+                    event.parent_event_id == 0)
                     roots.push_back({event.start_ms, event.end_ms});
             }
             m_capture_scope_ms = unionDuration(std::move(roots));
@@ -1245,7 +1250,6 @@ public:
 
         std::unordered_map<std::string, TimerAccumulator> m_timer_accumulators;
         std::unordered_map<std::string, ValueAccumulator> m_value_accumulators;
-        std::vector<ValueSample> m_value_samples;
         std::vector<TimelineRecord> m_timeline;
 
         // Cross-thread published state. This mutex is touched only on completed
@@ -1440,7 +1444,7 @@ public:
     static bool writeSnapshotFile(const std::string& filename, const Snapshot& s) {
         std::ofstream out(filename, std::ios::trunc);
         if (!out) return false;
-        out << std::setprecision(17) << "ASSIST_ADVANCED_TIMER_SNAPSHOT 1\n";
+        out << std::setprecision(17) << "ASSIST_ADVANCED_TIMER_SNAPSHOT 2\n";
         const auto created=std::chrono::duration_cast<std::chrono::microseconds>(
             s.capture.created_at.time_since_epoch()).count();
         const auto& c=s.capture;
@@ -1476,7 +1480,8 @@ public:
             out << "E " << t.event_id << ' ' << t.parent_event_id
                 << ' ' << std::quoted(t.label) << ' ' << std::quoted(t.path)
                 << ' ' << std::quoted(t.parent_path) << ' ' << t.level
-                << ' ' << t.start_ms << ' ' << t.end_ms << ' ' << t.self_ms << '\n';
+                << ' ' << t.start_ms << ' ' << t.end_ms << ' ' << t.self_ms
+                 << ' ' << static_cast<int>(t.kind) << ' ' << t.value << '\n';
         }
         out << "END\n";
         out.flush();
@@ -1487,7 +1492,10 @@ public:
         std::ifstream in(filename);
         if (!in) throw std::runtime_error("Cannot open AdvancedTimer capture: "+filename);
         std::string line;
-        if (!std::getline(in,line) || line!="ASSIST_ADVANCED_TIMER_SNAPSHOT 1")
+        if (!std::getline(in,line))
+            throw std::runtime_error("Unsupported AdvancedTimer capture format");
+        const bool version2 = line == "ASSIST_ADVANCED_TIMER_SNAPSHOT 2";
+        if (!version2 && line != "ASSIST_ADVANCED_TIMER_SNAPSHOT 1")
             throw std::runtime_error("Unsupported AdvancedTimer capture format");
         auto snapshot=std::make_shared<Snapshot>();
         bool has_capture=false,has_config=false,has_end=false;
@@ -1549,6 +1557,12 @@ public:
                        >> std::quoted(t.path) >> std::quoted(t.parent_path)
                        >> t.level >> t.start_ms >> t.end_ms >> t.self_ms))
                     throw std::runtime_error("Malformed timeline record");
+                if (version2) {
+                    int kind = -1;
+                    if (!(row >> kind >> t.value) || kind < 0 || kind > 1)
+                        throw std::runtime_error("Malformed timeline event kind/value");
+                    t.kind = static_cast<TimelineRecord::Kind>(kind);
+                }
                 snapshot->timeline.push_back(std::move(t));
             } else {
                 throw std::runtime_error("Unknown AdvancedTimer capture record");
