@@ -1585,6 +1585,21 @@ public:
         return out.good();
     }
 
+    // A snapshot may legitimately contain non-finite solver diagnostic values.
+    // Formatted istream extraction rejects "nan" and "inf" on some platforms,
+    // even though writeSnapshotFile serializes those IEEE values.
+    static bool readSnapshotReal(std::istream& input, double& value) {
+        std::string token;
+        if (!(input >> token)) return false;
+        try {
+            std::size_t consumed=0;
+            value=std::stod(token,&consumed);
+            return consumed==token.size();
+        } catch (const std::exception&) {
+            return false;
+        }
+    }
+
     static SnapshotPtr readSnapshotFile(const std::string& filename) {
         std::ifstream in(filename);
         if (!in) throw std::runtime_error("Cannot open AdvancedTimer capture: "+filename);
@@ -1643,10 +1658,15 @@ public:
             } else if (kind=='V') {
                 ValueStats v;
                 if (!(row >> std::quoted(v.label) >> std::quoted(v.path)
-                       >> std::quoted(v.parent_timer_path) >> v.level >> v.samples
-                       >> v.last >> v.mean >> v.min >> v.max >> v.stddev
-                       >> v.samples_per_second))
-                    throw std::runtime_error("Malformed value record");
+                       >> std::quoted(v.parent_timer_path) >> v.level >> v.samples)
+                    || !readSnapshotReal(row,v.last)
+                    || !readSnapshotReal(row,v.mean)
+                    || !readSnapshotReal(row,v.min)
+                    || !readSnapshotReal(row,v.max)
+                    || !readSnapshotReal(row,v.stddev)
+                    || !readSnapshotReal(row,v.samples_per_second))
+                    throw std::runtime_error("Malformed value record at line " +
+                                             std::to_string(records));
                 snapshot->values.push_back(std::move(v));
             } else if (kind=='E') {
                 TimelineRecord t;
@@ -1656,7 +1676,8 @@ public:
                     throw std::runtime_error("Malformed timeline record");
                 if (version2) {
                     int kind = -1;
-                    if (!(row >> kind >> t.value) || kind < 0 || kind > 1)
+                    if (!(row >> kind) || !readSnapshotReal(row,t.value) ||
+                        kind < 0 || kind > 1)
                         throw std::runtime_error("Malformed timeline event kind/value");
                     t.kind = static_cast<TimelineRecord::Kind>(kind);
                 }
