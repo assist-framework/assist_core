@@ -17,6 +17,11 @@ std::mutex & AdvancedTimer::registryMutex() {
     return mutex;
 }
 
+std::mutex & AdvancedTimer::printMutex() {
+    static std::mutex mutex;
+    return mutex;
+}
+
 AdvancedTimer::TimerRecord & AdvancedTimer::currentThreadRecord() {
     thread_local TimerRecord * record = &getRecords(std::this_thread::get_id());
     return *record;

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <functional>
 #include <iomanip>
+#include <iostream>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -432,6 +433,20 @@ public:
             std::lock_guard<std::mutex> lock(m_publish_mutex);
             m_history.clear();
             m_latest_snapshot.reset();
+        }
+
+        /** 0: off, 1: at most once per interval, 2: every completed capture. */
+        void setStepPrintLevel(unsigned level, double interval_seconds) {
+            if (!std::isfinite(interval_seconds) || interval_seconds <= 0.0)
+                interval_seconds = 1.0;
+            m_step_print_interval_ms.store(interval_seconds * 1000.0,
+                                           std::memory_order_relaxed);
+            m_step_print_level.store(std::min(level, 2u), std::memory_order_release);
+            m_step_print_generation.fetch_add(1, std::memory_order_release);
+        }
+
+        unsigned getStepPrintLevel() const {
+            return m_step_print_level.load(std::memory_order_acquire);
         }
 
     private:
@@ -1157,7 +1172,33 @@ public:
             }
 
             publish(snapshot);
+            printStepIfEnabled(*snapshot);
             resetCaptureState();
+        }
+
+        void printStepIfEnabled(const Snapshot & snapshot) {
+            const unsigned level = m_step_print_level.load(std::memory_order_acquire);
+            if (level == 0)
+                return;
+
+            const auto generation = m_step_print_generation.load(std::memory_order_acquire);
+            if (generation != m_seen_step_print_generation) {
+                m_seen_step_print_generation = generation;
+                m_last_step_print = Time_t{};
+            }
+
+            const Time_t now = getTime();
+            const double interval_ms = m_step_print_interval_ms.load(std::memory_order_relaxed);
+            if (level == 1 && m_last_step_print != Time_t{} &&
+                toMilliseconds(now - m_last_step_print) < interval_ms)
+                return;
+            m_last_step_print = now;
+
+            // Formatting and I/O happen after the captured timer closed. A
+            // single lock keeps output from different worker threads intact.
+            const std::string report = AdvancedTimer::stepTreeToText(snapshot);
+            std::lock_guard<std::mutex> lock(AdvancedTimer::printMutex());
+            std::clog << report << std::flush;
         }
 
         void publish(const std::shared_ptr<Snapshot> & snapshot) {
@@ -1262,6 +1303,13 @@ public:
         std::atomic<std::uint64_t> m_status_trigger_calls{0};
         std::atomic<double> m_status_elapsed_ms{0.0};
         std::atomic<std::uint64_t> m_status_completed{0};
+
+        // Printing is a view of immutable captures, not another timer stream.
+        std::atomic<unsigned> m_step_print_level{0};
+        std::atomic<double> m_step_print_interval_ms{1000.0};
+        std::atomic<std::uint64_t> m_step_print_generation{0};
+        std::uint64_t m_seen_step_print_generation = 0;
+        Time_t m_last_step_print{};
     };
 
 public:
@@ -1419,6 +1467,21 @@ public:
         getRecords(id).clearHistory();
     }
 
+    /**
+     * Print the canonical timeline when a capture closes in stepEnd(). For one
+     * tree per simulation step, configure a one-call TriggerCalls capture on
+     * the step timer ("Sofa" for SofaRoot) and retain its timeline.
+     */
+    static void setStepPrintLevel(const std::thread::id & id,
+                                  unsigned level,
+                                  double interval_seconds = 1.0) {
+        getRecords(id).setStepPrintLevel(level, interval_seconds);
+    }
+
+    static unsigned getStepPrintLevel(const std::thread::id & id) {
+        return getRecords(id).getStepPrintLevel();
+    }
+
     static const TimerStats * findTimer(const Snapshot & snapshot,
                                        const std::string & path) {
         for (const auto & timer : snapshot.timers) {
@@ -1435,6 +1498,40 @@ public:
                 return &value;
         }
         return nullptr;
+    }
+
+    /** Human-readable call tree for one immutable capture. */
+    static std::string stepTreeToText(const Snapshot & snapshot) {
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(3);
+        out << "[AdvancedTimer] capture " << snapshot.capture.index
+            << " thread=" << std::quoted(snapshot.capture.thread_name)
+            << " scope=" << snapshot.capture.scope_ms << " ms"
+            << " wall=" << snapshot.capture.wall_ms << " ms\n";
+
+        if (snapshot.timeline.empty() && !snapshot.timers.empty()) {
+            out << "  (timeline unavailable; enable keep_timeline for the call tree)\n";
+        }
+        for (const TimelineRecord & event : snapshot.timeline) {
+            out << std::string(static_cast<std::size_t>(event.level) * 2u, ' ')
+                << "|- ";
+            std::string label = event.label;
+            std::replace(label.begin(), label.end(), '\n', ' ');
+            std::replace(label.begin(), label.end(), '\r', ' ');
+            if (event.kind == TimelineRecord::Kind::Value) {
+                out << '@' << label << " = " << event.value
+                    << " (at " << event.start_ms << " ms)\n";
+            }
+            else {
+                out << label << ": "
+                    << std::max(0.0, event.end_ms - event.start_ms)
+                    << " ms (self " << event.self_ms
+                    << " ms, start " << event.start_ms << " ms)\n";
+            }
+        }
+        if (snapshot.capture.timeline_truncated)
+            out << "  (timeline truncated; aggregate statistics remain complete)\n";
+        return out.str();
     }
 
     /** Store an immutable AdvancedTimer capture for cross-process analysis.
@@ -1744,6 +1841,7 @@ private:
     static std::atomic<bool> & globalActivated();
     static std::unordered_map<std::thread::id, TimerRecord> & recordsMap();
     static std::mutex & registryMutex();
+    static std::mutex & printMutex();
     static TimerRecord & currentThreadRecord();
 
     static bool isPathInside(const std::string & path, const std::string & root) {

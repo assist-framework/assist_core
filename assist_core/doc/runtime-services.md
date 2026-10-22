@@ -221,6 +221,31 @@ Its double-buffered record model lets one set of timing data be inspected while 
 
 The central scheduler already uses this infrastructure for selected measurements, and plugins can contribute their own sections.
 
+For a per-step tree in the terminal, configure a one-call capture on the step
+timer and enable printing for the simulation thread. `SofaRoot` uses `Sofa` as
+its step timer and replays SOFA's nested timer records into the same capture:
+
+```cpp
+using Timer = assist::core::helper::AdvancedTimer;
+auto config = Timer::getCaptureConfig(std::this_thread::get_id());
+config.scope = Timer::CaptureScope::TimerSubtree;
+config.scope_timer = "Sofa";
+config.window = Timer::WindowMode::TriggerCalls;
+config.trigger_timer = "Sofa";
+config.trigger_calls = 1;
+config.keep_timeline = true;
+Timer::configureCapture(std::this_thread::get_id(), config);
+Timer::setStepPrintLevel(std::this_thread::get_id(), 1, 1.0);
+Timer::activateTimer();
+```
+
+Printing level `0` is the default and produces no output. Level `1` prints at
+most once per interval (one second above); level `2` prints every completed
+step. Each line shows a measured timer's inclusive and self time in
+milliseconds. `@` lines show sampled values. The tree is built from the
+profiler's immutable timeline when the step ends, so delayed SOFA records and
+native ASSIST timers share the same timestamp-based hierarchy.
+
 Use `AdvancedTimer` for performance introspection, not for application semantics. A workflow should remain correct when profiling is disabled.
 
 ## Logs and diagnostics
