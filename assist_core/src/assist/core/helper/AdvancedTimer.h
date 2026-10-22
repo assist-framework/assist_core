@@ -1347,6 +1347,19 @@ public:
         record.endTime(ref);
     }
 
+    // RAII timer scope for Assist tasks and solver phases. A native scope
+    // is recorded on the executing thread and reconciled with SOFA's
+    // timestamped events when the capture is finalized.
+    class ScopedStep {
+    public:
+        explicit ScopedStep(const char * name) : m_ref(AdvancedTimer::stepBegin(name)) {}
+        ~ScopedStep() { AdvancedTimer::stepEnd(m_ref); }
+        ScopedStep(const ScopedStep &) = delete;
+        ScopedStep & operator=(const ScopedStep &) = delete;
+    private:
+        RecordRef m_ref;
+    };
+
     static inline void valSet(const char * name, double val) {
         if (!isActivatedTimer())
             return;
