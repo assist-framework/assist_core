@@ -4,6 +4,7 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/links/ProxyLink.h>
 #include <cstring>
+#include <unordered_set>
 
 namespace assist::core {
 
@@ -88,6 +89,30 @@ public:
 
         m_proxy_output.insert(res);
         return res.get();
+    }
+
+    // Publish the very same child parameter through this block: no data copy.
+    BaseParams * expose_param(BaseParams * param) {
+        if (!param) return nullptr;
+        if (auto * existing = getParam(param->getName())) {
+            if (existing != param) return nullptr;
+        }
+        if (m_exposed_params.insert(param).second) {
+            // The child already created its connectable; do not re-create it.
+            ParamsContainer::registerParam(param);
+            param->add_delete_callback(this, [this, param]() {
+                ParamsContainer::unregisterParam(param);
+                m_exposed_params.erase(param);
+            });
+        }
+        return param;
+    }
+
+    ~BlockNode() override {
+        for (auto * param : m_exposed_params) {
+            param->del_delete_callback(this);
+            ParamsContainer::unregisterParam(param);
+        }
     }
 
     Iterable<core::BaseConnectable> getConnectable() const override {
@@ -198,6 +223,9 @@ public:
     }
 
     bool isDynamicExport() override { return false; }
+
+private:
+    std::unordered_set<BaseParams *> m_exposed_params;
 
 };
 
