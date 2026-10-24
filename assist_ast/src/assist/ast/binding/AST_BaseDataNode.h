@@ -13,6 +13,25 @@ namespace AST_BaseDataNode {
         auto pc = elmt->as<AstNodeElement>();
         if (!pc) return false;
 
+        // Unlike a TaskNode, this save handler does not delegate to
+        // AST_BaseNode::save(). Keep the concrete DataNode type explicit:
+        // factory availability can change between save and reload.
+        const auto templateName = c->getTemplateName();
+        if (!templateName.empty()) {
+            auto attr = AstAttribute::create("template");
+            attr->setValue(templateName);
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
+
+        const auto namespaceName = c->getNamespaceName();
+        if (!namespaceName.empty()) {
+            auto attr = AstAttribute::create("namespace");
+            attr->setValue(namespaceName);
+            pc->addAttribute(attr);
+            attr->bind(c);
+        }
+
         auto attr = AstAttribute::create("value");
 
         // A connected DataNode is an intermediate/cache: its live value comes
