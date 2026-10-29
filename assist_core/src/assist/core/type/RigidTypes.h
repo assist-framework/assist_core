@@ -27,7 +27,7 @@ public:
 
     Rigid() {}
 
-    Rigid(const Pos & p, const Rot & q) : m_position(p), m_orientation(q) {}
+    constexpr Rigid(const Pos & p, const Rot & q) : m_position(p), m_orientation(q) {}
 
     Rigid(const Mat4x4 & m) {
         m_position = Vec3d(m[0][3],m[1][3],m[2][3]);

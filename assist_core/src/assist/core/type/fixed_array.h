@@ -5,7 +5,6 @@
 #include <iterator>
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 namespace assist {
 
@@ -39,134 +38,9 @@ public:
         this->elems[0]=r1;
     }
 
-    /// Specific constructor for 2-elements vectors.
-    fixed_array(value_type r1, value_type r2)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-    }
-
-    /// Specific constructor for 3-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-    }
-
-    /// Specific constructor for 4-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-    }
-
-    /// Specific constructor for 5-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-    }
-
-    /// Specific constructor for 6-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-    }
-
-    /// Specific constructor for 7-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-    }
-
-    /// Specific constructor for 8-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7, value_type r8)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-        this->elems[7]=r8;
-    }
-
-    /// Specific constructor for 9-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7, value_type r8, value_type r9)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-        this->elems[7]=r8;
-        this->elems[8]=r9;
-    }
-
-    /// Specific constructor for 10-elements vectors.
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7, value_type r8, value_type r9, value_type r10)
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-        this->elems[7]=r8;
-        this->elems[8]=r9;
-        this->elems[9]=r10;
-    }
-
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7, value_type r8, value_type r9, value_type r10, value_type r11 )
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-        this->elems[7]=r8;
-        this->elems[8]=r9;
-        this->elems[9]=r10;
-        this->elems[10]=r11;
-    }
-
-    fixed_array(value_type r1, value_type r2, value_type r3, value_type r4, value_type r5, value_type r6, value_type r7, value_type r8, value_type r9, value_type r10, value_type r11, value_type r12 )
-    {
-        this->elems[0]=r1;
-        this->elems[1]=r2;
-        this->elems[2]=r3;
-        this->elems[3]=r4;
-        this->elems[4]=r5;
-        this->elems[5]=r6;
-        this->elems[6]=r7;
-        this->elems[7]=r8;
-        this->elems[8]=r9;
-        this->elems[9]=r10;
-        this->elems[10]=r11;
-        this->elems[11]=r12;
+    template<typename... Ts>
+    constexpr fixed_array(Ts const& ... args) : elems{static_cast<T>(args)...} {
+        static_assert(sizeof...(Ts) == N, "[fixed_array] passed arguments does not match the array size.");
     }
 
     // iterator support

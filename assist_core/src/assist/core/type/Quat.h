@@ -30,10 +30,7 @@ public:
     }
 
 
-    Quater(Real x, Real y, Real z, Real w)
-    {
-        set(x,y,z,w);
-    }
+    constexpr Quater(Real x, Real y, Real z, Real w) : fixed_array<real, 4>(x, y, z, w) {}
 
 
     Quater( const Vec<3,Real>& axis, Real angle )
@@ -42,10 +39,6 @@ public:
     }
 
     // Destructor
-
-    ~Quater()
-    {
-    }
 
     template<class Real2>
     Quater(const Real2 q[]) { for (int i=0; i<4; i++) this->elems[i] = (Real)q[i]; }
@@ -58,7 +51,7 @@ public:
     }
 
 
-    void set(Real x, Real y, Real z, Real w)
+    constexpr void set(Real x, Real y, Real z, Real w)
     {
         this->elems[0] = x;
         this->elems[1] = y;
