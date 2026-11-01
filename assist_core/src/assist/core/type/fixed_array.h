@@ -5,6 +5,7 @@
 #include <iterator>
 #include <algorithm>
 #include <cmath>
+#include <type_traits>
 
 namespace assist {
 
@@ -38,9 +39,9 @@ public:
         this->elems[0]=r1;
     }
 
-    template<typename... Ts>
+    template<typename... Ts,
+             std::enable_if_t<sizeof...(Ts) == N && (std::is_constructible_v<T, const Ts&> && ...), int> = 0>
     constexpr fixed_array(Ts const& ... args) : elems{static_cast<T>(args)...} {
-        static_assert(sizeof...(Ts) == N, "[fixed_array] passed arguments does not match the array size.");
     }
 
     // iterator support
