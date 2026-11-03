@@ -187,7 +187,27 @@ template<class T>
 inline void from_string_safe(T& v, const std::string& s) {
     std::istringstream ss(s);
 
-    if constexpr (detail::has_fromStream<T>::value) {
+    if constexpr (std::is_same_v<T, bool>) {
+        // Scene attributes use both textual booleans and numeric 0/1.
+        // A plain stream extraction cannot read "true" without boolalpha.
+        // Parse into a temporary to preserve the existing value on failure.
+        bool parsed = false;
+        ss >> std::boolalpha >> parsed;
+        if (ss) {
+            ss >> std::ws;
+            if (ss.eof()) {
+                v = parsed;
+                return;
+            }
+        }
+        ss.clear();
+        ss.str(s);
+        ss >> std::noboolalpha >> parsed;
+        if (ss) {
+            ss >> std::ws;
+            if (ss.eof()) v = parsed;
+        }
+    } else if constexpr (detail::has_fromStream<T>::value) {
         v.fromStream(ss);
     } else if constexpr (detail::has_istream<T>::value) {
         ss >> v;
