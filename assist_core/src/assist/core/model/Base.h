@@ -222,6 +222,13 @@ public:
     : m_numberOfExecution(0)
     {}
 
+    // Tasks are registered by address and own links to their inputs, signals
+    // and internal data. Copying or moving would invalidate those registrations.
+    BaseLocalTask(const BaseLocalTask&) = delete;
+    BaseLocalTask& operator=(const BaseLocalTask&) = delete;
+    BaseLocalTask(BaseLocalTask&&) = delete;
+    BaseLocalTask& operator=(BaseLocalTask&&) = delete;
+
     virtual const char * getHelp() const = 0;
 
     inline unsigned long getNbExec() const { return m_numberOfExecution; }
