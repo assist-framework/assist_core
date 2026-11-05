@@ -13,7 +13,7 @@ namespace assist::core {
 /// This is the main class for objects in the graph
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
-class BaseNode : public virtual Allocator, public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner  {
+class BaseNode : public virtual Allocator, public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner, public virtual BaseLinkContainer {
     friend class ObjectFactory;
     friend class BaseNodeContext;
     friend class ContainerContext;
@@ -187,15 +187,15 @@ public:
             res.addSingle(lc->getDataInterface());
         }
 
-        if (auto * lc = dynamic_cast<const core::BaseLinkContainer*>(this)) {
-            res.addContainer(lc->getInputLinks());
-            res.addContainer(lc->getOutputLinks());
-            res.addContainer(lc->getInOutputLinks());
-            res.addContainer(lc->getListInputs());
-            res.addContainer(lc->getListOutputs());
-            res.addContainer(lc->getDataIn());
-            res.addContainer(lc->getDataOut());
-        }
+        // Every BaseNode owns its link registry; links are no longer
+        // opt-in via a second explicit inheritance in each derived node.
+        res.addContainer(getInputLinks());
+        res.addContainer(getOutputLinks());
+        res.addContainer(getInOutputLinks());
+        res.addContainer(getListInputs());
+        res.addContainer(getListOutputs());
+        res.addContainer(getDataIn());
+        res.addContainer(getDataOut());
 
         if (auto * tc = dynamic_cast<const core::TaskContainer*>(this)) {
             for (unsigned i=0;i<tc->getTasks().size();i++) {
@@ -240,5 +240,13 @@ protected:
     }
 
 };
+
+// Keep link initializers compatible with nodes whose legacy subclasses also
+// inherit BaseLinkContainer directly. BaseNode owns the graph-visible registry.
+namespace detail {
+inline BaseLinkContainer* node_link_container(BaseNode* node) {
+    return static_cast<BaseLinkContainer*>(node);
+}
+} // namespace detail
 
 } // namespace

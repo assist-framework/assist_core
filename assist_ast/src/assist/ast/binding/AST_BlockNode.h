@@ -6,6 +6,7 @@
 #include <assist/ast/binding/AST_Container.h>
 #include <assist/ast/binding/AST_BaseConnectable.h>
 #include <assist/ast/binding/AST_BaseNode.h>
+#include <assist/core/model/nodes/DataNode.h>
 
 namespace assist::ast {
 
@@ -100,6 +101,155 @@ namespace AST_BlockNode {
         }
     }
 
+
+    // Only the AST knows how a runtime-defined public interface is persisted.
+    // Core exposes the *origin* of each proxy, not a "saved" or "dirty" flag.
+    // A generated block's children exist after its C++ constructor, so one
+    // direct child name + one typed data pin name identify an export exactly.
+    static bool is_data_endpoint(core::BaseConnectable * endpoint) {
+        return endpoint &&
+            (dynamic_cast<core::BaseDataSignal*>(endpoint) ||
+             dynamic_cast<core::BaseDataLinkIn*>(endpoint) ||
+             dynamic_cast<core::BaseDataLinkOut*>(endpoint) ||
+             dynamic_cast<core::BaseDataLinkInOut*>(endpoint) ||
+             dynamic_cast<core::BaseDataListInput*>(endpoint) ||
+             dynamic_cast<core::BaseDataListOutput*>(endpoint));
+    }
+
+    // Reject ambiguous component.Data references instead of guessing an
+    // endpoint or exposing a nested/foreign component accidentally.
+    static core::BaseConnectable * find_direct_data(
+        core::BlockNode * block, const std::string & path) {
+        const auto separator = path.find('.');
+        if (separator == std::string::npos || separator == 0 ||
+            separator + 1 == path.size() ||
+            path.find('.', separator + 1) != std::string::npos)
+            return nullptr;
+
+        auto * child = block->getNode(path.substr(0, separator));
+        if (!child || child->getContainerContext() != block)
+            return nullptr;
+
+        const std::string data_name = path.substr(separator + 1);
+        core::BaseConnectable * result = nullptr;
+        auto consider = [&](core::BaseConnectable * candidate) {
+            if (!is_data_endpoint(candidate) || data_name != candidate->getName())
+                return true;
+            if (result && result != candidate)
+                return false;
+            result = candidate;
+            return true;
+        };
+
+        // A DataNode is itself a data signal, whereas ordinary child nodes
+        // register named data pins in getConnectable().
+        if (auto * data = dynamic_cast<core::BaseDataNode*>(child))
+            if (!consider(data)) return nullptr;
+        for (auto * candidate : child->getConnectable())
+            if (!consider(candidate)) return nullptr;
+        return result;
+    }
+
+    static std::string direct_data_path(
+        core::BlockNode * block, core::BaseConnectable * endpoint) {
+        if (!is_data_endpoint(endpoint)) return {};
+        for (auto * child : block->getNodes()) {
+            if (child->getContainerContext() != block) continue;
+            if (dynamic_cast<core::BaseConnectable*>(child) == endpoint)
+                return std::string(child->getName()) + "." + endpoint->getName();
+            for (auto * candidate : child->getConnectable())
+                if (candidate == endpoint)
+                    return std::string(child->getName()) + "." + endpoint->getName();
+        }
+        return {};
+    }
+
+    // A C++-declared proxy is reconstructed by the block constructor and
+    // therefore needs no export declaration in the scene. Runtime-defined
+    // proxies need their definition even with zero outside connections.
+    static void save_dynamic_data_exports(
+        core::BlockNode * block, AstNodeElement * root) {
+        const auto save_one = [block, root](core::BaseProxy * proxy, bool input) {
+            if (proxy->getOrigin() != core::BaseProxy::Origin::Runtime)
+                return;
+            const std::string path = direct_data_path(block, proxy->getConnectable());
+            if (path.empty()) return; // Non-data and SOFA deep paths belong to their own bindings.
+            // Refuse to serialize an ambiguous or stale name that could bind a
+            // different component after a save/load round trip.
+            if (find_direct_data(block, path) != proxy->getConnectable()) {
+                std::cerr << "[AST Save] Ambiguous runtime data export '"
+                          << path << "' in block '" << block->getName() << "'." << std::endl;
+                return;
+            }
+
+            auto attr = AstAttribute::create(path);
+            if (input) attr->setInProxyExport(proxy->getName());
+            else attr->setOutProxyExport(proxy->getName());
+            root->addAttribute(attr);
+            if (auto bound = root->getAttribute(path)) bound->bind(proxy);
+        };
+
+        for (auto * proxy : block->inputProxies()) save_one(proxy, true);
+        for (auto * proxy : block->outputProxies()) save_one(proxy, false);
+    }
+
+    static bool has_conflicting_alias(core::BlockNode * block,
+                                      const std::string & alias,
+                                      core::BaseConnectable * endpoint) {
+        for (auto * proxy : block->inputProxies())
+            if (proxy->getName() == alias && proxy->getConnectable() != endpoint)
+                return true;
+        for (auto * proxy : block->outputProxies())
+            if (proxy->getName() == alias && proxy->getConnectable() != endpoint)
+                return true;
+        return false;
+    }
+
+    static void load_dynamic_data_exports(
+        core::BlockNode * block, AstNodeElement * root) {
+        for (const auto & entry : root->getAttributes()) {
+            const auto & path = entry.first;
+            auto attr = entry.second;
+            if (!attr || path.find('.') == std::string::npos ||
+                (!attr->isInProxyExported() && !attr->isOutProxyExported()))
+                continue;
+
+            auto * endpoint = find_direct_data(block, path);
+            if (!endpoint) {
+                std::cerr << "[AST Load] Invalid direct data export '" << path
+                          << "' in block '" << block->getName() << "'." << std::endl;
+                continue;
+            }
+
+            const auto restore = [&](bool input, const std::string & alias) {
+                if (alias.empty()) return;
+                if (has_conflicting_alias(block, alias, endpoint)) {
+                    std::cerr << "[AST Load] Duplicate block proxy name '" << alias
+                              << "' for '" << path << "'." << std::endl;
+                    return;
+                }
+
+                auto * proxy = input
+                    ? static_cast<core::BaseProxy*>(endpoint->exportInputToContext(block, alias))
+                    : static_cast<core::BaseProxy*>(endpoint->exportOutputToContext(block, alias));
+                if (!proxy || alias != proxy->getName()) {
+                    std::cerr << "[AST Load] Cannot restore block data export '"
+                              << path << "' as '" << alias << "'." << std::endl;
+                    return;
+                }
+
+                // The AST has been consumed: BaseNode's unknown-attribute
+                // diagnostic should not treat this export as a C++ parameter.
+                attr->bind(proxy);
+            };
+
+            if (attr->isInProxyExported())
+                restore(true, attr->getInProxyExport());
+            if (attr->isOutProxyExported())
+                restore(false, attr->getOutProxyExport());
+        }
+    }
+
     static bool save(core::BlockNode * group, AstElement * elmt) {
         AstNodeElement * root = elmt->as<AstNodeElement>();
         if (!root) return false;
@@ -112,6 +262,8 @@ namespace AST_BlockNode {
         for (auto m:group->inputSignalMultiplex()) write_mplex_connection(group,root,m);
         for (auto m:group->outputLinkMultiplex()) write_mplex_connection(group,root,m);
         for (auto m:group->outputSignalMultiplex()) write_mplex_connection(group,root,m);
+
+        save_dynamic_data_exports(group, root);
 
         // A BlockNode pin can itself be exported by its parent GroupNode.
         // Save that second proxy boundary after the regular proxy connections;
@@ -127,9 +279,9 @@ namespace AST_BlockNode {
         AstNodeElement * root = elmt->as<AstNodeElement>();
         if (!root) return false;
 
-        // Restore re-exports first so attributes such as `.elmts > points`
-        // are recognized as BlockNode public pins rather than reported as
-        // unknown component attributes.
+        // Restore the public interface before external connections and
+        // parent-group reexports. Child components already exist in C++.
+        load_dynamic_data_exports(block,root);
         load_parent_proxy_exports(block,root);
 
         load_proxy_connections(block,root);

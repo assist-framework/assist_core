@@ -113,17 +113,62 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
 bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * connected_to) {
     if (connected_to == NULL) return false;
 
-    if (ctx == connected_to->getConnectableOwner()->getContainerContext()) { // spectific case the node is directly in the same context as the group
+    if (ctx == connected_to->getConnectableOwner()->getContainerContext()) {
+        // SOFA's root-owned DataForceCast has SofaRoot as its connectable
+        // owner. BaseNode::getContainerContext() returns SofaRoot's *parent*,
+        // so it looks like an ordinary sibling despite being private SOFA
+        // Data. Route these cross-boundary output references through the
+        // public proxy just like Data owned by deeper SOFA objects. This
+        // guard deliberately excludes ordinary BlockNode/GroupNode params.
+        if (auto* owner = dynamic_cast<core::BaseNodeContext*>(
+                connected_to->getConnectableOwner())) {
+            if (owner->getParent() == ctx &&
+                dynamic_cast<core::DataForceCast*>(connected_to)) {
+                auto* proxy = owner->findExportedAsOutput(connected_to);
+                if (!proxy && connected_to->isOutputConnectable() &&
+                    connected_to->canExportOutputToContext(owner))
+                    proxy = connected_to->exportOutputToContext(owner, "", true);
+                if (proxy) {
+                    attr->addConnectionPath({owner->getName(), proxy->getName()});
+                    return true;
+                }
+                // Never fall through to the old private root Data path on a
+                // *new* save. Report an unexportable connection explicitly.
+                std::cerr << "[AST Save] Cannot serialize root-owned SOFA Data '"
+                          << owner->getName() << "." << connected_to->getName()
+                          << "' without a public output proxy." << std::endl;
+                return false;
+            }
+        }
         AstConnectionPath path = AstGetConnectablePathFactory::invoke(connected_to);
         attr->addConnectionPath(path);
         return true;
     } else {
         auto lca = core::BaseNodeContext::findLCA(ctx,connected_to->getConnectableOwner()->getContainerContext());
         auto dest_ctx = connected_to->getConnectableOwner()->getContainerContext();
-        while (dest_ctx && dest_ctx->getParent() !=  lca) dest_ctx = dest_ctx->getParent();
+        // The source may itself be the LCA (for example a legacy SOFA
+        // root-owned Data presented in its parent context). Do not walk past
+        // the common ancestor to null while searching for a proxy boundary.
+        while (dest_ctx && dest_ctx != lca && dest_ctx->getParent() != lca)
+            dest_ctx = dest_ctx->getParent();
 
         if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(dest_ctx)) {
-            auto p_out = node_ctx->findExportedAsOutput(connected_to);
+            auto* p_out = node_ctx->findExportedAsOutput(connected_to);
+
+            // TEMPORARY 2026 SCENE MIGRATION SAFETY NET:
+            // Old files can load a direct deep SOFA Data path before a public
+            // proxy was created. A sibling may be serialized *before* its
+            // SofaRoot, so SofaRoot::save() alone cannot repair such an edge.
+            // For an actual existing cross-context output connection, create
+            // the missing public boundary before writing the connection.
+            // Never serialize the original deep path as a fallback. This
+            // remains generic for dynamic BlockNode/GroupNode/SofaRoot and
+            // has no effect on unconnected/private shared-memory lookups.
+            if (!p_out && connected_to->isOutputConnectable() &&
+                connected_to->canExportOutputToContext(node_ctx)) {
+                p_out = connected_to->exportOutputToContext(
+                    node_ctx, "", true);
+            }
             if (p_out) {
                 attr->addConnectionPath({node_ctx->getName(),p_out->getName()});
                 return true;
@@ -247,6 +292,27 @@ public:
 
         std::stringstream localError;
         const bool connected=AstConnectFactory::invoke(m_link,c,localError);
+
+        // MIGRATION 2026: a DataForceCast owned directly by SofaRoot looks to
+        // BaseConnectable as though it lived in SofaRoot's *parent* context.
+        // validate_input_path() therefore sees a sibling and does not create
+        // the output proxy on import. Correct that only after a real external
+        // AST link has been established, never during private path lookup.
+        if (connected && dynamic_cast<core::DataForceCast*>(c)) {
+            auto* boundary = dynamic_cast<core::BaseNodeContext*>(
+                c->getConnectableOwner());
+            auto* receiver = m_link->getConnectableOwner();
+            if (boundary && receiver && receiver != c->getConnectableOwner()) {
+                bool receiverInside = false;
+                for (auto* context = receiver->getContainerContext();
+                     context; context = context->getParent()) {
+                    if (context == boundary) { receiverInside = true; break; }
+                }
+                if (!receiverInside && c->isOutputConnectable() &&
+                    !boundary->findExportedAsOutput(c))
+                    c->exportOutputToContext(boundary);
+            }
+        }
         if(!connected)
             error() << localError.str();
         return connected;

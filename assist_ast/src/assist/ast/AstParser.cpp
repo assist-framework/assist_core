@@ -144,7 +144,24 @@ private:
             size_t found = current.size();
 
             for(size_t i=0;i<current.size();++i) {
-                if(!used[i] && current[i]->equal(loaded_element.get())) {
+                if (used[i]) continue;
+                bool same = current[i]->equal(loaded_element.get());
+                // In a matched SofaRoot AST node, the embedded @xml section
+                // identifies the same document even if plugin load order or
+                // wrapper reconstruction changed its non-owning bind address.
+                // The comparison is *within that one parent only*: never match
+                // unrelated sections from another SofaRoot.
+                if (!same) {
+                    const auto currentXml =
+                        std::dynamic_pointer_cast<AstSectionElement>(current[i]);
+                    const auto loadedXml =
+                        std::dynamic_pointer_cast<AstSectionElement>(loaded_element);
+                    same = currentXml && loadedXml &&
+                           currentXml->getParser() == "xml" &&
+                           loadedXml->getParser() == "xml" &&
+                           currentXml->getSectionName() == loadedXml->getSectionName();
+                }
+                if (same) {
                     found = i;
                     break;
                 }

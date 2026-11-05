@@ -8,7 +8,7 @@
 
 namespace assist::core {
 
-class BlockNode : public BaseNodeContext {
+class BlockNode : public BaseNodeContext, public virtual SignalContainer {
 public:
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
@@ -69,24 +69,32 @@ public:
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
 
+    // Explicitly declare a C++-owned public endpoint. A runtime export of
+    // the same connectable reuses this proxy; it must never create a duplicate.
     inline InputProxy * expose_input(BaseConnectable * c, const std::string & name = "") {
-        if (auto p = findExportedAsInput(c)) return p;
+        if (!c) return nullptr;
+        if (auto p = findExportedAsInput(c)) {
+            p->setOrigin(BaseProxy::Origin::Component);
+            return p;
+        }
 
-        std::shared_ptr<InputProxy> res;
-        if(name.empty()) res = std::make_shared<InputProxy>(c,this, makeUniqueProxyName(c->getName()));
-        else res = std::make_shared<InputProxy>(c, this, makeUniqueProxyName(name));
-
+        auto res = std::make_shared<InputProxy>(
+            c, this, makeUniqueProxyName(name.empty() ? c->getName() : name));
+        res->setOrigin(BaseProxy::Origin::Component);
         m_proxy_input.insert(res);
         return res.get();
     }
 
     inline OutputProxy * expose_output(BaseConnectable * c, const std::string & name = "") {
-        if (auto p = findExportedAsOutput(c)) return p;
+        if (!c) return nullptr;
+        if (auto p = findExportedAsOutput(c)) {
+            p->setOrigin(BaseProxy::Origin::Component);
+            return p;
+        }
 
-        std::shared_ptr<OutputProxy> res;
-        if(name.empty()) res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(c->getName()));
-        else res = std::make_shared<OutputProxy>(c, this, makeUniqueProxyName(name));
-
+        auto res = std::make_shared<OutputProxy>(
+            c, this, makeUniqueProxyName(name.empty() ? c->getName() : name));
+        res->setOrigin(BaseProxy::Origin::Component);
         m_proxy_output.insert(res);
         return res.get();
     }
@@ -222,7 +230,9 @@ public:
         return res.get();
     }
 
-    bool isDynamicExport() override { return false; }
+    // Runtime data exports are first-class block interface changes.
+    // Existing explicitly exposed C++ endpoints remain available unchanged.
+    bool isDynamicExport() override { return true; }
 
 private:
     std::unordered_set<BaseParams *> m_exposed_params;
@@ -230,9 +240,82 @@ private:
 };
 
 
+// One graph-visible signal output, without a task row or an input signal.
+// The BaseLocalTask facet is only the owner expected by SignalOut.  It is
+// deliberately not registered in a TaskContainer and performs no computation.
+template<class Event>
+class SignalRelayNode final : public BaseNode, public BaseLocalTask {
+public:
+    SignalOut<Event> signal_out;
+
+    SignalRelayNode()
+        : signal_out(BaseInitSignalOut("out", "Forwarded block event", this))
+    {}
+
+    static const char * getDescription() {
+        return "Forwards one typed internal block event to its child graph.";
+    }
+
+    const char * getName() const override { return BaseNode::getName(); }
+    const char * getHelp() const override { return getDescription(); }
+    unsigned execID() override { return 0; }
+
+    BaseConnectableOwner * getConnectableOwner() const override {
+        return const_cast<SignalRelayNode*>(this);
+    }
+
+    Iterable<BaseConnectable> getConnectable() const override {
+        return makeSingleIterable<BaseConnectable>(
+            const_cast<SignalOut<Event>*>(&signal_out));
+    }
+
+    void forward(Event * event) { signal_out.notify(event); }
+
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    ~SignalRelayNode() override { SignalRelayNode::destroySentinelle(); }
+};
+
+// Declare as a BlockNode member, like InternalSignal:
+//     SignalRelay<MyEvent> signal_step{this, "Step"};
+// The child component is owned by the block and exposes only an "out" signal
+// pin; notify() and notify_event() retain InternalSignal's normal semantics.
+template<class Event>
+class SignalRelay final : public InternalSignal<Event> {
+public:
+    SignalRelay(BlockNode * block, const char * name)
+        : InternalSignal<Event>(block)
+        , m_node(block->create_node<SignalRelayNode<Event>>(name))
+    {
+        this->add_callback_on_event(
+            m_node, make_trampoline<&SignalRelayNode<Event>::forward>(m_node));
+        // A child can also be deleted explicitly through the graph editor.
+        // Never leave a callback to the destroyed relay node.
+        m_node->add_delete_callback(this, [this]() {
+            this->del_callback_on_event(
+                make_trampoline<&SignalRelayNode<Event>::forward>(m_node));
+            m_node = nullptr;
+        });
+    }
+
+    ~SignalRelay() override {
+        if (m_node) {
+            m_node->del_delete_callback(this);
+            this->del_callback_on_event(
+                make_trampoline<&SignalRelayNode<Event>::forward>(m_node));
+        }
+    }
+
+    SignalRelayNode<Event> * node() const { return m_node; }
+    SignalOut<Event> * output() const {
+        return m_node ? &m_node->signal_out : nullptr;
+    }
+
+private:
+    SignalRelayNode<Event> * m_node = nullptr;
+};
+
 class BlockTaskNode : public BlockNode
                     , public virtual core::BaseLocalTask
-                    , public virtual core::BaseLinkContainer
                     , public virtual core::SignalContainer
                     , public core::TaskContainer {
 public:

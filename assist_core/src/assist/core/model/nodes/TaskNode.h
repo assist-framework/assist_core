@@ -14,7 +14,7 @@
 
 namespace assist::core {
 
-class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual BaseLinkContainer, public virtual core::SignalContainer {
+class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual core::SignalContainer {
 public:
     typedef std::shared_ptr<TaskNode> SPtr;
 

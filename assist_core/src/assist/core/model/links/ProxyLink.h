@@ -16,6 +16,13 @@ namespace assist::core {
 class BaseProxy : public InternalDataOwner, public core::Allocator {
     friend class BaseNodeContext;
 public:
+    // How the boundary endpoint was introduced, independent from any
+    // particular persistence format or AST save decision.
+    enum class Origin { Runtime, Component };
+
+    Origin getOrigin() const { return m_origin; }
+    void setOrigin(Origin origin) { m_origin = origin; }
+
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
         , m_connectable(c)
@@ -57,6 +64,7 @@ protected:
     BaseNodeContext * m_owner;
     core::BaseConnectable * m_connectable;
     BaseMultiplexProxy * m_multiplex;
+    Origin m_origin = Origin::Runtime;
 
     void unExportInput() { getConnectable()->unExportInput(m_owner); }
 

@@ -109,6 +109,11 @@ void BaseNodeContext::unExportInput(BaseConnectable* in)
 {
     if (!isDynamicExport())
         return;
+    // A runtime edit must not remove an interface owned by C++ component
+    // initialization. Child deletion still uses local_unExportInput().
+    if (auto * proxy = findExportedAsInput(in);
+        proxy && proxy->getOrigin() == BaseProxy::Origin::Component)
+        return;
 
     auto isInside = [this](BaseConnectable* c) {
         auto* owner = c->getConnectableOwner();
@@ -137,6 +142,9 @@ void BaseNodeContext::unExportInput(BaseConnectable* in)
 void BaseNodeContext::unExportOutput(BaseConnectable* out)
 {
     if (!isDynamicExport())
+        return;
+    if (auto * proxy = findExportedAsOutput(out);
+        proxy && proxy->getOrigin() == BaseProxy::Origin::Component)
         return;
 
     auto isInside = [this](BaseConnectable* c) {

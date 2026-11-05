@@ -4,6 +4,7 @@
 #include <functional>
 #include <string>
 #include <algorithm>
+#include <type_traits>
 #include <assist/core/model/Iterable.h>
 
 namespace assist::core {
@@ -228,6 +229,24 @@ public:
     , owner(o) {}
 };
 
+// Compatibility with legacy nodes that still inherit BaseLinkContainer
+// independently of BaseNode. Always register node links on BaseNode's
+// canonical (virtual) BaseLinkContainer subobject, never the legacy duplicate.
+namespace detail {
+BaseLinkContainer* node_link_container(BaseNode* node);
+
+template<class OWNER>
+BaseLinkContainer* initializer_link_container(OWNER* owner) {
+    if constexpr (std::is_convertible_v<OWNER*, BaseNode*>) {
+        return node_link_container(static_cast<BaseNode*>(owner));
+    } else {
+        static_assert(std::is_convertible_v<OWNER*, BaseLinkContainer*>,
+                      "_init: OWNER must inherit from BaseLinkContainer or BaseNode");
+        return static_cast<BaseLinkContainer*>(owner);
+    }
+}
+} // namespace detail
+
 template<class OWNER>
 struct InitDefault {
     OWNER * owner;
@@ -239,9 +258,7 @@ struct InitDefault {
 
     // BaseLink
     inline operator BaseInitLink() const {
-        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
-                      "InitDefault: OWNER must inherit from BaseLinkContainer");
-        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        BaseLinkContainer* container = detail::initializer_link_container(owner);
         return BaseInitLink(name, help, container);
     }
 
@@ -257,9 +274,7 @@ struct InitDefault {
     // LinkDefault
     template<class T>
     inline operator InitLinkDefault<T>() const {
-        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
-                      "InitDefault: OWNER must inherit from BaseLinkContainer");
-        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        BaseLinkContainer* container = detail::initializer_link_container(owner);
         return InitLinkDefault<T>(name, help, container);
     }
 
@@ -299,9 +314,7 @@ struct InitFromValue {
     }
 
     inline operator InitLinkValue<T>() const {
-        static_assert(std::is_convertible<OWNER*, BaseLinkContainer*>::value,
-                      "InitFromValue: OWNER must inherit from BaseLinkContainer");
-        BaseLinkContainer* container = static_cast<BaseLinkContainer*>(owner);
+        BaseLinkContainer* container = detail::initializer_link_container(owner);
         return InitLinkValue<T>(value, name, help, container);
     }
 };
