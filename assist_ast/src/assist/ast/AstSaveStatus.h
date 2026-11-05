@@ -28,7 +28,9 @@ public:
     : m_loaded_model(NULL)
     , m_loaded_view(NULL)
     , m_write_incremental_model(true)
-    , m_write_incremental_view(true)
+    // A .view is a snapshot of live GUI state, not a historical document.
+    // Never merge back GUI elements that no longer exist or failed to load.
+    , m_write_incremental_view(false)
     {}
 };
 
