@@ -369,7 +369,7 @@ public:
         if (it == m_params.end()) m_params.push_back(d);
     }
 
-    void unregisterParam(BaseParams* d)      {
+    virtual void unregisterParam(BaseParams* d) {
         auto it = std::find(m_params.begin(), m_params.end(), d);
         if (it != m_params.end()) m_params.erase(it);
     }

@@ -17,14 +17,19 @@ public:
     virtual BaseConnectableParam * toConnectable() = 0;
 
 private:
-
-    virtual void create_connectable(BaseNode *) = 0;
+    // The BaseNode owns the returned shared_ptr. Params<T> remains an
+    // embedded value object, not a heap-allocated graph node.
+    virtual std::shared_ptr<BaseConnectableParam> create_connectable(BaseNode *) = 0;
 };
 
 class BaseConnectableParam : public core::BaseDataSignal, public InternalData {
 public:
 
     ~BaseConnectableParam() override {}
+
+    // Resolve the graph-facing proxy to its actual owning Params<T>. A
+    // DataView must guard the owner's lifetime, not this lazy GUI proxy.
+    virtual BaseData* owningData() { return this; }
 };
 
 template<class T>
@@ -60,6 +65,7 @@ public:
     ~Params() override {
         destroySentinelle();
         m_owner->unregisterParam(this);
+        m_connectable = nullptr;
     }
 
     const char * getName() const override { return m_name; }
@@ -152,7 +158,7 @@ public:
         }
     }
 
-    BaseConnectableParam * toConnectable() override { return m_internal_data.get<BaseConnectableParam>(); }
+    BaseConnectableParam * toConnectable() override { return m_connectable; }
 
     template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     void setValue(const T & v) {
@@ -167,6 +173,8 @@ private:
     T * internal_value() override { return &m_value; }
 
     T m_value;
+    // Non-owning: BaseNode holds the shared lifetime of this adapter.
+    BaseConnectableParam* m_connectable = nullptr;
     ParamsContainer * m_owner;
     const char * m_name;
     const char * m_help;
@@ -180,9 +188,20 @@ private:
     public:
 
         ConnectableParam(core::BaseNode * owner, Params<T> * p)
-        : m_param(p)
+        // The embedded Params object cannot be owned by shared_ptr without
+        // changing the public member-variable API. Keep a borrowed shared
+        // handle; BaseNode destroys the adapter on unregisterParam(), before
+        // the member Params<T> finishes destruction.
+        : m_cast_offset(0)
+        , m_param(p, [](Params<T>*) {})
         , m_owner(owner)
         , m_link(NULL) {}
+
+        ~ConnectableParam() override {
+            if (m_link) disconnect(m_link);
+        }
+
+        BaseData* owningData() override { return m_param.get(); }
 
         Allocator::Sentinelle destroySentinelle() const override { return m_param->destroySentinelle(); }
 
@@ -200,7 +219,7 @@ private:
 
         T & beginEdit() { return m_param->beginEdit(); }
 
-        const T & getValue() const { return m_param->endEdit(); }
+        const T & getValue() const { return m_param->getValue(); }
 
         template<class U = T,
                  std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
@@ -265,8 +284,11 @@ private:
                     beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
                 }
 
-                m_link->signal_modification.del_callback_function<&ConnectableParam::forward_signal_modification>();
+                m_link->signal_modification.remove_callback_on_event(
+                    make_trampoline<&ConnectableParam::forward_signal_modification>(this));
+                m_link->del_delete_callback(this);
                 m_link = NULL;
+                m_cast_offset = 0;
                 endEdit();
             }
         }
@@ -293,7 +315,14 @@ private:
 
                 m_link->signal_modification.add_callback_on_event(this,make_trampoline<&ConnectableParam::forward_signal_modification>(this));
 
-                m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
+                m_link->add_delete_callback(this,[this]() {
+                    // A source's most-derived destructor is running: never
+                    // dereference it to copy one last value. The Params
+                    // already holds the last forwarded value.
+                    m_link = nullptr;
+                    m_cast_offset = 0;
+                    endEdit();
+                });
 
                 beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
                 endEdit();
@@ -301,18 +330,18 @@ private:
         }
 
         void forward_signal_modification(core::TaskEvent_Modification * ) {
+            if (!m_link) return;
             if constexpr (std::is_copy_assignable_v<T> && std::is_move_assignable_v<T> && std::is_copy_constructible<T>::value) {
                 beginEdit() = *((const T*) ((char *) m_link->getValueVoid() + m_cast_offset));
                 endEdit();
             }
-            endEdit();
         }
 
         BaseDataSignal * getLinked() const override { return m_link; }
 
         bool isLocalValid() const override { return true; }
 
-        bool isConnected(const BaseDataSignal * ) const override { return m_link!=NULL; }
+        bool isConnected(const BaseDataSignal * source) const override { return m_link == source; }
 
         Iterable<BaseConnectable> connectedTo() const override {
             if (m_link) return makeSingleIterable<BaseConnectable>(m_link);
@@ -323,13 +352,16 @@ private:
 
     private:
         int m_cast_offset;
-        Params<T> * m_param;
+        std::shared_ptr<Params<T>> m_param; // borrowed handle; member owns storage
         core::BaseNode * m_owner;
         BaseDataSignal * m_link;
     };
 
-    void create_connectable(core::BaseNode * n) override {
-        m_internal_data.get_or_create<BaseConnectableParam,ConnectableParam>(n,this);
+    std::shared_ptr<BaseConnectableParam> create_connectable(core::BaseNode * n) override {
+        // Exactly one persistent adapter per Params registered in a BaseNode.
+        auto result = std::make_shared<ConnectableParam>(n, this);
+        m_connectable = result.get();
+        return result;
     }
 
 };

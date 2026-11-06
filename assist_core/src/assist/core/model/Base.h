@@ -623,6 +623,17 @@ public:
         del_requirement_by_function((void*)f.fct);
     }
 
+    // Unlike the legacy function-only removal, this matches the listener
+    // identity as well. Several DataViews may subscribe to one source.
+    void remove_callback_on_event(const SignalTrampoline & f) {
+        m_tasks_callback.erase(
+            std::remove_if(m_tasks_callback.begin(), m_tasks_callback.end(),
+                [&](const TaskCallbackEntry& e) {
+                    return e.trampoline.call == f.call &&
+                           e.trampoline.fct == f.fct;
+                }), m_tasks_callback.end());
+    }
+
     inline void del_callback_on_event(const SignalTrampoline & f) {
         del_callback_by_function((void*)f.fct);
     }

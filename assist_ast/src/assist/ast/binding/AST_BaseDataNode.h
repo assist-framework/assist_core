@@ -34,19 +34,12 @@ namespace AST_BaseDataNode {
 
         auto attr = AstAttribute::create("value");
 
-        // A connected DataNode is an intermediate/cache: its live value comes
-        // from the upstream node and must not be persisted as a literal. Apart
-        // from bloating scenes, saving that value can make a stale computed
-        // state look like user configuration on the next round-trip.
-        //
-        // Do not use a short-circuit expression here. Even when a literal value
-        // is saved for an unconnected source node, proxies/connections still
-        // need to be inspected and serialized.
+        // DataNode is always an owning source: optional incoming connections
+        // belong to DataLinkInOut (or a non-owning DataView presentation).
+        // Save the local value and public exports independently.
         bool add = false;
-        if (!c->getLinked())
-            add |= save_value(c,attr);
+        add |= save_value(c,attr);
         add |= save_proxies(c,attr);
-        add |= save_connections(c,attr);
 
         if (add) {
             pc->addAttribute(attr);
@@ -72,6 +65,12 @@ namespace AST_BaseDataNode {
 
         auto attr_value = pc->getAttribute("value");
         if (attr_value) {
+            if (attr_value->hasConnection()) {
+                std::cerr << "[AST Load] DataNode '" << data->getName()
+                          << "' no longer accepts incoming data connections. "
+                          << "Use DataLinkInOut for value fallback or DataView "
+                          << "for a non-owning graph projection." << std::endl;
+            }
             if (load_value(data,attr_value) || load_proxies(data,attr_value)) {
                 attr_value->bind(data);
             }

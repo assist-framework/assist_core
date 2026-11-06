@@ -24,7 +24,7 @@ public:
 };
 
 template<class T>
-class DataNode : public virtual BaseDataNode, public virtual ConnectableData<T> {
+class DataNode : public virtual BaseDataNode, public virtual OwnedData<T> {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
@@ -33,16 +33,14 @@ public:
     DataNode()
     : BaseDataNode()
     , DataValueString<T>(to_string_safe<T>())
-    , ConnectableData<T>()
+    , OwnedData<T>()
     {}
 
-    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    template<class U = T, std::enable_if_t<std::is_copy_constructible<U>::value, int> = 0>
     DataNode(const T & val)
     : BaseDataNode()
     , DataValueString<T>(to_string_safe<T>())
-    , ConnectableData<T>() {
-        *this->internal_value() = val;
-    }
+    , OwnedData<T>(val) {}
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     ~DataNode() override {

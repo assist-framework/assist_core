@@ -102,7 +102,13 @@ namespace AST_BaseDataLinkInOut {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_value(c,attr) || save_proxies(c,attr) || save_connections(c,attr)) {
+        // Save all three aspects even when the local fallback has a
+        // serializable value: short-circuiting here dropped source links.
+        bool saved = false;
+        saved |= save_value(c,attr);
+        saved |= save_proxies(c,attr);
+        saved |= save_connections(c,attr);
+        if (saved) {
             pc->addAttribute(attr);
             attr->bind(c);
         }
@@ -116,9 +122,13 @@ namespace AST_BaseDataLinkInOut {
 
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
-        if (load_proxies(c,attr) || load_connections(c,attr) || load_value(c,attr)) {
-            attr->bind(c);
-        }
+        // Restore the fallback first, then enqueue the external source
+        // for the deferred post-node AST connection phase.
+        bool loaded = false;
+        loaded |= load_value(c,attr);
+        loaded |= load_proxies(c,attr);
+        loaded |= load_connections(c,attr);
+        if (loaded) attr->bind(c);
 
         return true;
     }

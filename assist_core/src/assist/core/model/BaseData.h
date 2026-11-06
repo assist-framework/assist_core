@@ -339,6 +339,112 @@ class BaseDataInterface : public core::BaseDataSignal {
 public:
 };
 
+/** A local owner of Data, with *no* incoming data link.
+ *
+ * DataNode<T> uses this lightweight, value-owning model. Components which
+ * need a local value and an optional external source keep using the existing
+ * ConnectableData<T> implementation through DataLinkInOut<T>.
+ */
+template<class T>
+class OwnedData : public virtual BaseDataSignal, public virtual DataValueString<T> {
+public:
+    OwnedData()
+        : DataValueString<T>(to_string_safe<T>()), m_value(T{}) {}
+
+    template<class U = T, std::enable_if_t<std::is_copy_constructible<U>::value, int> = 0>
+    explicit OwnedData(const T& value)
+        : DataValueString<T>(to_string_safe(value)), m_value(value) {}
+
+    const std::type_info& getDataTypeInfo() const override { return typeid(T); }
+
+    // Preserve DataNode's introspection for values which themselves own
+    // signals (for example a value implementing SignalContainer).
+    Iterable<BaseInternalSignal> getSignals() const override {
+        auto result = makeMultiIterable<BaseInternalSignal>();
+        result.add(SignalContainer::getSignals());
+        if constexpr (std::is_base_of_v<SignalContainer, T>) {
+            if (auto* signals = static_cast<const SignalContainer*>(&m_value))
+                result.add(signals->getSignals());
+        }
+        return result;
+    }
+
+    const T& getValue() const { return m_value; }
+    T& beginEdit() { return m_value; }
+
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
+    void setValue(const T& value) {
+        beginEdit() = value;
+        endEdit();
+    }
+
+    const void* getValueVoid() const override { return &m_value; }
+    void* beginEditVoid() override { return &m_value; }
+    long getNbModification() const override { return this->m_modifications; }
+
+    void endEdit() override {
+        ++this->m_modifications;
+        update_validity();
+        signal_modification.notify_event(this);
+    }
+
+    void copyVoidValueFromData(BaseData* data) override {
+        if constexpr (std::is_copy_assignable_v<T>) {
+            if (!data) return;
+            const T* value = core::helper::AbiCast::abi_dynamic_cast<T>(
+                data->getValueVoid(), data->getDataTypeInfo());
+            if (!value) {
+                std::cerr << "[OwnedData] Cannot copy incompatible data into '"
+                          << this->getName() << "'." << std::endl;
+                return;
+            }
+            setValue(*value);
+        } else {
+            std::cerr << "[OwnedData] Type is not copy assignable." << std::endl;
+        }
+    }
+
+    void copyVoidValueToData(BaseData* data) const override {
+        if constexpr (std::is_copy_assignable_v<T>) {
+            if (!data) return;
+            T* value = core::helper::AbiCast::abi_dynamic_cast<T>(
+                data->beginEditVoid(), data->getDataTypeInfo());
+            if (!value) {
+                std::cerr << "[OwnedData] Cannot copy incompatible destination." << std::endl;
+                return;
+            }
+            *value = m_value;
+            data->endEdit();
+        } else {
+            std::cerr << "[OwnedData] Type is not copy assignable." << std::endl;
+        }
+    }
+
+    bool isLocalValid() const override { return true; }
+    BaseDataSignal* getLinked() const override { return nullptr; }
+    bool isConnected(const BaseDataSignal*) const override { return false; }
+    bool isInputConnectable() const override { return false; }
+    bool isOutputConnectable() const override { return true; }
+
+    bool canConnect(BaseDataSignal*, std::stringstream* error = nullptr) const override {
+        if (error) *error << "OwnedData has no incoming data link; use DataLinkInOut or DataView.";
+        return false;
+    }
+    void connect(BaseDataSignal*) override {}
+    void disconnect(BaseDataSignal*) override {}
+    Iterable<BaseConnectable> connectedTo() const override {
+        return makeEmptyIterable<BaseConnectable>();
+    }
+
+protected:
+    const T* internal_value() const override { return &m_value; }
+    T* internal_value() override { return &m_value; }
+    bool updateDataValid() override { return is_validity_safe(this, getValue()); }
+
+private:
+    T m_value;
+};
+
 //This class has been added so that it does not hold the data but manage all the connections with the data
 //This is needed if you want to have a data holding an abstract type where value cannot be instantiated
 //It is still possible to inherit from this class to get the logic around connections

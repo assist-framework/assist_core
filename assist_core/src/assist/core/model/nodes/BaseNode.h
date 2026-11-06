@@ -1,6 +1,8 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
+#include <unordered_map>
+#include <memory>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
@@ -18,6 +20,10 @@ class BaseNode : public virtual Allocator, public virtual InternalDataOwner, pub
     friend class BaseNodeContext;
     friend class ContainerContext;
     friend class RootContext;
+
+    // Must precede d_name/d_printLog in construction order: their _init()
+    // calls registerParam() while BaseNode is still being constructed.
+    std::unordered_map<BaseParams*, std::shared_ptr<BaseConnectableParam>> m_connectable_params;
 public:
     typedef std::shared_ptr<BaseNode> SPtr;
 
@@ -223,7 +229,18 @@ public:
 
     void registerParam(BaseParams* p) override {
         ParamsContainer::registerParam(p);
-        p->create_connectable(this);
+        if (!p || m_connectable_params.count(p)) return;
+        // The graph adapter is allocated once during _init(), and owned
+        // persistently by the node rather than by Params::internalData().
+        auto connector = p->create_connectable(this);
+        if (connector) m_connectable_params.emplace(p, std::move(connector));
+    }
+
+    void unregisterParam(BaseParams* p) override {
+        // Params<T> is normally an embedded member, so it must invalidate
+        // its graph adapter before its own storage is destroyed.
+        m_connectable_params.erase(p);
+        ParamsContainer::unregisterParam(p);
     }
 
     virtual bool isChild(core::BaseConnectableOwner * o) { return o == this; }

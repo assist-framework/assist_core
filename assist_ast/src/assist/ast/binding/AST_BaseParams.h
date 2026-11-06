@@ -15,7 +15,14 @@ namespace AST_BaseData {
         if (!pc) return false;
 
         auto attr = AstAttribute::create(c->getName());
-        if (save_value(c,attr)) {
+        bool saved = save_value(c, attr);
+        if (auto* param = dynamic_cast<core::BaseParams*>(c)) {
+            // Pure GUI Params have no connector. In a BaseNode, the
+            // persistent ConnectableParam is the actual graph endpoint.
+            if (auto* input = param->toConnectable())
+                saved |= save_connections(input, attr);
+        }
+        if (saved) {
             attr->bind(c);
             pc->addAttribute(attr);
         }
@@ -30,9 +37,12 @@ namespace AST_BaseData {
         auto attr = pc->getAttribute(c->getName());
         if (! attr) return true;
 
-        if (load_value(c,attr)) {
-            attr->bind(c);
+        bool loaded = load_value(c, attr);
+        if (auto* param = dynamic_cast<core::BaseParams*>(c)) {
+            if (auto* input = param->toConnectable())
+                loaded |= load_connections(input, attr);
         }
+        if (loaded) attr->bind(c);
 
         return true;
     }
