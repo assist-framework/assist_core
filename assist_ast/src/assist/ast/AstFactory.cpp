@@ -44,6 +44,14 @@ AstConnectionPath compute_path_from_proxy_output(core::OutputProxy * c) {
 }
 
 static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,const AstConnectionPath & path) {
+    // A BlockNode is both a BaseNode and a context. Resolve its public proxy
+    // name before looking at the child Data's private name.
+    if (auto * context = dynamic_cast<core::BaseNodeContext *>(node)) {
+        for (auto * proxy : context->inputProxies())
+            if (proxy->getName() == path.node_attribute) return proxy->getConnectable();
+        for (auto * proxy : context->outputProxies())
+            if (proxy->getName() == path.node_attribute) return proxy->getConnectable();
+    }
     for (auto c : node->getConnectable())
         if (c->getName() == path.node_attribute) return c;
 
@@ -110,6 +118,9 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
                 return output->getConnectable();
     }
 
+    if (auto * parent = context->getParent())
+        if (auto * result = AstGetConnectableFactory::invoke(parent, path))
+            return result;
     debugContext("BaseNodeContext miss",context,path);
     return nullptr;
 }

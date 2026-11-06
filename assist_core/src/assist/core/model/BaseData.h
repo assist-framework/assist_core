@@ -609,6 +609,12 @@ public:
     , m_value(std::move(val))
     {}
 
+    ~ConnectableData() override {
+        // Disconnect while m_value and internal_value() are still available.
+        // BaseConnectableData's destructor runs after this class is gone.
+        this->disconnect(this->m_link);
+    }
+
 
     inline T & beginEdit() {
         if (this->m_link && this->m_link_valid) {
