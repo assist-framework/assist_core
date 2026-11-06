@@ -65,6 +65,7 @@ public:
 
         m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
+        notifyConnectionStateChanged(m_link);
         signal_connection.notify_event(this,m_link);
     }
 
@@ -77,6 +78,7 @@ public:
             m_link->del_delete_callback(this);
             auto prev = m_link;
             m_link = NULL;
+            notifyConnectionStateChanged(prev);
             signal_disconnection.notify_event(this,prev);
         } else {
             std::cerr << "[DataLinkIn] Disconnection to a link that is not connected " << l->getName() << std::endl;
@@ -191,6 +193,7 @@ public:
 
         m_cast_offset = (char*) value - (char *) m_link->getValueVoid();
         m_link->add_delete_callback(this,[this](){ disconnect(m_link); });
+        notifyConnectionStateChanged(m_link);
         signal_connection.notify_event(this,m_link);
     }
 
@@ -202,6 +205,7 @@ public:
             m_link->del_delete_callback(this);
             auto prev= m_link;
             m_link = NULL;
+            notifyConnectionStateChanged(prev);
             signal_disconnection.notify_event(this,prev);
         } else {
             std::cerr << "[DataLinkOut] Disconnection to a link that is not connected " << l->getName() << std::endl;
@@ -313,6 +317,7 @@ public:
 
         l->add_delete_callback(this,[this,l]() { disconnect(l); });
 
+        notifyConnectionStateChanged(l);
         signal_connection.notify_event(this,l);
     }
 
@@ -325,6 +330,7 @@ public:
                 m_cast_data.erase(m_cast_data.begin()+i);
 
                 l->del_delete_callback(this);
+                notifyConnectionStateChanged(l);
                 signal_disconnection.notify_event(this,l);
                 return;
             }
@@ -428,6 +434,7 @@ public:
 
         l->add_delete_callback(this,[this,l]() { disconnect(l); });
 
+        notifyConnectionStateChanged(l);
         signal_connection.notify_event(this,l);
     }
 
@@ -440,6 +447,7 @@ public:
                 m_cast_data.erase(m_cast_data.begin()+i);
 
                 l->del_delete_callback(this);
+                notifyConnectionStateChanged(l);
                 signal_disconnection.notify_event(this,l);
                 return;
             }

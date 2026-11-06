@@ -89,7 +89,6 @@ namespace AST_BaseDataNode {
 
     static bool connect(core::BaseDataNode * data, core::BaseConnectable * c, std::stringstream  & error) {
         if (auto * node = dynamic_cast<core::BaseDataSignal*>(c)) {
-
             if (auto * fc = dynamic_cast<core::DataForceCast*>(c)) {
                 fc->setForceCast(data->getDataTypeInfo());
                 data->connect(fc);

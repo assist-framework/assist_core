@@ -20,6 +20,8 @@ using AstSaveStatusFactory = AstSaveStatusFactoryTag::Factory;
 class AstWriteOptions : public core::InternalData {
 public:
     AstRootElement::SPtr m_loaded_model;
+    // A partially restored model may be inspected, but never serialized.
+    bool m_loaded_model_complete = true;
     AstInternalDataContainer::SPtr m_loaded_view;
     bool m_write_incremental_model;
     bool m_write_incremental_view;

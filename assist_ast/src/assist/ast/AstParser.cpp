@@ -135,7 +135,37 @@ private:
         }
     }
 
-    static void merge_children(std::vector<AstElementPtr>& current,const std::vector<AstElementPtr>& loaded) {
+    // SOFA rebuilds its C++ objects on load. Their bind addresses cannot be
+    // used as stable XML identities. Only inside one matched @xml subtree do
+    // we fall back to the source class and sibling-local name. Unnamed nodes
+    // are eligible only if their class is unique at that sibling level.
+    static bool sameXmlNode(const AstElementPtr& currentNode,
+                            const AstElementPtr& loadedNode,
+                            const std::vector<AstElementPtr>& siblings,
+                            const std::vector<AstElementPtr>& loadedSiblings) {
+        auto* a = dynamic_cast<AstNodeElement*>(currentNode.get());
+        auto* b = dynamic_cast<AstNodeElement*>(loadedNode.get());
+        if (!a || !b || a->getClassName() != b->getClassName()) return false;
+        const auto name = [](const AstNodeElement* node) {
+            auto attr = node->getAttribute("name");
+            return attr && attr->hasValue() ? attr->getValue() : std::string{};
+        };
+        const std::string firstName = name(a), secondName = name(b);
+        if (!firstName.empty() || !secondName.empty())
+            return !firstName.empty() && firstName == secondName;
+        const auto countClass = [&](const std::vector<AstElementPtr>& nodes) {
+            std::size_t count = 0;
+            for (const auto& element : nodes)
+                if (auto* node = dynamic_cast<AstNodeElement*>(element.get()))
+                    if (node->getClassName() == a->getClassName()) ++count;
+            return count;
+        };
+        return countClass(siblings) == 1 && countClass(loadedSiblings) == 1;
+    }
+
+    static void merge_children(std::vector<AstElementPtr>& current,
+                               const std::vector<AstElementPtr>& loaded,
+                               bool insideXml = false) {
         std::vector<AstElementPtr> result;
 
         std::vector<bool> used(current.size(), false);
@@ -146,6 +176,8 @@ private:
             for(size_t i=0;i<current.size();++i) {
                 if (used[i]) continue;
                 bool same = current[i]->equal(loaded_element.get());
+                if (!same && insideXml)
+                    same = sameXmlNode(current[i], loaded_element, current, loaded);
                 // In a matched SofaRoot AST node, the embedded @xml section
                 // identifies the same document even if plugin load order or
                 // wrapper reconstruction changed its non-owning bind address.
@@ -175,7 +207,7 @@ private:
 
                 result.push_back(runtime);
 
-                merge_element(runtime,loaded_element);
+                merge_element(runtime,loaded_element,insideXml);
             } else {
                 auto clone = loaded_element->clone();
                 restoreTree(clone);
@@ -193,7 +225,8 @@ private:
     }
 
 
-    static void merge_element(const AstElementPtr& current,const AstElementPtr& loaded) {
+    static void merge_element(const AstElementPtr& current,const AstElementPtr& loaded,
+                              bool insideXml) {
         if(!current || !loaded)
             return;
 
@@ -214,7 +247,7 @@ private:
             for(auto& s : l->getSections())
                 loaded_sections.push_back(s);
 
-            merge_children(current_sections,loaded_sections);
+            merge_children(current_sections,loaded_sections,insideXml);
 
             std::vector<AstSectionElement::SPtr> sections;
 
@@ -238,7 +271,7 @@ private:
             for(auto& child : c->getChilds()) children.push_back(child);
             std::vector<AstElementPtr> loaded_children;
             for(auto& child : l->getChilds()) loaded_children.push_back(child);
-            merge_children(children, loaded_children);
+            merge_children(children, loaded_children,insideXml);
             std::vector<AstInternalDataElement::SPtr> typed_children;
             for(auto& child : children)
                 if(auto data = std::dynamic_pointer_cast<AstInternalDataElement>(child))
@@ -260,7 +293,11 @@ private:
             for(auto& e : c->getChilds())
                 childs.push_back(e);
 
-            merge_children(childs,l->getChilds());
+            // Enter the stable class/name matching policy only inside SOFA
+            // XML; ordinary ASSIST AST nodes continue to use bind identity.
+            merge_children(childs,l->getChilds(),
+                           insideXml || (c->getParser() == "xml" &&
+                                         l->getParser() == "xml"));
             c->setChilds(childs);
 
             return;

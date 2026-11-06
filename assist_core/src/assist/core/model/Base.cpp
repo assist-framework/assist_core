@@ -357,6 +357,26 @@ OutputProxy* BaseConnectable::exportOutput(std::string name) {
     return ctx->findExportedAsOutput(this);
 }
 
+void BaseConnectable::notifyConnectionStateChanged(BaseConnectable* other) {
+    // A SOFA-owned Data can belong directly to a context or to a SOFA child
+    // whose container is that context. Notify both endpoints after mutation,
+    // not during path validation (when the connection does not yet exist).
+    const auto notify = [](BaseConnectable* endpoint) {
+        if (!endpoint) return;
+        auto* owner = endpoint->getConnectableOwner();
+        if (!owner) return;
+        auto* direct = dynamic_cast<BaseNodeContext*>(owner);
+        if (direct) direct->onConnectionStateChanged(endpoint);
+        for (auto* context = owner->getContainerContext(); context;
+             context = context->getParent()) {
+            auto* node = dynamic_cast<BaseNodeContext*>(context);
+            if (node && node != direct) node->onConnectionStateChanged(endpoint);
+        }
+    };
+    notify(this);
+    if (other != this) notify(other);
+}
+
 void BaseConnectable::unExportInput(BaseNodeContext * ctx) {
     if (!ctx) return;
     ctx->unExportInput(this);

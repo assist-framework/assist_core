@@ -29,8 +29,9 @@ namespace AST_BlockNode {
         if (!parent) return;
 
         for (auto p : block->inputProxies()) {
+            if (!is_serializable_proxy_name(p->getName())) continue;
             auto * parent_proxy = parent->findExportedAsInput(p->getConnectable());
-            if (!parent_proxy) continue;
+            if (!parent_proxy || !is_serializable_proxy_name(parent_proxy->getName())) continue;
 
             auto attr = root->getAttribute(p->getName());
             if (!attr) {
@@ -42,8 +43,9 @@ namespace AST_BlockNode {
         }
 
         for (auto p : block->outputProxies()) {
+            if (!is_serializable_proxy_name(p->getName())) continue;
             auto * parent_proxy = parent->findExportedAsOutput(p->getConnectable());
-            if (!parent_proxy) continue;
+            if (!parent_proxy || !is_serializable_proxy_name(parent_proxy->getName())) continue;
 
             auto attr = root->getAttribute(p->getName());
             if (!attr) {
@@ -172,6 +174,14 @@ namespace AST_BlockNode {
         const auto save_one = [block, root](core::BaseProxy * proxy, bool input) {
             if (proxy->getOrigin() != core::BaseProxy::Origin::Runtime)
                 return;
+            // Dotted internal Data *targets* are valid, but the exported
+            // alias after '<' / '>' must be a single public pin identifier.
+            if (!is_serializable_proxy_name(proxy->getName())) {
+                std::cerr << "[AST Save] Ignoring invalid runtime data export alias '"
+                          << proxy->getName() << "' in block '"
+                          << block->getName() << "'." << std::endl;
+                return;
+            }
             const std::string path = direct_data_path(block, proxy->getConnectable());
             if (path.empty()) return; // Non-data and SOFA deep paths belong to their own bindings.
             // Refuse to serialize an ambiguous or stale name that could bind a

@@ -113,6 +113,28 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
 bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * connected_to) {
     if (connected_to == NULL) return false;
 
+    // A SOFA endpoint may have a hierarchical native AST path. Preserve
+    // it only when the endpoint is in the caller's own context: for example
+    // root./Needle/needle_LR.size in the top-level scene. A SofaRoot nested
+    // inside another BlockNode (such as HighRateBlock.rootHighRate) must
+    // instead be addressed through that block's explicitly exported proxy.
+    // Otherwise the path names a private child inaccessible to the caller.
+    const AstConnectionPath nativePath = AstGetConnectablePathFactory::invoke(connected_to);
+    if (connected_to->getConnectableOwner() &&
+        !nativePath.path_node.empty() &&
+        nativePath.node_attribute.find('/') != std::string::npos) {
+        auto* sourceContext = connected_to->getConnectableOwner()->getContainerContext();
+        // A top-level SofaRoot is a direct child of the caller context;
+        // SOFA data live in that child, not in ctx itself. Nested SofaRoots
+        // (e.g. HighRateBlock/rootHighRate) are not direct children of the
+        // scene and must remain accessible through the block's public pins.
+        if (sourceContext == ctx ||
+            (sourceContext && sourceContext->getParent() == ctx)) {
+            attr->addConnectionPath(nativePath);
+            return true;
+        }
+    }
+
     if (ctx == connected_to->getConnectableOwner()->getContainerContext()) {
         // SOFA's root-owned DataForceCast has SofaRoot as its connectable
         // owner. BaseNode::getContainerContext() returns SofaRoot's *parent*,
@@ -374,42 +396,75 @@ bool save_connections(LINK * l, AstAttribute::SPtr attr) {
     return save_link(attr,ctx,connected_to);
 }
 
+// Only a public pin alias can appear directly after '.' in the Assist DSL.
+// Dotted internal paths (e.g. AsyncSolver.matrix) are not pin declarations.
+// SOFA data paths are serialized separately as ./Node/Object.data.
+static bool is_serializable_proxy_name(const std::string& name) {
+    return !name.empty() &&
+           name.find_first_of("./ \t\r\n") == std::string::npos;
+}
+
+// A public proxy is a view on an endpoint *inside* the block. Its
+// connectedTo() includes internal edges, which must not be written back as
+// external connections of the block (or as self-references).
+static bool append_external_proxy_links(core::BaseNodeContext* group,
+                                        core::BaseConnectable* endpoint,
+                                        AstAttribute::SPtr attr) {
+    if (!group || !endpoint || !group->getParent()) return false;
+    bool added = false;
+    for (auto* peer : endpoint->connectedTo()) {
+        if (!peer) continue;
+        auto* owner = peer->getConnectableOwner();
+        if (!owner || owner == group || group->isChild(owner)) continue;
+
+        // Serialize each candidate separately so an invalid self path can be
+        // rejected without discarding a real connection to another block.
+        auto candidate = AstAttribute::create(attr->getName());
+        if (!save_link(candidate, group->getParent(), peer)) continue;
+        for (const auto& path : candidate->getConnectionPaths()) {
+            if (path.path_node == group->getName()) {
+                std::cerr << "[AST Save] Ignoring self-referential proxy link on '"
+                          << group->getName() << "." << attr->getName()
+                          << "'." << std::endl;
+                continue;
+            }
+            const auto& existing = attr->getConnectionPaths();
+            if (std::find(existing.begin(), existing.end(), path) == existing.end())
+                attr->addConnectionPath(path);
+            added = true;
+        }
+    }
+    return added;
+}
+
 template<class PROXY>
 void write_proxy_connection(core::BaseNodeContext * group, AstParamContainer * child,PROXY * p) {
-    if (p->isMultiplex()) return;
-
-    auto attr = AstAttribute::create(p->getName());
-    auto add = false;
-    // Proxy connections are attributes of the group node and are loaded from
-    // its parent context (see load_proxy_connections). Save them in the same
-    // coordinate system so external sibling nodes remain addressable.
-    auto * connection_context = group->getParent();
-    for (auto c : p->getConnectable()->connectedTo()) {
-        add |= save_link(attr,connection_context,c);
+    if (!p || p->isMultiplex()) return;
+    if (!is_serializable_proxy_name(p->getName())) {
+        std::cerr << "[AST Save] Ignoring internal/invalid proxy alias '"
+                  << p->getName() << "' in block '" << group->getName() << "'." << std::endl;
+        return;
     }
-    if (add) child->addAttribute(attr);
+    auto attr = AstAttribute::create(p->getName());
+    if (append_external_proxy_links(group, p->getConnectable(), attr))
+        child->addAttribute(attr);
 }
 
 template<class MPLEX>
 void write_mplex_connection(core::BaseNodeContext * group, AstParamContainer * child,MPLEX * m) {
-    std::unordered_set<std::string> links;
+    if (!m || !is_serializable_proxy_name(m->getName())) return;
 
     auto attr = AstAttribute::create(m->getName());
-    auto add = false;
-    auto * connection_context = group->getParent();
-    for (auto p : group->inputProxies()) {
-        if (p->getMultiplex() != m) continue;
-        for (auto c : p->getConnectable()->connectedTo()) {
-            add |= save_link(attr,connection_context,c);
-        }
+    bool added = false;
+    for (auto* p : group->inputProxies()) {
+        if (p->getMultiplex() == m)
+            added |= append_external_proxy_links(group, p->getConnectable(), attr);
     }
-    for (auto p : group->outputProxies()) {
-        if (p->getMultiplex() != m) continue;
-        for (auto c : p->getConnectable()->connectedTo()) {
-            add |= save_link(attr,connection_context,c);
-        }
+    for (auto* p : group->outputProxies()) {
+        if (p->getMultiplex() == m)
+            added |= append_external_proxy_links(group, p->getConnectable(), attr);
     }
-    if (add) child->addAttribute(attr);
+    if (added) child->addAttribute(attr);
 }
 
 void load_proxy_connections(core::BaseNodeContext * ctx,AstNodeElement * elmt) {
@@ -453,6 +508,10 @@ static std::string remove_spaces(std::string const& string) {
     return result;
 }
 
+// Reset by the outermost context load; nested BlockNode and GroupNode
+// loaders contribute to the same integrity check.
+inline thread_local unsigned ast_failed_node_creations = 0;
+
 void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     AstNodeElement * node = elmt->as<AstNodeElement>();
     if (!node) return;
@@ -469,6 +528,7 @@ void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     core::BaseNode::SPtr obj = core::ObjectFactory::create(&arg);
 
     if (obj == NULL) {
+        ++ast_failed_node_creations;
         std::cerr << "[AST Load] Cannot create component of type "
             << (arg.namespaceName.empty() ? "" : arg.namespaceName + "::") 
             << arg.className

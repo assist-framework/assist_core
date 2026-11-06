@@ -532,6 +532,9 @@ public:
         m_link->add_delete_callback(this,[this]() { disconnect(m_link);});
 
         endEdit();
+        // Creation is complete: reconcile any SOFA boundary crossed by this
+        // link immediately, including links made outside the node editor.
+        notifyConnectionStateChanged(l);
     }
 
     void forward_signal_modification(core::TaskEvent_Modification * s) {
@@ -574,6 +577,7 @@ public:
             m_link = NULL;
 
             endEdit();
+            notifyConnectionStateChanged(l);
         }
     }
 

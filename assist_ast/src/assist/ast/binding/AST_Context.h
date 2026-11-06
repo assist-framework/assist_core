@@ -28,7 +28,18 @@ namespace AST_Context {
         }
 
         root->addSection(section);
-        AstPluginState::saveModelPlugins(root);
+
+        // The plugin repository is process-wide, whereas RequiredPlugin
+        // declarations belong to the current scene. A reload/save must not
+        // import plugins loaded for an earlier or unrelated scene.
+        const auto options = ctx->internalData().get_or_create<AstWriteOptions>();
+        if (options->m_loaded_model) {
+            for (const auto& plugin : AstPluginState::modelPlugins(options->m_loaded_model.get()))
+                AstPluginState::addModelPlugin(root, plugin);
+        } else {
+            // A newly created scene has no source manifest to preserve.
+            AstPluginState::saveModelPlugins(root);
+        }
         root->bind(ctx);
         return true;
     }
@@ -40,7 +51,21 @@ namespace AST_Context {
         // Plugin declarations are deliberately interpreted before any regular
         // model node. This guarantees factories from persisted plugins exist
         // before load_section tries to instantiate their components.
+        ast_failed_node_creations = 0;
         AstPluginState::preloadModelPlugins(root);
+
+        // An explicitly required plugin may provide no model component in
+        // this scene, so missing-plugin errors cannot be detected solely by
+        // counting failed node creations. Preserve the original model until
+        // every required plugin is available.
+        unsigned missingPlugins = 0;
+        for (const auto& plugin : AstPluginState::modelPlugins(root)) {
+            if (!core::helper::PluginRepository::getHandle(plugin)) {
+                ++missingPlugins;
+                std::cerr << "[AST Load] Required plugin unavailable: "
+                          << plugin << std::endl;
+            }
+        }
 
         for (auto s : root->getSections()) {
             if (!s || AstPluginState::isModelPluginSection(s->getSectionName()))
@@ -48,9 +73,21 @@ namespace AST_Context {
             load_section(ctx,s.get());
         }
 
-        root->load_connections();
+        const bool connectionsLoaded = root->load_connections();
         ctx->initContext();
         elmt->bind(ctx);
+        const bool complete = !missingPlugins && !ast_failed_node_creations && connectionsLoaded;
+        ctx->internalData().get_or_create<AstWriteOptions>()->m_loaded_model_complete = complete;
+        if (!complete) {
+            std::cerr << "[AST Load] Incomplete model: " << missingPlugins
+                      << " required plugin(s) unavailable, "
+                      << ast_failed_node_creations
+                      << " component creation failure(s), connections "
+                      << (connectionsLoaded ? "restored" : "incomplete")
+                      << ". Saving this partial model is forbidden." << std::endl;
+        }
+        // Keep partially restored legacy scenes open for inspection and repair.
+        // The persistence layer checks m_loaded_model_complete before writing.
         return true;
     }
 

@@ -101,6 +101,10 @@ public:
     InputProxy * findExportedAsInput(const BaseConnectable *c) const ;
     OutputProxy * findExportedAsOutput(const BaseConnectable * c) const;
 
+    // Optional policy hook for models with connection-derived public pins.
+    // Ordinary blocks deliberately keep their explicitly configured exports.
+    virtual void onConnectionStateChanged(BaseConnectable*) {}
+
     BaseMultiplexorLinkInputAccessor * findLinkInputMultiplex(const std::string & name);
     BaseMultiplexorSignalInputAccessor * findSignalInputMultiplex(const std::string & name);
     BaseMultiplexorLinkOutputAccessor * findLinkOutputMultiplex(const std::string & name);

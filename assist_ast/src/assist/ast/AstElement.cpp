@@ -22,13 +22,15 @@ bool AstRootElement::load_connections() {
         }
     }
 
+    bool allLoaded = true;
     for (auto connection : connections) {
-        if (! connection->isLoaded()) {
+        if (!connection->isLoaded()) {
+            allLoaded = false;
             std::cerr << "[AST Connection] Failed to restore connection: " << connection->error().str() << std::endl;
         }
     }
 
-    return false;
+    return allLoaded;
 }
 
 }

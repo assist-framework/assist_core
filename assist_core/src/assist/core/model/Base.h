@@ -747,6 +747,10 @@ public:
         signal_disconnection.del_callback_on_event(t);
     }
 
+    // Called after a link was actually connected or disconnected. The core
+    // dispatches to interested contexts; ordinary block exports are unaffected.
+    void notifyConnectionStateChanged(BaseConnectable* other = nullptr);
+
 protected:
     void validate_input_path(BaseConnectable * c, bool existingConnection = false);
     void validate_output_path(BaseConnectable * c, bool existingConnection = false);
