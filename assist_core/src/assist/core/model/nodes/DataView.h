@@ -147,7 +147,9 @@ public:
     void disconnect(BaseDataSignal*) override {}
     BaseDataSignal* getLinked() const override { return nullptr; }
     bool isConnected(const BaseDataSignal*) const override { return false; }
-    bool isInputConnectable() const override { return false; }
+    // LinkOut can write through the view to its bound source. The alias is
+    // still established only by bind(), never by a normal source connection.
+    bool isInputConnectable() const override { return true; }
     // Consumers may connect to the view as an output; the *source alias*
     // itself remains invisible and is not an ordinary graph connection.
     bool isOutputConnectable() const override { return true; }
