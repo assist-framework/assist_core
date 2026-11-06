@@ -313,6 +313,19 @@ public:
                     c->exportOutputToContext(boundary);
             }
         }
+        // Historical TS scenes referenced private SOFA Data directly in a
+        // connection pin, e.g. SofaRoot0./Point/DOFs.position.  The path is
+        // import-only: modern scenes use a public SofaRoot proxy alias.
+        // Report the deprecation only after the real connection succeeded;
+        // private read-only lookups do not pass through this loader.
+        if (connected && dynamic_cast<core::DataForceCast*>(c) &&
+            m_path.node_attribute.find_first_of("./") != std::string::npos) {
+            std::cerr << "[AST Warning] Legacy direct SOFA connection path "
+                      << m_path << " restored for pin '" << m_link->getName()
+                      << "' without a public proxy reference. "
+                         "Resave the scene to persist the SofaRoot proxy."
+                      << std::endl;
+        }
         if(!connected)
             error() << localError.str();
         return connected;
