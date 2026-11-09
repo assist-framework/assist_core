@@ -305,10 +305,35 @@ public:
     virtual ~TAstConnection() {}
 
     bool do_load() override {
+        const auto describeEndpoint = [](core::BaseConnectable* endpoint) {
+            if (!endpoint) return std::string("<null>");
+            std::ostringstream description;
+            description << core::helper::NameDecoder::decodeFullName(typeid(*endpoint))
+                        << " '" << endpoint->getName() << "'";
+            if (auto* owner = dynamic_cast<core::BaseNode*>(
+                    endpoint->getConnectableOwner())) {
+                description << " owned by node '" << owner->getName() << "'";
+            }
+            if (auto* signal = dynamic_cast<core::BaseDataSignal*>(endpoint)) {
+                description << " [data type "
+                            << core::helper::NameDecoder::decodeFullName(
+                                   signal->getDataTypeInfo()) << "]";
+            }
+            return description.str();
+        };
+        const auto* owner = m_link ? m_link->getConnectableOwner() : nullptr;
+        const std::string ownerType = owner
+            ? core::helper::NameDecoder::decodeFullName(typeid(*owner))
+            : std::string("<no owner>");
+        const std::string receivingEndpoint = describeEndpoint(m_link);
+
         auto * c=AstGetConnectableFactory::invoke(m_context,m_path);
         if(!c) {
-            error() << "No connectable found with path " << m_path << " from context "
-                    << (m_context ? m_context->getName() : "<null>");
+            error() << "cannot resolve path " << m_path
+                    << " from context '"
+                    << (m_context ? m_context->getName() : "<null>")
+                    << "' for receiving endpoint " << receivingEndpoint
+                    << " (owner type " << ownerType << ")";
             return false;
         }
 
@@ -348,8 +373,16 @@ public:
                          "Resave the scene to persist the SofaRoot proxy."
                       << std::endl;
         }
-        if(!connected)
-            error() << localError.str();
+        if(!connected) {
+            error() << "connection rejected from " << describeEndpoint(c)
+                    << " to receiving endpoint " << receivingEndpoint
+                    << " via path " << m_path
+                    << " in context '"
+                    << (m_context ? m_context->getName() : "<null>") << "'";
+            const std::string reason = localError.str();
+            if (!reason.empty()) error() << ": " << reason;
+            else error() << ": connector returned false without a reason";
+        }
         return connected;
 
     }

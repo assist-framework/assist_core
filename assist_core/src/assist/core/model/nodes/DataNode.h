@@ -24,7 +24,7 @@ public:
 };
 
 template<class T>
-class DataNode : public virtual BaseDataNode, public virtual OwnedData<T> {
+class DataNode : public virtual BaseDataNode, public virtual ConnectableData<T> {
 public:
 
     typedef std::shared_ptr<DataNode<T> > SPtr;
@@ -33,14 +33,16 @@ public:
     DataNode()
     : BaseDataNode()
     , DataValueString<T>(to_string_safe<T>())
-    , OwnedData<T>()
+    , ConnectableData<T>()
     {}
 
-    template<class U = T, std::enable_if_t<std::is_copy_constructible<U>::value, int> = 0>
+    template<class U = T, std::enable_if_t<std::is_copy_assignable<U>::value, int> = 0>
     DataNode(const T & val)
     : BaseDataNode()
     , DataValueString<T>(to_string_safe<T>())
-    , OwnedData<T>(val) {}
+    , ConnectableData<T>() {
+        *this->internal_value() = val;
+    }
 
     Sentinelle destroySentinelle() const override { return Sentinelle(this); }
     ~DataNode() override {
@@ -48,11 +50,6 @@ public:
     }
 
     const char * getHelp() const override { return BaseNode::getDescription(); }
-
-    // A DataLinkOut may target this value through the left (write) socket.
-    // This does not turn the owning DataNode into a linked input:
-    // OwnedData<T>::canConnect() still rejects incoming source links.
-    bool isInputConnectable() const override { return true; }
 
     Iterable<BaseParams> getParams() const override {
         if constexpr (std::is_base_of_v<ParamsContainer, T>) {

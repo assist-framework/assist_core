@@ -5,6 +5,7 @@
 #include <assist/ast/binding/AST_Context.h>
 #include <assist/ast/binding/AST_Container.h>
 #include <assist/ast/binding/AST_BaseConnectable.h>
+#include <assist/ast/binding/AST_BlockNode.h>
 
 namespace assist::ast {
 
@@ -22,6 +23,11 @@ static bool save(core::GroupNode * group, AstElement * elmt) {
     for (auto m:group->inputSignalMultiplex()) write_mplex_connection(group,root,m);
     for (auto m:group->outputLinkMultiplex()) write_mplex_connection(group,root,m);
     for (auto m:group->outputSignalMultiplex()) write_mplex_connection(group,root,m);
+
+    // Runtime/context-created data exports belong to the Group interface,
+    // even before the first external cable is connected.
+    AST_BlockNode::save_dynamic_data_exports(group, root);
+    AST_BlockNode::save_parent_proxy_exports(group, root);
 
     auto section = AstSectionElement::create();
     section->bind(group);
@@ -49,6 +55,9 @@ static bool load(core::GroupNode * group, AstElement * elmt) {
         load_section(group,s.get());
     }
 
+    // Child nodes must exist before resolving dynamic Child.data exports.
+    AST_BlockNode::load_dynamic_data_exports(group, root);
+    AST_BlockNode::load_parent_proxy_exports(group, root);
     load_proxy_connections(group,root);
 
     //Read params at end

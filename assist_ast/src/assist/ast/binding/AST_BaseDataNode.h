@@ -34,12 +34,13 @@ namespace AST_BaseDataNode {
 
         auto attr = AstAttribute::create("value");
 
-        // DataNode is always an owning source: optional incoming connections
-        // belong to DataLinkInOut (or a non-owning DataView presentation).
-        // Save the local value and public exports independently.
+        // A DataNode owns a local fallback and may follow one external
+        // BaseDataSignal. Persist value, proxies and source connection
+        // independently: all three may coexist on the same AST attribute.
         bool add = false;
         add |= save_value(c,attr);
         add |= save_proxies(c,attr);
+        add |= save_connections(c,attr);
 
         if (add) {
             pc->addAttribute(attr);
@@ -65,15 +66,15 @@ namespace AST_BaseDataNode {
 
         auto attr_value = pc->getAttribute("value");
         if (attr_value) {
-            if (attr_value->hasConnection()) {
-                std::cerr << "[AST Load] DataNode '" << data->getName()
-                          << "' no longer accepts incoming data connections. "
-                          << "Use DataLinkInOut for value fallback or DataView "
-                          << "for a non-owning graph projection." << std::endl;
-            }
-            if (load_value(data,attr_value) || load_proxies(data,attr_value)) {
+            // These three operations are independent. A connected DataNode
+            // still owns a local fallback value and may expose public proxies;
+            // none of them may short-circuit restoration of its source edge.
+            bool restored = false;
+            restored |= load_value(data, attr_value);
+            restored |= load_proxies(data, attr_value);
+            restored |= load_connections(data, attr_value);
+            if (restored || attr_value->hasConnection())
                 attr_value->bind(data);
-            }
         }
 
         AST_ParamsContainer::load(data,elmt);

@@ -24,7 +24,7 @@ namespace AST_BlockNode {
     //
     // This stays completely generic: no knowledge of topology classes or pin
     // names is required.
-    static void save_parent_proxy_exports(core::BlockNode * block, AstNodeElement * root) {
+    static void save_parent_proxy_exports(core::BaseNodeContext * block, AstNodeElement * root) {
         auto * parent = dynamic_cast<core::BaseNodeContext*>(block->getParent());
         if (!parent) return;
 
@@ -62,7 +62,7 @@ namespace AST_BlockNode {
     // the parent context.  BaseConnectable::export*ToContext walks the context
     // chain, reuses the existing BlockNode proxy and creates only the missing
     // parent proxy.
-    static void load_parent_proxy_exports(core::BlockNode * block, AstNodeElement * root) {
+    static void load_parent_proxy_exports(core::BaseNodeContext * block, AstNodeElement * root) {
         auto * parent = dynamic_cast<core::BaseNodeContext*>(block->getParent());
         if (!parent) return;
 
@@ -121,7 +121,7 @@ namespace AST_BlockNode {
     // Reject ambiguous component.Data references instead of guessing an
     // endpoint or exposing a nested/foreign component accidentally.
     static core::BaseConnectable * find_direct_data(
-        core::BlockNode * block, const std::string & path) {
+        core::BaseNodeContext * block, const std::string & path) {
         const auto separator = path.find('.');
         if (separator == std::string::npos || separator == 0 ||
             separator + 1 == path.size() ||
@@ -153,7 +153,7 @@ namespace AST_BlockNode {
     }
 
     static std::string direct_data_path(
-        core::BlockNode * block, core::BaseConnectable * endpoint) {
+        core::BaseNodeContext * block, core::BaseConnectable * endpoint) {
         if (!is_data_endpoint(endpoint)) return {};
         for (auto * child : block->getNodes()) {
             if (child->getContainerContext() != block) continue;
@@ -170,7 +170,7 @@ namespace AST_BlockNode {
     // therefore needs no export declaration in the scene. Runtime-defined
     // proxies need their definition even with zero outside connections.
     static void save_dynamic_data_exports(
-        core::BlockNode * block, AstNodeElement * root) {
+        core::BaseNodeContext * block, AstNodeElement * root) {
         const auto save_one = [block, root](core::BaseProxy * proxy, bool input) {
             if (proxy->getOrigin() != core::BaseProxy::Origin::Runtime)
                 return;
@@ -203,7 +203,7 @@ namespace AST_BlockNode {
         for (auto * proxy : block->outputProxies()) save_one(proxy, false);
     }
 
-    static bool has_conflicting_alias(core::BlockNode * block,
+    static bool has_conflicting_alias(core::BaseNodeContext * block,
                                       const std::string & alias,
                                       core::BaseConnectable * endpoint) {
         for (auto * proxy : block->inputProxies())
@@ -216,7 +216,7 @@ namespace AST_BlockNode {
     }
 
     static void load_dynamic_data_exports(
-        core::BlockNode * block, AstNodeElement * root) {
+        core::BaseNodeContext * block, AstNodeElement * root) {
         for (const auto & entry : root->getAttributes()) {
             const auto & path = entry.first;
             auto attr = entry.second;
@@ -285,7 +285,7 @@ namespace AST_BlockNode {
         return true;
     }
 
-    static bool load(core::BlockNode * block, AstElement * elmt) {
+    static bool load(core::BaseNodeContext * block, AstElement * elmt) {
         AstNodeElement * root = elmt->as<AstNodeElement>();
         if (!root) return false;
 
