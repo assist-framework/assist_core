@@ -110,7 +110,8 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
     return false;
 }
 
-bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * connected_to) {
+bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx,
+               core::BaseConnectable * connected_to, bool targetInputProxy = false) {
     if (connected_to == NULL) return false;
 
     // A SOFA endpoint may have a hierarchical native AST path. Preserve it
@@ -118,10 +119,15 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
     // block boundary, including a top-level SofaRoot, must use an exported
     // proxy; otherwise a migrated scene keeps legacy root./Node/Data paths.
     const AstConnectionPath nativePath = AstGetConnectablePathFactory::invoke(connected_to);
-    if (connected_to->getConnectableOwner() &&
+    auto* connectedOwner = connected_to->getConnectableOwner();
+    auto* rootOwnedBoundary = dynamic_cast<core::BaseNodeContext*>(connectedOwner);
+    const bool rootOwnedPrivateData =
+        dynamic_cast<core::DataForceCast*>(connected_to) &&
+        rootOwnedBoundary && rootOwnedBoundary->getParent() == ctx;
+    if (connectedOwner && !rootOwnedPrivateData &&
         !nativePath.path_node.empty() &&
         nativePath.node_attribute.find('/') != std::string::npos) {
-        auto* sourceContext = connected_to->getConnectableOwner()->getContainerContext();
+        auto* sourceContext = connectedOwner->getContainerContext();
         if (sourceContext == ctx) {
             attr->addConnectionPath(nativePath);
             return true;
@@ -139,8 +145,13 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
                 connected_to->getConnectableOwner())) {
             if (owner->getParent() == ctx &&
                 dynamic_cast<core::DataForceCast*>(connected_to)) {
-                auto* proxy = owner->findExportedAsOutput(connected_to);
-                if (!proxy && connected_to->isOutputConnectable() &&
+                core::BaseProxy* proxy = targetInputProxy
+                    ? static_cast<core::BaseProxy*>(owner->findExportedAsInput(connected_to))
+                    : static_cast<core::BaseProxy*>(owner->findExportedAsOutput(connected_to));
+                if (!proxy && targetInputProxy && connected_to->isInputConnectable() &&
+                    connected_to->canExportInputToContext(owner))
+                    proxy = connected_to->exportInputToContext(owner, "", true);
+                if (!proxy && !targetInputProxy && connected_to->isOutputConnectable() &&
                     connected_to->canExportOutputToContext(owner))
                     proxy = connected_to->exportOutputToContext(owner, "", true);
                 if (proxy) {
@@ -151,7 +162,9 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
                 // *new* save. Report an unexportable connection explicitly.
                 std::cerr << "[AST Save] Cannot serialize root-owned SOFA Data '"
                           << owner->getName() << "." << connected_to->getName()
-                          << "' without a public output proxy." << std::endl;
+                          << "' without a public "
+                          << (targetInputProxy ? "input" : "output")
+                          << " proxy." << std::endl;
                 return false;
             }
         }
@@ -168,7 +181,9 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
             dest_ctx = dest_ctx->getParent();
 
         if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(dest_ctx)) {
-            auto* p_out = node_ctx->findExportedAsOutput(connected_to);
+            core::BaseProxy* proxy = targetInputProxy
+                ? static_cast<core::BaseProxy*>(node_ctx->findExportedAsInput(connected_to))
+                : static_cast<core::BaseProxy*>(node_ctx->findExportedAsOutput(connected_to));
 
             // TEMPORARY 2026 SCENE MIGRATION SAFETY NET:
             // Old files can load a direct deep SOFA Data path before a public
@@ -179,13 +194,16 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
             // Never serialize the original deep path as a fallback. This
             // remains generic for dynamic BlockNode/GroupNode/SofaRoot and
             // has no effect on unconnected/private shared-memory lookups.
-            if (!p_out && connected_to->isOutputConnectable() &&
-                connected_to->canExportOutputToContext(node_ctx)) {
-                p_out = connected_to->exportOutputToContext(
-                    node_ctx, "", true);
-            }
-            if (p_out) {
-                attr->addConnectionPath({node_ctx->getName(),p_out->getName()});
+            if (!proxy && targetInputProxy &&
+                connected_to->isInputConnectable() &&
+                connected_to->canExportInputToContext(node_ctx))
+                proxy = connected_to->exportInputToContext(node_ctx, "", true);
+            if (!proxy && !targetInputProxy &&
+                connected_to->isOutputConnectable() &&
+                connected_to->canExportOutputToContext(node_ctx))
+                proxy = connected_to->exportOutputToContext(node_ctx, "", true);
+            if (proxy) {
+                attr->addConnectionPath({node_ctx->getName(), proxy->getName()});
                 return true;
             }
         }
@@ -194,12 +212,12 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseC
 }
 
 template<class LINK>
-bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx,const std::vector<LINK*> & vec) {
-    //connections in context
+bool save_link(AstAttribute::SPtr attr, core::ContainerContext * ctx,
+               const std::vector<LINK*> & vec, bool targetInputProxy = false) {
+    // Preserve the input/output direction for every link in a list.
     bool res = false;
-    for (auto l : vec) {
-        res |= save_link(attr,ctx,l);
-    }
+    for (auto* link : vec)
+        res |= save_link(attr, ctx, link, targetInputProxy);
     return res;
 }
 
@@ -366,7 +384,8 @@ public:
         // Report the deprecation only after the real connection succeeded;
         // private read-only lookups do not pass through this loader.
         if (connected && dynamic_cast<core::DataForceCast*>(c) &&
-            m_path.node_attribute.find_first_of("./") != std::string::npos) {
+            m_path.node_attribute.find_first_of("./") != std::string::npos &&
+            (!m_context || m_context->getName() != m_path.path_node)) {
             std::cerr << "[AST Warning] Legacy direct SOFA connection path "
                       << m_path << " restored for pin '" << m_link->getName()
                       << "' without a public proxy reference. "
@@ -416,8 +435,10 @@ bool save_connections(LINK * l, AstAttribute::SPtr attr,const std::unordered_set
     auto ctx = l->getConnectableOwner()->getContainerContext();
 
     bool res = false;
+    const bool targetInput = dynamic_cast<core::BaseDataLinkOut*>(l) ||
+                             dynamic_cast<core::BaseDataListOutput*>(l);
     for (auto c : connected_to) {
-        res |= save_link(attr,ctx,c);
+        res |= save_link(attr,ctx,c,targetInput);
     }
     return res;
 }
@@ -426,7 +447,9 @@ template<class LINK>
 bool save_connections(LINK * l, AstAttribute::SPtr attr) {
     auto ctx = l->getConnectableOwner()->getContainerContext();
     auto connected_to = l->getLinked();
-    return save_link(attr,ctx,connected_to);
+    const bool targetInput = dynamic_cast<core::BaseDataLinkOut*>(l) ||
+                             dynamic_cast<core::BaseDataListOutput*>(l);
+    return save_link(attr,ctx,connected_to,targetInput);
 }
 
 // Only a public pin alias can appear directly after '.' in the Assist DSL.
@@ -442,13 +465,25 @@ static bool is_serializable_proxy_name(const std::string& name) {
 // external connections of the block (or as self-references).
 static bool append_external_proxy_links(core::BaseNodeContext* group,
                                         core::BaseConnectable* endpoint,
-                                        AstAttribute::SPtr attr) {
+                                        AstAttribute::SPtr attr,
+                                        bool skipSelfSavingLinks = false) {
     if (!group || !endpoint || !group->getParent()) return false;
     bool added = false;
     for (auto* peer : endpoint->connectedTo()) {
         if (!peer) continue;
         auto* owner = peer->getConnectableOwner();
         if (!owner || owner == group || group->isChild(owner)) continue;
+
+        // Link inputs and outputs both own their saved connections. In SOFA,
+        // never emit the same edge in the opposite direction from its proxy.
+        if (skipSelfSavingLinks &&
+            (dynamic_cast<core::BaseDataLinkIn*>(peer) ||
+             dynamic_cast<core::BaseDataLinkOut*>(peer) ||
+             dynamic_cast<core::BaseDataLinkInOut*>(peer) ||
+             dynamic_cast<core::BaseDataListInput*>(peer) ||
+             dynamic_cast<core::BaseDataListOutput*>(peer) ||
+             dynamic_cast<core::TaskInput_BaseConnectable*>(peer)))
+            continue;
 
         // Serialize each candidate separately so an invalid self path can be
         // rejected without discarding a real connection to another block.
@@ -471,7 +506,8 @@ static bool append_external_proxy_links(core::BaseNodeContext* group,
 }
 
 template<class PROXY>
-void write_proxy_connection(core::BaseNodeContext * group, AstParamContainer * child,PROXY * p) {
+void write_proxy_connection(core::BaseNodeContext * group, AstParamContainer * child,
+                            PROXY * p, bool skipSelfSavingLinks = false) {
     if (!p || p->isMultiplex()) return;
     if (!is_serializable_proxy_name(p->getName())) {
         std::cerr << "[AST Save] Ignoring internal/invalid proxy alias '"
@@ -479,23 +515,27 @@ void write_proxy_connection(core::BaseNodeContext * group, AstParamContainer * c
         return;
     }
     auto attr = AstAttribute::create(p->getName());
-    if (append_external_proxy_links(group, p->getConnectable(), attr))
+    if (append_external_proxy_links(group, p->getConnectable(), attr,
+                                    skipSelfSavingLinks))
         child->addAttribute(attr);
 }
 
 template<class MPLEX>
-void write_mplex_connection(core::BaseNodeContext * group, AstParamContainer * child,MPLEX * m) {
+void write_mplex_connection(core::BaseNodeContext * group, AstParamContainer * child,
+                            MPLEX * m, bool skipSelfSavingLinks = false) {
     if (!m || !is_serializable_proxy_name(m->getName())) return;
 
     auto attr = AstAttribute::create(m->getName());
     bool added = false;
     for (auto* p : group->inputProxies()) {
         if (p->getMultiplex() == m)
-            added |= append_external_proxy_links(group, p->getConnectable(), attr);
+            added |= append_external_proxy_links(group, p->getConnectable(),
+                                                 attr, skipSelfSavingLinks);
     }
     for (auto* p : group->outputProxies()) {
         if (p->getMultiplex() == m)
-            added |= append_external_proxy_links(group, p->getConnectable(), attr);
+            added |= append_external_proxy_links(group, p->getConnectable(),
+                                                 attr, skipSelfSavingLinks);
     }
     if (added) child->addAttribute(attr);
 }
