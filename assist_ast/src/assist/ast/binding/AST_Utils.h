@@ -113,23 +113,16 @@ static bool connect_link(T * link, core::BaseConnectable * c, std::stringstream 
 bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx, core::BaseConnectable * connected_to) {
     if (connected_to == NULL) return false;
 
-    // A SOFA endpoint may have a hierarchical native AST path. Preserve
-    // it only when the endpoint is in the caller's own context: for example
-    // root./Needle/needle_LR.size in the top-level scene. A SofaRoot nested
-    // inside another BlockNode (such as HighRateBlock.rootHighRate) must
-    // instead be addressed through that block's explicitly exported proxy.
-    // Otherwise the path names a private child inaccessible to the caller.
+    // A SOFA endpoint may have a hierarchical native AST path. Preserve it
+    // only when the endpoint is in the caller's own SofaRoot context. Every
+    // block boundary, including a top-level SofaRoot, must use an exported
+    // proxy; otherwise a migrated scene keeps legacy root./Node/Data paths.
     const AstConnectionPath nativePath = AstGetConnectablePathFactory::invoke(connected_to);
     if (connected_to->getConnectableOwner() &&
         !nativePath.path_node.empty() &&
         nativePath.node_attribute.find('/') != std::string::npos) {
         auto* sourceContext = connected_to->getConnectableOwner()->getContainerContext();
-        // A top-level SofaRoot is a direct child of the caller context;
-        // SOFA data live in that child, not in ctx itself. Nested SofaRoots
-        // (e.g. HighRateBlock/rootHighRate) are not direct children of the
-        // scene and must remain accessible through the block's public pins.
-        if (sourceContext == ctx ||
-            (sourceContext && sourceContext->getParent() == ctx)) {
+        if (sourceContext == ctx) {
             attr->addConnectionPath(nativePath);
             return true;
         }
@@ -213,7 +206,14 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx,const std::v
 bool save_proxies(core::BaseConnectable * c,AstAttribute::SPtr attr) {
     bool res = false;
     //Export in context
-    if (auto node = dynamic_cast<core::BaseNodeContext*>(c->getConnectableOwner()->getContainerContext())) {
+    auto* owner = c ? c->getConnectableOwner() : nullptr;
+    auto* node = owner ? dynamic_cast<core::BaseNodeContext*>(
+        owner->getContainerContext()) : nullptr;
+    // A Data owned directly by a BlockNode (notably SofaRoot) has its
+    // container outside that block. Its public proxy nevertheless belongs to
+    // the block itself, so look there as a second step.
+    if (!node) node = dynamic_cast<core::BaseNodeContext*>(owner);
+    if (node) {
         if (auto p = node->findExportedAsInput(c)) {
             res = true;
             attr->setInProxyExport(p->getName());

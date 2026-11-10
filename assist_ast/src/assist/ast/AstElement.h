@@ -180,6 +180,7 @@ public:
     }
 
     void addConnectionPath(const AstConnectionPath & path) { m_connected_path.push_back(path); }
+    void clearConnectionPaths() { m_connected_path.clear(); }
 
     void addRestoredConnectionPath(const AstConnectionPath & path) {
         if (std::find(m_restored_connected_path.begin(), m_restored_connected_path.end(), path)
