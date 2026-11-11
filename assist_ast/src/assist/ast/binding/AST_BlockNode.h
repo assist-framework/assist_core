@@ -224,6 +224,14 @@ namespace AST_BlockNode {
                 (!attr->isInProxyExported() && !attr->isOutProxyExported()))
                 continue;
 
+            // A direct BlockNode export is a relative Assist path such as
+            // Child.data. SOFA exports use ./Node/Object.data (or an absolute
+            // path) and must be resolved by AST_SofaRoot after its embedded
+            // XML hierarchy has been instantiated. Do not report these as
+            // invalid Assist exports or consume their AST attributes here.
+            if (path.compare(0, 2, "./") == 0 || path.front() == '/')
+                continue;
+
             auto * endpoint = find_direct_data(block, path);
             if (!endpoint) {
                 std::cerr << "[AST Load] Invalid direct data export '" << path
