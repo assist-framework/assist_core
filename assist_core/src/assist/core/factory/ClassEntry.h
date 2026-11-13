@@ -17,7 +17,7 @@ public:
 class BaseNode;
 
 class ClassEntry {
-    friend class ObjectFactory;
+    friend class ObjectFactoryBase;
 public:
     typedef std::shared_ptr<ClassEntry> SPtr;
     typedef std::shared_ptr<BaseNode> CreationType;
@@ -33,7 +33,7 @@ public:
 
     virtual std::string getNamespaceName() const = 0;
 
-    virtual const std::type_info & getType() = 0;
+    virtual const std::type_info & getType() const = 0;
 
     virtual bool isChild(const core::Base *) const = 0;
 
@@ -66,7 +66,7 @@ public:
         return res;
     }
 
-    const std::type_info & getType() override { return typeid(T); }
+    const std::type_info & getType() const override { return typeid(T); }
 
     bool isChild(const core::Base * n) const override { return dynamic_cast<const core::DataNode<T>*>(n); }
 };
@@ -91,7 +91,7 @@ public:
 
     std::string getNamespaceName() const override { return core::helper::NameDecoder::decodeNamespaceName(typeid(T)); }
 
-    const std::type_info & getType() override { return typeid(T); }
+    const std::type_info & getType() const override { return typeid(T); }
 
     static inline NodeClassEntry create_node_entry(const char * description) {
         return NodeClassEntry(description);

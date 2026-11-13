@@ -1,4 +1,5 @@
 #pragma once
+#include <typeindex>
 
 #include <assist/core/model/Base.h>
 #include <unordered_map>
@@ -16,16 +17,27 @@ namespace assist::core {
 /// Nodes can have params but we still do not differentiate between datanode and tasknode
 ///
 class BaseNode : public virtual Allocator, public virtual InternalDataOwner, public virtual ParamsContainer, public virtual BaseConnectableOwner, public virtual BaseLinkContainer {
-    friend class ObjectFactory;
+    friend class ObjectFactoryBase;
     friend class BaseNodeContext;
     friend class ContainerContext;
     friend class RootContext;
+    friend class BlockNode;
 
     // Must precede d_name/d_printLog in construction order: their _init()
     // calls registerParam() while BaseNode is still being constructed.
     std::unordered_map<BaseParams*, std::shared_ptr<BaseConnectableParam>> m_connectable_params;
+    bool m_component_owned = false;
 public:
+    // Semantic category shared by derived components unless overridden.
+    virtual std::type_index getCategoryType() const {
+        return typeid(BaseNode);
+    }
+
     typedef std::shared_ptr<BaseNode> SPtr;
+
+    // Children instantiated by a block's C++ constructor are reconstructed by
+    // that constructor and must not be emitted as runtime scene components.
+    bool isComponentOwned() const { return m_component_owned; }
 
     class InternalStreamOut {
     public:

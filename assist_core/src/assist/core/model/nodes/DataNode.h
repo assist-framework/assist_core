@@ -9,6 +9,11 @@ namespace assist::core {
 
 class BaseDataNode : public virtual BaseNode, public virtual BaseDataSignal {
 public:
+    // Semantic category shared by derived components unless overridden.
+    virtual std::type_index getCategoryType() const override {
+        return typeid(BaseDataNode);
+    }
+
     typedef std::shared_ptr<BaseDataNode> SPtr;
     typedef std::weak_ptr<BaseDataNode> WPtr;
 

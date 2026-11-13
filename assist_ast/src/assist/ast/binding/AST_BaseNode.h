@@ -16,7 +16,7 @@ namespace AST_BaseNode {
 
     static std::map<std::string,std::set<std::string> > get_avail_template_namespace(const std::string & classname) {
         std::map<std::string,std::set<std::string> > res;
-        for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+        for (auto it=core::ObjectFactoryBase::getFactories().cbegin();it!=core::ObjectFactoryBase::getFactories().cend();it++) {
             for (auto entry : it->second->entries()) {
                 if (classname == entry->getClassName()) {
                     res[entry->getTemplateName()].insert(entry->getNamespaceName());

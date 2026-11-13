@@ -17,7 +17,7 @@ void BaseNode::setContainerContext(ContainerContext* newContext) {
 
 const char* BaseNode::getDescription() const
 {
-    return ObjectFactory::getObjectDescription(this);
+    return ObjectFactoryBase::getObjectDescription(this);
 }
 
 bool BaseNode::NodeNameParam::update(const std::string& name)

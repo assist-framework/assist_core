@@ -10,6 +10,11 @@ namespace assist::core {
 
 class BlockNode : public BaseNodeContext, public virtual SignalContainer {
 public:
+    // Semantic category shared by derived components unless overridden.
+    virtual std::type_index getCategoryType() const override {
+        return typeid(BlockNode);
+    }
+
     typedef std::shared_ptr<BlockNode> SPtr;
     typedef std::weak_ptr<BlockNode> WPtr;
 
@@ -42,6 +47,7 @@ public:
             );
 
             block->moveNode(res);
+            res->m_component_owned = true;
             res->setName(name);
             return res.get();
         }
@@ -62,9 +68,23 @@ public:
         auto res = std::make_shared<T>(std::forward<Args>(args)...);
 
         this->moveNode(res);
+        res->m_component_owned = true;
         res->setName(name);
 
         return res.get();
+    }
+
+    // Adopt a node which is materialized by the C++ implementation of this
+    // block (decorator, backend, generated task, ...).  Such a node belongs to
+    // the live internal graph but must not be serialized as a user-declared
+    // bracket component, because the block recreates it on every load.
+    template<class T>
+    void moveComponentNode(const std::shared_ptr<T>& node)
+    {
+        static_assert(std::is_base_of_v<BaseNode, T>);
+        if (!node) return;
+        moveNode(std::static_pointer_cast<BaseNode>(node));
+        node->m_component_owned = true;
     }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
@@ -243,8 +263,14 @@ private:
 // One graph-visible signal output, without a task row or an input signal.
 // The BaseLocalTask facet is only the owner expected by SignalOut.  It is
 // deliberately not registered in a TaskContainer and performs no computation.
+class BaseSignalRelayNode : public BaseNode, public BaseLocalTask {
+public:
+    const char* getName() const override { return BaseNode::getName(); }
+    virtual BaseSignalOut* relayOutput() = 0;
+};
+
 template<class Event>
-class SignalRelayNode final : public BaseNode, public BaseLocalTask {
+class SignalRelayNode final : public BaseSignalRelayNode {
 public:
     SignalOut<Event> signal_out;
 
@@ -268,6 +294,8 @@ public:
         return makeSingleIterable<BaseConnectable>(
             const_cast<SignalOut<Event>*>(&signal_out));
     }
+
+    BaseSignalOut* relayOutput() override { return &signal_out; }
 
     void forward(Event * event) { signal_out.notify(event); }
 

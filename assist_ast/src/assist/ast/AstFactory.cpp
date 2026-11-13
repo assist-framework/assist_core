@@ -102,7 +102,11 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
 
     if (! path.path_node.empty()) {
         if (auto child = context->getNode(path.path_node)) {
-            if (path.node_attribute.empty()) return dynamic_cast<core::BaseConnectable*>(child);
+            if (path.node_attribute.empty()) {
+                if (auto* relay = dynamic_cast<core::BaseSignalRelayNode*>(child))
+                    return relay->relayOutput();
+                return dynamic_cast<core::BaseConnectable*>(child);
+            }
             return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
         }
     } else {

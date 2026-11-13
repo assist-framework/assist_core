@@ -34,7 +34,7 @@ public:
 
 template<class T>
 class Params : public virtual BaseParams, public virtual DataValueString<T> {
-    friend class ObjectFactory;
+    friend class ObjectFactoryBase;
 
 public:
 

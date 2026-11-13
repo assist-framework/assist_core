@@ -114,6 +114,18 @@ bool save_link(AstAttribute::SPtr attr,core::ContainerContext * ctx,
                core::BaseConnectable * connected_to, bool targetInputProxy = false) {
     if (connected_to == NULL) return false;
 
+    // A C++ SignalRelayNode is addressed by its relay name inside the current
+    // block.  Keep accepting relay.out on input, but serialize the canonical
+    // short form (`solve`) and never manufacture a parent proxy for it.
+    if (auto* relay = dynamic_cast<core::BaseSignalRelayNode*>(
+            connected_to->getConnectableOwner())) {
+        if (relay->relayOutput() == connected_to &&
+            relay->getContainerContext() == ctx) {
+            attr->addConnectionPath({relay->getName(), ""});
+            return true;
+        }
+    }
+
     // A SOFA endpoint may have a hierarchical native AST path. Preserve it
     // only when the endpoint is in the caller's own SofaRoot context. Every
     // block boundary, including a top-level SofaRoot, must use an exported
@@ -598,7 +610,7 @@ void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     auto attr_namespace = node->getAttribute("namespace");
     if (attr_namespace) arg.namespaceName = remove_spaces(attr_namespace->getValue());
 
-    core::BaseNode::SPtr obj = core::ObjectFactory::create(&arg);
+    core::BaseNode::SPtr obj = core::ObjectFactoryBase::create(&arg, ctx);
 
     if (obj == NULL) {
         ++ast_failed_node_creations;

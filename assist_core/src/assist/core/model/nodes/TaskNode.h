@@ -16,6 +16,11 @@ namespace assist::core {
 
 class TaskNode : public virtual BaseNode, public virtual TaskContainer, public virtual core::SignalContainer {
 public:
+    // Semantic category shared by derived components unless overridden.
+    virtual std::type_index getCategoryType() const override {
+        return typeid(TaskNode);
+    }
+
     typedef std::shared_ptr<TaskNode> SPtr;
 
     const char * getName() const override { return BaseNode::getName();}

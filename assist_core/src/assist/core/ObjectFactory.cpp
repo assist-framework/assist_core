@@ -1,14 +1,17 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/model/nodes/TaskNode.h>
+#include <algorithm>
+#include <map>
+#include <set>
 #include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/Context.h>
 
 namespace assist::core {
 
-class GenericFactory : public ObjectFactory {
+class GenericFactory : public ObjectFactoryBase {
     friend class RegisterObject;
-    friend class ObjectFactory;
+    friend class ObjectFactoryBase;
 public:
     void register_entry(ClassEntry::SPtr arg) override {
         m_entries.insert(arg);
@@ -31,16 +34,47 @@ private:
     GenericFactory(const std::string & n) : m_name(n) {}
 };
 
-static std::map<size_t, ObjectFactory* > s_factories;
-int task_factory = ObjectFactory::register_factory<core::TaskNode>(GenericFactory::create("Task"));
-int data_factory = ObjectFactory::register_factory<core::BaseDataNode>(GenericFactory::create("Data"));
-int block_factory = ObjectFactory::register_factory<core::BlockNode>(GenericFactory::create("Block"));
-
-std::map<size_t, ObjectFactory* > & ObjectFactory::getFactories() {
-    return s_factories;
+std::map<size_t, ObjectFactoryBase* > & ObjectFactoryBase::getFactories() {
+    // Initialize the built-in factories on first use. Plugin components are
+    // commonly registered by translation-unit static initializers, whose
+    // order relative to namespace-scope variables in this file is unspecified.
+    // A function-local static guarantees that Task and Data exist before any
+    // registration attempts to use them.
+    static std::map<size_t, ObjectFactoryBase*> factories = [] {
+        std::map<size_t, ObjectFactoryBase*> result;
+        result.emplace(ObjectFactoryBase::factory_id<core::TaskNode>(),
+                       GenericFactory::create("Objects and Data"));
+        return result;
+    }();
+    return factories;
 }
 
-const char * ObjectFactory::getObjectDescription(const Base *n) {
+ObjectFactoryBase* ObjectFactoryBase::createNamedFactory(const std::string& name) {
+    return GenericFactory::create(name);
+}
+
+std::vector<size_t> ContainerContext::getCreationFactoryTypes() const {
+    return {ObjectFactoryBase::factory_id<TaskNode>()};
+}
+
+std::vector<ObjectFactoryBase*> ObjectFactoryBase::getCreationFactories(const ContainerContext* context) {
+    std::vector<ObjectFactoryBase*> result;
+    if (!context) return result;
+    for (size_t id : context->getCreationFactoryTypes()) {
+        if (auto* factory = getFactory(id))
+            if (std::find(result.begin(), result.end(), factory) == result.end())
+                result.push_back(factory);
+    }
+    return result;
+}
+
+bool ObjectFactoryBase::allows(const ClassEntry* entry, const ContainerContext* context) {
+    for (auto* factory : getCreationFactories(context))
+        if (factory->contains(entry)) return true;
+    return false;
+}
+
+const char * ObjectFactoryBase::getObjectDescription(const Base *n) {
     for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
         for (auto e : it->second->entries()) {
             if (e->isChild(n)) return e->getDescription();

@@ -288,6 +288,26 @@ namespace AST_BlockNode {
         // AstParamContainer::addAttribute merges both pieces on the same pin.
         save_parent_proxy_exports(group,root);
 
+        // Unlike a GroupNode, a BlockNode can mix constructor-owned children
+        // with runtime components. Persist only the latter: constructor-owned
+        // solver tasks and relays are recreated by C++ and must never duplicate
+        // after a load/save round trip.
+        auto section = AstSectionElement::create();
+        bool hasRuntimeChildren = false;
+        for (auto n : group->getNodes()) {
+            if (n->isComponentOwned()) continue;
+            auto node = AstNodeElement::create(n->getClassName());
+            if (AstSaveFactory::invoke(n,node.get())) {
+                section->addChild(node);
+                node->bind(n);
+                hasRuntimeChildren = true;
+            }
+        }
+        if (hasRuntimeChildren) {
+            section->bind(group);
+            root->addSection(section);
+        }
+
         root->bind(group);
 
         return true;
@@ -297,8 +317,13 @@ namespace AST_BlockNode {
         AstNodeElement * root = elmt->as<AstNodeElement>();
         if (!root) return false;
 
+        // Constructor-owned children already exist. Runtime children from the
+        // bracket section are created contextually before links are restored.
+        for (auto s : root->getSections())
+            load_section(block,s.get());
+
         // Restore the public interface before external connections and
-        // parent-group reexports. Child components already exist in C++.
+        // parent-group reexports.
         load_dynamic_data_exports(block,root);
         load_parent_proxy_exports(block,root);
 
