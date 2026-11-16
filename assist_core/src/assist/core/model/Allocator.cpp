@@ -24,8 +24,14 @@ void Allocator::notify_delete_to_listeners() const {
     // dispatch the same callbacks twice.
     auto callbacks = std::move(it->second);
     map.erase(it);
-    for (const auto & callback : callbacks)
-        callback.second();
+    for (const auto & callback : callbacks) {
+        // Destruction order can leave an explicitly disconnected listener as
+        // an empty std::function. Calling it is undefined for this cleanup
+        // path (and used to jump through a null target), while there is no
+        // listener left to notify in that case.
+        if (callback.second)
+            callback.second();
+    }
 }
 
 void Allocator::add_delete_callback(Base *key, std::function<void()> f) {

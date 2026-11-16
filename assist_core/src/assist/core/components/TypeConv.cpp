@@ -15,6 +15,10 @@ int conv_types = TypeConvFactory::RegisterConversion("")
     std::stringstream ss(res->c_str());
     ss >> *data;
 })
+.add<std::vector<double>,std::vector<double>>(
+    [](const std::vector<double> * source, std::vector<double> * destination) {
+        *destination = *source;
+    })
 
 ;
 
