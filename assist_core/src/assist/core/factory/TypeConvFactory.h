@@ -75,6 +75,18 @@ public:
 public:
 
     static inline TypeConvEntry::SPtr getEntry(const std::type_info& t1, const void* src,const std::type_info& t2, void* dst) {
+        // Prefer the registered exact conversion before probing inheritance.
+        // Data types such as std::vector are non-polymorphic classes: asking
+        // __dynamic_cast about an unrelated earlier entry is undefined and can
+        // crash even though an exact conversion is registered later.
+        const std::type_index input_type(t1);
+        const std::type_index output_type(t2);
+        for (const auto& e : getInstance()->m_entries) {
+            if (e->_t1_index == input_type && e->_t2_index == output_type) {
+                return e;
+            }
+        }
+
         for (const auto& e : getInstance()->m_entries) {
             if (e->canCastInputOutput(t1, src, t2, dst)) {
                 return e;
