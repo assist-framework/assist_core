@@ -81,6 +81,7 @@ Connect the source to `in` and the destination to `out`. The component validates
 
             if (m_link_in) {
                 m_link_in->add_delete_callback(this,[this]{ disconnect(m_link_in); });
+                notifyConnectionStateChanged(m_link_in);
                 signal_connection.notify_event(this,m_link_in);
             }
         }
@@ -92,6 +93,7 @@ Connect the source to `in` and the destination to `out`. The component validates
                 m_link_in->del_delete_callback(this);
                 auto prev = m_link_in;
                 m_link_in = NULL;
+                notifyConnectionStateChanged(prev);
                 signal_disconnection.notify_event(this,prev);
             }
         }
@@ -163,6 +165,7 @@ Connect the source to `in` and the destination to `out`. The component validates
 
             if (m_link_out) {
                 m_link_out->add_delete_callback(this,[this]() { disconnect(m_link_out); });
+                notifyConnectionStateChanged(m_link_out);
                 signal_connection.notify_event(this,m_link_out);
             }
         }
@@ -174,6 +177,7 @@ Connect the source to `in` and the destination to `out`. The component validates
                 m_link_out->del_delete_callback(this);
                 auto prev = m_link_out;
                 m_link_out = NULL;
+                notifyConnectionStateChanged(prev);
                 signal_disconnection.notify_event(this,prev);
             }
         }
