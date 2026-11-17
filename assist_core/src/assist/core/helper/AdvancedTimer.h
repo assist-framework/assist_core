@@ -1317,6 +1317,21 @@ public:
         return globalActivated().load(std::memory_order_relaxed);
     }
 
+    // Optional synchronization supplied by a device plugin. The core does not
+    // know which device (if any) is present. Like SOFA's AdvancedTimer, a
+    // recorded scope-end timestamp waits for outstanding device work.
+    using SyncCallback = void (*)();
+    static SyncCallback setSyncCallback(SyncCallback callback);
+    static bool clearSyncCallback(SyncCallback callback);
+
+private:
+    static void synchronizeForTimestamp() {
+        if (auto callback = syncCallback().load(std::memory_order_acquire))
+            callback();
+    }
+
+public:
+
     static inline void activateTimer() {
         globalActivated().store(true, std::memory_order_release);
     }
@@ -1343,6 +1358,7 @@ public:
         if (!ref.valid())
             return;
 
+        synchronizeForTimestamp();
         TimerRecord & record = getRecords(ref.owner);
         record.endTime(ref);
     }
@@ -1873,6 +1889,7 @@ public:
 
 private:
     static std::atomic<bool> & globalActivated();
+    static std::atomic<SyncCallback> & syncCallback();
     static std::unordered_map<std::thread::id, TimerRecord> & recordsMap();
     static std::mutex & registryMutex();
     static std::mutex & printMutex();
