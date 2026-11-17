@@ -454,7 +454,7 @@ public:
 
     BaseConnectableData(T&) = delete;  // pas de copy
 
-    ~BaseConnectableData() override { disconnect(m_link); }
+    ~BaseConnectableData() override { disconnectForDestruction(m_link); }
 
     Iterable<BaseInternalSignal> getSignals() const override {
         auto res = makeMultiIterable<BaseInternalSignal>();
@@ -580,6 +580,26 @@ public:
             notifyConnectionStateChanged(l);
         }
     }
+
+protected:
+    // Destructors run after the most-derived BaseConnectableOwner has already
+    // started disappearing.  Keep the source-side callback lists consistent,
+    // but do not copy the value, emit signals, or notify the owner: all three
+    // paths require virtual state which is no longer safe to query here.
+    void disconnectForDestruction(BaseDataSignal * l) {
+        if (l == NULL || m_link != l) return;
+
+        m_link->signal_modification.del_callback_function<&BaseConnectableData::forward_signal_modification>();
+        m_link->signal_validation.del_callback_function<&BaseConnectableData::forward_signal_validation>();
+        m_link->signal_invalidation.del_callback_function<&BaseConnectableData::forward_signal_invalidation>();
+        m_link->del_delete_callback(this);
+
+        m_link = NULL;
+        m_cast_offset = 0;
+        m_link_valid = false;
+    }
+
+public:
 
     const std::type_info& getDataTypeInfo() const override { return typeid(T); }
 
@@ -720,9 +740,7 @@ public:
     {}
 
     ~ConnectableData() override {
-        // Disconnect while m_value and internal_value() are still available.
-        // BaseConnectableData's destructor runs after this class is gone.
-        this->disconnect(this->m_link);
+        this->disconnectForDestruction(this->m_link);
     }
 
 

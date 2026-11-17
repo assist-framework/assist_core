@@ -201,6 +201,10 @@ Connect the source to `in` and the destination to `out`. The component validates
         addInputModification({&d_conv_in});
     }
 
+    ~TypeConv() override {
+        get_modification_policy().delInput(&d_conv_in);
+    }
+
     void on_modification(core::TaskEvent_Modification * ) override {
         conversion();
     }

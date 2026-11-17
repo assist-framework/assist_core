@@ -597,6 +597,9 @@ static std::string remove_spaces(std::string const& string) {
 // loaders contribute to the same integrity check.
 inline thread_local unsigned ast_failed_node_creations = 0;
 
+template<class T>
+void load_section(T * ctx, AstSectionElement * elmt);
+
 void load_node(core::ContainerContext * ctx, AstElement * elmt) {
     AstNodeElement * node = elmt->as<AstNodeElement>();
     if (!node) return;
@@ -609,6 +612,17 @@ void load_node(core::ContainerContext * ctx, AstElement * elmt) {
 
     auto attr_namespace = node->getAttribute("namespace");
     if (attr_namespace) arg.namespaceName = remove_spaces(attr_namespace->getValue());
+
+    // Old ASSIST XML serializations wrapped the complete component graph in
+    // an attribute-free <Node>. It is a document container, not a runtime
+    // component. Preserve every child at the current context level; a named,
+    // attributed or qualified Node is still handled by the object factory.
+    if (arg.className == "Node" && arg.templateName.empty() &&
+        arg.namespaceName.empty() && node->getAttributes().empty()) {
+        for (const auto& section : node->getSections())
+            load_section(ctx, section.get());
+        return;
+    }
 
     core::BaseNode::SPtr obj = core::ObjectFactoryBase::create(&arg, ctx);
 

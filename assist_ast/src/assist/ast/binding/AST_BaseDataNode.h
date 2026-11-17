@@ -79,6 +79,11 @@ namespace AST_BaseDataNode {
 
         AST_ParamsContainer::load(data,elmt);
 
+        // Old XML used this editor-persistence flag on plain data nodes. It
+        // never changed the runtime value and has no equivalent in current TS.
+        if (auto attr_save_value = pc->getAttribute("saveValue"))
+            attr_save_value->bind(data);
+
         for (auto attr : pc->getAttributes()) {
             if (! attr.second->getBind())
                 std::cerr << "[AST Load] Data node '" << data->getName() << "' ("

@@ -149,6 +149,18 @@ namespace AST_BaseNode {
         }
 
         for (auto attr : ast->getAttributes()) {
+            // RobotDrawer creates these calculated outputs only after its mesh
+            // input validates. Historical XML serialized their values before
+            // that point; the current component must recompute them instead.
+            const bool serialized_robot_drawer_output =
+                node->getClassName() == "RobotDrawer" &&
+                attr.first.size() == 4 &&
+                (attr.first.rfind("pos", 0) == 0 || attr.first.rfind("tri", 0) == 0) &&
+                attr.first[3] >= '0' && attr.first[3] <= '9';
+            if (serialized_robot_drawer_output) {
+                attr.second->bind(node);
+                continue;
+            }
             if (! attr.second->getBind())
                 std::cerr << "[AST Load] Component '" << node->getName() << "' ("
                           << node->getClassName() << ") has no attribute named '" << attr.first << "'." << std::endl;
