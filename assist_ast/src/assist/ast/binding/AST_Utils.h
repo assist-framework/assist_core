@@ -467,7 +467,7 @@ bool save_connections(LINK * l, AstAttribute::SPtr attr) {
 // Only a public pin alias can appear directly after '.' in the Assist DSL.
 // Dotted internal paths (e.g. AsyncSolver.matrix) are not pin declarations.
 // SOFA data paths are serialized separately as ./Node/Object.data.
-static bool is_serializable_proxy_name(const std::string& name) {
+inline bool is_serializable_proxy_name(const std::string& name) {
     return !name.empty() &&
            name.find_first_of("./ \t\r\n") == std::string::npos;
 }
@@ -475,7 +475,7 @@ static bool is_serializable_proxy_name(const std::string& name) {
 // A public proxy is a view on an endpoint *inside* the block. Its
 // connectedTo() includes internal edges, which must not be written back as
 // external connections of the block (or as self-references).
-static bool append_external_proxy_links(core::BaseNodeContext* group,
+inline bool append_external_proxy_links(core::BaseNodeContext* group,
                                         core::BaseConnectable* endpoint,
                                         AstAttribute::SPtr attr,
                                         bool skipSelfSavingLinks = false) {

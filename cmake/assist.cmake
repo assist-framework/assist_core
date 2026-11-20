@@ -657,8 +657,12 @@ function(assist_apply_compile_options TARGET_NAME)
             $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
     endif()
 
-    # Common Assist C++ warnings
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    # Keep strict warnings on Assist sources, but do not impose them on vendored
+    # targets.  Integrations can mark a third-party target from their parent
+    # CMakeLists.txt with assist_mark_target_external() without editing the
+    # vendored source tree.
+    get_target_property(_assist_external_target ${TARGET_NAME} ASSIST_EXTERNAL_TARGET)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT _assist_external_target)
         target_compile_options(${TARGET_NAME} PRIVATE
             $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>
         )
@@ -671,6 +675,24 @@ function(assist_apply_compile_options TARGET_NAME)
         )
     endif()
 
+endfunction()
+
+function(assist_mark_target_external)
+    foreach(_target IN LISTS ARGN)
+        if(TARGET ${_target})
+            set_property(TARGET ${_target} PROPERTY ASSIST_EXTERNAL_TARGET TRUE)
+
+            # Headers exported by a vendored target must not leak third-party
+            # diagnostics into Assist translation units.  Keep the regular
+            # interface includes for consumers and classify the same paths as
+            # system includes from the integration layer.
+            get_target_property(_interface_includes ${_target} INTERFACE_INCLUDE_DIRECTORIES)
+            if(_interface_includes)
+                set_property(TARGET ${_target} APPEND PROPERTY
+                    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_interface_includes}")
+            endif()
+        endif()
+    endforeach()
 endfunction()
 
 function(assist_register_target_options_callback CALLBACK)
