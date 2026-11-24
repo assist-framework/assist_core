@@ -198,12 +198,18 @@ private:
         , m_link(NULL) {}
 
         ~ConnectableParam() override {
+            destroySentinelle();
             if (m_link) disconnect(m_link);
         }
 
         BaseData* owningData() override { return m_param.get(); }
 
-        Allocator::Sentinelle destroySentinelle() const override { return m_param->destroySentinelle(); }
+        Allocator::Sentinelle destroySentinelle() const override {
+            // Connections target this graph adapter, not the embedded Params.
+            // Notify this adapter's listeners before its vtable disappears;
+            // Params<T> emits its own, separate destruction notification.
+            return Allocator::Sentinelle(this);
+        }
 
         const char * getName() const override { return m_param->getName(); }
 
