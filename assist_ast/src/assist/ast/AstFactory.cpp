@@ -63,40 +63,6 @@ static core::BaseConnectable * getConnectableInDataNode(core::BaseDataNode * nod
     return getConnectableInBaseNode(node,path);
 }
 
-static void debugContext(const char * where, core::BaseNodeContext * context, const AstConnectionPath & path) {
-    std::cerr << "[AST DEBUG][Path] " << where
-              << " context='" << (context ? context->getName() : "<null>")
-              << "' request=" << path << std::endl;
-    if(!context)return;
-
-    std::cerr << "[AST DEBUG][Path]   nodes:";
-    for(auto * n:context->getNodes())
-        std::cerr << " [" << n->getName() << ":" << n->getClassName() << "]";
-    std::cerr << std::endl;
-
-    std::cerr << "[AST DEBUG][Path]   connectables:";
-    for(auto * c:context->getConnectable())
-        std::cerr << " [" << c->getName() << ":" << core::helper::NameDecoder::decodeClassName(typeid(*c)) << "]";
-    std::cerr << std::endl;
-
-    std::cerr << "[AST DEBUG][Path]   output proxies:";
-    for(auto * p:context->outputProxies())
-        std::cerr << " [" << p->getName() << "]";
-    std::cerr << std::endl;
-}
-
-static void debugContext(const char * where, core::RootContext * context, const AstConnectionPath & path) {
-    std::cerr << "[AST DEBUG][Path] " << where
-              << " context='<root>'"
-              << " request=" << path << std::endl;
-    if(!context)return;
-
-    std::cerr << "[AST DEBUG][Path]   nodes:";
-    for(auto * n:context->getNodes())
-        std::cerr << " [" << n->getName() << ":" << n->getClassName() << "]";
-    std::cerr << std::endl;
-}
-
 static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeContext * context, const AstConnectionPath & path) {
     if (!context) return nullptr;
 
@@ -109,6 +75,14 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
             }
             return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
         }
+        // A block's own signals (for example ConstraintProblem.collected)
+        // are not child nodes. Resolve their short in-block form before
+        // falling back to a parent context; this keeps the semantic edge
+        // visible without manufacturing a SignalRelayNode in the graph.
+        if (path.node_attribute.empty())
+            for (auto* connectable : context->getConnectable())
+                if (connectable && path.path_node == connectable->getName())
+                    return connectable;
         // Older linear-system scenes named the signal-only relay directly
         // ("solve" or "compliance"). The current graph owns both outputs on
         // one linearProblem task. Resolve the old spelling while a resave
@@ -133,7 +107,6 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
     if (auto * parent = context->getParent())
         if (auto * result = AstGetConnectableFactory::invoke(parent, path))
             return result;
-    debugContext("BaseNodeContext miss",context,path);
     return nullptr;
 }
 
@@ -147,7 +120,6 @@ static core::BaseConnectable * getConnectableInContext(core::RootContext * conte
         }
     }
 
-    debugContext("RootContext miss",context,path);
     return nullptr;
 }
 

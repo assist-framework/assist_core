@@ -358,6 +358,18 @@ public:
         const std::string receivingEndpoint = describeEndpoint(m_link);
 
         auto * c=AstGetConnectableFactory::invoke(m_context,m_path);
+        // A block may explicitly consume an interface exposed by one of its
+        // own children (for example
+        // ConstraintProblem.constraint_containers ~ Container.accessor).
+        // Deferred connection loading normally starts from the outer context,
+        // where that child is deliberately private.  Resolve it locally only
+        // when the outer lookup failed; this preserves ordinary scene paths
+        // while making the ownership edge explicit in the block graph.
+        if (!c) {
+            if (auto * ownerContext = dynamic_cast<core::BaseNodeContext*>(
+                    m_link ? m_link->getConnectableOwner() : nullptr))
+                c = AstGetConnectableFactory::invoke(ownerContext, m_path);
+        }
         if(!c) {
             error() << "cannot resolve path " << m_path
                     << " from context '"
