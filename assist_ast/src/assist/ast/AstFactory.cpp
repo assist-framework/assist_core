@@ -109,6 +109,14 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
             }
             return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
         }
+        // Older linear-system scenes named the signal-only relay directly
+        // ("solve" or "compliance"). The current graph owns both outputs on
+        // one linearProblem task. Resolve the old spelling while a resave
+        // writes the explicit linearProblem.solve/compliance path.
+        if (path.node_attribute.empty() &&
+            (path.path_node == "solve" || path.path_node == "compliance"))
+            if (auto* problem = context->getNode("linearProblem"))
+                return AstGetConnectableFactory::invoke(problem, {"",path.path_node});
     } else {
         for (auto c : context->getConnectable())
             if (c->getName() == path.node_attribute) return c;
