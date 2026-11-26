@@ -40,7 +40,9 @@ public:
     }
 
     template<typename... Ts,
-             std::enable_if_t<sizeof...(Ts) == N && (std::is_constructible_v<T, const Ts&> && ...), int> = 0>
+             std::enable_if_t<sizeof...(Ts) == N &&
+                                  std::conjunction_v<std::is_constructible<T, const Ts&>...>,
+                              int> = 0>
     constexpr fixed_array(Ts const& ... args) : elems{static_cast<T>(args)...} {
     }
 

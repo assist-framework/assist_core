@@ -51,7 +51,9 @@ public:
 
         /// Specific constructor for 2-elements vectors.
         template<typename ... Args,
-                 std::enable_if_t<sizeof...(Args) == N && (std::is_constructible_v<real, const Args&> && ...), int> = 0>
+                 std::enable_if_t<sizeof...(Args) == N &&
+                                      std::conjunction_v<std::is_constructible<real, const Args&>...>,
+                                  int> = 0>
         constexpr Vec(Args const& ... args) : fixed_array<real, N>(args...) {}
 
         /// Constructor from an N-1 elements vector and an additional value (added at the end).
