@@ -5,20 +5,49 @@
 
 set(ASSIST_BUILD_PATH "${CMAKE_BINARY_DIR}/build")
 
+option(ASSIST_STRICT_WARNINGS
+    "Enable the common warning set on Assist-owned targets"
+    ON)
+option(ASSIST_EXTERNAL_WARNINGS
+    "Show compiler warnings emitted while building external modules"
+    OFF)
+
+if(WIN32)
+    # Keep the object paths from a legacy incremental build stable.
+    set(_assist_compact_default ON)
+    if(IS_DIRECTORY "${ASSIST_BUILD_PATH}/assist/lib/assist_core")
+        set(_assist_compact_default OFF)
+    endif()
+    option(ASSIST_COMPACT_WINDOWS_BUILD "Use short Windows build directories" "${_assist_compact_default}")
+    if(ASSIST_COMPACT_WINDOWS_BUILD AND NOT DEFINED CMAKE_OBJECT_PATH_MAX)
+        set(CMAKE_OBJECT_PATH_MAX 240)
+    endif()
+endif()
+
 set(ASSIST_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
-set(ASSIST_INSTALL_LIBS ${CMAKE_BINARY_DIR}/install/lib)
-set(ASSIST_INSTALL_BIN ${CMAKE_BINARY_DIR}/install/bin)
-set(ASSIST_INSTALL_PLUGINS ${CMAKE_BINARY_DIR}/install/lib/plugins)
-set(ASSIST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/bin)
+set(ASSIST_INSTALL_BIN "${ASSIST_INSTALL_PREFIX}/bin")
+if(APPLE)
+    set(ASSIST_INSTALL_LIBS "${ASSIST_INSTALL_PREFIX}/lib")
+    set(ASSIST_INSTALL_PLUGINS "${ASSIST_INSTALL_LIBS}/plugins")
+else()
+    set(ASSIST_INSTALL_LIBS "${ASSIST_INSTALL_BIN}/lib")
+    set(ASSIST_INSTALL_PLUGINS "${ASSIST_INSTALL_BIN}/plugins")
+endif()
+set(ASSIST_RUNTIME_OUTPUT_DIRECTORY "${ASSIST_INSTALL_BIN}")
 
 set(CMAKE_INSTALL_PREFIX ${ASSIST_INSTALL_PREFIX})
 set(CMAKE_INSTALL_LIBS ${ASSIST_INSTALL_LIBS})
 set(CMAKE_INSTALL_BIN ${ASSIST_INSTALL_BIN})
+set(ASSIST_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${ASSIST_ARCHIVE_OUTPUT_DIRECTORY}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ASSIST_RUNTIME_OUTPUT_DIRECTORY})
 # Windows DLLs need an import archive for dependent Assist targets. Most
 # bundled vendors do not annotate exports with __declspec(dllexport).
-# Set this before any add_library call, including ordinary vendor targets.
-if(WIN32)
+# Keep this policy in the Assist orchestration layer, before any add_library.
+option(ASSIST_WINDOWS_EXPORT_ALL_SYMBOLS
+    "Automatically export symbols from Assist DLLs on Windows"
+    ON)
+if(WIN32 AND ASSIST_WINDOWS_EXPORT_ALL_SYMBOLS)
     set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 endif()
 
@@ -31,7 +60,7 @@ set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 
 # Runtime library paths are global to the Assist installation layout:
-# shared libraries in install/lib; applications in install/bin.
+# Executables and their runtime directories are staged under install/bin.
 # Never send Unix RPATH flags to a Windows linker.
 if(APPLE)
     set(_ASSIST_LIBRARY_ORIGIN "@loader_path")
@@ -42,9 +71,9 @@ else()
 endif()
 if(_ASSIST_LIBRARY_ORIGIN)
     set(CMAKE_INSTALL_RPATH
-        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/../lib")
+        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/lib;${_ASSIST_LIBRARY_ORIGIN}/plugins;${_ASSIST_LIBRARY_ORIGIN}/../lib;${_ASSIST_LIBRARY_ORIGIN}/../plugins")
     set(CMAKE_BUILD_RPATH
-        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/../lib")
+        "${_ASSIST_LIBRARY_ORIGIN};${_ASSIST_LIBRARY_ORIGIN}/lib;${_ASSIST_LIBRARY_ORIGIN}/plugins;${_ASSIST_LIBRARY_ORIGIN}/../lib;${_ASSIST_LIBRARY_ORIGIN}/../plugins")
 else()
     set(CMAKE_INSTALL_RPATH "")
     set(CMAKE_BUILD_RPATH "")
@@ -52,6 +81,36 @@ endif()
 unset(_ASSIST_LIBRARY_ORIGIN)
 
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
+# Keep one output policy for every platform. CMake classifies a Windows DLL as
+# a RUNTIME artifact and a Unix shared object as a LIBRARY artifact, so the
+# same function naturally produces a usable layout without wrapper launchers:
+#   bin[/<config>]       executables and ordinary Windows DLLs
+#   bin/lib[/<config>]   ordinary Unix shared libraries
+#   bin/plugins[/<config>] runtime plugins on every platform
+#   lib[/<config>]       static libraries and Windows import libraries
+function(assist_set_target_output_directories TARGET_NAME)
+    set(options PLUGIN)
+    cmake_parse_arguments(ASSIST_OUTPUT "${options}" "" "" ${ARGN})
+
+    set(_assist_library_directory "${ASSIST_INSTALL_LIBS}")
+    set(_assist_runtime_directory "${ASSIST_INSTALL_BIN}")
+    if(ASSIST_OUTPUT_PLUGIN)
+        set(_assist_library_directory "${ASSIST_INSTALL_PLUGINS}")
+        if(WIN32)
+            set(_assist_runtime_directory "${ASSIST_INSTALL_PLUGINS}")
+        endif()
+    endif()
+
+    set_target_properties(${TARGET_NAME} PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY "${ASSIST_ARCHIVE_OUTPUT_DIRECTORY}"
+        LIBRARY_OUTPUT_DIRECTORY "${_assist_library_directory}"
+        RUNTIME_OUTPUT_DIRECTORY "${_assist_runtime_directory}")
+    if(MSVC)
+        set_target_properties(${TARGET_NAME} PROPERTIES
+            PDB_OUTPUT_DIRECTORY "${ASSIST_ARCHIVE_OUTPUT_DIRECTORY}")
+    endif()
+endfunction()
 
 #list(APPEND CMAKE_PREFIX_PATH "${CMAKE_BINARY_DIR}/lib/assist")
 
@@ -90,7 +149,15 @@ endfunction(get_plugin_path)
 function(get_build_path)
     string(REPLACE "${CMAKE_SOURCE_DIR}/" "" RELATIVE_PATH ${ARGV0})
     string(REPLACE "${CMAKE_BINARY_DIR}/" "" RELATIVE_PATH ${RELATIVE_PATH})    
-    set(BUILD_PATH ${ASSIST_BUILD_PATH}/${RELATIVE_PATH} PARENT_SCOPE)
+    if(WIN32 AND ASSIST_COMPACT_WINDOWS_BUILD)
+        # The same module name can occur in multiple source directories.
+        # Hash its source-relative path for a short, stable, unique location.
+        string(SHA256 _assist_module_hash "${RELATIVE_PATH}")
+        string(SUBSTRING "${_assist_module_hash}" 0 12 _assist_module_id)
+        set("${ARGV1}" "${CMAKE_BINARY_DIR}/o/${_assist_module_id}" PARENT_SCOPE)
+    else()
+        set("${ARGV1}" "${ASSIST_BUILD_PATH}/${RELATIVE_PATH}" PARENT_SCOPE)
+    endif()
 endfunction(get_build_path)
 
 # ============================================================
@@ -346,6 +413,10 @@ macro(add_library)
         assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_library(${ARGN})
+        assist_get_global_property(ASSIST_EXTERNAL_TARGET_CONTEXT)
+        if(ASSIST_EXTERNAL_TARGET_CONTEXT)
+            set_property(TARGET ${ARGV0} PROPERTY ASSIST_EXTERNAL_TARGET TRUE)
+        endif()
         assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
@@ -369,6 +440,10 @@ macro(add_executable)
         assist_set_global_property(ASSIST_CURRENT_TARGET ${ARGV0})
 
         _add_executable(${ARGN})
+        assist_get_global_property(ASSIST_EXTERNAL_TARGET_CONTEXT)
+        if(ASSIST_EXTERNAL_TARGET_CONTEXT)
+            set_property(TARGET ${ARGV0} PROPERTY ASSIST_EXTERNAL_TARGET TRUE)
+        endif()
         
         assist_append_global_property(ASSIST_BUILDING_DEPENDENCIES "${ARGV0}")
         set_property(TARGET ${ARGV0} PROPERTY EXCLUDE_FROM_ALL TRUE)
@@ -430,7 +505,17 @@ macro(add_subdirectory)
         assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "")
     endif()
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
-    _add_subdirectory(${ARGN})
+    if(WIN32 AND ASSIST_COMPACT_WINDOWS_BUILD
+       AND CMAKE_CURRENT_SOURCE_DIR MATCHES "/sofa/Sofa(/|$)"
+       AND ("${ARGC}" EQUAL 1 OR ("${ARGC}" EQUAL 2 AND "${ARGV1}" STREQUAL "")))
+        # SOFA component directories are deeply nested. Keep explicit
+        # binary directories and add_subdirectory options from vendors.
+        get_filename_component(_assist_sofa_source "${ARGV0}" ABSOLUTE)
+        get_build_path("${_assist_sofa_source}" _assist_sofa_binary)
+        _add_subdirectory("${_assist_sofa_source}" "${_assist_sofa_binary}")
+    else()
+        _add_subdirectory(${ARGN})
+    endif()
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${_assist_parent_callback}")
     assist_set_global_property(ASSIST_FIND_PACKAGE "")
 endmacro()
@@ -662,10 +747,16 @@ function(assist_apply_compile_options TARGET_NAME)
     # CMakeLists.txt with assist_mark_target_external() without editing the
     # vendored source tree.
     get_target_property(_assist_external_target ${TARGET_NAME} ASSIST_EXTERNAL_TARGET)
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT _assist_external_target)
-        target_compile_options(${TARGET_NAME} PRIVATE
-            $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>
-        )
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        if(_assist_external_target)
+            if(NOT ASSIST_EXTERNAL_WARNINGS)
+                target_compile_options(${TARGET_NAME} PRIVATE
+                    $<$<COMPILE_LANGUAGE:C,CXX>:-w>)
+            endif()
+        elseif(ASSIST_STRICT_WARNINGS)
+            target_compile_options(${TARGET_NAME} PRIVATE
+                $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>)
+        endif()
     endif()
 
     # Common Linux linker policy
@@ -692,6 +783,24 @@ function(assist_mark_target_external)
                     INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_interface_includes}")
             endif()
         endif()
+    endforeach()
+endfunction()
+
+function(assist_mark_directory_targets_external DIRECTORY_PATH)
+    if(NOT IS_DIRECTORY "${DIRECTORY_PATH}")
+        return()
+    endif()
+
+    get_property(_directory_targets
+        DIRECTORY "${DIRECTORY_PATH}" PROPERTY BUILDSYSTEM_TARGETS)
+    if(_directory_targets)
+        assist_mark_target_external(${_directory_targets})
+    endif()
+
+    get_property(_subdirectories
+        DIRECTORY "${DIRECTORY_PATH}" PROPERTY SUBDIRECTORIES)
+    foreach(_subdirectory IN LISTS _subdirectories)
+        assist_mark_directory_targets_external("${_subdirectory}")
     endforeach()
 endfunction()
 
@@ -737,13 +846,11 @@ macro(assist_target_callback TARGET_NAME)
     write_config_in_file(${TARGET_NAME})
     assist_make_export_install(${TARGET_NAME})
 
-    set_target_properties(${TARGET_NAME} PROPERTIES
-        ARCHIVE_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        LIBRARY_OUTPUT_DIRECTORY ${ASSIST_INSTALL_LIBS}
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_INSTALL_BIN}
-        # BUILD_RPATH "\$ORIGIN"
-        # INSTALL_RPATH "\$ORIGIN"
-    )
+    if(NOT IDX_PLUGIN EQUAL -1 AND NOT "${TARGET_NAME}" STREQUAL "assist_core")
+        assist_set_target_output_directories(${TARGET_NAME} PLUGIN)
+    else()
+        assist_set_target_output_directories(${TARGET_NAME})
+    endif()
 endmacro()
 
 # Libraries introduced by an ordinary add_subdirectory are build dependencies,
@@ -883,7 +990,7 @@ function(assist_build_tree)
     file(GLOB_RECURSE ALL_PREV_LIBS
             "${ASSIST_INSTALL_LIBS}/*.so"
             "${ASSIST_INSTALL_LIBS}/*.a"
-            "${ASSIST_INSTALL_LIBS}/plugins/*"
+            "${ASSIST_INSTALL_PLUGINS}/*"
             "${CMAKE_BINARY_DIR}/lib/assist/*Config.cmake"
             "${CMAKE_BINARY_DIR}/lib/assist/*Targets.cmake"
             "${CMAKE_BINARY_DIR}/lib/disable_targets/*.cpp"
@@ -898,7 +1005,7 @@ function(assist_build_tree)
             assist_get_target_property(${TARGET_NAME} ACTIVATION_CALLBACK)
             assist_find_global_property(ASSIST_PLUGINS "${TARGET_NAME}" IDX_PLUGIN)
             if(ACTIVATION_CALLBACK STREQUAL "sofa_plugin_callback" OR NOT IDX_PLUGIN EQUAL -1)
-                list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_LIBS}/plugins/${TARGET_NAME}")
+                list(REMOVE_ITEM ALL_PREV_LIBS "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
             endif()
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Config.cmake")
             list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/assist/${TARGET_NAME}Targets.cmake")
@@ -908,6 +1015,8 @@ function(assist_build_tree)
     foreach(TARGET_NAME IN LISTS IGNORE_TARGETS)
         list(REMOVE_ITEM ALL_PREV_LIBS "${CMAKE_BINARY_DIR}/lib/disable_targets/${TARGET_NAME}_Disable.cpp")
     endforeach()
+
+    list(FILTER ALL_PREV_LIBS EXCLUDE REGEX "/plugins/.*\\.(dll|lib|pdb|so)(\\..*)?$")
 
     foreach(FILE IN LISTS ALL_PREV_LIBS)
         file(REMOVE ${ALL_PREV_LIBS})

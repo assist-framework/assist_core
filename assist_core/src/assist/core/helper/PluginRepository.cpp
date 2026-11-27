@@ -139,8 +139,27 @@ static bool isAutoload(const std::string& name) {
     return s_autoload_set.find(name) != s_autoload_set.cend();
 }
 
+static std::filesystem::path pluginDirectory() {
+    const std::filesystem::path lib(s_plugin_dir);
+    if (lib.empty())
+        return {};
+    const auto sibling = lib.parent_path() / "plugins";
+    if (std::filesystem::is_directory(sibling))
+        return sibling;
+    return lib / "plugins";
+}
+
+static bool isSharedObject(const std::filesystem::path& file) {
+    const auto name = file.filename().string();
+    return file.extension() == ".so" || name.find(".so.") != std::string::npos;
+}
+
 static std::string os_real_lib_name(const std::string& pluginName) {
-    return s_plugin_dir + "/lib" + pluginName + ".so";
+    const auto filename = "lib" + pluginName + ".so";
+    const auto plugin = pluginDirectory() / filename;
+    if (std::filesystem::exists(plugin))
+        return plugin.string();
+    return (std::filesystem::path(s_plugin_dir) / filename).string();
 }
 
 static void remove_lib_from_autoload(const std::string& loaded_name) {
@@ -232,9 +251,9 @@ static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
         s_plugin_dir = lib_info.path.substr(0, lib_info.path.find_last_of('/')); // directory
     }
 
-    // Vérifie si le chemin de la lib commence par le dossier plugin_root
-    auto mismatch = std::mismatch(s_plugin_dir.begin(), s_plugin_dir.end(), lib_info.path.begin());
-    lib_info.isInternal = mismatch.first == s_plugin_dir.end();
+    const auto directory = std::filesystem::path(lib_info.path).parent_path();
+    lib_info.isInternal = !s_plugin_dir.empty() &&
+                          (directory == s_plugin_dir || directory == pluginDirectory());
 
     if (lib_info.isAutoload) {
         std::cout << "[AUTOLOAD] Loaded: " << lib_info.path << std::endl;
@@ -271,7 +290,7 @@ const std::string& PluginRepository::getLibDirPath() {
 }
 
 std::string PluginRepository::getPluginDirPath() {
-    return s_plugin_dir + "/plugins";
+    return pluginDirectory().string();
 }
 
 void PluginRepository::load_plugin(const std::string& fileName)
@@ -279,14 +298,14 @@ void PluginRepository::load_plugin(const std::string& fileName)
     const std::filesystem::path requested(fileName);
 
     // Case 1:
-    // File selected from <lib>/plugins/<plugin_name>.
+    // Plugin manifest selected from the plugins directory.
     //
     // Those files are only plugin markers. They are not shared libraries.
     if (requested.has_parent_path())
     {
         const std::filesystem::path parent = requested.parent_path();
 
-        if (parent.filename() == "plugins")
+        if (parent.filename() == "plugins" && !isSharedObject(requested))
         {
             const std::string plugin = requested.filename().string();
 
@@ -295,9 +314,10 @@ void PluginRepository::load_plugin(const std::string& fileName)
             if (getHandle(plugin))
                 return;
 
-            const std::filesystem::path libDir = parent.parent_path();
-            const std::filesystem::path library =
-                libDir / ("lib" + plugin + ".so");
+            const auto name = "lib" + plugin + ".so";
+            auto library = parent / name;
+            if (!std::filesystem::exists(library))
+                library = parent.parent_path() / name; // Previous lib/plugins layout.
 
             if (!std::filesystem::exists(library))
             {
@@ -410,7 +430,7 @@ void PluginRepository::refreshMetadata()
     {
         if (ec)
             break;
-        if (!entry.is_regular_file())
+        if (!entry.is_regular_file() || isSharedObject(entry.path()))
             continue;
 
         const std::string pluginName = entry.path().filename().string();
@@ -503,7 +523,7 @@ static void parse_plugin_set() {
     s_autoload_set.clear();
     s_autoload_pending_dependencies.clear();
 
-    const std::string plugin_dir = s_plugin_dir + "/plugins";
+    const auto plugin_dir = pluginDirectory();
 
     if (!std::filesystem::exists(plugin_dir) || !std::filesystem::is_directory(plugin_dir)) {
         std::cerr << "[PLUGIN ERROR] Plugin directory does not exist: " << plugin_dir << std::endl;
@@ -511,7 +531,7 @@ static void parse_plugin_set() {
     }
 
     for (const auto& entry : std::filesystem::directory_iterator(plugin_dir)) {
-        if (!entry.is_regular_file())
+        if (!entry.is_regular_file() || isSharedObject(entry.path()))
             continue;
 
         const std::string filename = entry.path().filename().string();

@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <map>
 #include <set>
@@ -29,7 +30,11 @@ struct LibraryInfo {
 
 PluginMetadataMap s_pluginMetadata;
 bool s_metadataInitialized = false;
-std::string s_plugin_dir;
+std::string s_lib_dir;
+std::filesystem::path s_runtime_lib_dir;
+std::filesystem::path s_plugin_metadata_dir;
+std::filesystem::path s_runtime_plugin_dir;
+std::filesystem::path s_legacy_bin_dir;
 std::set<std::string> s_plugins_set;
 std::set<std::string> s_autoload_set;
 std::map<std::string, std::set<std::string>> s_autoload_pending_dependencies;
@@ -53,7 +58,8 @@ std::string utf8(const std::filesystem::path& path)
 
 std::filesystem::path nativePath(const std::string& value)
 {
-    return std::filesystem::u8path(value);
+    return std::filesystem::path(
+        std::u8string(reinterpret_cast<const char8_t*>(value.data()), value.size()));
 }
 
 PluginMetadata parseManifest(const std::filesystem::path& path)
@@ -120,16 +126,35 @@ std::string nameOf(const std::string& file)
     return name;
 }
 
-std::filesystem::path libraryPath(const std::filesystem::path& libDir,
-                                  const std::string& plugin)
+std::filesystem::path libraryPath(
+    std::initializer_list<std::filesystem::path> directories, const std::string& plugin)
 {
-    const auto plain = libDir / nativePath(plugin + ".dll");
-    if (std::filesystem::exists(plain))
-        return plain;
-    const auto prefixed = libDir / nativePath("lib" + plugin + ".dll");
-    if (std::filesystem::exists(prefixed))
-        return prefixed;
-    return plain; // diagnostics can report the attempted path
+    const auto plain = nativePath(plugin + ".dll");
+    const auto prefixed = nativePath("lib" + plugin + ".dll");
+    for (const auto& directory : directories) {
+        if (directory.empty())
+            continue;
+        if (std::filesystem::exists(directory / plain))
+            return directory / plain;
+        if (std::filesystem::exists(directory / prefixed))
+            return directory / prefixed;
+    }
+    return *directories.begin() / plain;
+}
+
+std::filesystem::path installedLibraryPath(const std::string& plugin)
+{
+    return libraryPath({s_runtime_plugin_dir, s_runtime_lib_dir,
+                        nativePath(s_lib_dir), s_legacy_bin_dir}, plugin);
+}
+
+bool isLibraryFile(const std::filesystem::path& file)
+{
+    auto extension = file.extension().native();
+    for (wchar_t& chr : extension)
+        if (chr >= L'A' && chr <= L'Z')
+            chr = chr - L'A' + L'a';
+    return extension == L".dll" || extension == L".lib" || extension == L".pdb";
 }
 
 std::vector<HMODULE> loadedModules()
@@ -151,7 +176,7 @@ std::vector<HMODULE> loadedModules()
 
 void parsePluginSet()
 {
-    const auto directory = nativePath(s_plugin_dir) / L"plugins";
+    const auto& directory = s_plugin_metadata_dir;
     std::error_code ec;
     if (!std::filesystem::is_directory(directory, ec)) {
         std::cerr << "[PLUGIN ERROR] Plugin directory does not exist: "
@@ -160,7 +185,7 @@ void parsePluginSet()
     }
 
     for (const auto& entry : std::filesystem::directory_iterator(directory, ec)) {
-        if (!entry.is_regular_file())
+        if (!entry.is_regular_file() || isLibraryFile(entry.path()))
             continue;
         const std::string name = utf8(entry.path().filename());
         s_plugins_set.insert(name);
@@ -193,14 +218,43 @@ void initialize()
         return;
     s_initialized = true;
 
-    // The address of this DLL's own static storage locates assist_core.dll,
-    // not the executable or whichever plugin happens to call us first.
     HMODULE self = nullptr;
-    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                           reinterpret_cast<LPCWSTR>(&s_plugin_dir), &self)) {
-        s_plugin_dir = utf8(nativePath(modulePath(self)).parent_path());
+                           reinterpret_cast<LPCWSTR>(&s_lib_dir), &self))
+        return;
+
+    const auto selfDir = std::filesystem::path(moduleFilename(self)).parent_path();
+    auto publicBin = selfDir;
+    std::filesystem::path configuration;
+    if (selfDir.filename() == L"lib" && selfDir.parent_path().filename() == L"bin") {
+        // Compatibility with the former launcher layout: bin/lib/assist_core.dll.
+        publicBin = selfDir.parent_path();
+    } else if (selfDir.parent_path().filename() == L"lib" &&
+               selfDir.parent_path().parent_path().filename() == L"bin") {
+        // Compatibility with bin/lib/<config>/assist_core.dll.
+        publicBin = selfDir.parent_path().parent_path();
+        configuration = selfDir.filename();
+    } else if (selfDir.parent_path().filename() == L"bin") {
+        // Multi-config layout: bin/<config>/assist_core.dll.
+        publicBin = selfDir.parent_path();
+        configuration = selfDir.filename();
     }
+
+    s_lib_dir = utf8(selfDir);
+    s_runtime_lib_dir = selfDir;
+    s_legacy_bin_dir = publicBin;
+    s_plugin_metadata_dir = publicBin / L"plugins";
+    if (!std::filesystem::is_directory(s_plugin_metadata_dir)) {
+        for (const auto& legacy : {selfDir / L"plugin", selfDir / L"plugins"}) {
+            if (!legacy.empty() && std::filesystem::is_directory(legacy)) {
+                s_plugin_metadata_dir = legacy;
+                break;
+            }
+        }
+    }
+    s_runtime_plugin_dir = configuration.empty() ? s_plugin_metadata_dir
+                                                  : s_plugin_metadata_dir / configuration;
     parsePluginSet();
 }
 
@@ -221,11 +275,9 @@ void scanModules()
         info.isAutoload = s_autoload_set.count(info.name) != 0;
         info.isPlugin = !info.isAutoload && s_plugins_set.count(info.name) != 0;
 
-        const auto libDir = nativePath(s_plugin_dir).lexically_normal();
         const auto parent = nativePath(path).parent_path().lexically_normal();
-        // A sibling of assist_core is internal; third-party/system DLLs aren't.
-        // Do not use string-prefix comparisons (C:\foo vs C:\foobar).
-        info.isInternal = !s_plugin_dir.empty() && parent == libDir;
+        info.isInternal = parent == s_runtime_lib_dir || parent == s_runtime_plugin_dir ||
+                          (!s_legacy_bin_dir.empty() && parent == s_legacy_bin_dir);
 
         s_loaded_libs.emplace(module, std::move(info));
         for (auto& [name, pending] : s_autoload_pending_dependencies)
@@ -241,11 +293,19 @@ std::string windowsError()
 bool loadLibrary(const std::filesystem::path& file)
 {
     const auto absolute = std::filesystem::absolute(file);
-    // For an absolute DLL path, search its directory for direct dependencies.
-    // Unlike LoadLibraryW, this supports sibling Assist DLL dependencies
-    // without modifying the process-wide search path.
+    const auto libDirectory = AddDllDirectory(s_runtime_lib_dir.c_str());
+    const auto pluginDirectory = AddDllDirectory(s_runtime_plugin_dir.c_str());
     HMODULE module = LoadLibraryExW(absolute.c_str(), nullptr,
-                                   LOAD_WITH_ALTERED_SEARCH_PATH);
+                                    LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if (!module && GetLastError() == ERROR_MOD_NOT_FOUND)
+        module = LoadLibraryExW(absolute.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    const auto error = GetLastError();
+    if (pluginDirectory)
+        RemoveDllDirectory(pluginDirectory);
+    if (libDirectory)
+        RemoveDllDirectory(libDirectory);
+    if (!module)
+        SetLastError(error);
     if (!module) {
         std::cerr << "[PLUGIN ERROR] Cannot load " << utf8(absolute)
                   << ": " << windowsError() << '\n';
@@ -273,7 +333,7 @@ void autoload()
             s_autoload_pending_dependencies.erase(name);
 
         for (const auto& name : ready) {
-            const auto file = libraryPath(nativePath(s_plugin_dir), name);
+            const auto file = installedLibraryPath(name);
             if (!loadLibrary(file))
                 std::cerr << "[AUTOLOAD ERROR] Failed to load " << name << '\n';
         }
@@ -289,20 +349,32 @@ void autoload()
 const std::string& PluginRepository::getLibDirPath()
 {
     initialize();
-    return s_plugin_dir;
+    return s_lib_dir;
 }
 
 std::string PluginRepository::getPluginDirPath()
 {
     initialize();
-    return utf8(nativePath(s_plugin_dir) / L"plugins");
+    return utf8(s_plugin_metadata_dir);
 }
 
 std::string PluginRepository::getBinaryDir()
 {
     const auto executable = moduleFilename(nullptr);
-    return executable.empty() ? std::string{}
-                              : utf8(std::filesystem::path(executable).parent_path());
+    if (executable.empty())
+        return {};
+    const auto directory = std::filesystem::path(executable).parent_path();
+    const auto parent = directory.parent_path();
+    const bool privateExecutable = directory.filename() == L"exec" && parent.filename() == L"lib";
+    const bool multiConfig = parent.filename() == L"exec" && parent.parent_path().filename() == L"lib";
+    if (!privateExecutable && !multiConfig)
+        return utf8(directory);
+
+    const auto lib = multiConfig ? parent.parent_path() : parent;
+    auto bin = lib.parent_path();
+    if (!std::filesystem::is_directory(bin / L"plugins"))
+        bin /= L"bin"; // Previous layout placed bin next to lib.
+    return utf8(multiConfig ? bin / directory.filename() : bin);
 }
 
 void PluginRepository::update_libraries()
@@ -328,12 +400,18 @@ void PluginRepository::load_plugin(const std::string& fileName)
     std::filesystem::path library;
     std::string name;
 
-    if (requested.has_parent_path() && requested.parent_path().filename() == L"plugins") {
-        name = utf8(requested.filename()); // marker, not a DLL
-        library = libraryPath(requested.parent_path().parent_path(), name);
+    const auto directory = requested.parent_path();
+    const auto directoryName = directory.filename();
+    if (!isLibraryFile(requested) && (directoryName == L"plugin" || directoryName == L"plugins")) {
+        name = utf8(requested.filename());
+        const auto fullDirectory = std::filesystem::absolute(directory).lexically_normal();
+        if (fullDirectory == s_plugin_metadata_dir)
+            library = installedLibraryPath(name);
+        else
+            library = libraryPath({fullDirectory, fullDirectory.parent_path()}, name);
     } else if (!requested.is_absolute() && !requested.has_parent_path()) {
         name = nameOf(fileName);
-        library = libraryPath(nativePath(s_plugin_dir), name);
+        library = installedLibraryPath(name);
     } else {
         name = nameOf(fileName);
         library = requested;
@@ -353,11 +431,11 @@ void PluginRepository::refreshMetadata()
 {
     initialize();
     PluginMetadataMap refreshed;
-    const auto directory = nativePath(s_plugin_dir) / L"plugins";
+    const auto& directory = s_plugin_metadata_dir;
     std::error_code ec;
     if (std::filesystem::is_directory(directory, ec)) {
         for (const auto& entry : std::filesystem::directory_iterator(directory, ec)) {
-            if (!entry.is_regular_file())
+            if (!entry.is_regular_file() || isLibraryFile(entry.path()))
                 continue;
             refreshed.emplace(utf8(entry.path().filename()), parseManifest(entry.path()));
         }
