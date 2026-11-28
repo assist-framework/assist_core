@@ -172,7 +172,17 @@ namespace AST_BaseSignalOut {
             std::cerr << "[AST Load] Signal output '" << c->getName() << "' cannot contain a literal value ('" << attr->getValue() << "')." << std::endl;
         }
 
-        if (attr->hasConnection()) {
+        bool sameNamedInput = false;
+        if (auto* owner = dynamic_cast<core::BaseNode*>(c->getConnectableOwner())) {
+            for (auto* endpoint : owner->getConnectable()) {
+                if (endpoint != c && endpoint->getName() == c->getName() &&
+                    dynamic_cast<core::TaskInput_BaseConnectable*>(endpoint)) {
+                    sameNamedInput = true;
+                    break;
+                }
+            }
+        }
+        if (attr->hasConnection() && !sameNamedInput) {
             std::cerr << "[AST Load] Signal output '" << c->getName() << "' cannot restore this connection direction." << std::endl;
         }
 

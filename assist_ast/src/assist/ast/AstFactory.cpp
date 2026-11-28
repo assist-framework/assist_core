@@ -52,6 +52,15 @@ static core::BaseConnectable * getConnectableInBaseNode(core::BaseNode * node,co
         for (auto * proxy : context->outputProxies())
             if (proxy->getName() == path.node_attribute) return proxy->getConnectable();
     }
+    // A connection path always names its source endpoint.  A task may expose
+    // an input and an output with the same semantic name (for example the
+    // assemble -> assemble signal chain).  Prefer the output in that
+    // otherwise ambiguous case; the receiving endpoint is already known from
+    // the left-hand attribute that created the deferred connection.
+    for (auto c : node->getConnectable())
+        if (c->getName() == path.node_attribute &&
+            dynamic_cast<core::BaseSignalOut *>(c))
+            return c;
     for (auto c : node->getConnectable())
         if (c->getName() == path.node_attribute) return c;
 

@@ -900,6 +900,17 @@ function(assist_build_tree)
         endif()
     endforeach()
 
+    # Index direct dependents once. The previous activation loop visited every
+    # remaining target for every activated target, even when they were unrelated.
+    foreach(OTHER_TARGET IN LISTS ACTIVABLE_TARGETS)
+        assist_get_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES)
+        foreach(DEP IN LISTS MISSING_DEPENDENCIES)
+            string(REGEX REPLACE "^.*::" "" DEP_TARGET "${DEP}")
+            string(MD5 DEP_KEY "${DEP_TARGET}")
+            list(APPEND _assist_dependents_${DEP_KEY} "${OTHER_TARGET}")
+        endforeach()
+    endforeach()
+
     set(NEW_ITERATION TRUE)
     while(NEW_ITERATION)
         set(NEW_ITERATION FALSE)
@@ -927,8 +938,9 @@ function(assist_build_tree)
                 assist_activate_default(${TARGET_NAME})
             endif()
             
-            # 3) Retirer cette target des deps restantes
-            foreach(OTHER_TARGET IN LISTS ACTIVABLE_TARGETS)
+            # 3) Retirer cette target uniquement des deps qui la mentionnent.
+            string(MD5 ACTIVATED_KEY "${TARGET_NAME}")
+            foreach(OTHER_TARGET IN LISTS _assist_dependents_${ACTIVATED_KEY})
                 if(NOT OTHER_TARGET STREQUAL TARGET_NAME)
                     assist_get_target_property(${OTHER_TARGET} MISSING_DEPENDENCIES)
 

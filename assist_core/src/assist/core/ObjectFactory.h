@@ -27,8 +27,9 @@ public:
             : nullptr;
     }
 
-    // Resolve components in the owning graph's permitted factories first.
-    // Preserve global discovery as a compatibility fallback for legacy scenes.
+    // A context is a hard creation boundary: only its declared factories may
+    // instantiate children.  Falling back to the default factory here would
+    // let arbitrary scene components leak into typed blocks.
     static inline std::shared_ptr<BaseNode> create(
         BaseObjectDescription* arg, const ContainerContext* context) {
         if (context) {
@@ -36,6 +37,7 @@ public:
                 if (auto* entry = factory->getEntry(arg))
                     return create(entry);
             }
+            return nullptr;
         }
         return create(arg);
     }
@@ -68,6 +70,7 @@ public:
 
     static std::vector<ObjectFactoryBase*> getCreationFactories(const ContainerContext* context);
     static bool allows(const ClassEntry* entry, const ContainerContext* context);
+    static bool allows(const BaseNode* node, const ContainerContext* context);
 
     template<class T,class FACTORY>
     static int register_factory(FACTORY * f) {

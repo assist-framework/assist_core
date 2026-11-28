@@ -3,6 +3,8 @@
 #include <assist/core/model/tasks/LocalTask.h>
 #include <assist/core/model/nodes/BlockNode.h>
 #include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/ObjectFactory.h>
 
 namespace assist::core {
 
@@ -19,6 +21,24 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
     for (auto& n : nodes) {
         if (!n) continue;
         old_contexts[n.get()] = n->m_context;
+    }
+
+    // A typed context is a structural boundary, not merely a creation-menu
+    // filter.  Reject the complete batch before touching links or ownership.
+    for (const auto& n : nodes) {
+        // Data nodes and constructor-owned task helpers are implementation
+        // details, not scene components selected from a context factory. New
+        // scene nodes are already checked by ObjectFactory::create(context).
+        // This second guard therefore applies only to actual reparenting of an
+        // existing task/component.
+        if (n && n->m_context && !n->isComponentOwned() &&
+            !dynamic_cast<BaseDataNode*>(n.get()) &&
+            !ObjectFactory::allows(n.get(), this)) {
+            std::cerr << "Cannot move node '" << n->getName()
+                      << "' to context '" << getName()
+                      << "': its component type is not accepted by this context.\n";
+            return;
+        }
     }
 
     //----------------------------------

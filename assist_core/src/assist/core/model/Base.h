@@ -861,8 +861,8 @@ public:
 
     virtual Iterable<BaseNode> getNodes() const = 0;
 
-    // Override in a C++ block to choose which factories its right-click
-    // creation menu offers. Existing scene loading is unaffected.
+    // Override in a C++ block to define the factories accepted by its creation
+    // menu, scene loader and reparenting operations.
     virtual std::vector<std::size_t> getCreationFactoryTypes() const;
 
     virtual ContainerContext * getParent() const = 0;

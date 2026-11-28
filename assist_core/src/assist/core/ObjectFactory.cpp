@@ -74,6 +74,18 @@ bool ObjectFactoryBase::allows(const ClassEntry* entry, const ContainerContext* 
     return false;
 }
 
+bool ObjectFactoryBase::allows(const BaseNode* node, const ContainerContext* context) {
+    if (!node || !context) return false;
+    for (auto* factory : getCreationFactories(context))
+        for (auto* entry : factory->entries())
+            // Reparenting is a factory/category decision about the concrete
+            // component. A polymorphic isChild/dynamic_cast check would let a
+            // broad root entry such as GroupNode accept every specialized
+            // block derived from it.
+            if (entry->getType()==typeid(*node)) return true;
+    return false;
+}
+
 const char * ObjectFactoryBase::getObjectDescription(const Base *n) {
     for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
         for (auto e : it->second->entries()) {
