@@ -360,7 +360,7 @@ public:
         auto * c=AstGetConnectableFactory::invoke(m_context,m_path);
         // A block may explicitly consume an interface exposed by one of its
         // own children (for example
-        // ConstraintProblem.constraint_containers ~ Container.accessor).
+        // MechanicalConstraints.constraint_containers ~ Container.accessor).
         // Deferred connection loading normally starts from the outer context,
         // where that child is deliberately private.  Resolve it locally only
         // when the outer lookup failed; this preserves ordinary scene paths

@@ -75,10 +75,10 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
             }
             return AstGetConnectableFactory::invoke(child, {"",path.node_attribute});
         }
-        // A block's own signals (for example ConstraintProblem.collected)
-        // are not child nodes. Resolve their short in-block form before
-        // falling back to a parent context; this keeps the semantic edge
-        // visible without manufacturing a SignalRelayNode in the graph.
+        // A block's own signals are not child nodes. Resolve their short
+        // in-block form before falling back to a parent context; this keeps
+        // the semantic edge visible without manufacturing a SignalRelayNode
+        // in the graph.
         if (path.node_attribute.empty())
             for (auto* connectable : context->getConnectable())
                 if (connectable && path.path_node == connectable->getName())
