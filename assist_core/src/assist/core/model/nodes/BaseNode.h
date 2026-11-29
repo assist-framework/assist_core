@@ -26,7 +26,6 @@ class BaseNode : public virtual Allocator, public virtual InternalDataOwner, pub
     // Must precede d_name/d_printLog in construction order: their _init()
     // calls registerParam() while BaseNode is still being constructed.
     std::unordered_map<BaseParams*, std::shared_ptr<BaseConnectableParam>> m_connectable_params;
-    bool m_component_owned = false;
 public:
     // Semantic category shared by derived components unless overridden.
     virtual std::type_index getCategoryType() const {
@@ -35,9 +34,8 @@ public:
 
     typedef std::shared_ptr<BaseNode> SPtr;
 
-    // Children instantiated by a block's C++ constructor are reconstructed by
-    // that constructor and must not be emitted as runtime scene components.
-    bool isComponentOwned() const { return m_component_owned; }
+    // Compatibility query; membership in the parent context is authoritative.
+    bool isComponentOwned() const;
 
     class InternalStreamOut {
     public:

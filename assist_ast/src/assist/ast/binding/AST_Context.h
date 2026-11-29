@@ -19,7 +19,7 @@ namespace AST_Context {
         auto section = AstSectionElement::create();
         section->bind(ctx);
 
-        for (auto n : ctx->getNodes()) {
+        for (auto n : ctx->getDynamicNodes()) {
             auto node = AstNodeElement::create(n->getClassName());
             if (AstSaveFactory::invoke(n,node.get())) {
                 section->addChild(node);

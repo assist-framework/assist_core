@@ -10,116 +10,189 @@ namespace assist::core {
 
 
 
-void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& nodes) {
-    if (nodes.empty()) return;
+void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& requested) {
+    moveNodesImpl(requested, false);
+}
 
-    //----------------------------------
-    // 0) OLD CONTEXTS + VALID INPUT
-    //----------------------------------
+void ContainerContext::moveNodesImpl(const std::vector<std::shared_ptr<BaseNode>>& requested,
+                                     bool staticInsertion) {
+    // Preflight against a projected hierarchy. No live parent pointers, names,
+    // ownership containers or proxies are changed until the plan is accepted.
+    std::vector<std::shared_ptr<BaseNode>> nodes;
     std::unordered_map<BaseNode*, ContainerContext*> old_contexts;
-
-    for (auto& n : nodes) {
-        if (!n) continue;
-        old_contexts[n.get()] = n->m_context;
+    for (const auto& node : requested) {
+        if (!node) {
+            std::cerr << "Cannot move a null node.\n";
+            return;
+        }
+        if (node->m_context == this) continue;
+        // Ordinary scene reparenting cannot steal constructor-owned helpers.
+        // A C++ component may explicitly transfer such a helper to another
+        // static owner (e.g. the asynchronous solver decorator).
+        if (node->isComponentOwned() && !staticInsertion) {
+            std::cerr << "Cannot reparent a statically declared node.\n";
+            return;
+        }
+        if (staticInsertion && node->m_context && !node->isComponentOwned()) {
+            std::cerr << "Cannot statically adopt a dynamic node from another context.\n";
+            return;
+        }
+        if (old_contexts.emplace(node.get(), node->m_context).second)
+            nodes.push_back(node);
     }
+    if (nodes.empty()) return;
+    if (staticInsertion && !dynamic_cast<BaseNodeContext*>(this)) return;
 
-    // A typed context is a structural boundary, not merely a creation-menu
-    // filter.  Reject the complete batch before touching links or ownership.
-    for (const auto& n : nodes) {
-        // Data nodes and constructor-owned task helpers are implementation
-        // details, not scene components selected from a context factory. New
-        // scene nodes are already checked by ObjectFactory::create(context).
-        // This second guard therefore applies only to actual reparenting of an
-        // existing task/component.
-        if (n && n->m_context && !n->isComponentOwned() &&
-            !dynamic_cast<BaseDataNode*>(n.get()) &&
-            !ObjectFactory::allows(n.get(), this)) {
-            std::cerr << "Cannot move node '" << n->getName()
+    for (const auto& node : nodes) {
+        // The destination must not be the node itself or one of its descendants.
+        if (auto* container = dynamic_cast<ContainerContext*>(node.get());
+            container && isParent(container)) {
+            std::cerr << "Cannot move a context inside itself or its descendant.\n";
+            return;
+        }
+        // Reject overlapping selections rather than implicitly flattening a tree.
+        for (const auto& other : nodes) {
+            if (other != node && other->isChild(node.get())) {
+                std::cerr << "Cannot move an ancestor and its descendant in one batch.\n";
+                return;
+            }
+        }
+        if (node->m_context && !staticInsertion &&
+            !dynamic_cast<BaseDataNode*>(node.get()) &&
+            !ObjectFactory::allows(node.get(), this)) {
+            std::cerr << "Cannot move node '" << node->getName()
                       << "' to context '" << getName()
                       << "': its component type is not accepted by this context.\n";
             return;
         }
     }
 
-    //----------------------------------
-    // 0.1) MOVING PREDICATE (IMPORTANT: uses isChild)
-    //----------------------------------
-    auto isMoving = [&](BaseConnectableOwner* owner) -> bool {
-        for (auto& n : nodes) {
-            if (n && n->isChild(owner))
-                return true;
-        }
-        return false;
+    const auto movingRoot = [&](BaseConnectableOwner* owner) -> BaseNode* {
+        if (!owner) return nullptr;
+        for (const auto& node : nodes)
+            if (node->isChild(owner)) return node.get();
+        return nullptr;
     };
 
-    //----------------------------------
-    // 1) COLLECT EXTERNAL CONNECTIONS ONLY
-    //----------------------------------
-    struct ExternalConnection { Connection connection; bool firstMoving; };
-    std::vector<ExternalConnection> external_connections;
+    const auto projectedParent = [&](ContainerContext* context) -> ContainerContext* {
+        if (auto* node = dynamic_cast<BaseNode*>(context);
+            node && old_contexts.count(node)) return this;
+        return context->getParent();
+    };
 
-    for (auto conn : core::RootContext::getRootContext()->getAllConnections()) {
-        auto* a = conn->first->getConnectableOwner();
-        auto* b = conn->second->getConnectableOwner();
+    const auto projectedContext = [&](BaseConnectableOwner* owner) -> ContainerContext* {
+        auto* current = owner->getContainerContext();
+        auto* node = movingRoot(owner);
+        // Internal descendants retain their immediate context. Only the selected
+        // root (and its own endpoints) changes its immediate parent.
+        if (node && current == old_contexts.at(node)) return this;
+        return current;
+    };
 
-        // std::cout << a->getName() << "(" << a->getContainerContext() << ") <-> " << b->getName() << "(" << b->getContainerContext() << ")" << std::endl;
+    const auto ancestry = [&](ContainerContext* context) {
+        std::vector<ContainerContext*> path;
+        for (; context; context = projectedParent(context))
+            path.push_back(context);
+        return path;
+    };
 
-        bool aMoving = isMoving(a);
-        bool bMoving = isMoving(b);
+    struct PlannedExport {
+        BaseNodeContext* context;
+        BaseConnectable* endpoint;
+        bool input;
+    };
+    std::vector<PlannedExport> exports;
 
-        // if(doo) {
-            // std::cout << a->getName() << "." << conn->first->getName() << " " << (aMoving ? "move" : "fix")
-                  // << " -> " << b->getName() << "." << conn->second->getName() << " " << (bMoving ? "move" : "fix") << std::endl;
-        // }
+    // Deleting a node from a context can remove its proxies all the way up
+    // the old ancestry. Do not count these as available in the final state.
+    const auto survivesDetach = [&](BaseNodeContext* context,
+                                    BaseConnectable* endpoint, bool input) {
+        auto* moving = movingRoot(endpoint->getConnectableOwner());
+        if (!moving) return true;
+        auto* old = dynamic_cast<BaseNodeContext*>(old_contexts.at(moving));
+        if (!old) return true;
+        const bool removed = input ? old->findExportedAsInput(endpoint) != nullptr
+                                   : old->findExportedAsOutput(endpoint) != nullptr;
+        if (!removed) return true;
+        for (ContainerContext* ancestor = old; ancestor; ancestor = ancestor->getParent())
+            if (ancestor == context) return false;
+        return true;
+    };
 
-        // internal batch connection → ignore completely
-        if (aMoving && bMoving)
-            continue;
-
-        // only connections touching the batch
-        if (aMoving || bMoving)
-            external_connections.push_back({*conn, aMoving});
-    }
-
-    //----------------------------------
-    // 3) VALIDATION (GLOBAL, NO SIDE EFFECTS)
-    //----------------------------------
-    for (const auto& external : external_connections) {
-        const auto& conn = external.connection;
-        std::stringstream err1, err2;
-        bool valid =
-            conn.first->can_validate_input_path(conn.second, &err1) ||
-            conn.second->can_validate_input_path(conn.first, &err1) ||
-            conn.first->can_validate_output_path(conn.second, &err2) ||
-            conn.second->can_validate_output_path(conn.first, &err2);
-
-        if (!valid) {
-            // rollback
-            for (auto& n : nodes) {
-                n->m_context = old_contexts[n.get()];
+    const auto planDirection = [&](BaseConnectable* input, BaseConnectable* output,
+                                   std::vector<PlannedExport>& planned) {
+        if (!input->isInputConnectable() || !output->isOutputConnectable())
+            return false;
+        auto dst = ancestry(projectedContext(input->getConnectableOwner()));
+        auto src = ancestry(projectedContext(output->getConnectableOwner()));
+        if (dst.empty() || src.empty() || dst.back() != src.back()) return false;
+        // Strip their common ancestry, leaving only the boundaries to cross.
+        while (!dst.empty() && !src.empty() && dst.back() == src.back()) {
+            dst.pop_back();
+            src.pop_back();
+        }
+        const auto planSide = [&](const std::vector<ContainerContext*>& path,
+                                  BaseConnectable* endpoint, bool in) {
+            for (auto* boundary : path) {
+                auto* context = dynamic_cast<BaseNodeContext*>(boundary);
+                if (!context) return false;
+                const bool exists = in ? context->findExportedAsInput(endpoint) != nullptr
+                                       : context->findExportedAsOutput(endpoint) != nullptr;
+                if (exists && survivesDetach(context, endpoint, in)) continue;
+                if (!context->isDynamicExport()) return false;
+                planned.push_back({context, endpoint, in});
             }
+            return true;
+        };
+        return planSide(dst, input, true) && planSide(src, output, false);
+    };
 
-            std::cerr << "Cannot move node(s) : ";
-            if(!err1.str().empty()) std::cerr << err1.str() << " ";
-            if(!err2.str().empty()) std::cerr << err2.str() << "\n";
+    const auto planConnection = [&](const Connection& conn) {
+        if (!conn.first || !conn.second) return false;
+        auto* a = conn.first->getConnectableOwner();
+        auto* b = conn.second->getConnectableOwner();
+        if (!a || !b) return false;
+        if (!movingRoot(a) && !movingRoot(b)) return true;
+        std::vector<PlannedExport> planned;
+        if (!planDirection(conn.first, conn.second, planned)) {
+            planned.clear();
+            if (!planDirection(conn.second, conn.first, planned)) return false;
+        }
+        exports.insert(exports.end(), planned.begin(), planned.end());
+        return true;
+    };
+
+    // Include detached constructor-owned subgraphs as well as the global
+    // scene. Duplicate connection observations are harmless: exports are
+    // idempotent for the same endpoint and direction.
+    const auto planNodeConnections = [&](BaseNode* node) {
+        for (auto connection : node->getConnections())
+            if (!planConnection(*connection)) return false;
+        return true;
+    };
+    for (auto connection : RootContext::getRootContext()->getAllConnections()) {
+        if (!planConnection(*connection)) {
+            std::cerr << "Cannot move nodes: invalid projected connection path.\n";
             return;
         }
-        
+    }
+    for (const auto& node : nodes) {
+        if (!planNodeConnections(node.get())) {
+            std::cerr << "Cannot move nodes: invalid projected connection path.\n";
+            return;
+        }
     }
 
-    //----------------------------------
-    // 5) MOVE NODES
-    //----------------------------------
+    // Commit the accepted hierarchy. As in the existing API, callbacks and
+    // allocations are assumed not to throw or mutate the hierarchy reentrantly.
     for (auto& n : nodes) {
-
-        auto old_ctx = old_contexts[n.get()];
-
-        if (old_ctx) {
-            old_ctx->delNodeSPtr(n);
-        }
-
+        auto old_ctx = old_contexts.at(n.get());
+        if (old_ctx) old_ctx->delNodeSPtr(n);
         n->m_context = this;
-        storeNodeSPtr(n);
+        if (staticInsertion)
+            static_cast<BaseNodeContext*>(this)->storeStaticNodeSPtr(n);
+        else
+            storeNodeSPtr(n);
 
         //Finalize the node => The node is in the context, and is now valid
         if (! old_ctx) {
@@ -141,44 +214,26 @@ void ContainerContext::moveNodes(const std::vector<std::shared_ptr<BaseNode>>& n
         }
     }
 
-    //----------------------------------
-    // 6) REBUILD PROXIES (FINAL STATE ONLY)
-    //----------------------------------
-    for (const auto& external : external_connections) {
-        const auto& conn = external.connection;
-        if (external.firstMoving) {
-            // std::cout << "CONNECTION MOVING" << conn.first->getName() << " <=> " << conn.second->getName() << std::endl;
-
-            if (conn.first->can_validate_input_path(conn.second))
-                conn.first->validate_input_path(conn.second);
-            else if(conn.second->can_validate_input_path(conn.first)) // important for link out
-                conn.second->validate_input_path(conn.first);
-            else if (conn.first->isInputConnectable() && conn.second->isOutputConnectable())
-                conn.first->validate_input_path(conn.second, true);
-            else if (conn.second->isInputConnectable() && conn.first->isOutputConnectable())
-                conn.second->validate_input_path(conn.first, true);
-        } else {
-            // std::cout << "CONNECTION MOVING" << conn.first->getName() << " <=> " << conn.second->getName() << std::endl;
-
-            if (conn.second->can_validate_output_path(conn.first))
-                conn.second->validate_output_path(conn.first);
-            else if(conn.first->can_validate_output_path(conn.second)) // important for link out
-                conn.first->validate_output_path(conn.second);
-            else if (conn.second->isOutputConnectable() && conn.first->isInputConnectable())
-                conn.second->validate_output_path(conn.first, true);
-            else if (conn.first->isOutputConnectable() && conn.second->isInputConnectable())
-                conn.first->validate_output_path(conn.second, true);
-        }
+    // The preflight already checked every boundary; never bypass its policy
+    // just because the underlying connection existed before the move.
+    for (const auto& item : exports) {
+        if (item.input)
+            item.context->local_exportInput(item.endpoint, "");
+        else
+            item.context->local_exportOutput(item.endpoint, "");
     }
-
 }
 
 void ContainerContext::moveNodes(const std::vector<BaseNode *>& nodes) {
     std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
-    for (unsigned i=0;i<nodes.size();i++) {
-        if (auto s = nodes[i]->getNodeSptr()) {
-            nodes_to_move.push_back(s);
+    for (auto* node : nodes) {
+        if (!node) return;
+        auto s = node->getNodeSptr();
+        if (!s) {
+            std::cerr << "Cannot move a node without shared ownership.\n";
+            return;
         }
+        nodes_to_move.push_back(std::move(s));
     }
     moveNodes(nodes_to_move);
 }
@@ -191,6 +246,7 @@ void ContainerContext::moveNode(std::shared_ptr<BaseNode> n) {
 }
 
 void ContainerContext::moveNode(BaseNode * n) {
+    if (!n) return;
     std::vector<std::shared_ptr<BaseNode> > nodes_to_move;
     if (auto s = n->getNodeSptr())
         nodes_to_move.push_back(s);

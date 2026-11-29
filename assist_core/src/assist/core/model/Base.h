@@ -860,6 +860,8 @@ public:
     void moveNode(BaseNode * n);
 
     virtual Iterable<BaseNode> getNodes() const = 0;
+    virtual Iterable<BaseNode> getStaticNodes() const { return makeEmptyIterable<BaseNode>(); }
+    virtual Iterable<BaseNode> getDynamicNodes() const { return getNodes(); }
 
     // Override in a C++ block to define the factories accepted by its creation
     // menu, scene loader and reparenting operations.
@@ -903,6 +905,7 @@ public:
 protected:
     std::unordered_map<std::type_index,FastAccessor::SPtr> m_fast_access;
 
+    void moveNodesImpl(const std::vector<std::shared_ptr<BaseNode>>& nodes, bool staticInsertion);
     virtual void storeNodeSPtr(std::shared_ptr<BaseNode> n) = 0;
 
     virtual void delNodeSPtr(std::shared_ptr<BaseNode> n) = 0;

@@ -20,8 +20,12 @@ public:
     // particular persistence format or AST save decision.
     enum class Origin { Runtime, Component };
 
-    Origin getOrigin() const { return m_origin; }
-    void setOrigin(Origin origin) { m_origin = origin; }
+    Origin getOrigin() const {
+        return m_owner && m_owner->isStaticProxy(this) ? Origin::Component : Origin::Runtime;
+    }
+    void setOrigin(Origin origin) {
+        if (m_owner) m_owner->setProxyStatic(this, origin == Origin::Component);
+    }
 
     BaseProxy(core::BaseConnectable * c,BaseNodeContext * owner, const std::string & name)
         : m_owner(owner)
@@ -64,7 +68,6 @@ protected:
     BaseNodeContext * m_owner;
     core::BaseConnectable * m_connectable;
     BaseMultiplexProxy * m_multiplex;
-    Origin m_origin = Origin::Runtime;
 
     void unExportInput() { getConnectable()->unExportInput(m_owner); }
 

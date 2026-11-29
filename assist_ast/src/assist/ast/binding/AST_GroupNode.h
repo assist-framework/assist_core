@@ -33,7 +33,7 @@ static bool save(core::GroupNode * group, AstElement * elmt) {
     section->bind(group);
     root->addSection(section);
 
-    for (auto n : group->getNodes()) {
+    for (auto n : group->getDynamicNodes()) {
         auto node = AstNodeElement::create(n->getClassName());
 
         if (AstSaveFactory::invoke(n,node.get())) {

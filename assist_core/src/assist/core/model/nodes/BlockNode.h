@@ -46,8 +46,8 @@ public:
                 args
             );
 
-            block->moveNode(res);
-            res->m_component_owned = true;
+            block->moveStaticNode(res);
+            if (res->getContainerContext() != block) return nullptr;
             res->setName(name);
             return res.get();
         }
@@ -67,8 +67,8 @@ public:
     {
         auto res = std::make_shared<T>(std::forward<Args>(args)...);
 
-        this->moveNode(res);
-        res->m_component_owned = true;
+        this->moveStaticNode(res);
+        if (res->getContainerContext() != this) return nullptr;
         res->setName(name);
 
         return res.get();
@@ -83,8 +83,7 @@ public:
     {
         static_assert(std::is_base_of_v<BaseNode, T>);
         if (!node) return;
-        moveNode(std::static_pointer_cast<BaseNode>(node));
-        node->m_component_owned = true;
+        moveStaticNode(std::static_pointer_cast<BaseNode>(node));
     }
 
     const char * getName() const override { return d_name.getValue().getName().c_str(); }
@@ -100,8 +99,7 @@ public:
 
         auto res = std::make_shared<InputProxy>(
             c, this, makeUniqueProxyName(name.empty() ? c->getName() : name));
-        res->setOrigin(BaseProxy::Origin::Component);
-        m_proxy_input.insert(res);
+        m_static_proxy_input.insert(res);
         return res.get();
     }
 
@@ -114,8 +112,7 @@ public:
 
         auto res = std::make_shared<OutputProxy>(
             c, this, makeUniqueProxyName(name.empty() ? c->getName() : name));
-        res->setOrigin(BaseProxy::Origin::Component);
-        m_proxy_output.insert(res);
+        m_static_proxy_output.insert(res);
         return res.get();
     }
 
@@ -146,8 +143,8 @@ public:
     Iterable<core::BaseConnectable> getConnectable() const override {
         return makeMultiIterable<core::BaseConnectable>()
             .add(BaseNode::getConnectable())
-            .addTransform(m_proxy_input,[](const std::shared_ptr<InputProxy> & in) { return in->getConnectable(); })
-            .addTransform(m_proxy_output,[](const std::shared_ptr<OutputProxy> & out) { return out->getConnectable(); })
+            .addTransform(inputProxies(),[](InputProxy* proxy) { return proxy->getConnectable(); })
+            .addTransform(outputProxies(),[](OutputProxy* proxy) { return proxy->getConnectable(); })
         ;
     }
 
@@ -182,7 +179,7 @@ public:
         }
 
         std::shared_ptr<BaseMultiplexorLinkInputAccessor> res(new LinkInputMultiplexor(this,makeUniqueProxyName(name)));
-        m_multiplex_link_inputs.insert(res);
+        m_static_multiplex_link_inputs.insert(res);
         for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
@@ -199,7 +196,7 @@ public:
         }
 
         std::shared_ptr<BaseMultiplexorSignalInputAccessor> res(new SignalInputMultiplexor(this,makeUniqueProxyName(name)));
-        m_multiplex_signal_inputs.insert(res);
+        m_static_multiplex_signal_inputs.insert(res);
         for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
@@ -213,10 +210,8 @@ public:
         }
 
         std::shared_ptr<BaseMultiplexorSignalInputAccessor> res(new SignalInputMultiplexor(this,makeUniqueProxyName(name)));
-        m_multiplex_signal_inputs.insert(res);
-        for (const auto& link : links) {
-            res->addMultiplex(link);
-        }
+        m_static_multiplex_signal_inputs.insert(res);
+        for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
 
@@ -230,7 +225,7 @@ public:
         }
 
         std::shared_ptr<BaseMultiplexorLinkOutputAccessor> res(new LinkOutputMultiplexor(this,makeUniqueProxyName(name)));
-        m_multiplex_link_outputs.insert(res);
+        m_static_multiplex_link_outputs.insert(res);
         for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }
@@ -245,7 +240,7 @@ public:
         }
 
         std::shared_ptr<BaseMultiplexorSignalOutputAccessor> res(new SignalOutputMultiplexor(this,makeUniqueProxyName(name)));
-        m_multiplex_signal_outputs.insert(res);
+        m_static_multiplex_signal_outputs.insert(res);
         for (auto p : proxies) setProxyMultiplex(p,res.get());
         return res.get();
     }

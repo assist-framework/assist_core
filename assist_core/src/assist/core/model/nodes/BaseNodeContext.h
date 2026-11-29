@@ -7,6 +7,7 @@ namespace assist::core {
 
 class BaseNodeContext : public virtual BaseNode, public ContainerContext, public virtual BaseConnectableOwner  {
     friend class BaseNode;
+    friend class BaseProxy;
     friend class BaseConnectable;
     friend class ContainerContext;
     friend class LinkInputMultiplexor;
@@ -19,18 +20,14 @@ public:
     const char * getName() const override = 0;
 
     BaseNode * getNode(std::string name) {
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if ((*it)->getName() == name) {
-                return (*it).get();
-            }
-        }
+        for (auto* node : getNodes())
+            if (node->getName() == name) return node;
         return NULL;
     }
 
     bool nameExists(const std::string & id) const override {
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if ((*it)->getName() == id) return true;
-        }
+        for (auto* node : getNodes())
+            if (node->getName() == id) return true;
 
         return false;
     }
@@ -54,25 +51,59 @@ public:
 
     void delNodeSPtr(std::shared_ptr<BaseNode> node) override;
 
-    Iterable<BaseNode> getNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
-
-    std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode * s) const override {
-        for (auto n : m_nodes) {
-            if (n.get() == s) return n;
-        }
-        return NULL;
+    Iterable<BaseNode> getStaticNodes() const override { return makeContainerIterable<BaseNode>(m_static_nodes); }
+    Iterable<BaseNode> getDynamicNodes() const override { return makeContainerIterable<BaseNode>(m_nodes); }
+    Iterable<BaseNode> getNodes() const override {
+        return makeMultiIterable<BaseNode>().add(getStaticNodes()).add(getDynamicNodes());
     }
 
-    Iterable<InputProxy> inputProxies() const { return makeContainerIterable<InputProxy>(m_proxy_input); }
+    std::shared_ptr<BaseNode> findNodeSptr(const core::BaseNode * s) const override {
+        for (const auto& n : m_static_nodes) if (n.get() == s) return n;
+        for (const auto& n : m_nodes) if (n.get() == s) return n;
+        return nullptr;
+    }
 
-    Iterable<OutputProxy> outputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
+    // Explicit C++ ownership transfer for constructor-owned helpers. Scene
+    // reparenting continues to use moveNode(), which rejects static children.
+    bool transferStaticNode(BaseNode* node);
 
+    Iterable<InputProxy> staticInputProxies() const { return makeContainerIterable<InputProxy>(m_static_proxy_input); }
+    Iterable<InputProxy> dynamicInputProxies() const { return makeContainerIterable<InputProxy>(m_proxy_input); }
+    Iterable<OutputProxy> staticOutputProxies() const { return makeContainerIterable<OutputProxy>(m_static_proxy_output); }
+    Iterable<OutputProxy> dynamicOutputProxies() const { return makeContainerIterable<OutputProxy>(m_proxy_output); }
+    Iterable<InputProxy> inputProxies() const {
+        return makeMultiIterable<InputProxy>().add(staticInputProxies()).add(dynamicInputProxies());
+    }
+    Iterable<OutputProxy> outputProxies() const {
+        return makeMultiIterable<OutputProxy>().add(staticOutputProxies()).add(dynamicOutputProxies());
+    }
+
+    Iterable<BaseMultiplexProxy> staticInputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+            .addTransform(staticInputLinkMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; })
+            .addTransform(staticInputSignalMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; });
+    }
+    Iterable<BaseMultiplexProxy> dynamicInputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+            .addTransform(dynamicInputLinkMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; })
+            .addTransform(dynamicInputSignalMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; });
+    }
     Iterable<BaseMultiplexProxy> inputMultiplex() const {
         return makeMultiIterable<BaseMultiplexProxy>()
                 .addTransform(inputLinkMultiplex(),[](const auto* v) { return (BaseMultiplexProxy*) v; })
                 .addTransform(inputSignalMultiplex(),[](const auto* v) { return (BaseMultiplexProxy*) v; });
     }
 
+    Iterable<BaseMultiplexProxy> staticOutputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+            .addTransform(staticOutputLinkMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; })
+            .addTransform(staticOutputSignalMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; });
+    }
+    Iterable<BaseMultiplexProxy> dynamicOutputMultiplex() const {
+        return makeMultiIterable<BaseMultiplexProxy>()
+            .addTransform(dynamicOutputLinkMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; })
+            .addTransform(dynamicOutputSignalMultiplex(), [](const auto* p) { return (BaseMultiplexProxy*)p; });
+    }
     Iterable<BaseMultiplexProxy> outputMultiplex() const {
         return makeMultiIterable<BaseMultiplexProxy>()
                 .addTransform(outputLinkMultiplex(),[](const auto* v) { return (BaseMultiplexProxy* ) v; })
@@ -80,20 +111,48 @@ public:
     }
 
 
-    Iterable<BaseMultiplexorLinkInputAccessor> inputLinkMultiplex() const {
+    Iterable<BaseMultiplexorLinkInputAccessor> staticInputLinkMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorLinkInputAccessor>(m_static_multiplex_link_inputs);
+    }
+    Iterable<BaseMultiplexorLinkInputAccessor> dynamicInputLinkMultiplex() const {
         return makeContainerIterable<BaseMultiplexorLinkInputAccessor>(m_multiplex_link_inputs);
     }
+    Iterable<BaseMultiplexorLinkInputAccessor> inputLinkMultiplex() const {
+        return makeMultiIterable<BaseMultiplexorLinkInputAccessor>()
+            .add(staticInputLinkMultiplex()).add(dynamicInputLinkMultiplex());
+    }
 
-    Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const {
+    Iterable<BaseMultiplexorSignalInputAccessor> staticInputSignalMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorSignalInputAccessor>(m_static_multiplex_signal_inputs);
+    }
+    Iterable<BaseMultiplexorSignalInputAccessor> dynamicInputSignalMultiplex() const {
         return makeContainerIterable<BaseMultiplexorSignalInputAccessor>(m_multiplex_signal_inputs);
     }
-
-    Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const {
-        return makeContainerIterable<BaseMultiplexorLinkOutputAccessor>(m_multiplex_link_outputs);
+    Iterable<BaseMultiplexorSignalInputAccessor> inputSignalMultiplex() const {
+        return makeMultiIterable<BaseMultiplexorSignalInputAccessor>()
+            .add(staticInputSignalMultiplex()).add(dynamicInputSignalMultiplex());
     }
 
-    Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const {
+    Iterable<BaseMultiplexorLinkOutputAccessor> staticOutputLinkMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorLinkOutputAccessor>(m_static_multiplex_link_outputs);
+    }
+    Iterable<BaseMultiplexorLinkOutputAccessor> dynamicOutputLinkMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorLinkOutputAccessor>(m_multiplex_link_outputs);
+    }
+    Iterable<BaseMultiplexorLinkOutputAccessor> outputLinkMultiplex() const {
+        return makeMultiIterable<BaseMultiplexorLinkOutputAccessor>()
+            .add(staticOutputLinkMultiplex()).add(dynamicOutputLinkMultiplex());
+    }
+
+    Iterable<BaseMultiplexorSignalOutputAccessor> staticOutputSignalMultiplex() const {
+        return makeContainerIterable<BaseMultiplexorSignalOutputAccessor>(m_static_multiplex_signal_outputs);
+    }
+    Iterable<BaseMultiplexorSignalOutputAccessor> dynamicOutputSignalMultiplex() const {
         return makeContainerIterable<BaseMultiplexorSignalOutputAccessor>(m_multiplex_signal_outputs);
+    }
+    Iterable<BaseMultiplexorSignalOutputAccessor> outputSignalMultiplex() const {
+        return makeMultiIterable<BaseMultiplexorSignalOutputAccessor>()
+            .add(staticOutputSignalMultiplex()).add(dynamicOutputSignalMultiplex());
     }
 
     bool proxyNameExists(const std::string & id) const;
@@ -127,20 +186,22 @@ public:
     }
 
 protected:
+    // Existing protected collections now hold dynamically introduced exports.
+    std::unordered_set<std::shared_ptr<InputProxy>> m_static_proxy_input;
+    std::unordered_set<std::shared_ptr<OutputProxy>> m_static_proxy_output;
     std::unordered_set<std::shared_ptr<InputProxy> >  m_proxy_input;
     std::unordered_set<std::shared_ptr<OutputProxy> >  m_proxy_output;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>> m_static_multiplex_link_inputs;
     std::unordered_set<std::shared_ptr<BaseMultiplexorLinkInputAccessor>> m_multiplex_link_inputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorLinkOutputAccessor>> m_static_multiplex_link_outputs;
     std::unordered_set<std::shared_ptr<BaseMultiplexorLinkOutputAccessor>> m_multiplex_link_outputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorSignalInputAccessor>> m_static_multiplex_signal_inputs;
     std::unordered_set<std::shared_ptr<BaseMultiplexorSignalInputAccessor>> m_multiplex_signal_inputs;
+    std::unordered_set<std::shared_ptr<BaseMultiplexorSignalOutputAccessor>> m_static_multiplex_signal_outputs;
     std::unordered_set<std::shared_ptr<BaseMultiplexorSignalOutputAccessor>> m_multiplex_signal_outputs;
 
     std::shared_ptr<BaseNode> getNodeSptr(BaseNode * node) {
-        for (auto it=m_nodes.cbegin();it!=m_nodes.cend();it++) {
-            if ((*it).get() == node) {
-                return (*it);
-            }
-        }
-        return NULL;
+        return findNodeSptr(node);
     }
 
     static inline bool local_exportInput(BaseNodeContext * n, BaseConnectable * c, std::string name) { return n->local_exportInput(c,name); }
@@ -151,12 +212,18 @@ protected:
     static inline bool canExportInputFrom(BaseNodeContext * n, const BaseConnectable *c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportInputFrom(c,target,err); }
     static inline bool canExportOutputFrom(BaseNodeContext * n, const BaseConnectable * c, BaseNodeContext * target, std::stringstream* err = nullptr) { return n->canExportOutputFrom(c,target,err); }
 
+    void moveStaticNode(const std::shared_ptr<BaseNode>& node);
     virtual bool isDynamicExport() = 0;
 
     void setProxyMultiplex(BaseProxy * p,BaseMultiplexProxy * m);
 
 private:
+    std::vector<std::shared_ptr<BaseNode>> m_static_nodes;
     std::vector<std::shared_ptr<BaseNode> > m_nodes;
+    void storeStaticNodeSPtr(std::shared_ptr<BaseNode> node);
+    void storeNode(std::shared_ptr<BaseNode> node, bool staticInsertion);
+    bool isStaticProxy(const BaseProxy* proxy) const;
+    void setProxyStatic(BaseProxy* proxy, bool value);
 
     bool local_exportInput(BaseConnectable * c, std::string name);
     bool local_exportOutput(BaseConnectable * c, std::string name);

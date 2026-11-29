@@ -102,7 +102,8 @@ public:
     void storeNodeSPtr(std::shared_ptr<BaseNode> n) override {
         if (!n) return;
 
-        n->d_name.beginEdit().update(makeUniqueName(n->getClassName()));
+        const std::string currentName = n->getName();
+        n->d_name.beginEdit().update(makeUniqueName(currentName.empty() ? n->getClassName() : currentName));
         n->d_name.endEdit();
 
         m_nodes.push_back(n);

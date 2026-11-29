@@ -172,8 +172,6 @@ namespace AST_BlockNode {
     static void save_dynamic_data_exports(
         core::BaseNodeContext * block, AstNodeElement * root) {
         const auto save_one = [block, root](core::BaseProxy * proxy, bool input) {
-            if (proxy->getOrigin() != core::BaseProxy::Origin::Runtime)
-                return;
             // Dotted internal Data *targets* are valid, but the exported
             // alias after '<' / '>' must be a single public pin identifier.
             if (!is_serializable_proxy_name(proxy->getName())) {
@@ -193,14 +191,21 @@ namespace AST_BlockNode {
             }
 
             auto attr = AstAttribute::create(path);
-            if (input) attr->setInProxyExport(proxy->getName());
-            else attr->setOutProxyExport(proxy->getName());
+            if (input) {
+                attr->setInProxyExport(proxy->getName());
+                if (auto* multiplex = proxy->getMultiplex())
+                    attr->setInMultiplexExport(multiplex->getName());
+            } else {
+                attr->setOutProxyExport(proxy->getName());
+                if (auto* multiplex = proxy->getMultiplex())
+                    attr->setOutMultiplexExport(multiplex->getName());
+            }
             root->addAttribute(attr);
             if (auto bound = root->getAttribute(path)) bound->bind(proxy);
         };
 
-        for (auto * proxy : block->inputProxies()) save_one(proxy, true);
-        for (auto * proxy : block->outputProxies()) save_one(proxy, false);
+        for (auto * proxy : block->dynamicInputProxies()) save_one(proxy, true);
+        for (auto * proxy : block->dynamicOutputProxies()) save_one(proxy, false);
     }
 
     static bool has_conflicting_alias(core::BaseNodeContext * block,
@@ -256,6 +261,18 @@ namespace AST_BlockNode {
                     return;
                 }
 
+                // Restore dynamic multiplex membership through the existing typed
+                // factories; an existing C++ multiplex is reused by name.
+                if (input && attr->isInMultiplexExport()) {
+                    if (!addToMultiplex(static_cast<core::InputProxy*>(proxy),
+                                        attr->getInMultiplexExport()))
+                        std::cerr << "[AST Load] Cannot restore input multiplex for '" << path << "'.\n";
+                } else if (!input && attr->isOutMultiplexExport()) {
+                    if (!addToMultiplex(static_cast<core::OutputProxy*>(proxy),
+                                        attr->getOutMultiplexExport()))
+                        std::cerr << "[AST Load] Cannot restore output multiplex for '" << path << "'.\n";
+                }
+
                 // The AST has been consumed: BaseNode's unknown-attribute
                 // diagnostic should not treat this export as a C++ parameter.
                 attr->bind(proxy);
@@ -294,8 +311,7 @@ namespace AST_BlockNode {
         // after a load/save round trip.
         auto section = AstSectionElement::create();
         bool hasRuntimeChildren = false;
-        for (auto n : group->getNodes()) {
-            if (n->isComponentOwned()) continue;
+        for (auto n : group->getDynamicNodes()) {
             auto node = AstNodeElement::create(n->getClassName());
             if (AstSaveFactory::invoke(n,node.get())) {
                 section->addChild(node);

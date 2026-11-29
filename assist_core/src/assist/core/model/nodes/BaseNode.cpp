@@ -6,6 +6,13 @@
 
 namespace assist::core {
 
+bool BaseNode::isComponentOwned() const {
+    if (!m_context) return false;
+    for (auto* node : m_context->getStaticNodes())
+        if (node == this) return true;
+    return false;
+}
+
 void BaseNode::setContainerContext(ContainerContext* newContext) {
     if (newContext) {
         newContext->moveNode(this);
