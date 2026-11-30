@@ -42,14 +42,12 @@ private:
     void update_output() {
         const size_t requested=p_output_count.getValue();
         while(m_signals.size()>requested) {
-            unregisterSignalOut(m_signals.back().get());
             m_signals.pop_back();
             m_names.pop_back();
         }
         while(m_signals.size()<requested) {
             m_names.emplace_back(std::make_unique<std::string>("output_" + std::to_string(m_signals.size())));
             m_signals.emplace_back(std::make_unique<SignalOut<Signal_t>>(_init(m_names.back()->c_str(), "Ordered event output emitted by the sequencer.")));
-            registerSignalOut(m_signals.back().get());
         }
     }
 };
