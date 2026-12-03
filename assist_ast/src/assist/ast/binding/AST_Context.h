@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>
 
 #include <assist/core/model/Context.h>
 #include <assist/ast/AstFactory.h>
@@ -74,7 +75,12 @@ namespace AST_Context {
         }
 
         const bool connectionsLoaded = root->load_connections();
-        ctx->initContext();
+        // The scene inventory can validate node creation and connections
+        // separately from potentially expensive initialization. Normal scene
+        // loading always initializes the context.
+        const char* skipInit = std::getenv("ASSIST_SCENE_TEST_SKIP_INIT");
+        if (!skipInit || skipInit[0] != '1' || skipInit[1] != '\0')
+            ctx->initContext();
         elmt->bind(ctx);
         const bool complete = !missingPlugins && !ast_failed_node_creations && connectionsLoaded;
         ctx->internalData().get_or_create<AstWriteOptions>()->m_loaded_model_complete = complete;
