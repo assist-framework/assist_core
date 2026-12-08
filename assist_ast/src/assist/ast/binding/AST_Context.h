@@ -85,12 +85,14 @@ namespace AST_Context {
         const bool complete = !missingPlugins && !ast_failed_node_creations && connectionsLoaded;
         ctx->internalData().get_or_create<AstWriteOptions>()->m_loaded_model_complete = complete;
         if (!complete) {
-            std::cerr << "[AST Load] Incomplete model: " << missingPlugins
+            std::cerr << "\033[31m\033[1m\n======[ AST Loading Error ]=====\n"
+                      << "[AST Load] Incomplete model: " << missingPlugins
                       << " required plugin(s) unavailable, "
                       << ast_failed_node_creations
                       << " component creation failure(s), connections "
                       << (connectionsLoaded ? "restored" : "incomplete")
-                      << ". Saving this partial model is forbidden." << std::endl;
+                      << ". The original scene cannot be overwritten. Use Save As to create a clean recovery scene."
+                      << "\n================================\033[0m" << std::endl;
         }
         // Keep partially restored legacy scenes open for inspection and repair.
         // The persistence layer checks m_loaded_model_complete before writing.
