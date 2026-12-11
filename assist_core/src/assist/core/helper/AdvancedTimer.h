@@ -89,7 +89,13 @@ public:
         explicit RecordRef(unsigned i) : id(i) {}
 
         bool valid() const {
-            return id != std::numeric_limits<unsigned>::max() && sequence != 0;
+            return sequence != 0 &&
+                   (id != std::numeric_limits<unsigned>::max() || isSuppressed());
+        }
+
+        bool isSuppressed() const {
+            return id == std::numeric_limits<unsigned>::max() &&
+                   sequence == std::numeric_limits<std::uint64_t>::max();
         }
 
         void invalidate() {
@@ -132,6 +138,12 @@ public:
 
         // Optional human-readable description exported with the run.
         std::string run_label;
+
+        // Relative to the captured root: 0 records only that timer, 1 also
+        // records its direct children, -1 records every depth. Unlike a
+        // display filter, omitted descendants incur no timestamp, raw record,
+        // timeline event, or device synchronization at scope end.
+        int max_recording_depth = -1;
     };
 
     struct RunningMoments {
@@ -477,7 +489,57 @@ public:
                 config.history_capacity = 1;
             if (config.max_timeline_records == 0)
                 config.max_timeline_records = 1;
+            if (config.max_recording_depth < -1)
+                config.max_recording_depth = -1;
             return config;
+        }
+
+        bool shouldSuppressBegin() const {
+            if (m_suppressed_depth != 0)
+                return true;
+            if (!m_capture_started || m_active_config.max_recording_depth < 0)
+                return false;
+
+            // A path-selected trigger can be nested below the recording limit.
+            // Its full path is unavailable once an ancestor is omitted, so
+            // retain the normal recorder for this uncommon configuration.
+            if (m_active_config.window == WindowMode::TriggerCalls &&
+                m_active_config.trigger_timer.find('/') != std::string::npos &&
+                m_active_config.trigger_timer != m_active_config.scope_timer)
+                return false;
+
+            const auto limit = static_cast<unsigned>(m_active_config.max_recording_depth);
+            if (m_active_config.scope == CaptureScope::WholeThread)
+                return m_stack.size() > limit;
+            return !m_stack.empty() && m_stack.back().included &&
+                   m_stack.back().capture_level >= limit;
+        }
+
+        RecordRef beginSuppressed(const char * name) {
+            ++m_suppressed_depth;
+            RecordRef ref;
+            ref.owner = std::this_thread::get_id();
+            ref.sequence = std::numeric_limits<std::uint64_t>::max();
+            // buffer_id is otherwise unused on an omitted scope. Still count
+            // a named trigger so limiting depth cannot stall a call window.
+            if (m_active_config.window == WindowMode::TriggerCalls &&
+                !m_active_config.trigger_timer.empty() && name &&
+                m_active_config.trigger_timer == name)
+                ref.buffer_id = 0;
+            return ref;
+        }
+
+        void endSuppressed(RecordRef & ref) {
+            if (m_suppressed_depth != 0)
+                --m_suppressed_depth;
+            if (ref.buffer_id == 0 && m_capture_started) {
+                ++m_capture_trigger_calls;
+                m_status_trigger_calls.store(m_capture_trigger_calls,
+                                             std::memory_order_relaxed);
+                if (m_capture_trigger_calls >= m_active_config.trigger_calls)
+                    m_finalize_requested = true;
+            }
+            ref.invalidate();
         }
 
         void applyPendingReset() {
@@ -499,11 +561,17 @@ public:
         }
 
         RecordRef beginTime(const char * name) {
+            applyPendingReset();
+            if (shouldSuppressBegin())
+                return beginSuppressed(name);
             return beginTimeAt(name, getTime());
         }
 
         RecordRef beginTimeAt(const char * name, const Time_t & now) {
             applyPendingReset();
+
+            if (shouldSuppressBegin())
+                return beginSuppressed(name);
 
             RecordRef ref;
             ref.owner = std::this_thread::get_id();
@@ -575,10 +643,18 @@ public:
         }
 
         void endTime(RecordRef & ref) {
+            if (ref.isSuppressed()) {
+                endSuppressed(ref);
+                return;
+            }
             endTimeAt(ref, getTime());
         }
 
         void endTimeAt(RecordRef & ref, const Time_t & now) {
+            if (ref.isSuppressed()) {
+                endSuppressed(ref);
+                return;
+            }
             if (!ref.valid())
                 return;
 
@@ -671,11 +747,16 @@ public:
         }
 
         void addValue(const char * name, double value) {
+            if (m_suppressed_depth != 0)
+                return;
             addValueAt(name, value, getTime());
         }
 
         void addValueAt(const char * name, double value, const Time_t & now) {
             applyPendingReset();
+
+            if (m_suppressed_depth != 0)
+                return;
 
             if (!m_capture_started || !isActivated())
                 return;
@@ -691,6 +772,10 @@ public:
             // For a subtree capture, values outside the measured subtree are not
             // part of the capture. Whole-thread captures accept root values.
             if (!parent && m_active_config.scope == CaptureScope::TimerSubtree)
+                return;
+            if (m_active_config.max_recording_depth >= 0 && parent &&
+                parent->capture_level >=
+                    static_cast<unsigned>(m_active_config.max_recording_depth))
                 return;
 
             const char * safe_name = name ? name : "<unnamed>";
@@ -1310,6 +1395,7 @@ public:
         std::atomic<std::uint64_t> m_step_print_generation{0};
         std::uint64_t m_seen_step_print_generation = 0;
         Time_t m_last_step_print{};
+        unsigned m_suppressed_depth = 0;
     };
 
 public:
@@ -1355,6 +1441,13 @@ public:
         // Important: do not test global activation here. A scope that began
         // while profiling was enabled must still close if the user disables the
         // profiler before stepEnd().
+        if (ref.isSuppressed()) {
+            if (ref.owner == std::this_thread::get_id())
+                currentThreadRecord().end_time(ref);
+            else
+                getRecords(ref.owner).end_time(ref);
+            return;
+        }
         if (!ref.valid())
             return;
 
@@ -1403,6 +1496,13 @@ public:
     }
 
     static inline void stepEndAt(RecordRef & ref, const Time_t & time) {
+        if (ref.isSuppressed()) {
+            if (ref.owner == std::this_thread::get_id())
+                currentThreadRecord().end_time(ref);
+            else
+                getRecords(ref.owner).end_time(ref);
+            return;
+        }
         if (!ref.valid())
             return;
 
@@ -1585,7 +1685,8 @@ public:
             << static_cast<int>(cfg.window) << ' ' << cfg.duration_ms
             << ' ' << std::quoted(cfg.trigger_timer) << ' ' << cfg.trigger_calls
             << ' ' << cfg.history_capacity << ' ' << cfg.keep_timeline
-            << ' ' << cfg.max_timeline_records << ' ' << std::quoted(cfg.run_label) << '\n';
+            << ' ' << cfg.max_timeline_records << ' ' << std::quoted(cfg.run_label)
+            << ' ' << cfg.max_recording_depth << '\n';
         for (const auto& t:s.timers) {
             out << "T " << std::quoted(t.label) << ' ' << std::quoted(t.path)
                 << ' ' << std::quoted(t.parent_path) << ' ' << t.level << ' ' << t.calls
@@ -1669,6 +1770,9 @@ public:
                        >> c.trigger_calls >> c.history_capacity >> c.keep_timeline
                        >> c.max_timeline_records >> std::quoted(c.run_label)))
                     throw std::runtime_error("Malformed capture configuration");
+                row >> std::ws;
+                if (!row.eof() && !(row >> c.max_recording_depth))
+                    throw std::runtime_error("Malformed capture recording depth");
                 if (scope<0 || scope>1 || window<0 || window>1)
                     throw std::runtime_error("Invalid capture configuration");
                 c.scope=static_cast<CaptureScope>(scope);
