@@ -14,6 +14,7 @@
 #include <limits.h>
 #include <string>
 #include <filesystem>
+#include <chrono>
 
 #ifdef __GNUC__
 #include <dlfcn.h>
@@ -168,54 +169,63 @@ static void remove_lib_from_autoload(const std::string& loaded_name) {
     }
 }
 
-static bool load_plugin_internal(const std::string &filename) {
+static bool load_plugin_internal(const std::string &filename, bool deferIndex = false) {
+    const bool profile = std::getenv("ASSIST_PROFILE_PLUGIN_LOAD") != nullptr;
+    const auto start = std::chrono::steady_clock::now();
     void* h = dlopen(filename.c_str(), RTLD_NOW | RTLD_GLOBAL);
+    const auto loaded = std::chrono::steady_clock::now();
 
-    if (!h) return false;
+    if (!h) {
+        if (profile)
+            std::cerr << "[ASSIST_PROFILE_PLUGIN] dlopen_failed " << filename << std::endl;
+        return false;
+    }
     s_dirty = true;
 
-    PluginRepository::update_libraries();
+    // Autoload resolves dependencies in batches. Indexing after each dlopen
+    // would rescan every already loaded shared object and recursively start
+    // another autoload wave before the current one is complete.
+    if (!deferIndex)
+        PluginRepository::update_libraries();
+    if (profile) {
+        const auto indexed = std::chrono::steady_clock::now();
+        const auto milliseconds = [](auto from, auto to) {
+            return std::chrono::duration<double, std::milli>(to - from).count();
+        };
+        std::cerr << "[ASSIST_PROFILE_PLUGIN] " << filename
+                  << " dlopen_ms=" << milliseconds(start, loaded)
+                  << " index_ms=" << milliseconds(loaded, indexed) << std::endl;
+    }
     return true;
 }
 
 static void autoload() {
-    // Step 1: Collect all plugins whose pending dependencies are empty
-    std::vector<std::string> ready_plugins;
-    for (auto it = s_autoload_pending_dependencies.begin(); it != s_autoload_pending_dependencies.end(); ++it) {
-        if (it->second.empty()) {
-            ready_plugins.push_back(it->first);
-        }
-    }
-
-    // Step 2: Remove the ready plugins from pending dependencies map
-    for (const auto& plugin_name : ready_plugins) {
-        s_autoload_pending_dependencies.erase(plugin_name);
-    }
-
-    if (ready_plugins.empty()) return; // Nothing to autoload
-
-    // Step 3: Set autoloading flag
+    if (s_autoloading) return;
     s_autoloading = true;
-
-    // Step 4: dlopen each plugin that is ready
-    for (const auto& plugin_name : ready_plugins) {
-        std::string filename = os_real_lib_name(plugin_name);
-
-        if (!load_plugin_internal(filename)) {
-            std::cerr << "[AUTOLOAD ERROR] Failed to load plugin: "
-                      << plugin_name << " (" << dlerror() << ")" << std::endl;
-        } else {
-            s_dirty = true; //normally it's not necessary since we have a hook on dlopen
+    while (true) {
+        std::vector<std::string> ready_plugins;
+        for (const auto& [plugin_name, dependencies] : s_autoload_pending_dependencies) {
+            if (dependencies.empty())
+                ready_plugins.push_back(plugin_name);
         }
+        if (ready_plugins.empty()) break;
+
+        for (const auto& plugin_name : ready_plugins)
+            s_autoload_pending_dependencies.erase(plugin_name);
+
+        for (const auto& plugin_name : ready_plugins) {
+            const std::string filename = os_real_lib_name(plugin_name);
+            if (!load_plugin_internal(filename, true)) {
+                std::cerr << "[AUTOLOAD ERROR] Failed to load plugin: "
+                          << plugin_name << " (" << dlerror() << ")" << std::endl;
+            }
+        }
+
+        // Record newly loaded libraries once per dependency wave. The
+        // callback removes their names from the remaining dependency sets.
+        PluginRepository::update_libraries();
     }
-
-    // Step 5: Reset autoloading flag
     s_autoloading = false;
-
-    // Step 6: After loading, update libraries in case new ones were loaded
-//    s_dirty = true; // Mark dirty to trigger update_libraries()
-
-    PluginRepository::update_libraries();
 }
 
 static int callback_libraries(struct dl_phdr_info *info, size_t , void * ) {
