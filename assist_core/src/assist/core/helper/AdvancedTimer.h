@@ -22,6 +22,10 @@
 #include <utility>
 #include <vector>
 
+namespace assist::core {
+class BaseLocalTask;
+}
+
 namespace assist::core::helper {
 
 /**
@@ -239,6 +243,8 @@ public:
         double start_ms = 0.0;
         double end_ms = 0.0;
         double self_ms = 0.0;
+        // Identity only: viewers must resolve this against live tasks before use.
+        const BaseLocalTask* task = nullptr;
     };
 
     struct CaptureInfo {
@@ -248,6 +254,8 @@ public:
         CaptureConfig config;
 
         WallClock::time_point created_at{};
+        // Wall-clock anchor for ordering events from different live threads.
+        WallClock::time_point started_at{};
 
         // Time from the first capture boundary to the final one. With a
         // TimerSubtree scope this can contain gaps between measured calls.
@@ -316,6 +324,7 @@ private:
         std::uint64_t sequence = 0;
         RecordRef legacy_ref;
         const char * label_ptr = nullptr;
+        const BaseLocalTask* task = nullptr;
         std::string label;
         std::string full_path;
         Time_t start{};
@@ -560,14 +569,15 @@ public:
             }
         }
 
-        RecordRef beginTime(const char * name) {
+        RecordRef beginTime(const char * name, const BaseLocalTask* task = nullptr) {
             applyPendingReset();
             if (shouldSuppressBegin())
                 return beginSuppressed(name);
-            return beginTimeAt(name, getTime());
+            return beginTimeAt(name, getTime(), task);
         }
 
-        RecordRef beginTimeAt(const char * name, const Time_t & now) {
+        RecordRef beginTimeAt(const char * name, const Time_t & now,
+                              const BaseLocalTask* task = nullptr) {
             applyPendingReset();
 
             if (shouldSuppressBegin())
@@ -598,6 +608,7 @@ public:
             frame.sequence = ref.sequence;
             frame.legacy_ref = ref;
             frame.label_ptr = safe_name;
+            frame.task = task;
             frame.label = safe_name;
             frame.full_path = legacy.path;
             frame.start = now;
@@ -874,6 +885,7 @@ public:
             m_capture_started = true;
             m_finalize_requested = false;
             m_capture_start = start;
+            m_capture_wall_start = WallClock::now();
             m_capture_last_event = start;
             m_capture_trigger_calls = 0;
             m_capture_scope_ms = 0.0;
@@ -942,6 +954,7 @@ public:
             event.start_ms = toMilliseconds(frame.start - m_capture_start);
             event.end_ms = toMilliseconds(end - m_capture_start);
             event.self_ms = self_ms;
+            event.task = frame.task;
             m_timeline.push_back(std::move(event));
         }
 
@@ -1158,6 +1171,7 @@ public:
             }
             snapshot->capture.config = m_active_config;
             snapshot->capture.created_at = WallClock::now();
+            snapshot->capture.started_at = m_capture_wall_start;
             snapshot->capture.wall_ms = std::max(0.0, toMilliseconds(end - m_capture_start));
             snapshot->capture.scope_ms = std::max(0.0, m_capture_scope_ms);
             snapshot->capture.outside_scope_ms =
@@ -1368,6 +1382,7 @@ public:
         bool m_capture_started = false;
         bool m_finalize_requested = false;
         Time_t m_capture_start{};
+        WallClock::time_point m_capture_wall_start{};
         Time_t m_capture_last_event{};
         std::uint64_t m_capture_trigger_calls = 0;
         double m_capture_scope_ms = 0.0;
@@ -1426,7 +1441,7 @@ public:
         globalActivated().store(false, std::memory_order_release);
     }
 
-    static inline RecordRef stepBegin(const char * name) {
+    static inline RecordRef stepBegin(const char * name, const BaseLocalTask* task = nullptr) {
         if (!isActivatedTimer())
             return RecordRef();
 
@@ -1434,7 +1449,7 @@ public:
         if (!record.isActivated())
             return RecordRef();
 
-        return record.beginTime(name);
+        return record.beginTime(name, task);
     }
 
     static inline void stepEnd(RecordRef & ref) {

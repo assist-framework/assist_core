@@ -175,11 +175,12 @@ void Scheduler::step() {
         if (fast || diff > it->second.m_desiredEllapsedTime) {
             auto function = it->second.m_function;
             auto timer = fast ? AdvancedTimer::RecordRef{} : helper::AdvancedTimer::stepBegin(it->second.m_name.c_str());
+            // Publish this frame's origin before the callback so a viewer
+            // running inside it can read elapsed time without profiling.
+            it->second.m_update_timer = now;
             function();
-            if (auto updated = s_callbacks.find(key); updated != s_callbacks.end()) {
+            if (auto updated = s_callbacks.find(key); updated != s_callbacks.end())
                 updated->second.m_nexec++;
-                updated->second.m_update_timer = now;
-            }
             if (!fast) helper::AdvancedTimer::stepEnd(timer);
         }
 

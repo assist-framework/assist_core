@@ -5,6 +5,10 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/tasks/TaskRequirements.h>
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
 namespace assist::core {
 
 /*!
@@ -72,6 +76,32 @@ Timing depends on the host system and the work performed by connected components
     //! Destructor: Removes this scheduler from the global scheduler system.
     ~RTScheduler() override {
         helper::Scheduler::removeScheduler(this);
+    }
+
+    /**
+     * The constructor runs before the scene loader assigns the component name
+     * and parent context. Refresh the scheduler label once the complete graph
+     * exists so independent clocks do not collapse into one AdvancedTimer row.
+     */
+    void init() override {
+        auto* scheduling = helper::Scheduler::getSchedulingData(this);
+        if (!scheduling) return;
+
+        std::vector<std::string> contexts;
+        for (auto* context = getContainerContext(); context; context = context->getParent()) {
+            const char* name = context->getName();
+            if (name && *name) contexts.emplace_back(name);
+        }
+        std::reverse(contexts.begin(), contexts.end());
+
+        std::string path;
+        for (const auto& context : contexts) {
+            if (!path.empty()) path += '/';
+            path += context;
+        }
+        if (!path.empty()) path += '/';
+        path += getName();
+        scheduling->m_name = path.empty() ? "RTScheduler" : std::move(path);
     }
 
     /*!

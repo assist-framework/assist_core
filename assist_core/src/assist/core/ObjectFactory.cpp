@@ -87,9 +87,19 @@ bool ObjectFactoryBase::allows(const BaseNode* node, const ContainerContext* con
 }
 
 const char * ObjectFactoryBase::getObjectDescription(const Base *n) {
+    if (!n) return "no description";
+
+    // Descriptions belong to the concrete class that was registered in the
+    // factory.  Walking every entry with isChild() used a cross-plugin
+    // dynamic_cast for each tooltip query.  Besides returning an arbitrary
+    // base-class description, that traversal is unsafe while plugin RTTI is
+    // being registered during GUI start-up and was the source of intermittent
+    // node-editor crashes.  Exact type lookup is deterministic and is the same
+    // rule used by allows(BaseNode*, ContainerContext*).
+    const std::type_info& concreteType = typeid(*n);
     for (auto it=getFactories().cbegin();it!=getFactories().cend();it++) {
         for (auto e : it->second->entries()) {
-            if (e->isChild(n)) return e->getDescription();
+            if (e->getType() == concreteType) return e->getDescription();
         }
     }
     return "no description";

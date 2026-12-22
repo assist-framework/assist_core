@@ -93,9 +93,11 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
                 if (connectable && path.path_node == connectable->getName())
                     return connectable;
     } else {
-        for (auto c : context->getConnectable())
-            if (c->getName() == path.node_attribute) return c;
-
+        // A block/group boundary is an API: its public proxy alias must win
+        // over any private child endpoint which happens to have the same
+        // name.  Looking through getConnectable() first leaked internals and
+        // made paths such as `Liver.surface` bind nondeterministically to one
+        // of several child `surface` outputs instead of to the exported pin.
         for (auto input : context->inputProxies())
             if (input->getName() == path.node_attribute)
                 return input->getConnectable();
@@ -103,6 +105,9 @@ static core::BaseConnectable * getConnectableInBaseNodeContext(core::BaseNodeCon
         for (auto output : context->outputProxies())
             if (output->getName() == path.node_attribute)
                 return output->getConnectable();
+
+        for (auto c : context->getConnectable())
+            if (c->getName() == path.node_attribute) return c;
     }
 
     if (auto * parent = context->getParent())

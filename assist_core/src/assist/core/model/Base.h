@@ -520,7 +520,9 @@ public:
                 continue;
             }
 
-            auto r = helper::AdvancedTimer::stepBegin(e.name);
+            auto r = helper::AdvancedTimer::isActivatedTimer()
+                ? helper::AdvancedTimer::stepBegin(e.name, e.input->getTask())
+                : helper::AdvancedTimer::RecordRef{};
             (*e.n_execution)++;
             e.executing = true;
             const auto trampoline = e.trampoline;
