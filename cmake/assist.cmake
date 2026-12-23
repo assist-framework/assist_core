@@ -467,6 +467,15 @@ macro(find_package)
     if (NOT TARGET ${ARGV0})
         set(args "${ARGN}")
         list(TRANSFORM args REPLACE "REQUIRED" "QUIET")
+        # Every package lookup performed through this wrapper is optional at
+        # configure time: the dependency resolver disables targets whose
+        # packages remain unavailable.  Explicitly make lookups without a
+        # REQUIRED/QUIET keyword quiet too, otherwise CMake prints a warning
+        # for optional packages such as SofaGLFW's FFMPEG_exec helper.
+        list(FIND args "QUIET" _assist_find_package_quiet_index)
+        if(_assist_find_package_quiet_index EQUAL -1)
+            list(APPEND args QUIET)
+        endif()
 
         if(POLICY CMP0167)
             cmake_policy(PUSH)
@@ -559,6 +568,66 @@ function(add_assist_plugin)
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
 endfunction()
 
+# SOFA assigns IDE FOLDER properties such as "libraries", "applications" and
+# "Sofa.Component". In an embedded build Qt Creator otherwise shows these at
+# the project root. This command is defined in the top-level CMake scope so it
+# can be deferred until every SOFA and SofaPython3 target has been activated.
+function(assist_group_embedded_sofa_ide_targets)
+    get_property(_assist_sofa_targets GLOBAL PROPERTY ASSIST_BUILD_TARGET)
+    get_property(_assist_sofa_root GLOBAL PROPERTY ASSIST_EMBEDDED_SOFA_ROOT)
+    if(NOT _assist_sofa_root)
+        set(_assist_sofa_root
+            "${CMAKE_SOURCE_DIR}/assist/extlibs/sofa/sofa")
+    endif()
+    if(NOT EXISTS "${_assist_sofa_root}")
+        return()
+    endif()
+
+    file(REAL_PATH "${_assist_sofa_root}" _assist_sofa_root_real)
+    set(_assist_sofapython_root
+        "${CMAKE_SOURCE_DIR}/assist/extlibs/sofapython3/SofaPython3")
+    if(EXISTS "${_assist_sofapython_root}")
+        file(REAL_PATH "${_assist_sofapython_root}" _assist_sofapython_root_real)
+    endif()
+
+    set(_assist_grouped 0)
+    foreach(_assist_target IN LISTS _assist_sofa_targets)
+        if(NOT TARGET "${_assist_target}")
+            continue()
+        endif()
+        get_target_property(_assist_folder "${_assist_target}" FOLDER)
+        if(NOT _assist_folder OR
+           _assist_folder MATCHES "^assist/extlibs/sofa(/|$)")
+            continue()
+        endif()
+        get_target_property(_assist_source "${_assist_target}" SOURCE_DIR)
+        if(NOT _assist_source OR NOT EXISTS "${_assist_source}")
+            continue()
+        endif()
+        file(REAL_PATH "${_assist_source}" _assist_source_real)
+
+        set(_assist_vendor_target FALSE)
+        foreach(_assist_vendor_root IN ITEMS
+                "${_assist_sofa_root_real}" "${_assist_sofapython_root_real}")
+            if(_assist_vendor_root)
+                string(FIND "${_assist_source_real}/" "${_assist_vendor_root}/"
+                    _assist_prefix_position)
+                if(_assist_prefix_position EQUAL 0)
+                    set(_assist_vendor_target TRUE)
+                    break()
+                endif()
+            endif()
+        endforeach()
+        if(_assist_vendor_target)
+            set_property(TARGET "${_assist_target}" PROPERTY FOLDER
+                "assist/extlibs/sofa/${_assist_folder}")
+            math(EXPR _assist_grouped "${_assist_grouped} + 1")
+        endif()
+    endforeach()
+    message(STATUS
+        "ASSIST: grouped ${_assist_grouped} embedded SOFA IDE targets under assist/extlibs/sofa/")
+endfunction()
+
 # Activate a version-pinned external library wrapper on demand.
 #
 # Each wrapper is a first-level submodule at ``assist/extlibs/<name>`` (with
@@ -596,13 +665,52 @@ function(add_assist_exlib EXLIB_NAME)
     get_build_path("${_assist_exlib_path}" _assist_exlib_build_path)
     # Use the normal wrapper so external CMake projects do not inherit a
     # plugin activation callback from their consumer.
+    # Deprecation/developer warnings in pinned upstream CMake files are not
+    # actionable from the ASSIST super-project.  Keep them local and quiet;
+    # ordinary errors and explicit message(WARNING) diagnostics still pass.
+    set(_assist_had_warn_deprecated FALSE)
+    if(DEFINED CMAKE_WARN_DEPRECATED)
+        set(_assist_had_warn_deprecated TRUE)
+        set(_assist_saved_warn_deprecated "${CMAKE_WARN_DEPRECATED}")
+    endif()
+    set(_assist_had_suppress_developer_warnings FALSE)
+    if(DEFINED CMAKE_SUPPRESS_DEVELOPER_WARNINGS)
+        set(_assist_had_suppress_developer_warnings TRUE)
+        set(_assist_saved_suppress_developer_warnings
+            "${CMAKE_SUPPRESS_DEVELOPER_WARNINGS}")
+    endif()
+    set(CMAKE_WARN_DEPRECATED OFF)
+    set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS ON)
     add_subdirectory("${_assist_exlib_path}" "${_assist_exlib_build_path}")
+    if(_assist_had_warn_deprecated)
+        set(CMAKE_WARN_DEPRECATED "${_assist_saved_warn_deprecated}")
+    else()
+        unset(CMAKE_WARN_DEPRECATED)
+    endif()
+    if(_assist_had_suppress_developer_warnings)
+        set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS
+            "${_assist_saved_suppress_developer_warnings}")
+    else()
+        unset(CMAKE_SUPPRESS_DEVELOPER_WARNINGS)
+    endif()
 
     if(NOT TARGET "${_assist_exlib_target}")
         message(FATAL_ERROR
             "Assist exlib '${_assist_exlib_name}' did not define required target "
             "${_assist_exlib_target}.")
     endif()
+
+    # Remember the concrete targets introduced by this wrapper.  They are
+    # filtered after Assist has resolved its dependency graph, so the explicit
+    # exlib build targets compile only external libraries that are actually in
+    # use (not every optional target offered by an upstream project).
+    assist_collect_directory_targets(
+        "${_assist_exlib_path}" _assist_exlib_created_targets)
+    set_property(GLOBAL APPEND PROPERTY
+        "ASSIST_EXLIB_TARGETS_${_assist_exlib_name}"
+        ${_assist_exlib_created_targets})
+    set_property(GLOBAL APPEND PROPERTY
+        ASSIST_EXLIB_NAMES "${_assist_exlib_name}")
 endfunction()
 
 macro(assist_create_plugin TARGET_NAME)
@@ -614,7 +722,9 @@ endmacro()
 
 macro(write_config_in_file)
     get_target_property(_PROJECT_INCLUDE ${ARGV0} INCLUDE_DIRECTORIES)
+    get_target_property(_PROJECT_SOURCE_DIR ${ARGV0} SOURCE_DIR)
     assist_get_target_property(${ARGV0} FIND_PACKAGE)
+    assist_get_target_property(${ARGV0} INTERNAL_LINK)
 
     set(CONFIG_FILE ${CMAKE_BINARY_DIR}/lib/assist/${ARGV0}Config.cmake)
 
@@ -628,6 +738,61 @@ file(WRITE ${CONFIG_FILE}
 # CMake package configuration file for the plugin
 ")
 
+# Preserve project-provided Find modules in the generated build-tree package.
+# Sofa.Config, for example, supplies FindSTB.cmake and FindDiffLib.cmake here.
+if(IS_DIRECTORY "${_PROJECT_SOURCE_DIR}/cmake/Modules")
+    file(APPEND ${CONFIG_FILE}
+        "list(APPEND CMAKE_MODULE_PATH \"${_PROJECT_SOURCE_DIR}/cmake/Modules\")\n")
+endif()
+
+# Forward build-tree package hints needed by project-provided Find modules.
+# Header-only dependencies such as SOFA's STB and DiffLib are not link targets,
+# so their source locations cannot be recovered from the exported Targets file.
+foreach(package IN LISTS FIND_PACKAGE)
+    string(REGEX MATCH "^[^ ]+" _assist_package_name "${package}")
+    string(TOLOWER "${_assist_package_name}" _assist_package_name_lower)
+    string(TOUPPER "${_assist_package_name}" _assist_package_name_upper)
+    foreach(_assist_package_prefix IN ITEMS
+            "${_assist_package_name}"
+            "${_assist_package_name_lower}"
+            "${_assist_package_name_upper}")
+        foreach(_assist_hint_suffix IN ITEMS ROOT DIR INCLUDE_DIR INCLUDE_DIRS)
+            set(_assist_hint_variable
+                "${_assist_package_prefix}_${_assist_hint_suffix}")
+            if(DEFINED ${_assist_hint_variable} AND
+               NOT "${${_assist_hint_variable}}" STREQUAL "")
+                file(APPEND ${CONFIG_FILE}
+                    "set(${_assist_hint_variable} [==[${${_assist_hint_variable}}]==])\n")
+            endif()
+        endforeach()
+    endforeach()
+endforeach()
+
+# The Assist dependency resolver delays links between in-tree targets until
+# activation.  Consequently, helpers such as sofa_find_package() often see an
+# already existing target and do not call the wrapped find_package(), so those
+# dependencies are absent from FIND_PACKAGE above.  Exported target files still
+# reference them, though, and standalone consumers (notably colcon packages)
+# then fail with a missing imported target.
+#
+# Recreate the direct in-tree dependency edges in each generated package
+# config.  Their own configs do the same recursively; the TARGET guard also
+# makes dependency cycles harmless.
+foreach(package IN LISTS INTERNAL_LINK)
+    if(TARGET "${package}")
+        get_target_property(_assist_package_imported "${package}" IMPORTED)
+        get_target_property(_assist_package_aliased "${package}" ALIASED_TARGET)
+        if(NOT _assist_package_imported AND NOT _assist_package_aliased)
+            file(APPEND ${CONFIG_FILE}
+                "if(NOT TARGET ${package})\n"
+                "    find_package(${package} REQUIRED)\n"
+                "endif()\n")
+        endif()
+    endif()
+endforeach()
+
+# Load external dependencies after the internal package chain.  An internal
+# config may extend CMAKE_MODULE_PATH for dependencies found by this package.
 foreach(package IN LISTS FIND_PACKAGE)
     file(APPEND ${CONFIG_FILE} "find_package(${package})\n")
 endforeach()
@@ -848,6 +1013,87 @@ function(assist_mark_directory_targets_external DIRECTORY_PATH)
     foreach(_subdirectory IN LISTS _subdirectories)
         assist_mark_directory_targets_external("${_subdirectory}")
     endforeach()
+endfunction()
+
+# Apply the external-warning policy after the complete CMake tree has been
+# configured.  Some bundled projects (notably SOFA) create their targets with
+# plain add_library() calls, so they never pass through assist_configure_target
+# and cannot be silenced reliably at target-creation time.
+function(assist_finalize_exlib_warning_policy)
+    if(ASSIST_EXTERNAL_WARNINGS)
+        return()
+    endif()
+
+    set(_assist_exlibs_root "${CMAKE_SOURCE_DIR}/assist/extlibs")
+    if(NOT IS_DIRECTORY "${_assist_exlibs_root}")
+        return()
+    endif()
+    file(REAL_PATH "${_assist_exlibs_root}" _assist_exlibs_root_real)
+
+    assist_collect_directory_targets(
+        "${CMAKE_SOURCE_DIR}" _assist_all_cmake_targets)
+    set(_assist_silenced_target_count 0)
+    foreach(_assist_target IN LISTS _assist_all_cmake_targets)
+        if(NOT TARGET "${_assist_target}")
+            continue()
+        endif()
+
+        get_target_property(_assist_imported "${_assist_target}" IMPORTED)
+        get_target_property(_assist_aliased "${_assist_target}" ALIASED_TARGET)
+        get_target_property(_assist_type "${_assist_target}" TYPE)
+        get_target_property(_assist_source_dir "${_assist_target}" SOURCE_DIR)
+        if(_assist_imported OR _assist_aliased OR
+           NOT _assist_type MATCHES
+               "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$" OR
+           NOT _assist_source_dir OR NOT EXISTS "${_assist_source_dir}")
+            continue()
+        endif()
+
+        file(REAL_PATH "${_assist_source_dir}" _assist_source_dir_real)
+        string(FIND "${_assist_source_dir_real}/"
+            "${_assist_exlibs_root_real}/" _assist_exlib_prefix_position)
+        if(NOT _assist_exlib_prefix_position EQUAL 0)
+            continue()
+        endif()
+
+        assist_mark_target_external("${_assist_target}")
+        if(MSVC)
+            target_compile_options("${_assist_target}" PRIVATE
+                "$<$<COMPILE_LANGUAGE:C,CXX>:/w>"
+                "$<$<COMPILE_LANGUAGE:CUDA>:-w>")
+        else()
+            target_compile_options("${_assist_target}" PRIVATE
+                "$<$<COMPILE_LANGUAGE:C,CXX,CUDA>:-w>")
+        endif()
+        math(EXPR _assist_silenced_target_count
+            "${_assist_silenced_target_count} + 1")
+    endforeach()
+
+    message(STATUS
+        "ASSIST: disabled compiler warnings for ${_assist_silenced_target_count} assist/extlibs targets")
+endfunction()
+
+# Return every target created below a source directory.  This is used to expose
+# explicit build entry points for external libraries without changing how their
+# normal dependency edges work.
+function(assist_collect_directory_targets DIRECTORY_PATH OUTPUT_VARIABLE)
+    if(NOT IS_DIRECTORY "${DIRECTORY_PATH}")
+        set(${OUTPUT_VARIABLE} "" PARENT_SCOPE)
+        return()
+    endif()
+
+    get_property(_assist_collected_targets
+        DIRECTORY "${DIRECTORY_PATH}" PROPERTY BUILDSYSTEM_TARGETS)
+    get_property(_assist_subdirectories
+        DIRECTORY "${DIRECTORY_PATH}" PROPERTY SUBDIRECTORIES)
+    foreach(_assist_subdirectory IN LISTS _assist_subdirectories)
+        assist_collect_directory_targets(
+            "${_assist_subdirectory}" _assist_subdirectory_targets)
+        list(APPEND _assist_collected_targets ${_assist_subdirectory_targets})
+    endforeach()
+
+    list(REMOVE_DUPLICATES _assist_collected_targets)
+    set(${OUTPUT_VARIABLE} "${_assist_collected_targets}" PARENT_SCOPE)
 endfunction()
 
 function(assist_register_target_options_callback CALLBACK)
@@ -1091,5 +1337,53 @@ function(assist_build_tree)
     endif()
 endfunction()
 
-# Appel automatique
+# Create one build target per external wrapper, plus an aggregate target.  This
+# runs after assist_build_tree so only targets selected by the resolved Assist
+# dependency graph are included.
+function(assist_finalize_exlib_build_targets)
+    add_custom_target(assist_extlibs
+        COMMENT "Build all external libraries used by Assist")
+
+    get_property(_assist_exlib_names GLOBAL PROPERTY ASSIST_EXLIB_NAMES)
+    get_property(_assist_activated_targets GLOBAL PROPERTY ACTIVATED_TARGETS)
+    list(REMOVE_DUPLICATES _assist_exlib_names)
+
+    foreach(_assist_exlib_name IN LISTS _assist_exlib_names)
+        set(_assist_group_target "assist_extlibs_${_assist_exlib_name}")
+        add_custom_target(${_assist_group_target}
+            COMMENT "Build external library ${_assist_exlib_name}")
+
+        get_property(_assist_candidates GLOBAL PROPERTY
+            "ASSIST_EXLIB_TARGETS_${_assist_exlib_name}")
+        list(REMOVE_DUPLICATES _assist_candidates)
+        foreach(_assist_candidate IN LISTS _assist_candidates)
+            if(NOT TARGET "${_assist_candidate}")
+                continue()
+            endif()
+            list(FIND _assist_activated_targets
+                "${_assist_candidate}" _assist_activated_index)
+            if(_assist_activated_index EQUAL -1)
+                continue()
+            endif()
+
+            get_target_property(_assist_imported
+                "${_assist_candidate}" IMPORTED)
+            get_target_property(_assist_aliased
+                "${_assist_candidate}" ALIASED_TARGET)
+            get_target_property(_assist_type
+                "${_assist_candidate}" TYPE)
+            if(NOT _assist_imported
+                    AND NOT _assist_aliased
+                    AND NOT _assist_type STREQUAL "INTERFACE_LIBRARY")
+                add_dependencies(${_assist_group_target} "${_assist_candidate}")
+            endif()
+        endforeach()
+
+        add_dependencies(assist_extlibs ${_assist_group_target})
+    endforeach()
+endfunction()
+
+# Appels automatiques
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL assist_build_tree)
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL assist_finalize_exlib_warning_policy)
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL assist_finalize_exlib_build_targets)
