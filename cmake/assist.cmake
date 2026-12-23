@@ -919,8 +919,15 @@ endmacro()
 
 macro(assist_generate_plugin TARGET_NAME)
     set(SYMLINK_FILE "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
-    add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL COMMAND ${CMAKE_COMMAND} -E touch "${SYMLINK_FILE}" )
-    add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+    # Fallback for projects that include assist.cmake without the richer
+    # plugin_metadata.cmake extension.  Create the marker while configuring;
+    # the compatibility target remains available when explicitly requested,
+    # but performs no unconditional work during an incremental build.
+    file(TOUCH "${SYMLINK_FILE}")
+    if(NOT TARGET ${TARGET_NAME}_LINK_PLUGIN)
+        add_custom_target(${TARGET_NAME}_LINK_PLUGIN)
+        add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
+    endif()
 endmacro()
 
 function(assist_apply_compile_options TARGET_NAME)

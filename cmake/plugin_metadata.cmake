@@ -196,10 +196,11 @@ macro(assist_generate_plugin TARGET_NAME)
     set(_assist_manifest_file "${ASSIST_INSTALL_PLUGINS}/${TARGET_NAME}")
 
     # Preserve the historical helper target: downstream tooling may still use
-    # it as a build dependency. Touching does not alter the manifest contents.
+    # it as a build dependency.  The manifest itself was written above during
+    # CMake configuration, so this compatibility target must not be part of
+    # ALL and must not touch the file on every incremental build.
     if(NOT TARGET ${TARGET_NAME}_LINK_PLUGIN)
-        add_custom_target(${TARGET_NAME}_LINK_PLUGIN ALL
-            COMMAND ${CMAKE_COMMAND} -E touch "${_assist_manifest_file}")
+        add_custom_target(${TARGET_NAME}_LINK_PLUGIN)
         add_dependencies(${TARGET_NAME}_LINK_PLUGIN ${TARGET_NAME})
     endif()
 endmacro()
