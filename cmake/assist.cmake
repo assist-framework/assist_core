@@ -561,8 +561,9 @@ endfunction()
 
 # Activate a version-pinned external library wrapper on demand.
 #
-# Each wrapper is a first-level submodule at
-# ``assist/extlibs/assist_exlib_<name>``.  Its own submodules point to the
+# Each wrapper is a first-level submodule at ``assist/extlibs/<name>`` (with
+# underscores in the logical CMake name represented by hyphens in the path).
+# Its own submodules point to the
 # upstream source repositories.  Consumers only name the logical exlib here;
 # they never need to know where its sources live or add them a second time.
 # The wrapper must define the matching sentinel target
@@ -575,6 +576,7 @@ function(add_assist_exlib EXLIB_NAME)
     endif()
 
     string(TOLOWER "${EXLIB_NAME}" _assist_exlib_name)
+    string(REPLACE "_" "-" _assist_exlib_directory "${_assist_exlib_name}")
     set(_assist_exlib_target "assist_exlib_${_assist_exlib_name}")
     if(TARGET "${_assist_exlib_target}")
         return()
@@ -582,12 +584,12 @@ function(add_assist_exlib EXLIB_NAME)
 
     # get_plugin_path predates output-variable arguments and writes
     # PLUGIN_PATH in its caller's scope.
-    get_plugin_path("extlibs/assist_exlib_${_assist_exlib_name}" PLUGIN_PATH)
+    get_plugin_path("extlibs/${_assist_exlib_directory}" PLUGIN_PATH)
     set(_assist_exlib_path "${PLUGIN_PATH}")
     if(NOT _assist_exlib_path OR NOT EXISTS "${_assist_exlib_path}/CMakeLists.txt")
         message(FATAL_ERROR
             "Assist exlib '${_assist_exlib_name}' is required but unavailable. "
-            "Initialize assist/extlibs/assist_exlib_${_assist_exlib_name} "
+            "Initialize assist/extlibs/${_assist_exlib_directory} "
             "(git submodule update --init --recursive).")
     endif()
 
