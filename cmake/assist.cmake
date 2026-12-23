@@ -559,6 +559,50 @@ function(add_assist_plugin)
     assist_set_global_property(ASSIST_ACTIVATION_CALLBACK "${OLD_CALLBACK}")
 endfunction()
 
+# Activate a version-pinned external library wrapper on demand.
+#
+# Each wrapper is a first-level submodule at
+# ``assist/extlibs/assist_exlib_<name>``.  Its own submodules point to the
+# upstream source repositories.  Consumers only name the logical exlib here;
+# they never need to know where its sources live or add them a second time.
+# The wrapper must define the matching sentinel target
+# ``assist_exlib_<name>``.  CMake targets are global, so this also makes the
+# operation idempotent when several Assist plugins use the same dependency.
+function(add_assist_exlib EXLIB_NAME)
+    if(NOT EXLIB_NAME MATCHES "^[A-Za-z0-9_]+$")
+        message(FATAL_ERROR
+            "Invalid Assist exlib name '${EXLIB_NAME}'. Use letters, digits and underscores.")
+    endif()
+
+    string(TOLOWER "${EXLIB_NAME}" _assist_exlib_name)
+    set(_assist_exlib_target "assist_exlib_${_assist_exlib_name}")
+    if(TARGET "${_assist_exlib_target}")
+        return()
+    endif()
+
+    # get_plugin_path predates output-variable arguments and writes
+    # PLUGIN_PATH in its caller's scope.
+    get_plugin_path("extlibs/assist_exlib_${_assist_exlib_name}" PLUGIN_PATH)
+    set(_assist_exlib_path "${PLUGIN_PATH}")
+    if(NOT _assist_exlib_path OR NOT EXISTS "${_assist_exlib_path}/CMakeLists.txt")
+        message(FATAL_ERROR
+            "Assist exlib '${_assist_exlib_name}' is required but unavailable. "
+            "Initialize assist/extlibs/assist_exlib_${_assist_exlib_name} "
+            "(git submodule update --init --recursive).")
+    endif()
+
+    get_build_path("${_assist_exlib_path}" _assist_exlib_build_path)
+    # Use the normal wrapper so external CMake projects do not inherit a
+    # plugin activation callback from their consumer.
+    add_subdirectory("${_assist_exlib_path}" "${_assist_exlib_build_path}")
+
+    if(NOT TARGET "${_assist_exlib_target}")
+        message(FATAL_ERROR
+            "Assist exlib '${_assist_exlib_name}' did not define required target "
+            "${_assist_exlib_target}.")
+    endif()
+endfunction()
+
 macro(assist_create_plugin TARGET_NAME)
     assist_append_global_property(ASSIST_PLUGINS "${TARGET_NAME}")
 endmacro()
